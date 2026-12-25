@@ -11,6 +11,7 @@ import {
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
   offlineManifestExpiresAt,
+  offlineRollCallReference,
   pendingOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
 import {
@@ -125,12 +126,12 @@ export const OFFLINE_ERASED_NAME = "[anonymized]";
  * clears only a note the server already applied.
  */
 function erasedSubjectNote({ manifests: [manifest] }: OfflineManifestPayload) {
-  const named = new Map<string | undefined, string>([
+  const named = new Map<string, string>([
     ...manifest.divers.map((diver) => [diver.bookingId, diver.fullName] as const),
     ...manifest.crew.map((crew) => [crew.id, crew.fullName] as const),
   ]);
   return (event: OfflineRollCallEvent) => {
-    const name = named.get(event.bookingId ?? event.crewPersonId);
+    const name = named.get(offlineRollCallReference(event));
     if (name === OFFLINE_ERASED_NAME) return true;
     return name === undefined && event.syncStatus === "applied";
   };
@@ -492,7 +493,7 @@ export async function purgeOfflineManifestsExceptShop(
         if (
           !current ||
           current.snapshot.shop.slug === currentShopSlug ||
-          pendingOfflineEventCount(current) > 0
+          pendingOfflineEventCount(current) !== 0
         )
           return null;
         const deleted = await deletePurgeCandidate(tripId, currentShopSlug, tenantRound, isCurrent);

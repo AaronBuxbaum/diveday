@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { nowDate } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { type OfflineBlobStore, setOfflineBlobStore } from "./blob-store";
@@ -10,6 +11,7 @@ import { appendOfflineRollCall, syncOfflineManifest } from "./queue";
 import {
   acknowledgeDiscardedOfflineRecords,
   beginOfflineTenantVerificationRound,
+  listOfflineManifests,
   loadOfflineManifest,
   persistEnvelope,
   purgeOfflineManifestsExceptShop,
@@ -106,6 +108,32 @@ async function copyNow(): Promise<OfflineManifestEnvelope> {
   if (!copy) throw new Error("no copy");
   return copy;
 }
+
+it("the purge deletes another shop's copy that owes nothing, and leaves this shop's", async () => {
+  await saveOfflineManifest(payload);
+  await saveOfflineManifest(otherShopPayload);
+  const round = await beginOfflineTenantVerificationRound();
+  expect(await purgeOfflineManifestsExceptShop(payload.shop.slug, round)).toEqual([foreignTripId]);
+  expect(await store.recordIds()).toEqual([tripId]);
+});
+
+it("lists a trip ending this very moment with those still to come, and one that ended after them", async () => {
+  const startingAt = async (id: string, startsAt: string, endsAt: string) => {
+    const [manifest] = payload.manifests;
+    const trip = { ...manifest.trip, id, startsAt, endsAt };
+    await saveOfflineManifest({ ...payload, manifests: [{ ...manifest, trip }] });
+  };
+  const at = (offset: number) => new Date(nowDate().getTime() + offset).toISOString();
+  await startingAt("over", at(-9_000), at(-1));
+  await startingAt("later", at(5_000), at(9_000));
+  await startingAt("ending", at(-5_000), at(0));
+  const listed = await listOfflineManifests();
+  expect(listed.map(({ snapshot }) => snapshot.manifests[0].trip.id)).toEqual([
+    "ending",
+    "later",
+    "over",
+  ]);
+});
 
 describe("a verification that stops being the newest", () => {
   it.each([

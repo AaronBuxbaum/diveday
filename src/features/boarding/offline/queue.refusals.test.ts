@@ -2,6 +2,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { nowDate } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { setOfflineBlobStore } from "./blob-store";
@@ -12,7 +13,7 @@ import {
   syncOfflineManifest,
   syncResponse,
 } from "./queue";
-import { loadOfflineManifest, saveOfflineManifest } from "./storage";
+import { loadOfflineManifest, persistEnvelope, saveOfflineManifest } from "./storage";
 import { payload } from "./store.test-support";
 
 const [manifest] = payload.manifests;
@@ -44,6 +45,30 @@ it("records nothing, and sends nothing, with no copy on this phone", async () =>
     appendOfflineArrival(tripId, { bookingId, status: "arrived" }),
   ).rejects.toMatchObject(unavailable);
   expect(await syncOfflineManifest(tripId)).toBeNull();
+});
+
+it("records nothing new on an expired copy it keeps only for its unsent taps", async () => {
+  await saveOfflineManifest(withChecklist);
+  const queued = await appendOfflineRollCall(tripId, { bookingId, ...boarded });
+  const expiresAt = nowDate().toISOString();
+  await persistEnvelope({ ...queued, snapshot: { ...queued.snapshot, expiresAt } });
+  const expired = { code: "expired" };
+  await expect(appendOfflineRollCall(tripId, { crewPersonId, ...boarded })).rejects.toMatchObject(
+    expired,
+  );
+  await expect(
+    appendOfflineChecklistCheck(tripId, {
+      checklistItemId: "item-o2",
+      status: "checked",
+      note: null,
+    }),
+  ).rejects.toMatchObject(expired);
+  await expect(
+    appendOfflineArrival(tripId, { bookingId, status: "arrived" }),
+  ).rejects.toMatchObject(expired);
+  const kept = await loadOfflineManifest(tripId);
+  expect(kept?.events).toEqual(queued.events);
+  expect([kept?.checklistEvents, kept?.arrivalEvents]).toEqual([[], []]);
 });
 
 it("refuses a check on an item this copy does not list", async () => {
@@ -116,6 +141,32 @@ describe("reading the sync's answer", () => {
   it("skips an answer that names no tap", () => {
     const named = { clientEventId: "tap-1", status: "applied" };
     expect(syncResponse({ results: [{ status: "applied" }, named] })?.results).toEqual([named]);
+  });
+});
+
+describe("a sync answered for another person at this device", () => {
+  const server = setupServer();
+  beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+  afterAll(() => server.close());
+
+  it("takes the last person's medical alert words off the other boats' copies too", async () => {
+    const other = { ...manifest, trip: { ...manifest.trip, id: "another-boat" } };
+    const medicalAlertsSavedBy = {
+      personId: "p-dana",
+      name: "Dana",
+      savedAt: nowDate().toISOString(),
+    };
+    const saved = await saveOfflineManifest({ ...payload, manifests: [other] });
+    await persistEnvelope({ ...saved, medicalAlertsSavedBy });
+    await saveOfflineManifest(payload);
+    await appendOfflineRollCall(tripId, { bookingId, ...boarded });
+    server.use(
+      http.post("*/api/offline-manifests/sync", () =>
+        HttpResponse.json(withRefreshedSyncFrame(payload, { results: [] })),
+      ),
+    );
+    await syncOfflineManifest(tripId);
+    expect((await loadOfflineManifest("another-boat"))?.medicalAlertsSavedBy).toBeUndefined();
   });
 });
 

@@ -118,6 +118,20 @@ describe("with proofs on", () => {
     ]);
   });
 
+  it("a crew member's proof names the first assignment, which a crew change replaces whole", async () => {
+    const { db, shop, trip, crewId } = await boat();
+    const manifests = await getTripManifests(db, shop.id, trip.id);
+    const assignments = await readRosterAssignments(db, shop.id, trip.id);
+    const ids = { ...copy, shopId: shop.id, tripId: trip.id, meetingDay: 0 };
+    const crew = { subjectKind: "crew" as const, subjectId: crewId };
+    const witness = rollCallWitnessesOf(ids, manifests ?? [], assignments)[
+      `crew:${crewId}:departure`
+    ];
+    expect(
+      verifyRollCallWitness(witness, { ...ids, checkpoint: "departure", ...crew }),
+    ).toMatchObject({ assignmentGeneration: 0 });
+  });
+
   it("names nobody in the proof of a seat whose identity is withheld", async () => {
     const { db, shop, trip, bookingId } = await boat();
     const manifests = await getTripManifests(db, shop.id, trip.id);
@@ -170,6 +184,15 @@ describe("with proofs on", () => {
     const [dock] = roster?.manifests ?? [];
     expect(dock?.crew[0]?.rollCallContext?.liveRecountProof).toMatchObject({ meetingDay: 0 });
     expect(dock?.divers[0]?.rollCallContext).not.toHaveProperty("liveRecountProof");
+  });
+
+  it("the page offers no live recount while proofs are off", async () => {
+    vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "0");
+    const { db, shop, trip } = await boat();
+    const roster = await readOfflineManifestRosterWithWindows(db, shop.id, trip.id);
+    const [dock] = roster?.manifests ?? [];
+    expect(dock?.crew[0]?.rollCallContext).toBeDefined();
+    expect(dock?.crew[0]?.rollCallContext).not.toHaveProperty("liveRecountProof");
   });
 });
 

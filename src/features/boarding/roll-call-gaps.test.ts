@@ -129,7 +129,6 @@ describe("listRollCallGaps", () => {
       latestMarkedDive: 2,
       latestMarkAt: new Date(trip.startsAt.getTime() + HOUR + 60_000),
     });
-    // Back aboard after dive 2, so dive 1 is a gap in the paperwork and not a person to look for.
     expect([...(gap?.notCountedAfterDive ?? [])].sort()).toEqual(
       [
         [bookingIds[2], 1],

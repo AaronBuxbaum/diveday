@@ -640,7 +640,9 @@ export async function claimOfflineManifestSnapshot(
 ): Promise<OfflineManifestPayload | typeof OFFLINE_MANIFEST_STALE_READ | null> {
   const { readAt, ...rest } = payload;
   if (readAt === undefined) return payload;
-  const { trip } = payload.manifests[0];
+  const {
+    manifests: [{ trip }],
+  } = payload;
   if (readAt.coherentSchedule !== true) return null;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
   const controller = new AbortController();
@@ -705,11 +707,15 @@ export function serializeManifests({
 }): OfflineManifestPayload & { rollCallMeetingDay: number } {
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
+  const [
+    {
+      divers: [firstDiver],
+      crew: [firstCrew],
+    },
+  ] = manifests;
   return {
     rollCallMeetingDay:
-      manifests[0].divers[0]?.rollCallContext?.meetingDay ??
-      manifests[0].crew[0]?.rollCallContext?.meetingDay ??
-      0,
+      firstDiver?.rollCallContext?.meetingDay ?? firstCrew?.rollCallContext?.meetingDay ?? 0,
     shop: savedShop,
     ...(boatSafety ? { boatSafety } : {}),
     ...(snags && snags.items.length > 0 ? { snags } : {}),

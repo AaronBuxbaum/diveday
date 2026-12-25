@@ -134,7 +134,7 @@ export async function buildOfflineManifestCopies(
 
   const served = payloads.filter((payload): payload is OfflineManifestPayload => payload !== null);
   // Read live per departure, so a refresh drops words this viewer may no longer hold.
-  const servedTripIds = served.map((payload) => payload.manifests[0].trip.id);
+  const servedTripIds = served.map(({ manifests: [{ trip }] }) => trip.id);
   const readable = await tripsPersonReadsMedicalAlertsOn(db, {
     shopId: shop.id,
     personId: user.personId,

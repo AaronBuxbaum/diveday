@@ -4,7 +4,7 @@ import { fieldOf } from "@/lib/platform/unknown-value";
 
 const MANIFEST_CHANGE_EVENT = "diveday-offline-manifest-change";
 const MANIFEST_CHANGE_CHANNEL = "diveday-offline-manifest-changes-v1";
-const MANIFEST_SOURCE_ID = `manifest-${Math.random().toString(36).slice(2)}`;
+const MANIFEST_SOURCE_ID = crypto.randomUUID();
 
 const CHANGE_REASONS = ["snapshot", "record", "sync", "medical-alerts", "delete"] as const;
 

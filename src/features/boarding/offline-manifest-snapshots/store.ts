@@ -180,7 +180,7 @@ export async function readOfflineManifestRosterWithWindows(
   return db.transaction(
     async (tx) => {
       const revisions = offlineManifestSnapshotRevisions;
-      const [state] = await tx
+      const states = await tx
         .select({
           revision: revisions.revision,
           meetingGeneration: trips.offlineMeetingGeneration,
@@ -195,7 +195,8 @@ export async function readOfflineManifestRosterWithWindows(
         .limit(1);
       await options?.afterScheduleRead?.();
       const manifests = await getTripManifests(tx, shopId, tripId);
-      if (!state || !manifests) return null;
+      if (!manifests) return null;
+      const state = firstRow(states, "the trip its manifests were read for");
       if (offlineRollCallWitnessEnabled()) {
         const assignments = await readRosterAssignments(tx, shopId, tripId);
         const copy = {

@@ -171,14 +171,15 @@ export function useSavedManifestList({
       } else if (results.some(Boolean)) {
         onRoundLanded();
       }
+      const answered = results.filter(
+        (envelope): envelope is OfflineManifestEnvelope => envelope !== null,
+      );
       const byId = new Map(
-        results
-          .filter((envelope): envelope is OfflineManifestEnvelope => envelope !== null)
-          .map((envelope) => [envelope.snapshot.manifests[0].trip.id, envelope] as const),
+        [...saved, ...answered].map(
+          (envelope) => [envelope.snapshot.manifests[0].trip.id, envelope] as const,
+        ),
       );
-      const merged = saved.map(
-        (envelope) => byId.get(envelope.snapshot.manifests[0].trip.id) ?? envelope,
-      );
+      const merged = [...byId.values()];
       setList(merged);
       setMessage(syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug));
     },

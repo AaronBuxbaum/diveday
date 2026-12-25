@@ -106,6 +106,31 @@ describe.each([
     await expect(act("blue-mantis", "reviewed")).rejects.toMatchObject({ code: "not_allowed" });
     expect(await savedEvents()).toEqual(events);
   });
+
+  it("is refused for a tap never in review that still holds a confirmation", async () => {
+    const reviewConfirmation = { clientEventId: "c-1", status: "boarded" as const, context };
+    const events = [
+      reviewed({ reviewRequired: undefined, rejectionReason: undefined, reviewConfirmation }),
+    ];
+    await saveWith(...events);
+    await expect(act("blue-mantis", "reviewed")).rejects.toMatchObject({ code: "not_allowed" });
+    expect(await savedEvents()).toEqual(events);
+  });
+});
+
+it("a settled review keeps its confirmation, which a late release cannot take back", async () => {
+  const reviewConfirmation = { clientEventId: "c-1", status: "boarded" as const, context };
+  const settled = reviewed({ reviewConfirmation, reviewResolution: "confirmed" });
+  await saveWith(settled);
+  const review = { tripId, eventId: "reviewed", shopSlug: "blue-mantis", tenantRound };
+  const refused = { code: "not_allowed" };
+  await expect(
+    releaseOfflineRollCallConfirmation({ ...review, confirmationId: "c-1" }),
+  ).rejects.toMatchObject(refused);
+  await expect(
+    prepareOfflineRollCallConfirmation({ ...review, status: "boarded", context }),
+  ).rejects.toMatchObject(refused);
+  expect(await savedEvents()).toEqual([settled]);
 });
 
 it("completes only under the confirmation it prepared", async () => {
