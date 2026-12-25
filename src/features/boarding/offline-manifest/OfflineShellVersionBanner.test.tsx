@@ -2,16 +2,19 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActiveOfflineShellVersion } from "@/features/boarding/offline";
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
 
 vi.mock("@/features/boarding/offline", () => ({
   getActiveOfflineShellVersion: vi.fn(),
 }));
 
+const t = offlineManifestTranslator("en-US");
 const copy = {
-  staleBanner: "This saved copy is from an older version.",
-  updateBanner: "A newer version is ready.",
-  refreshButton: "Refresh",
+  staleBanner: t("shared.offlineManifest.shellVersion.staleBanner"),
+  updateBanner: t("shared.offlineManifest.shellVersion.updateBanner"),
+  refreshButton: t("shared.offlineManifest.shellVersion.refreshButton"),
 };
 
 afterEach(() => {
@@ -46,7 +49,7 @@ describe("OfflineShellVersionBanner — what counts as an update", () => {
   it("says nothing when the first worker takes control", async () => {
     vi.mocked(getActiveOfflineShellVersion).mockResolvedValue(null);
     const worker = lendServiceWorker(null);
-    render(<OfflineShellVersionBanner copy={copy} />);
+    render(<OfflineShellVersionBanner t={t} />);
     takeOver(worker, { scriptURL: "/manifest-sw.js?v=1" });
     await act(async () => {});
     expect(screen.queryByText(copy.updateBanner)).toBeNull();
@@ -55,7 +58,7 @@ describe("OfflineShellVersionBanner — what counts as an update", () => {
   it("announces the next worker after a first one took control in this session", async () => {
     vi.mocked(getActiveOfflineShellVersion).mockResolvedValue(null);
     const worker = lendServiceWorker(null);
-    render(<OfflineShellVersionBanner copy={copy} />);
+    render(<OfflineShellVersionBanner t={t} />);
     takeOver(worker, { scriptURL: "/manifest-sw.js?v=1" });
     expect(screen.queryByText(copy.updateBanner)).toBeNull();
     takeOver(worker, { scriptURL: "/manifest-sw.js?v=2" });
@@ -65,10 +68,39 @@ describe("OfflineShellVersionBanner — what counts as an update", () => {
   it("announces a worker replacing the one that controlled the page on load", async () => {
     vi.mocked(getActiveOfflineShellVersion).mockResolvedValue(null);
     const worker = lendServiceWorker({ scriptURL: "/manifest-sw.js?v=1" });
-    render(<OfflineShellVersionBanner copy={copy} />);
+    render(<OfflineShellVersionBanner t={t} />);
     takeOver(worker, { scriptURL: "/manifest-sw.js?v=2" });
     expect(await screen.findByText(copy.updateBanner)).toBeInTheDocument();
   });
+});
+
+it("keeps the update offer when an older shell answers after it", async () => {
+  const asked = Promise.withResolvers<string | null>();
+  vi.mocked(getActiveOfflineShellVersion).mockReturnValue(asked.promise);
+  const worker = lendServiceWorker({ scriptURL: "/manifest-sw.js?v=1" });
+  render(<OfflineShellVersionBanner t={t} />);
+  takeOver(worker, { scriptURL: "/manifest-sw.js?v=2" });
+  await act(async () => asked.resolve("v0-older"));
+  expect(screen.getByText(copy.updateBanner)).toBeInTheDocument();
+  expect(screen.queryByText(copy.staleBanner)).toBeNull();
+});
+
+it("says nothing about a shell of this build", async () => {
+  vi.mocked(getActiveOfflineShellVersion).mockResolvedValue(OFFLINE_MANIFEST_SHELL_VERSION);
+  const { container } = render(<OfflineShellVersionBanner t={t} />);
+  await act(async () => {});
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("stops listening once the banner is gone", async () => {
+  vi.mocked(getActiveOfflineShellVersion).mockResolvedValue("v0-older");
+  const worker = lendServiceWorker({ scriptURL: "/manifest-sw.js?v=1" });
+  const remove = vi.spyOn(worker, "removeEventListener");
+  const { container, unmount } = render(<OfflineShellVersionBanner t={t} />);
+  unmount();
+  await act(async () => {});
+  expect(remove).toHaveBeenCalledWith("controllerchange", expect.any(Function));
+  expect(container).toBeEmptyDOMElement();
 });
 
 /**
@@ -80,7 +112,7 @@ describe("OfflineShellVersionBanner — what counts as an update", () => {
 describe("OfflineShellVersionBanner — the offline notices' own inset", () => {
   it("starts the stale-shell banner's text on the panels' inset", async () => {
     vi.mocked(getActiveOfflineShellVersion).mockResolvedValue("v0-older");
-    render(<OfflineShellVersionBanner copy={copy} />);
+    render(<OfflineShellVersionBanner t={t} />);
     const banner = await screen.findByText(copy.staleBanner);
     expect(banner).toHaveClass("rounded-inset", "px-4", "py-3", "sm:px-5");
     expect(banner).not.toHaveClass("p-3");
@@ -90,7 +122,7 @@ describe("OfflineShellVersionBanner — the offline notices' own inset", () => {
   it("starts the update banner's text on the panels' inset too", async () => {
     vi.mocked(getActiveOfflineShellVersion).mockResolvedValue(null);
     const worker = lendServiceWorker({ scriptURL: "/manifest-sw.js?v=old" });
-    render(<OfflineShellVersionBanner copy={copy} />);
+    render(<OfflineShellVersionBanner t={t} />);
     takeOver(worker, { scriptURL: "/manifest-sw.js?v=new" });
     const banner = await screen.findByText(copy.updateBanner);
     expect(banner).toHaveClass("rounded-inset", "px-4", "py-3", "sm:px-5");

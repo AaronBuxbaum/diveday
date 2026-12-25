@@ -46,14 +46,7 @@ function list(
   props: Partial<Parameters<typeof OfflineManifestList>[0]> = {},
 ) {
   return render(
-    <OfflineManifestList
-      t={t}
-      shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-      list={saved}
-      message=""
-      discardNotice={null}
-      {...props}
-    />,
+    <OfflineManifestList t={t} list={saved} message="" discardNotice={null} {...props} />,
   );
 }
 

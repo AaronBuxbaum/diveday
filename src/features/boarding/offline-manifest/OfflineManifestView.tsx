@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useReducer, useState } from "react";
+import { useDocumentFlag } from "@/components/use-document-flag";
+import { useHydrated } from "@/components/use-hydrated";
+import { usePageAnswering } from "@/components/use-page-answering";
 import type { OfflineTripControls } from "@/features/boarding/manifest-deck";
 import {
   DiscardedRecordsNotice,
@@ -9,8 +12,13 @@ import {
   SignInToSendNotice,
 } from "@/features/boarding/manifest-deck";
 import { selectOfflineRollCallDay } from "@/features/boarding/offline";
-import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import {
+  type OfflineManifestEnvelope,
+  pendingOfflineEventCount,
+} from "@/lib/boarding/offline-manifests";
 import { translatorForThisDevice } from "./device-translator";
+import { deviceWritesReducer, NO_DEVICE_WRITES } from "./device-writes";
 import { OfflineManifestList } from "./ManifestList";
 import { offlineRecorders } from "./recorders";
 import {
@@ -20,93 +28,41 @@ import {
   OfflineTenantVerificationScreen,
 } from "./ShellScreens";
 import { OfflineTripScreen } from "./TripScreen";
-import { useLiveAnswering } from "./use-live-return";
 import { useSavedManifest } from "./use-saved-manifest";
-
-const subscribeNever = () => () => {};
 
 /**
  * Words only once the device's language is known: it comes from `navigator.language`, which the server
  * lacks, so the server and hydrating render draw the wordless skeleton to avoid a hydration mismatch.
  */
 export function OfflineManifestView() {
-  const onThisDevice = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
-  return onThisDevice ? <OfflineManifestScreen /> : <OfflineManifestSkeleton />;
+  return useHydrated() ? <OfflineManifestScreen /> : <OfflineManifestSkeleton />;
 }
 
-// length-ok: over the limit when the rule was set
-// state-ok: there when the rule was set
-function OfflineManifestScreen() {
-  // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
-  const { t, locale } = useMemo(() => translatorForThisDevice(), []);
-  const shellVersionCopy = useMemo(
-    () => ({
-      staleBanner: t("shared.offlineManifest.shellVersion.staleBanner"),
-      updateBanner: t("shared.offlineManifest.shellVersion.updateBanner"),
-      refreshButton: t("shared.offlineManifest.shellVersion.refreshButton"),
-    }),
-    [t],
-  );
-  const {
-    tripId,
-    envelope,
-    verifiedTenantSlug,
-    foreignPendingChanges,
-    tripNoteLossMessage,
-    tenantChangePending,
-    removedForOtherShop,
-    dispatchSaved,
-    list,
-    checkpoint,
-    setCheckpoint,
-    message,
-    setMessage,
-    storeRead,
-    storeReadFailed,
-    discarded,
-    acknowledgeDiscarded,
-    reconcile,
-    fallback,
-    servedWithoutAnswer,
-    copyCaveat,
-    signedOut,
-    reviewTenant,
-    onReviewEnvelope,
-  } = useSavedManifest(t);
-  // A marker for `scripts/screenshot.mjs`: set once the store has been read.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!storeRead) return;
-    document.documentElement.dataset.offlineSettled = "";
-    return () => {
-      delete document.documentElement.dataset.offlineSettled;
-    };
-  }, [storeRead]);
+type SavedManifest = ReturnType<typeof useSavedManifest>;
+
+function useTripWork() {
   const [selectedDay, setSelectedDay] = useState<{ tripId: string; day: number } | null>(null);
-  const [busyBooking, setBusyBooking] = useState<string | null>(null);
-  const [busyChecklistItem, setBusyChecklistItem] = useState<string | null>(null);
-  // Its own busy key: a counter tap must never appear to disable a roll-call row.
-  const [busyArrival, setBusyArrival] = useState<string | null>(null);
-  const [activeWrites, setActiveWrites] = useState(0);
+  const [writes, dispatchWrites] = useReducer(deviceWritesReducer, NO_DEVICE_WRITES);
   /**
    * What the crew is typing about an unaccounted person, keyed by subject; it rides the next queued result
    * (ADR 20260828-a-missing-diver-gets-a-sentence). Plain state: a reload loses it, as on the live manifest.
    */
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  return { selectedDay, setSelectedDay, writes, dispatchWrites, noteDrafts, setNoteDrafts };
+}
+
+function DeviceNotices({ t, saved }: { t: OfflineManifestTranslator; saved: SavedManifest }) {
+  const { envelope, list, discarded, acknowledgeDiscarded, signedOut, verifiedTenantSlug } = saved;
   const visibleDiscarded = verifiedTenantSlug
     ? discarded.filter((discardedRecord) => discardedRecord.shopSlug === verifiedTenantSlug)
     : discarded;
   const waitingOnSignIn = signedOut
     ? (list ?? (envelope ? [envelope] : [])).reduce(
-        (sum, saved) => sum + pendingOfflineEventCount(saved),
+        (sum, copy) => sum + pendingOfflineEventCount(copy),
         0,
       )
     : 0;
-  const deviceNotices = (
+  return (
     <>
       <SignInToSendNotice t={t} pending={waitingOnSignIn} />
       <DiscardedRecordsNotice
@@ -116,19 +72,29 @@ function OfflineManifestScreen() {
       />
     </>
   );
+}
+
+function OfflineManifestScreen() {
+  // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
+  const { t, locale } = useMemo(() => translatorForThisDevice(), []);
+  const saved = useSavedManifest(t);
+  const work = useTripWork();
+  const { tripId, envelope, verifiedTenantSlug, message, foreignPendingChanges } = saved;
+  // A marker for `scripts/screenshot.mjs`: set once the store has been read.
+  useDocumentFlag("offlineSettled", saved.storeRead);
   // Offer the live manifest once it answers; never a swap: the captain chooses when to leave a count.
   const liveHref =
-    servedWithoutAnswer && envelope && tripId
-      ? liveManifestHref(envelope, tripId, checkpoint)
+    saved.servedWithoutAnswer && envelope && tripId
+      ? liveManifestHref(envelope, tripId, saved.checkpoint)
       : null;
-  const liveAnswering = useLiveAnswering(liveHref);
+  const liveAnswering = usePageAnswering(liveHref);
 
   // Before the store has been read, independent of the URL: the cached shell is one document for all.
-  if (!storeRead) {
+  if (!saved.storeRead) {
     return <OfflineOpeningScreen t={t} message={message} />;
   }
 
-  if (tenantChangePending) {
+  if (saved.tenantChangePending) {
     // The quarantine status stays authoritative after the 409 until verification.
     return (
       <OfflineTenantVerificationScreen
@@ -138,21 +104,21 @@ function OfflineManifestScreen() {
     );
   }
 
+  const deviceNotices = <DeviceNotices t={t} saved={saved} />;
   if (!tripId) {
-    const visibleList =
-      list && verifiedTenantSlug
-        ? list.filter((saved) => saved.snapshot.shop.slug === verifiedTenantSlug)
-        : list;
     return (
       <OfflineManifestList
         t={t}
-        shellVersionCopy={shellVersionCopy}
-        list={visibleList}
+        list={
+          saved.list && verifiedTenantSlug
+            ? saved.list.filter((copy) => copy.snapshot.shop.slug === verifiedTenantSlug)
+            : saved.list
+        }
         message={message}
         foreignPendingChanges={foreignPendingChanges}
         discardNotice={deviceNotices}
-        readFailed={storeReadFailed}
-        fallback={fallback}
+        readFailed={saved.storeReadFailed}
+        fallback={saved.fallback}
       />
     );
   }
@@ -168,14 +134,50 @@ function OfflineManifestScreen() {
       <OfflineNoSavedTrip
         t={t}
         message={message}
-        removedForOtherShop={foreignTrip || removedForOtherShop}
-        readFailed={storeReadFailed}
+        removedForOtherShop={foreignTrip || saved.removedForOtherShop}
+        readFailed={saved.storeReadFailed}
         foreignPendingChanges={foreignPendingChanges}
         discardNotice={foreignTrip ? null : deviceNotices}
       />
     );
   }
 
+  const { view, controls } = openTrip({
+    t,
+    locale,
+    saved,
+    envelope,
+    work,
+    answeringHref: liveAnswering ? liveHref : null,
+  });
+  return (
+    <OfflineTripScreen
+      view={view}
+      controls={controls}
+      tripId={tripId}
+      foreignPendingChanges={foreignPendingChanges}
+      noteLossMessage={saved.tripNoteLossMessage}
+      discardNotice={deviceNotices}
+      reconcile={saved.reconcile}
+    />
+  );
+}
+
+function openTrip({
+  t,
+  locale,
+  saved,
+  envelope,
+  work,
+  answeringHref,
+}: ReturnType<typeof translatorForThisDevice> & {
+  saved: SavedManifest;
+  envelope: OfflineManifestEnvelope;
+  work: ReturnType<typeof useTripWork>;
+  answeringHref: string | null;
+}) {
+  const { tripId, checkpoint, dispatchSaved, setMessage, reconcile } = saved;
+  const { selectedDay, setSelectedDay, writes, dispatchWrites, noteDrafts, setNoteDrafts } = work;
   const displayEnvelope = {
     ...envelope,
     snapshot: {
@@ -187,40 +189,20 @@ function OfflineManifestScreen() {
     },
   };
   const view = offlineTripView(displayEnvelope, checkpoint);
-  const { record, recordChecklistCheck, recordArrival } = offlineRecorders({
-    t,
-    tripId,
-    envelope: displayEnvelope,
-    checkpoint,
-    expired: view.expired,
-    noteDrafts,
-    setNoteDrafts,
-    setBusyBooking,
-    setBusyChecklistItem,
-    setBusyArrival,
-    setActiveWrites,
-    dispatchSaved,
-    setMessage,
-    reconcile,
-  });
-
+  // A pending or in-flight write may not be reflected on the live list yet.
+  // A note draft exists only in memory and would be lost on navigation.
+  const nothingToLose =
+    pendingOfflineEventCount(envelope) === 0 &&
+    writes.active === 0 &&
+    !Object.values(noteDrafts).some((note) => note.length > 0);
   const controls: OfflineTripControls = {
     t,
     locale,
-    message,
-    servedWithoutAnswer,
-    copyCaveat,
-    // A pending or in-flight write may not be reflected on the live list yet.
-    // A note draft exists only in memory and would be lost on navigation.
-    liveOffer:
-      liveAnswering &&
-      liveHref &&
-      pendingOfflineEventCount(envelope) === 0 &&
-      activeWrites === 0 &&
-      !Object.values(noteDrafts).some((note) => note.length > 0)
-        ? liveHref
-        : null,
-    setCheckpoint,
+    message: saved.message,
+    servedWithoutAnswer: saved.servedWithoutAnswer,
+    copyCaveat: saved.copyCaveat,
+    liveOffer: nothingToLose ? answeringHref : null,
+    setCheckpoint: saved.setCheckpoint,
     selectedMeetingDay: displayEnvelope.snapshot.selectedRollCallMeetingDay ?? 0,
     setMeetingDay: (day) => {
       setSelectedDay({ tripId, day });
@@ -228,27 +210,26 @@ function OfflineManifestScreen() {
         .then((next) => dispatchSaved({ type: "loaded", envelope: next }))
         .catch(() => setMessage(t("shared.offlineManifest.single.record.genericError")));
     },
-    busyBooking,
-    busyChecklistItem,
-    busyArrival,
+    busyBooking: writes.busy.booking,
+    busyChecklistItem: writes.busy.checklistItem,
+    busyArrival: writes.busy.arrival,
     noteDrafts,
     setNoteDrafts,
-    record,
-    recordChecklistCheck,
-    recordArrival,
-    reviewTenant,
-    onReviewEnvelope,
+    ...offlineRecorders({
+      t,
+      tripId,
+      envelope: displayEnvelope,
+      checkpoint,
+      expired: view.expired,
+      noteDrafts,
+      setNoteDrafts,
+      dispatchWrites,
+      dispatchSaved,
+      setMessage,
+      reconcile,
+    }),
+    reviewTenant: saved.reviewTenant,
+    onReviewEnvelope: saved.onReviewEnvelope,
   };
-  return (
-    <OfflineTripScreen
-      view={view}
-      controls={controls}
-      tripId={tripId}
-      foreignPendingChanges={foreignPendingChanges}
-      noteLossMessage={tripNoteLossMessage}
-      shellVersionCopy={shellVersionCopy}
-      discardNotice={deviceNotices}
-      reconcile={reconcile}
-    />
-  );
+  return { view, controls };
 }

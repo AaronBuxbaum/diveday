@@ -596,7 +596,6 @@ describe("OfflineTripScreen's paper door", () => {
         tripId="trip-1"
         foreignPendingChanges={false}
         noteLossMessage=""
-        shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
         discardNotice={null}
         reconcile={async () => {}}
       />,

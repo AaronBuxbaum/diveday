@@ -1,5 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { useAnnouncements } from "@/components/use-announcements";
+import { useLatestRead } from "@/components/use-latest-read";
+import { usePickedUpAgain } from "@/components/use-picked-up-again";
 import {
   loadOfflineManifest,
   type OfflineManifestChangeSource,
@@ -10,6 +13,7 @@ import {
   type OfflineManifestEnvelope,
   pendingOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
+import type { StoreReadingEvent } from "./store-reading";
 
 function pendingEventIds(envelope: OfflineManifestEnvelope | null): Set<string> {
   if (!envelope) return new Set();
@@ -38,34 +42,18 @@ export function createSelectedTripStorageState(): SelectedTripStorageState {
 
 export function useSelectedTripPurgeState(
   setMessage: Dispatch<SetStateAction<string>>,
-  setStoreRead: (read: boolean) => void,
-  setStoreReadFailed: (failed: boolean) => void,
+  dispatchReading: Dispatch<StoreReadingEvent>,
 ) {
   const tripPurgedRef = useRef(false);
   const onTripPurged = useCallback(() => {
     tripPurgedRef.current = true;
-    setStoreRead(true);
-    setStoreReadFailed(false);
+    dispatchReading("opened");
     setMessage("");
-  }, [setMessage, setStoreRead, setStoreReadFailed]);
+  }, [setMessage, dispatchReading]);
   return { tripPurgedRef, onTripPurged };
 }
 
-// length-ok: over the limit when the rule was set
-export function useSelectedTripStorage({
-  tripId,
-  verifiedTenantRevision,
-  tripPurgedRef,
-  storageStateRef,
-  onEnvelope,
-  onReadStarted,
-  onOnline,
-  setMessage,
-  t,
-  setStoreRead,
-  setStoreReadFailed,
-  refreshDiscarded,
-}: {
+type SelectedTripReading = {
   tripId: string;
   verifiedTenantRevision: number;
   tripPurgedRef: { current: boolean };
@@ -75,16 +63,19 @@ export function useSelectedTripStorage({
   onOnline: () => void;
   setMessage: Dispatch<SetStateAction<string>>;
   t: OfflineManifestTranslator;
-  setStoreRead: (read: boolean) => void;
-  setStoreReadFailed: (failed: boolean) => void;
+  dispatchReading: Dispatch<StoreReadingEvent>;
   refreshDiscarded: () => void;
-}) {
+};
+
+type PendingTransition = { added: number; removed: number };
+
+function useObservedPendingEvents(tripId: string) {
   const observedPendingEventsRef = useRef<{ tripId: string | null; ids: Set<string> }>({
     tripId: null,
     ids: new Set(),
   });
-  const observePendingEvents = useCallback(
-    (saved: OfflineManifestEnvelope | null) => {
+  return useCallback(
+    (saved: OfflineManifestEnvelope | null): PendingTransition => {
       const nextIds = pendingEventIds(saved);
       const observed = observedPendingEventsRef.current;
       const previousIds = observed.tripId === tripId ? observed.ids : new Set<string>();
@@ -95,177 +86,179 @@ export function useSelectedTripStorage({
     },
     [tripId],
   );
+}
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!tripId) return;
-    let active = true;
-    const reload = (source?: OfflineManifestChangeSource) => {
+function shouldRetryPending(
+  saved: OfflineManifestEnvelope | null,
+  source: OfflineManifestChangeSource | undefined,
+  { added, removed }: PendingTransition,
+): boolean {
+  if (source?.origin !== "other-context-broadcast") return false;
+  if (saved === null || pendingOfflineEventCount(saved) === 0) return false;
+  return (
+    source.reason === "snapshot" ||
+    source.reason === "record" ||
+    (source.reason === "sync" && (added > 0 || removed > 0)) ||
+    (source.reason === "unknown" && added > 0)
+  );
+}
+
+function useTripReload({
+  tripId,
+  tripPurgedRef,
+  storageStateRef,
+  onEnvelope,
+  onReadStarted,
+  observePendingEvents,
+  onOnline,
+  setMessage,
+  t,
+  dispatchReading,
+}: SelectedTripReading & {
+  observePendingEvents: (saved: OfflineManifestEnvelope | null) => PendingTransition;
+}) {
+  return useCallback(
+    (source?: OfflineManifestChangeSource) => {
       const state = storageStateRef.current;
       const request = ++state.readRequest;
       const changeRevision = state.changeRevision;
+      const overtaken = () => {
+        const current = storageStateRef.current;
+        return request !== current.readRequest || changeRevision !== current.changeRevision;
+      };
       onReadStarted();
       void loadOfflineManifest(tripId)
         .then((saved) => {
-          const current = storageStateRef.current;
-          if (
-            !active ||
-            request !== current.readRequest ||
-            changeRevision !== current.changeRevision
-          ) {
-            return;
-          }
-          if (tripPurgedRef.current) {
-            // The purge has painted the removed-copy state: settle the opening without repainting the envelope.
-            setStoreRead(true);
-            setStoreReadFailed(false);
-            return;
-          }
+          if (overtaken()) return;
+          // The purge has painted the removed-copy state: settle the opening without repainting the envelope.
+          if (tripPurgedRef.current) return dispatchReading("opened");
           const pendingTransition = observePendingEvents(saved);
           onEnvelope(saved);
-          setStoreRead(true);
-          setStoreReadFailed(false);
-          const hasPendingWork = saved !== null && pendingOfflineEventCount(saved) > 0;
-          const shouldRetryPending =
-            source?.origin === "other-context-broadcast" &&
-            hasPendingWork &&
-            (source.reason === "snapshot" ||
-              source.reason === "record" ||
-              (source.reason === "sync" &&
-                (pendingTransition.added > 0 || pendingTransition.removed > 0)) ||
-              (source.reason === "unknown" && pendingTransition.added > 0));
-          if (shouldRetryPending && navigator.onLine) {
+          dispatchReading("opened");
+          if (shouldRetryPending(saved, source, pendingTransition) && navigator.onLine) {
             queueMicrotask(onOnline);
           }
         })
         .catch(() => {
-          const current = storageStateRef.current;
-          if (
-            !active ||
-            request !== current.readRequest ||
-            changeRevision !== current.changeRevision
-          ) {
-            return;
-          }
-          if (tripPurgedRef.current) {
-            setStoreRead(true);
-            setStoreReadFailed(false);
-            return;
-          }
+          if (overtaken()) return;
+          if (tripPurgedRef.current) return dispatchReading("opened");
           // Possibly the first read to settle: show the unreadable-copy state, not an endless "Opening".
-          setStoreRead(true);
-          setStoreReadFailed(true);
+          dispatchReading("failed");
           setMessage(t("shared.offlineManifest.reconcile.singleLoadError"));
         });
-    };
-    storageStateRef.current.reload = reload;
-    const unsubscribe = subscribeOfflineManifestChanges((changedTripId, source) => {
+    },
+    [
+      tripId,
+      tripPurgedRef,
+      storageStateRef,
+      onEnvelope,
+      onReadStarted,
+      observePendingEvents,
+      onOnline,
+      setMessage,
+      t,
+      dispatchReading,
+    ],
+  );
+}
+
+function useTripFirstRead({
+  tripId,
+  verifiedTenantRevision,
+  tripPurgedRef,
+  storageStateRef,
+  onEnvelope,
+  onReadStarted,
+  observePendingEvents,
+  onOnline,
+  refreshDiscarded,
+  setMessage,
+  t,
+  dispatchReading,
+  reload,
+}: SelectedTripReading & {
+  observePendingEvents: (saved: OfflineManifestEnvelope | null) => PendingTransition;
+  reload: () => void;
+}) {
+  const read = useCallback(
+    (left: AbortSignal) => {
+      const state = storageStateRef.current;
+      left.addEventListener("abort", () => {
+        state.readRequest += 1;
+        if (state.reload === reload) state.reload = () => {};
+      });
+      state.reload = reload;
+      if (verifiedTenantRevision > 0) dispatchReading("retrying");
+      tripPurgedRef.current = false;
+      onReadStarted();
+      const request = ++state.readRequest;
+      const changeRevision = state.changeRevision;
+      void loadOfflineManifest(tripId)
+        .then((saved) => {
+          if (left.aborted) return;
+          if (request !== state.readRequest) {
+            // The gone latch keeps it off screen; only its shop slug classifies the removal.
+            if (tripPurgedRef.current) onEnvelope(saved);
+            return;
+          }
+          if (changeRevision !== state.changeRevision) {
+            state.reload();
+            return;
+          }
+          observePendingEvents(saved);
+          onEnvelope(saved);
+          dispatchReading("retrying");
+          if (saved && navigator.onLine && !tripPurgedRef.current) queueMicrotask(onOnline);
+        })
+        .catch(() => {
+          if (request !== state.readRequest) return;
+          if (tripPurgedRef.current) return dispatchReading("retrying");
+          dispatchReading("failed");
+          setMessage(t("shared.offlineManifest.reconcile.singleLoadError"));
+        })
+        .finally(() => {
+          if (request !== state.readRequest) return;
+          dispatchReading("settled");
+          refreshDiscarded();
+        });
+    },
+    [
+      tripId,
+      verifiedTenantRevision,
+      tripPurgedRef,
+      storageStateRef,
+      onEnvelope,
+      onReadStarted,
+      observePendingEvents,
+      onOnline,
+      refreshDiscarded,
+      setMessage,
+      t,
+      dispatchReading,
+      reload,
+    ],
+  );
+  useLatestRead(tripId ? read : null);
+}
+
+export function useSelectedTripStorage(reading: SelectedTripReading) {
+  const { tripId, storageStateRef, onOnline } = reading;
+  const observePendingEvents = useObservedPendingEvents(tripId);
+  const reload = useTripReload({ ...reading, observePendingEvents });
+  useAnnouncements(
+    tripId ? subscribeOfflineManifestChanges : null,
+    (changedTripId: string, source: OfflineManifestChangeSource) => {
       if (changedTripId !== tripId) return;
       storageStateRef.current.changeRevision += 1;
       reload(source);
-    });
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        reload();
-        if (navigator.onLine) queueMicrotask(onOnline);
-      }
-    };
-    const onNetworkOnline = () => queueMicrotask(onOnline);
-    const onFocus = () => {
+    },
+  );
+  usePickedUpAgain(tripId !== "", {
+    onReturn: () => {
       reload();
       if (navigator.onLine) queueMicrotask(onOnline);
-    };
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("online", onNetworkOnline);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      active = false;
-      storageStateRef.current.readRequest += 1;
-      if (storageStateRef.current.reload === reload) {
-        storageStateRef.current.reload = () => {};
-      }
-      unsubscribe();
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("online", onNetworkOnline);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [
-    tripId,
-    tripPurgedRef,
-    storageStateRef,
-    onEnvelope,
-    onReadStarted,
-    observePendingEvents,
-    onOnline,
-    setMessage,
-    t,
-    setStoreRead,
-    setStoreReadFailed,
-  ]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!tripId) return;
-    let active = true;
-    if (verifiedTenantRevision > 0) setStoreReadFailed(false);
-    tripPurgedRef.current = false;
-    onReadStarted();
-    const state = storageStateRef.current;
-    const request = ++state.readRequest;
-    const changeRevision = state.changeRevision;
-    void loadOfflineManifest(tripId)
-      .then((saved) => {
-        const current = storageStateRef.current;
-        if (!active) return;
-        if (request !== current.readRequest) {
-          // The gone latch keeps it off screen; only its shop slug classifies the removal.
-          if (tripPurgedRef.current) onEnvelope(saved);
-          return;
-        }
-        if (changeRevision !== current.changeRevision) {
-          current.reload();
-          return;
-        }
-        observePendingEvents(saved);
-        onEnvelope(saved);
-        setStoreReadFailed(false);
-        if (saved && navigator.onLine && !tripPurgedRef.current) queueMicrotask(onOnline);
-      })
-      .catch(() => {
-        if (active && request === storageStateRef.current.readRequest) {
-          if (tripPurgedRef.current) {
-            setStoreReadFailed(false);
-          } else {
-            setStoreReadFailed(true);
-            setMessage(t("shared.offlineManifest.reconcile.singleLoadError"));
-          }
-        }
-      })
-      .finally(() => {
-        if (active && request === storageStateRef.current.readRequest) {
-          setStoreRead(true);
-          refreshDiscarded();
-        }
-      });
-    return () => {
-      active = false;
-      if (storageStateRef.current.readRequest === request) {
-        storageStateRef.current.readRequest += 1;
-      }
-    };
-  }, [
-    tripId,
-    verifiedTenantRevision,
-    tripPurgedRef,
-    storageStateRef,
-    onEnvelope,
-    onReadStarted,
-    observePendingEvents,
-    onOnline,
-    refreshDiscarded,
-    setStoreRead,
-    setStoreReadFailed,
-    setMessage,
-    t,
-  ]);
+    },
+    onSignal: () => queueMicrotask(onOnline),
+  });
+  useTripFirstRead({ ...reading, observePendingEvents, reload });
 }

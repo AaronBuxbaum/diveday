@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 
 export const LIVE_RETRY_MS = 5_000;
@@ -13,10 +15,9 @@ export const LIVE_ATTEMPT_TIMEOUT_MS = 3_000;
  * `online` never fires, so this asks the live page itself. It never leaves the page: the captain chooses.
  * A redirect (a session that ended) is not an answer.
  */
-export function useLiveAnswering(liveHref: string | null): boolean {
+export function usePageAnswering(liveHref: string | null): boolean {
   const [answering, setAnswering] = useState(false);
 
-  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     setAnswering(false);
     if (!liveHref) return;
@@ -30,7 +31,6 @@ export function useLiveAnswering(liveHref: string | null): boolean {
       attempt = controller;
       let deadline: ReturnType<typeof setTimeout> | undefined;
       const givenUp = new Promise<null>((resolve) => {
-        // effect-ok: over the limit when the rule was set
         deadline = setTimeout(() => {
           controller.abort();
           resolve(null);
@@ -57,7 +57,6 @@ export function useLiveAnswering(liveHref: string | null): boolean {
     };
 
     const next = () => {
-      // effect-ok: over the limit when the rule was set
       timer = setTimeout(async () => {
         const answered = await ask();
         if (stopped) return;

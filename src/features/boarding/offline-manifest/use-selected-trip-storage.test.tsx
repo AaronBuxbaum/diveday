@@ -5,7 +5,7 @@ import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { record } from "@/test/narrow";
 import "fake-indexeddb/auto";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   appendOfflineRollCall,
@@ -21,6 +21,7 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
+import { storeReadingReducer } from "./store-reading";
 import { useSelectedTripStorage } from "./use-selected-trip-storage";
 import { richPayload } from "./view-fixtures.test-support";
 
@@ -87,8 +88,7 @@ describe("selected-trip storage invalidation", () => {
 
     const mounted = renderHook(() => {
       const [message, setMessage] = useState("");
-      const [read, setRead] = useState(false);
-      const [, setReadFailed] = useState(false);
+      const [reading, dispatchReading] = useReducer(storeReadingReducer, "unopened");
       const [checkpoint, setCheckpoint] = useState<RollCallCheckpoint>("departure");
       const tripPurgedRef = useRef(false);
       const verifiedTenantSlugRef = useRef<string | null>("blue-mantis");
@@ -115,11 +115,10 @@ describe("selected-trip storage invalidation", () => {
         onOnline: reconcile,
         setMessage,
         t,
-        setStoreRead: setRead,
-        setStoreReadFailed: setReadFailed,
+        dispatchReading,
         refreshDiscarded: () => {},
       });
-      return { checkpoint, message, read };
+      return { checkpoint, message, read: reading === "read" };
     });
 
     await waitFor(() => expect(mounted.result.current.read).toBe(true));
@@ -251,9 +250,8 @@ describe("selected-trip storage invalidation", () => {
 
     const mounted = renderHook(() => {
       const [envelope, setEnvelope] = useState<OfflineManifestEnvelope | null>(null);
-      const [read, setRead] = useState(false);
+      const [reading, dispatchReading] = useReducer(storeReadingReducer, "unopened");
       const [message, setMessage] = useState("");
-      const [, setReadFailed] = useState(false);
       const tripPurgedRef = useRef(false);
       useSelectedTripStorage({
         tripId,
@@ -265,11 +263,10 @@ describe("selected-trip storage invalidation", () => {
         onOnline: () => {},
         setMessage,
         t,
-        setStoreRead: setRead,
-        setStoreReadFailed: setReadFailed,
+        dispatchReading,
         refreshDiscarded: () => {},
       });
-      return { envelope, read, message };
+      return { envelope, read: reading === "read", message };
     });
     await waitFor(() => expect(mounted.result.current.read).toBe(true));
     expect(mounted.result.current.envelope?.events[0]?.note).toBe("Nora Quinn is still below.");
@@ -332,7 +329,7 @@ describe("selected-trip storage invalidation", () => {
       throw new Error("storage refused");
     });
     const setMessage = vi.fn();
-    const setStoreReadFailed = vi.fn();
+    const dispatchReading = vi.fn();
     const mounted = renderHook(() =>
       useSelectedTripStorage({
         tripId,
@@ -344,8 +341,7 @@ describe("selected-trip storage invalidation", () => {
         onOnline: () => {},
         setMessage,
         t,
-        setStoreRead: () => {},
-        setStoreReadFailed,
+        dispatchReading,
         refreshDiscarded: () => {},
       }),
     );
@@ -354,7 +350,9 @@ describe("selected-trip storage invalidation", () => {
       await expect(loadOfflineManifest(tripId)).rejects.toThrow("storage refused");
     });
     const reports = closed ? 0 : 1;
-    expect(setStoreReadFailed.mock.calls.filter(([failed]) => failed)).toHaveLength(reports);
+    expect(dispatchReading.mock.calls.filter(([event]) => event === "failed")).toHaveLength(
+      reports,
+    );
     expect(setMessage).toHaveBeenCalledTimes(reports);
   });
 });

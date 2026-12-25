@@ -1,4 +1,5 @@
-import { type RefObject, useCallback, useEffect } from "react";
+import { type RefObject, useCallback } from "react";
+import { onReconnect, useLatestRead } from "@/components/use-latest-read";
 import {
   listOfflineManifests,
   subscribeOfflineManifestChanges,
@@ -35,6 +36,15 @@ export function foreignPendingTrip(
   return hasForeignPendingManifestChanges([...latest, selected], currentShopSlug);
 }
 
+function onStoreOrSignal(again: () => void) {
+  const leaveStore = subscribeOfflineManifestChanges(() => again());
+  const leaveSignal = onReconnect(again);
+  return () => {
+    leaveStore();
+    leaveSignal();
+  };
+}
+
 export function useTripPendingManifestInventory({
   tripId,
   tenantSlugRef,
@@ -54,18 +64,16 @@ export function useTripPendingManifestInventory({
   onInventoryReady: (saved: OfflineManifestEnvelope[]) => void;
   allCaughtUpMessage: string;
 }) {
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!tripId) return;
-    let latestRequest = Symbol();
-    const refresh = () => {
-      const request = Symbol();
-      latestRequest = request;
+  const read = useCallback(
+    (overtaken: AbortSignal) => {
       // Until this tenant's latest read settles, the pending queue may hold another shop's work.
       inventoryReadyRef.current = false;
+      overtaken.addEventListener("abort", () => {
+        inventoryReadyRef.current = false;
+      });
       void listOfflineManifests()
         .then((saved) => {
-          if (request !== latestRequest) return;
+          if (overtaken.aborted) return;
           setList(saved);
           inventoryReadyRef.current = true;
           onInventoryReady(saved);
@@ -80,26 +88,18 @@ export function useTripPendingManifestInventory({
         .catch(() => {
           // A failed inventory is no evidence of zero foreign pending events.
         });
-    };
-    refresh();
-    const unsubscribe = subscribeOfflineManifestChanges(() => refresh());
-    window.addEventListener("online", refresh);
-    return () => {
-      latestRequest = Symbol();
-      inventoryReadyRef.current = false;
-      unsubscribe();
-      window.removeEventListener("online", refresh);
-    };
-  }, [
-    tripId,
-    tenantSlugRef,
-    verifiedTenantRevision,
-    inventoryReadyRef,
-    setList,
-    setMessage,
-    onInventoryReady,
-    allCaughtUpMessage,
-  ]);
+    },
+    [
+      tenantSlugRef,
+      verifiedTenantRevision,
+      inventoryReadyRef,
+      setList,
+      setMessage,
+      onInventoryReady,
+      allCaughtUpMessage,
+    ],
+  );
+  useLatestRead(tripId ? read : null, onStoreOrSignal);
 }
 
 export function useSavedManifestList({
