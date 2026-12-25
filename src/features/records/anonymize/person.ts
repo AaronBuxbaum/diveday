@@ -51,6 +51,7 @@ import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import type { ProcessorErasureTargetInput } from "@/features/records/processor-erasure";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { toEmail } from "@/lib/people/email";
+import { mustExist } from "@/lib/platform/must-exist";
 
 const ERASED_PERSON_COLUMNS = {
   fullName: ANONYMIZED_PERSON_NAME,
@@ -313,13 +314,15 @@ async function deleteRegisteredPersonRows(
   const chain = [ctx.personId, ...ctx.mergedShellIds];
   for (const { table: name, column: columnName } of erasedPersonRowDeletes()) {
     // `erasure-coverage.test.ts` reads this name: it stands for every registry delete.
-    const registeredTable = SCHEMA_TABLES.get(name);
-    const columns = registeredTable ? Object.values(getTableColumns(registeredTable)) : [];
-    const shopColumn = columns.find((column) => column.name === "shop_id");
-    const personColumn = columns.find((column) => column.name === columnName);
-    if (!registeredTable || !shopColumn || !personColumn) {
-      throw new Error(`anonymize: registry delete ${name}.${columnName} names no live column`);
-    }
+    const registeredTable = mustExist(SCHEMA_TABLES.get(name), `the erased table ${name}`);
+    const columns = Object.values(getTableColumns(registeredTable));
+    const liveColumn = (wanted: string) =>
+      mustExist(
+        columns.find((column) => column.name === wanted),
+        `the erased column ${name}.${wanted}`,
+      );
+    const shopColumn = liveColumn("shop_id");
+    const personColumn = liveColumn(columnName);
     await tx
       .delete(registeredTable)
       .where(and(eq(shopColumn, ctx.shopId), inArray(personColumn, chain)));

@@ -1,4 +1,5 @@
 import type { MedicalAnswers, MedicalJurisdiction } from "@/db/schema";
+import { mustExist } from "@/lib/platform/must-exist";
 
 type MedicalQuestionSection =
   | "primary"
@@ -357,7 +358,7 @@ const BY_KEY = new Map(
 export function questionnaireForJurisdiction(
   _jurisdiction: MedicalJurisdiction,
 ): MedicalQuestionnaire {
-  return CURRENT_QUESTIONNAIRES[0] ?? RSTC_QUESTIONNAIRE;
+  return RSTC_QUESTIONNAIRE;
 }
 
 export function findQuestionnaireVersion(id: string, version: number): MedicalQuestionnaire | null {
@@ -548,7 +549,7 @@ export type MedicalResult =
 /** Validate the exact questionnaire version before deriving a result. */
 export function validateMedicalAnswers(
   answers: MedicalAnswers,
-  options: { requireComplete?: boolean; requireCurrent?: boolean } = {},
+  options: { requireCurrent?: boolean } = {},
 ): { ok: true; questionnaire: MedicalQuestionnaire } | { ok: false; missingQuestionIds: string[] } {
   const questionnaire = findQuestionnaireVersion(
     answers.questionnaireId,
@@ -569,17 +570,15 @@ export function validateMedicalAnswers(
     return { ok: false, missingQuestionIds: ["questionnaire"] };
   }
   const applicable = applicableMedicalQuestions(questionnaire, answers.responses);
-  const missing = options.requireComplete
-    ? applicable
-        .filter((question) => typeof answers.responses[question.id] !== "boolean")
-        .map((q) => q.id)
-    : [];
+  const missing = applicable
+    .filter((question) => typeof answers.responses[question.id] !== "boolean")
+    .map((q) => q.id);
   return missing.length ? { ok: false, missingQuestionIds: missing } : { ok: true, questionnaire };
 }
 
 /** Calculate the published form's outcome. Incomplete input fails closed. */
 export function calculateMedicalResult(answers: MedicalAnswers): MedicalResult {
-  const validated = validateMedicalAnswers(answers, { requireComplete: true });
+  const validated = validateMedicalAnswers(answers);
   if (!validated.ok)
     return { status: "incomplete", missingQuestionIds: validated.missingQuestionIds };
   const flagged = applicableMedicalQuestions(validated.questionnaire, answers.responses).filter(
@@ -649,12 +648,13 @@ export type MedicalReferralRef =
   | { kind: "box"; box: string; number: number }
   | { kind: "dental" };
 
-function referralRef(questionId: string): MedicalReferralRef | null {
+function referralRef(questionId: string): MedicalReferralRef {
+  if (questionId === "dental_recovery") return { kind: "dental" };
   const numbered = /^q(\d+)$/.exec(questionId);
   if (numbered) return { kind: "question", number: Number(numbered[1]) };
-  const [, letter, boxNumber] = /^box_([a-g])_(\d+)$/.exec(questionId) ?? [];
-  if (letter) return { kind: "box", box: letter.toUpperCase(), number: Number(boxNumber) };
-  return questionId === "dental_recovery" ? { kind: "dental" } : null;
+  const place = `a place on the medical form for ${questionId}`;
+  const boxed = mustExist(/^box_([a-g])_(\d+)$/.exec(questionId), place);
+  return { kind: "box", box: mustExist(boxed[1], place).toUpperCase(), number: Number(boxed[2]) };
 }
 
 /** One answer that calls for a physician: where it sits on the form, and the form's own words. */
@@ -672,11 +672,10 @@ export function referralItems(answers: MedicalAnswers | null): MedicalReferralIt
   if (!answers) return [];
   const result = calculateMedicalResult(answers);
   if (result.status !== "physician_review") return [];
-  return result.flaggedQuestionIds.flatMap((id, index) => {
-    const ref = referralRef(id);
-    const prompt = result.flaggedPrompts[index];
-    return ref && prompt ? [{ ref, prompt }] : [];
-  });
+  return result.flaggedQuestionIds.map((id, index) => ({
+    ref: referralRef(id),
+    prompt: mustExist(result.flaggedPrompts[index], `the prompt of ${id}`),
+  }));
 }
 
 /** The published form a stored answer set was given on, or null for one no version reads. */
