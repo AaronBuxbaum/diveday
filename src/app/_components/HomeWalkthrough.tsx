@@ -27,7 +27,7 @@ export function HomeWalkthrough({
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<boolean | null>(null);
   const [held, setHeld] = useState(false);
-  const rootRef = useRef<HTMLFieldSetElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const sliding = useRef(false);
   const total = beats.length;
@@ -71,7 +71,7 @@ export function HomeWalkthrough({
   });
 
   return (
-    <fieldset
+    <section
       ref={rootRef}
       aria-roledescription="walkthrough"
       aria-label={t("label")}
@@ -81,7 +81,7 @@ export function HomeWalkthrough({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerEnd}
       onPointerLeave={onPointerEnd}
-      className="relative min-w-0 scroll-mt-20 overflow-x-clip"
+      className="relative scroll-mt-20 overflow-x-clip"
     >
       {ready ? (
         <>
@@ -100,7 +100,7 @@ export function HomeWalkthrough({
       ) : null}
       {children}
       {ready ? <p className="mt-4 text-sm text-muted">{t("hint")}</p> : null}
-    </fieldset>
+    </section>
   );
 }
 

@@ -258,7 +258,7 @@ test("the homepage walkthrough follows one diver, by hand and by itself", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const t = diverTranslator("en-US");
-  const walk = page.getByRole("group", { name: t("marketing.home.walk.label") });
+  const walk = page.getByRole("region", { name: t("marketing.home.walk.label") });
   await expect(walk.locator("ol[data-walk-list]")).toHaveAttribute("data-walk", "");
 
   // Reduced motion: it waits on the first beat, paused.
@@ -313,13 +313,13 @@ test("the walkthrough's bar fills as the clock, and holding the screen freezes i
 }) => {
   await page.goto("/");
   const t = diverTranslator("en-US");
-  const walk = page.getByRole("group", { name: t("marketing.home.walk.label") });
+  const walk = page.getByRole("region", { name: t("marketing.home.walk.label") });
   // Scroll once the walk has taken over: the page shortens under the reader when it does.
   await expect(walk.locator("ol[data-walk-list]")).toHaveAttribute("data-walk", "");
   const swapsWaitingForAReader = await walk.locator("[data-walk-idle]").evaluate((list) =>
     [...list.querySelectorAll("*")]
-      .map((element) => getComputedStyle(element, "::after"))
-      .filter((style) => style.content !== "none" && style.animationName !== "none")
+      .map((element) => getComputedStyle(element))
+      .filter((style) => style.animationName.startsWith("walk-"))
       .map((style) => style.animationPlayState),
   );
   expect(new Set(swapsWaitingForAReader)).toEqual(new Set(["paused"]));

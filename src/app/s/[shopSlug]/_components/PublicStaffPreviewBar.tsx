@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -12,12 +11,14 @@ export function PublicStaffPreviewBar({
   shopSlug,
   board,
   manage,
-  children,
+  short,
+  long,
 }: {
   shopSlug: string;
   board: string;
   manage: string;
-  children: ReactNode;
+  short: string;
+  long: string;
 }) {
   const pathname = usePathname();
   // This layout can stream after the reader has already navigated to a trip.
@@ -29,7 +30,10 @@ export function PublicStaffPreviewBar({
   return (
     <div role="status" className="border-b border-border bg-surface-sunken">
       <div className="mx-auto flex w-full max-w-6xl items-center sm:flex-wrap justify-between gap-x-4 gap-y-1.5 px-4 py-1.5 text-sm sm:px-6 [overflow-wrap:normal]">
-        <p className="flex min-w-0 items-center text-muted sm:min-h-11">{children}</p>
+        <p className="flex min-w-0 items-center text-muted sm:min-h-11">
+          <span className="sm:hidden">{short}</span>
+          <span className="max-sm:hidden">{long}</span>
+        </p>
         <Link
           href={tripId ? `/shop/${shopSlug}/trips/${tripId}` : `/shop/${shopSlug}/schedule/board`}
           className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}

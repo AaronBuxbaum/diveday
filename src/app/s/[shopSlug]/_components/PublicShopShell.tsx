@@ -250,10 +250,9 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           shopSlug={shop.slug}
           board={staffT("shared.publicPreview.openTheBoard")}
           manage={staffT("trips.publicPreview.manage")}
-        >
-          <span className="sm:hidden">{staffT("shared.publicPreview.divesSee")}</span>
-          <span className="max-sm:hidden">{staffT("shared.publicPreview.youWorkHere")}</span>
-        </LazyPublicStaffPreviewBar>
+          short={staffT("shared.publicPreview.divesSee")}
+          long={staffT("shared.publicPreview.youWorkHere")}
+        />
       ) : null}
       {!isEmbed && shop ? (
         <PublicShopHeader

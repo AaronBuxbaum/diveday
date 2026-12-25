@@ -24,11 +24,7 @@ const WORDS = {
 
 function staffBar() {
   cleanup();
-  render(
-    <PublicStaffPreviewBar shopSlug="blue-mantis" board={WORDS.board} manage="Manage this trip">
-      <span>{WORDS.short}</span>
-    </PublicStaffPreviewBar>,
-  );
+  render(<PublicStaffPreviewBar shopSlug="blue-mantis" manage="Manage this trip" {...WORDS} />);
   const link = screen.getByRole("link", { name: WORDS.board });
   const row = instance(link.parentElement, HTMLElement);
   const sentence = instance(screen.getByText(WORDS.short).parentElement, HTMLElement);

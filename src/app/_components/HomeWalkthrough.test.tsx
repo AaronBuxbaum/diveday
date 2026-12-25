@@ -101,7 +101,7 @@ describe("the homepage walkthrough", () => {
   it("moves with the arrow keys and wraps around", () => {
     mockMotion(true);
     setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     fireEvent.keyDown(group, { key: "ArrowLeft" });
     expect(screen.getByText("Third")).toBeInTheDocument();
     fireEvent.keyDown(group, { key: "ArrowRight" });
@@ -111,7 +111,7 @@ describe("the homepage walkthrough", () => {
   it("moves on a swipe and on a tap of a screen, not on a tap elsewhere", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200 });
     fireEvent.pointerMove(group, { clientX: 100 });
@@ -132,7 +132,7 @@ describe("the homepage walkthrough", () => {
   it("moves on a finger swipe that leans a little up, and claims the sideways move", () => {
     mockMotion(true);
     setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     fireEvent.touchStart(group, { touches: [{ clientX: 200, clientY: 50 }] });
     const sideways = fireEvent.touchMove(group, { touches: [{ clientX: 120, clientY: 40 }] });
     fireEvent.touchEnd(group, { changedTouches: [{ clientX: 100, clientY: 38 }] });
@@ -143,7 +143,7 @@ describe("the homepage walkthrough", () => {
   it("never moves on or taps when a touch that began as a scroll drifts sideways", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     // Mostly down, then a long sideways drift: still the page scrolling.
     fireEvent.touchStart(frame, { touches: [{ clientX: 200, clientY: 50 }] });
@@ -168,7 +168,7 @@ describe("the homepage walkthrough", () => {
   it("follows a drag with the beat, moves on past the threshold and springs back short of it", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 170, clientY: 52 });
@@ -188,7 +188,7 @@ describe("the homepage walkthrough", () => {
   it("does not drag on a mostly vertical move, which is the page scrolling", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 190, clientY: 120 });
@@ -219,7 +219,7 @@ describe("the homepage walkthrough", () => {
       container.querySelector<HTMLElement>(
         "[data-walk-controls] ~ div > button > span > span:last-child",
       );
-    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
+    const group = screen.getByRole("region", { name: "Follow one diver through a dive day" });
     act(() => void vi.advanceTimersByTime(10_350));
     const half = Number.parseFloat(fill()?.style.transform.replace("scaleX(", "") ?? "0");
     expect(half).toBeGreaterThan(0.4);

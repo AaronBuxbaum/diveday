@@ -72,6 +72,7 @@ const THREAD_SHELL_COMPONENTS = [
   ),
   // The expired organizer's ledger is a terminal state of the readiness bearer page.
   "app/(token)/ready/[token]/_components/ExpiredGroupHoldLedger.tsx",
+  "app/(token)/ready/[token]/_components/ReadyBookedPage.tsx",
 ];
 
 describe("ThreadShell", () => {
