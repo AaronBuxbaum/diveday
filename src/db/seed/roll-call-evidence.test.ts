@@ -279,7 +279,10 @@ describe("fixture evidence authorship", () => {
             available.add(canonicalRollCallEvidenceId(row));
           }
           const projection = foldRollCallEvidence(
-            scopedCausalEvidence(stored, common.checkpoint, 0),
+            scopedCausalEvidence(
+              stored.map((row) => ({ ...row, day: 0 })),
+              common.checkpoint,
+            ),
             common.checkpoint,
           );
           expect(stored.find((row) => row.id === ids[2])).toMatchObject({
