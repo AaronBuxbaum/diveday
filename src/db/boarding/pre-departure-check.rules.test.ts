@@ -63,7 +63,7 @@ async function scene() {
 }
 
 describe("a shop's own list", () => {
-  it("numbers the first line from the top, and skips the numbers of deleted lines only at the end", async () => {
+  it("numbers the first line from the top, and a new one after the last line still listed", async () => {
     const { db, by, line, shop } = await newShop("dock-a");
     const first = await line("  Radio  ");
     const second = await line("Flares");
@@ -76,6 +76,12 @@ describe("a shop's own list", () => {
     expect(await listChecklistItems(db, shop.id)).toEqual([
       { id: first, label: "Radio", sortOrder: 0 },
       { id: again, label: "Flares", sortOrder: 1 },
+    ]);
+    await deleteChecklistItem(db, { ...by, itemId: first });
+    const last = await line("Horn");
+    expect(await listChecklistItems(db, shop.id)).toEqual([
+      { id: again, label: "Flares", sortOrder: 1 },
+      { id: last, label: "Horn", sortOrder: 2 },
     ]);
     const [gone] = await db
       .select({

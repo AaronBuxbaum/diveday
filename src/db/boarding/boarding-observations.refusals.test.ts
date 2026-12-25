@@ -141,7 +141,8 @@ describe("two taps landing at the same moment", () => {
 
   it("are one sighting, whether the same tap or another staffer's", async () => {
     const clientKey = randomUUID();
-    for (const over of [{ clientKey }, {}]) {
+    const other = await insertStaff(ctx.db, at.shopId, ["divemaster"]);
+    for (const over of [{ clientKey }, { recordedByPersonId: other.id }]) {
       await ctx.db.delete(boardingObservations);
       const { id, db } = racing(over);
       expect(await tap({ clientKey }, db)).toEqual({

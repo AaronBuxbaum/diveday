@@ -35,9 +35,9 @@ import {
 
 const ctx = fileScopedShopContext();
 
-async function scene(startsAt = new Date("2027-06-12T14:00:00Z")) {
+async function scene(startsAt = new Date("2027-06-12T14:00:00Z"), timezone = "UTC") {
   const { db } = ctx;
-  const shop = await insertShop(db, { depthUnit: "meters" });
+  const shop = await insertShop(db, { depthUnit: "meters", timezone });
   const trip = await insertTrip(db, shop.id, { startsAt });
   const staff = await insertStaff(db, shop.id, ["owner"]);
   const site = await insertDiveSite(db, { shopId: shop.id, maxDepthMeters: 30 });
@@ -117,7 +117,10 @@ describe("a site too deep for the diver", () => {
   });
 
   it("measures a young diver's age on the shop's own day of the dive", async () => {
-    const { diver, verified, ask, depth, said } = await scene(new Date("2027-06-12T23:30:00Z"));
+    const { diver, verified, ask, depth, said } = await scene(
+      new Date("2027-06-13T00:30:00Z"),
+      "America/Cancun",
+    );
     await ask(null);
     await depth(18);
     const turning = await diver("2015-06-12");
@@ -283,7 +286,10 @@ it("wants a guardian beside a signature the booker says is a minor's, on this se
 });
 
 it("holds a course's diver to its minimum age on the day of the course", async () => {
-  const { db, shop, trip, diver, ask, said } = await scene();
+  const { db, shop, trip, diver, ask, said } = await scene(
+    new Date("2027-06-13T00:30:00Z"),
+    "America/Cancun",
+  );
   await ask(null);
   const course = await insertCourse(db, { shopId: shop.id, minimumAge: 12 });
   await db
