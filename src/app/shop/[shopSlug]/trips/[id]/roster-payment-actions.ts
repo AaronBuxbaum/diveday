@@ -8,16 +8,17 @@ import type { PaymentStatus } from "@/db/schema";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { single, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
+import { centsOrZero } from "@/lib/money/cents";
 import {
   addsToHeldMoney,
   HAND_MARK_STATUSES,
-  heldAfterDepositReceipt,
-  heldAfterMark,
+  handMoneyAfterMark,
   markNeedsWriteOffRight,
   owedBeforeHandMark,
   readExternalRefundAmount,
   readPaymentMarkForm,
 } from "@/lib/money/payment-marks";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { noticeUrl } from "@/lib/platform/staff-notices";
@@ -107,23 +108,18 @@ export const markPaymentAction = defineAction({
     // not already hold: a staffer recording the cash on a seat already marked
     // paid is a real write, and a re-submit with the amount left blank is not
     // a request to wipe one.
+    const seat = current ? { ...current, paidOnlyExtras } : null;
     const incrementalReceipt =
-      current &&
-      addsToHeldMoney({ ...current, paidOnlyExtras }) &&
-      (mark.kind === "money" || mark.kind === "no_money")
-        ? { previous: current, mark }
-        : null;
+      seat !== null && addsToHeldMoney(seat) && (mark.kind === "money" || mark.kind === "no_money");
     if (incrementalReceipt && version === null)
       return land(back, "invalid", { extra: { bid: bookingId } });
-    const held = incrementalReceipt
-      ? heldAfterDepositReceipt(incrementalReceipt.previous, incrementalReceipt.mark)
-      : heldAfterMark(current ?? null, submitted, mark);
+    const byHand = handMoneyAfterMark(seat, mark);
     if (
       current?.status !== undefined &&
       !paidOnlyExtras &&
       current.status === submitted &&
       (mark.kind !== "money" ||
-        (current.amountCents === held.amountCents && current.method === held.method))
+        (current.handHeldCents === byHand.holds && current.method === byHand.method))
     ) {
       return land(back, "payment", { extra: { bid: bookingId } });
     }
@@ -134,36 +130,21 @@ export const markPaymentAction = defineAction({
     // the seat's own refund, never this control.
     const externalOnlyMixed =
       !receiptAfterRefund &&
-      current?.provider === "mixed" &&
-      (!["paid", "deposit_paid", "partly_refunded"].includes(current.status) ||
-        current.amountCents === current.manualHeldCents);
-    const externalRefund =
-      submitted === "refunded" &&
-      (current?.manualHeldCents ?? 0) > 0 &&
-      (current?.provider === null || current?.provider === "mixed");
-    if (
-      current?.provider &&
-      !incrementalReceipt &&
-      !externalOnlyMixed &&
-      !externalRefund &&
-      !receiptAfterRefund
-    ) {
+      current?.alsoByHand === true &&
+      (!isCapturedPaymentStatus(current.status) || current.amountCents === current.handHeldCents);
+    const externalRefund = submitted === "refunded" && (current?.handHeldCents ?? 0) > 0;
+    const besideTheReceipt = incrementalReceipt || externalOnlyMixed || externalRefund;
+    if (current?.provider && !besideTheReceipt && !receiptAfterRefund) {
       return land(back, "payment-online", { extra: { bid: bookingId } });
     }
-    if (incrementalReceipt && incrementalReceipt.previous.currency !== currency) {
+    if (incrementalReceipt && current?.currency !== currency) {
       return land(back, "invalid", { extra: { bid: bookingId } });
     }
-    const nextManualHeldCents =
-      "manualHeldCents" in held && typeof held.manualHeldCents === "number"
-        ? held.manualHeldCents
-        : ["paid", "deposit_paid", "partly_refunded"].includes(submitted)
-          ? (held.amountCents ?? 0)
-          : 0;
-    const reducesManualMoney = (current?.manualHeldCents ?? 0) > nextManualHeldCents;
+    const reducesManualMoney = centsOrZero(current?.handHeldCents) > centsOrZero(byHand.holds);
     const clearsCapturedMark =
       submitted === "unpaid" &&
       current?.provider === null &&
-      ["paid", "deposit_paid", "partly_refunded"].includes(current.status);
+      isCapturedPaymentStatus(current.status);
     const decidesAboutMoney =
       reducesManualMoney ||
       clearsCapturedMark ||
@@ -186,60 +167,41 @@ export const markPaymentAction = defineAction({
             extra: { bid: bookingId, ...retry },
           });
     }
-    let refundPatch: {
-      status: PaymentStatus;
-      amountCents: number;
-      manualHeldCents: number;
-      provider: string | null;
-      providerRef: string | null;
-      method: "cash" | "card" | "other" | null;
-    } | null = null;
+    let after: { status: PaymentStatus } & typeof byHand = { status: submitted, ...byHand };
     if (externalRefund && current) {
       if (ctx.form.has("refundAmount") && version === null)
         return land(back, "invalid", { extra: { bid: bookingId } });
       const returned = readExternalRefundAmount(
         ctx.form.get("refundAmount"),
-        current.manualHeldCents,
+        current.handHeldCents,
         current.currency,
       );
       if (returned === null)
         return land(back, "payment-refund-amount", { extra: { bid: bookingId } });
-      const manualHeldCents = current.manualHeldCents - returned;
-      const amountCents = Math.max(0, (current.amountCents ?? 0) - returned);
-      refundPatch = {
-        status: amountCents > 0 ? "partly_refunded" : "refunded",
-        amountCents,
-        manualHeldCents,
-        provider: current.provider,
-        providerRef: current.providerRef,
+      after = {
+        status: centsOrZero(current.amountCents) > returned ? "partly_refunded" : "refunded",
+        holds: current.handHeldCents - returned,
         method: current.method,
       };
     }
+    const amountUnstated = after.holds === null && isCapturedPaymentStatus(after.status);
+    const { provider = null, providerRef = null } =
+      current && besideTheReceipt && !amountUnstated ? current : {};
     const saved = bookingId
       ? await setSeatSource(db, {
-          source: { from: "hand" },
-          shopId: s.user.shopId,
-          bookingId,
-          status: submitted,
-          expectedPaymentEntryId: current?.id ?? null,
-          currency,
           // A blank Paid mark keeps a deposit taken by hand: writing off the
           // rest never erases cash the shop already holds.
-          ...held,
+          source: { from: "hand", holds: after.holds },
+          shopId: s.user.shopId,
+          bookingId,
+          status: after.status,
+          expectedPaymentEntryId: current?.id ?? null,
+          currency,
           // Retain the original online pointer even after its refund: a later
           // refund.failed must still be able to restore that part of the seat.
-          ...(externalOnlyMixed
-            ? {
-                provider: "mixed",
-                providerRef: current.providerRef,
-                manualHeldCents:
-                  submitted === "refunded" || submitted === "unpaid" || submitted === "waived"
-                    ? 0
-                    : (held.amountCents ?? 0),
-              }
-            : {}),
-          method: held.method,
-          ...refundPatch,
+          provider,
+          providerRef,
+          method: after.method,
           // Who marked it, on every hand mark: the trail row carries it too,
           // so a dispute about the cash box has a name to start from.
           recordedByPersonId: s.user.personId,

@@ -251,7 +251,7 @@ async function lockFullDeparture(
   }
   // A wait-list party is clipped to the same passenger places the booking
   // gate can sell after assigned crew reserves their boat places.
-  const capacity = await sellableCapacity(tx, trip);
+  const capacity = await sellableCapacity(tx, trip.id, trip);
   const partySize = Math.max(1, Math.min(askedParty, capacity));
 
   // `heldSeatCounts`, as `createBookingRecord` reads: free diver seats answer `trip_available`

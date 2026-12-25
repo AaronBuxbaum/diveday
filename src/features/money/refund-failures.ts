@@ -9,7 +9,6 @@ import {
   waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import { providerOfMoneyHeld } from "@/db/money/seat-give-back";
 import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
@@ -29,6 +28,7 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { type ReceiptSource, statusAfterFailedRefund } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import { markFailedRefundOwed } from "./owed-cancellation-refunds";
 
 /**
@@ -100,23 +100,18 @@ export async function recordStripeRefundFailure(
 async function recordFailureBeforeItsRefund(
   tx: AppTransaction,
   input: RefundFailureInput,
-  target: { shopId: string; currency: string; refundedCents: number } & (
-    | { orderId: string }
-    | { checkoutId: string }
-  ),
+  target: { shopId: string } & ({ orderId: string } | { checkoutId: string }),
+  refundedCents: number,
 ): Promise<void> {
   await tx.insert(stripeRefundFailures).values({
-    shopId: target.shopId,
+    ...target,
     stripeAccountId: input.stripeAccountId,
     stripeRefundId: input.refund.id,
-    orderId: "orderId" in target ? target.orderId : null,
-    checkoutId: "checkoutId" in target ? target.checkoutId : null,
-    bookingId: null,
     amountCents: input.refund.amountCents,
-    currency: input.refund.currency || target.currency,
+    currency: input.refund.currency,
     refundStatus: input.refund.status,
     failureReason: input.refund.failureReason,
-    owedUntilRefundedCents: target.refundedCents,
+    owedUntilRefundedCents: refundedCents,
     failedAt: input.occurredAt,
   });
 }
@@ -131,7 +126,6 @@ async function alreadyRecorded(tx: AppTransaction, refundId: string): Promise<bo
 }
 
 function scaled(value: number, numerator: number, denominator: number): number {
-  if (denominator <= 0) return value;
   return Math.max(0, Math.round((value * numerator) / denominator));
 }
 
@@ -141,19 +135,21 @@ async function reverseOnOrder(
   input: RefundFailureInput,
 ): Promise<RefundFailureOutcome> {
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
-    const [current] = await tx.select().from(orders).where(eq(orders.id, order.id)).for("update");
-    if (!current) return { status: "not_found" };
+    const current = firstRow(
+      await tx.select().from(orders).where(eq(orders.id, order.id)).for("update"),
+      "the order whose refund failed",
+    );
     if (await alreadyRecorded(tx, input.refund.id)) return { status: "already_recorded" };
     const reversed = Math.min(input.refund.amountCents, current.refundedCents);
     const refundedCents = current.refundedCents - reversed;
     const status = refundedCents > 0 ? "partly_refunded" : "paid";
     if (!orderTransitionAllowed(current.status, status, "refund_failed")) {
-      await recordFailureBeforeItsRefund(tx, input, {
-        shopId: current.shopId,
-        orderId: current.id,
-        currency: current.currency,
-        refundedCents: current.refundedCents,
-      });
+      await recordFailureBeforeItsRefund(
+        tx,
+        input,
+        { shopId: current.shopId, orderId: current.id },
+        current.refundedCents,
+      );
       return { status: "not_recorded" };
     }
 
@@ -184,7 +180,6 @@ async function reverseOnOrder(
       .where(eq(orders.id, current.id));
     await recordOrderCollection(tx, current.shopId, current.id, true);
     if (
-      // mutation-ok: a null booking matches no row, and the call inside is drilled
       current.bookingId &&
       !(await waitsForTheDesk(tx, current.shopId, { orderId: current.id }))
     ) {
@@ -205,7 +200,7 @@ async function reverseOnOrder(
       orderId: current.id,
       bookingId: current.bookingId,
       amountCents: reversed,
-      currency: input.refund.currency || current.currency,
+      currency: input.refund.currency,
       refundStatus: input.refund.status,
       failureReason: input.refund.failureReason,
       owedUntilRefundedCents: current.refundedCents,
@@ -223,7 +218,6 @@ async function restoreRefundedSeat(
   refundId: string,
   reversedCents: number,
 ): Promise<string | null> {
-  if (coveredIds.length === 0) return null;
   const [seat] = await tx
     .select()
     .from(bookingPayments)
@@ -236,7 +230,8 @@ async function restoreRefundedSeat(
     )
     .limit(1);
   if (!seat) return null;
-  const trail = await tx
+  // The newest entry is the refund itself: it is where the seat got this refund's id.
+  const [, before] = await tx
     .select()
     .from(bookingPaymentEvents)
     .where(
@@ -245,17 +240,13 @@ async function restoreRefundedSeat(
         eq(bookingPaymentEvents.bookingId, seat.bookingId),
       ),
     )
-    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
-    .limit(50);
-  const refundAt = trail.findIndex((event) => event.providerRef === refundId);
-  const before = refundAt === -1 ? undefined : trail[refundAt + 1];
-  if (!before || !isCapturedPaymentStatus(before.status)) return null;
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
+  if (!isCapturedPaymentStatus(before?.status)) return null;
   await setSeatSource(tx, {
     source: { from: { checkoutId: checkout.id }, tookBack: reversedCents },
     shopId: checkout.shopId,
     bookingId: seat.bookingId,
     status: before.status,
-    amountCents: before.amountCents,
     currency: before.currency,
     provider: before.provider,
     providerRef: before.providerRef,
@@ -265,15 +256,15 @@ async function restoreRefundedSeat(
   return seat.bookingId;
 }
 
-const PAID_WITHOUT_MONEY = ["dive_package", "trip_credit"];
+const PAID_WITHOUT_MONEY: (string | null)[] = ["dive_package", "trip_credit"];
 
 function takesFailedRefundBack(seat: BookingPayment): boolean {
-  if (seat.provider && PAID_WITHOUT_MONEY.includes(seat.provider)) return false;
+  if (PAID_WITHOUT_MONEY.includes(seat.provider)) return false;
   return seat.status === "refunded" || isCapturedPaymentStatus(seat.status);
 }
 
 function gaveBackEverything(seat: BookingPayment): boolean {
-  return seat.status === "refunded" && (seat.provider === "mixed" || seat.provider === "stripe");
+  return seat.status === "refunded" && (seat.alsoByHand || seat.provider === "stripe");
 }
 
 async function checkoutPaidSeat(
@@ -311,7 +302,7 @@ async function putFailedRefundBack(
   if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
-  const manualHeldCents = seat?.manualHeldCents ?? 0;
+  const { handHeldCents, method } = seat ?? { handHeldCents: 0, method: null };
   await setSeatSource(tx, {
     source: change,
     shopId,
@@ -320,10 +311,9 @@ async function putFailedRefundBack(
       await seatEntriesNewestFirst(tx, { shopId, bookingId }),
       change,
     ),
-    manualHeldCents,
-    method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
+    method: handHeldCents > 0 ? method : null,
     currency,
-    provider: providerOfMoneyHeld({ provider }, manualHeldCents),
+    provider,
     providerRef: pointsAt,
     operation: "refund_failed",
   });
@@ -335,8 +325,6 @@ async function reverseOnCheckout(
   checkout: BookingCheckout,
   input: RefundFailureInput,
 ): Promise<RefundFailureOutcome> {
-  // A tip's failed refund is `reverseTipRefundFailure`'s; this one is a seat's.
-  if (checkout.purpose !== "fare") return { status: "not_found" };
   const paidAfterClose = checkout.status === "expired" && checkout.paidAfterCloseCents !== null;
   if (checkout.status !== "completed" && !paidAfterClose) return { status: "not_found" };
   const covered = await db
@@ -351,21 +339,23 @@ async function reverseOnCheckout(
   const coveredIds = covered.map((row) => row.bookingId);
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
     await lockSeatsInOrder(tx, coveredIds);
-    const [current] = await tx
-      .select()
-      .from(checkoutsOfEitherPurpose)
-      .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
-      .for("update");
-    if (!current) return { status: "not_found" };
+    const current = firstRow(
+      await tx
+        .select()
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+        .for("update"),
+      "the checkout whose refund failed",
+    );
     if (await alreadyRecorded(tx, input.refund.id)) return { status: "already_recorded" };
     const reversed = Math.min(input.refund.amountCents, current.refundedCents);
     if (reversed <= 0) {
-      await recordFailureBeforeItsRefund(tx, input, {
-        shopId: current.shopId,
-        checkoutId: current.id,
-        currency: current.currency,
-        refundedCents: current.refundedCents,
-      });
+      await recordFailureBeforeItsRefund(
+        tx,
+        input,
+        { shopId: current.shopId, checkoutId: current.id },
+        current.refundedCents,
+      );
       return { status: "not_recorded" };
     }
 
@@ -377,7 +367,6 @@ async function reverseOnCheckout(
     const bookingId = paidAfterClose
       ? null
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id, reversed);
-    // mutation-ok: a null booking matches no row, and the call inside is drilled
     if (bookingId) {
       await countRefundToSeat(
         tx,
@@ -386,8 +375,9 @@ async function reverseOnCheckout(
       );
     }
     await capRefundsToSeats(tx, current, current.refundedCents - reversed);
-    if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
-      const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
+    const [onlySeatId, ...otherSeatIds] = coveredIds;
+    if (!paidAfterClose && !bookingId && onlySeatId && otherSeatIds.length === 0) {
+      const seat = await getBookingPayment(tx, current.shopId, onlySeatId);
       if (
         seat &&
         takesFailedRefundBack(seat) &&
@@ -408,7 +398,7 @@ async function reverseOnCheckout(
         });
       }
     }
-    if (!paidAfterClose && !bookingId && coveredIds.length > 1) {
+    if (!paidAfterClose && !bookingId && otherSeatIds.length !== 0) {
       // The provider names no party seat, so no reverse allocation is guessed.
       await tx.insert(paymentOperationIntents).values({
         shopId: current.shopId,
@@ -426,7 +416,7 @@ async function reverseOnCheckout(
       checkoutId: current.id,
       bookingId,
       amountCents: reversed,
-      currency: input.refund.currency || current.currency,
+      currency: input.refund.currency,
       refundStatus: input.refund.status,
       failureReason: input.refund.failureReason,
       owedUntilRefundedCents: current.refundedCents,

@@ -1,3 +1,4 @@
+import type { TripChangeEventKind } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
 import type { ActivityCode } from "@/lib/records/activity";
@@ -200,12 +201,8 @@ export type ShopActivitySource = "activity" | "review" | "trip_change";
 /** A review moderation act, as `review_moderation_events.action` stores it. */
 export type ReviewModerationLineCode = "published" | "hidden";
 
-/**
- * A departure plan change, as `trip_change_events.kind` stores it. Every
- * value of that enum, which `activity-labels.test.ts` holds this to, so a
- * kind added there cannot reach the log as "unknown".
- */
-export type TripChangeLineCode = "meeting_point" | "conditions" | "site_change";
+/** A departure plan change, as `trip_change_events.kind` stores it. */
+export type TripChangeLineCode = TripChangeEventKind;
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 

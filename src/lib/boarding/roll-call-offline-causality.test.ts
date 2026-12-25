@@ -178,6 +178,28 @@ describe("what a count shows for one diver", () => {
     expect(result("departure", [aboard, undo])).toBeUndefined();
   });
 
+  it("can still be undone here unless this tablet's undo of that same mark was refused", () => {
+    const { tap, result } = copyOn(0);
+    const alarm = tap({ checkpoint: "after_dive_1", status: "not_boarded" });
+    const refusedUndo = (retractsClientEventId: string) =>
+      tap({
+        checkpoint: "after_dive_1",
+        status: "cleared",
+        syncStatus: "rejected",
+        retractsClientEventId,
+      });
+    const clientEventId = alarm.clientEventId;
+    expect(result("after_dive_1", [alarm, refusedUndo("another-mark")])).toMatchObject({
+      local: true,
+      clientEventId,
+    });
+    expect(result("after_dive_1", [alarm, refusedUndo(clientEventId)])).toMatchObject({
+      state: "not_boarded",
+      local: false,
+      clientEventId: undefined,
+    });
+  });
+
   it("is ashore after a dive too when the diver never left the dock", () => {
     const { tap, result } = copyOn(0);
     const ashore = tap({ status: "not_boarded" });

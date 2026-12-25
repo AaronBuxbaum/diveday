@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -20,7 +21,7 @@ import { tripsWithDeleted } from "./trips";
  */
 export const lostItemStatus = pgEnum("lost_item_status", ["open", "returned", "discarded"]);
 
-export const lostItemToldChannel = pgEnum("lost_item_told_channel", ["email", "sms", "whatsapp"]);
+export const lostItemToldChannel = pgEnum("lost_item_told_channel", MESSAGE_CHANNELS);
 
 /**
  * **Something left aboard**, maybe tied to a seat. `booking_id` and `person_id` travel together;

@@ -1,3 +1,4 @@
+import { CAPABILITY_ROUTE_PREFIXES } from "@/lib/platform/capability-urls";
 import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
 
 /**
@@ -11,14 +12,8 @@ import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
  * convention emitted, plus that one trailing comment; `e2e/seo.spec.ts` reads
  * the same `Disallow:` and `Sitemap:` lines it always did.
  *
- * The tokened surfaces (`/waivers/*`, `/ready/*`, `/recap/*`,
- * `/offline-manifest`, `/verify/*`, `/reset-password/*`, `/email-sign-in/*`,
- * `/invite/*`, `/confirm-contact/*`, `/claim/*`, `/calendar/*`, `/unsubscribe/*`, `/preview/*`,
- * `/diver-sign-in/*`) already carry per-page
- * `robots: noindex`
- * (or, for the `/calendar/*` feed route, an `X-Robots-Tag: noindex` response
- * header); disallowing their prefixes here keeps crawlers from fetching
- * bearer-token URLs at all.
+ * Every capability route is disallowed: a crawler never fetches a bearer-token URL, whose page also
+ * says `noindex`.
  *
  * `/shop` is staff-only (the diver surfaces live under `/s/<shopSlug>` — ADR
  * 20260803-public-shop-namespace) but stays crawlable on purpose: every old
@@ -28,27 +23,9 @@ import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
  */
 const ROBOTS_DISALLOW = [
   "/api/",
-  "/waivers/",
-  "/ready/",
-  "/recap/",
   "/offline-manifest",
-  "/verify/",
-  "/reset-password/",
-  "/email-sign-in/",
-  "/diver-sign-in/",
-  "/invite/",
-  "/confirm-contact/",
-  "/claim/",
-  "/calendar/",
-  "/unsubscribe/",
-  "/preview/",
-  "/b/",
-  "/board/",
-  "/group/",
-  "/join/",
-  "/answers/",
-  "/boat-list/",
-] as const;
+  ...CAPABILITY_ROUTE_PREFIXES.map((prefix) => `/${prefix}/`),
+];
 
 /** The policy as data, for anything that wants to reason about it rather than serve it. */
 export function robotsRules(origin: string) {

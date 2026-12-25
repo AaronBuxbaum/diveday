@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearServiceKind } from "./gear";
@@ -35,11 +36,7 @@ export const customerGearNoticeStatus = pgEnum("customer_gear_notice_status", [
   "opted_out",
 ]);
 
-export const customerGearNoticeChannel = pgEnum("customer_gear_notice_channel", [
-  "email",
-  "sms",
-  "whatsapp",
-]);
+export const customerGearNoticeChannel = pgEnum("customer_gear_notice_channel", MESSAGE_CHANNELS);
 
 /**
  * One message to a customer about their gear. **Once is held by the database**: an automatic ready

@@ -13,7 +13,6 @@ export const seatSourceColumns = () => ({
 
 type PaymentEventColumns = Record<
   | keyof ReturnType<typeof seatSourceColumns>
-  | "manualHeldCents"
   | "amountCents"
   | "provider"
   | "providerRef"
@@ -23,10 +22,6 @@ type PaymentEventColumns = Record<
 
 export function paymentEventChecks(table: PaymentEventColumns) {
   return [
-    check(
-      "booking_payment_events_manual_held_check",
-      sql`${table.manualHeldCents} >= 0 and (${table.amountCents} is null or ${table.manualHeldCents} <= ${table.amountCents})`,
-    ),
     check(
       "booking_payment_events_amount_nonnegative",
       sql`${table.amountCents} is null or ${table.amountCents} >= 0`,

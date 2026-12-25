@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceGridClass } from "@/components/ui/choice-grid";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
+import type { IntegrationProvider } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { disconnectIntegrationAction } from "./actions";
@@ -100,7 +101,7 @@ export function DisconnectForm({
   provider,
   t,
 }: {
-  provider: "shopify" | "quickbooks" | "zapier" | "square";
+  provider: IntegrationProvider;
   t: StaffTranslator;
 }) {
   return (

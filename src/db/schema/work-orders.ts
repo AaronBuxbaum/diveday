@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
+import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear";
@@ -46,12 +46,7 @@ export const workOrderEventKind = pgEnum("work_order_event_kind", [
  * **How the job ended**: only `done` carries care rows and can move a clock. `condemned` gear must
  * not be dived again; a condemned shop unit stays out of the pool.
  */
-export const workOrderOutcome = pgEnum("work_order_outcome", [
-  "done",
-  "declined",
-  "unserviceable",
-  "condemned",
-]);
+export const workOrderOutcome = pgEnum("work_order_outcome", WORK_ORDER_OUTCOMES);
 
 /**
  * One piece of a customer's **own** gear, never the fleet or a rental fit. Dates, not an event

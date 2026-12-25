@@ -93,6 +93,42 @@ describe("a function that can receive a transaction", () => {
   });
 });
 
+describe("the callback of a .transaction( call", () => {
+  it("is refused a Promise.all, with no typed parameter", () => {
+    const findings = findTransactionFanOut(`
+      export async function save(db: AppDb) {
+        await db.transaction(async (tx) => {
+          await Promise.all([tx.select(), tx.select()]);
+        });
+      }
+    `);
+
+    expect(lines(findings)).toEqual([4]);
+  });
+
+  it("is refused one in an expression body, behind a type argument and ?.", () => {
+    const findings = findTransactionFanOut(`
+      const a = db.transaction<Row[]>((tx) => Promise.all([one(tx), two(tx)]));
+      const b = db?.transaction(async (tx: Ex) => Promise.allSettled([one(tx)]));
+    `);
+
+    expect(lines(findings)).toEqual([2, 3]);
+  });
+
+  it("leaves the pool alone once the call has closed", () => {
+    const findings = findTransactionFanOut(`
+      export async function read(db: AppDb) {
+        await db.transaction(async (tx) => {
+          await one(tx);
+        });
+        return Promise.all([a(db), b(db)]);
+      }
+    `);
+
+    expect(findings).toEqual([]);
+  });
+});
+
 describe("what the token scan buys over a regex", () => {
   it("ignores a Promise.all inside a comment or a string", () => {
     const findings = findTransactionFanOut(`

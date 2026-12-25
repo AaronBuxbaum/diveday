@@ -1,4 +1,5 @@
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 
 /**
  * **What a certification card's row says about itself** — the predicates every
@@ -83,7 +84,7 @@ export function heldCardDisplayStatus(
 }
 
 /** The three tables a card can be in. Each is a different gate. */
-export type CertificationCardKind = "level" | "specialty" | "nitrox";
+export type CertificationCardKind = CardKind;
 
 /**
  * **The one state a shared card row renders**, flattened from the two display

@@ -5,7 +5,7 @@ import process from "node:process";
 import { repoFiles } from "./source-tree.mjs";
 
 /**
- * Every message-bundle key has a reader.
+ * Every message-bundle key has a reader, and a test is not one.
  *
  * `pnpm check:repo locale` proves that whatever *is* in a bundle is in every
  * bundle. `pnpm check:repo copy` proves that no sentence is hard-coded at a call
@@ -108,6 +108,11 @@ const SCOPE =
  * {@link KEY_LITERAL}'s dotted requirement is what keeps it out.
  */
 const CALL_LITERAL = /\bt(?:\.(?:raw|rich))?\(\s*["'`]([A-Za-z][\w-]*(?:\.[\w-]+)*)["'`]/g;
+
+const CALL_VARIABLE = /\bt(?:\.(?:raw|rich))?\(\s*[A-Za-z_$][\w$]*(?:\??\.[\w$]+)*\s*[,)]/;
+
+const KEY_UNDER = /MessageKeyUnder<\s*"([A-Za-z][\w-]*(?:\.[\w-]+)*)"/g;
+const MAP_VALUE = /:\s*["']([A-Za-z][\w-]*(?:\.[\w-]+)*)["']/g;
 
 /** Keys that had no reader when the rule was set, still to triage. */
 export const UNREACHED_OK = [
@@ -217,13 +222,23 @@ export function findReaches(source) {
       // direction this guard errs in everywhere else.
       dynamicPrefixes.add(`${scope}.${match[1]}`);
     }
+    if (CALL_VARIABLE.test(source)) dynamicPrefixes.add(`${scope}.`);
+  }
+  for (const [, namespace] of source.matchAll(KEY_UNDER)) {
+    for (const match of source.matchAll(MAP_VALUE)) literals.add(`${namespace}.${match[1]}`);
   }
   return { literals, dynamicPrefixes };
 }
 
+const TEST_ONLY = /(?:\.test|[.-]test-support|-test-fixtures|\.stories)\.tsx?$/;
+
 // The bundles themselves are not readers — a key's own JSON file names it by definition, and
 // counting that would make every key reachable.
-const isReader = (name, file) => /\.(?:ts|tsx)$/.test(name) && !file.startsWith(`${LOCALES_DIR}/`);
+const isReader = (name, file) =>
+  /\.(?:ts|tsx)$/.test(name) &&
+  !TEST_ONLY.test(name) &&
+  !file.startsWith("src/test/") &&
+  !file.startsWith(`${LOCALES_DIR}/`);
 
 /** Keys with no reader, as `bundleFile → [key…]`. */
 export async function findUnreachedKeys(root = ROOT) {

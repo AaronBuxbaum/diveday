@@ -18,6 +18,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
+import { centsOrZero } from "@/lib/money/cents";
 import type { ShopCurrency } from "@/lib/money/money";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import {
@@ -26,13 +27,13 @@ import {
   receiptRefusedOnCancelledSeat,
 } from "@/lib/money/payment-transition";
 import {
-  lineWithoutReceipt,
   type ReceiptSource,
-  receiptColumns,
+  receiptId,
   type SeatSourceChange,
-  type SeatSourceLine,
+  sourceLine,
 } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import {
@@ -42,9 +43,8 @@ import {
   SETTLEMENT_SOURCE_MISMATCH,
   stopsHandMarks,
 } from "./payment-operations";
-import { sourcesThatPaidSeat } from "./seat-checkouts";
 import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
-import { seatSourceLine } from "./seat-sources";
+import { seatAfter, seatEntriesNewestFirst } from "./seat-sources";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -89,9 +89,6 @@ export type SetPaymentInput = {
   shopId: string;
   bookingId: string;
   status: PaymentStatus;
-  amountCents?: number | null;
-  /** Only the manually received portion on a mixed Stripe/external payment. */
-  manualHeldCents?: number;
   /**
    * Required, not defaulted. The old `?? "usd"` meant the counter-cash path —
    * which passes no currency — wrote `usd` onto a Mexican shop's settled row,
@@ -148,7 +145,7 @@ function paymentStateChanged(
     BookingPayment,
     | "status"
     | "amountCents"
-    | "manualHeldCents"
+    | "handHeldCents"
     | "currency"
     | "provider"
     | "providerRef"
@@ -161,7 +158,7 @@ function paymentStateChanged(
   return (
     previous.status !== next.status ||
     previous.amountCents !== next.amountCents ||
-    previous.manualHeldCents !== next.manualHeldCents ||
+    previous.handHeldCents !== next.handHeldCents ||
     previous.currency !== next.currency ||
     previous.provider !== next.provider ||
     previous.providerRef !== next.providerRef ||
@@ -216,20 +213,10 @@ export async function setSeatSource(
     const byHand = operation === "manual_mark";
     if (receiptRefusedOnCancelledSeat(booking.status, input.status, operation)) return null;
     const now = nowDate();
-    const refundedInFull = input.status === "refunded";
     const stated = {
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: input.status,
-      amountCents: refundedInFull ? 0 : (input.amountCents ?? null),
-      manualHeldCents: refundedInFull
-        ? 0
-        : (input.manualHeldCents ??
-          (input.provider
-            ? 0
-            : ["paid", "deposit_paid", "partly_refunded"].includes(input.status)
-              ? (input.amountCents ?? 0)
-              : 0)),
       currency: input.currency,
       provider: input.provider ?? null,
       providerRef: input.providerRef ?? null,
@@ -278,36 +265,35 @@ export async function setSeatSource(
         .set({ groupHoldUntil: null })
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
     }
-    const source = await seatSourceLine(tx, stated, input.source);
-    const next = source.seatCents === null ? stated : { ...stated, amountCents: source.seatCents };
-    if (!source.moved && !paymentStateChanged(previous, next)) return previous;
-    const [entry] = await tx
+    const { line, moved, amountCents, handHeldCents } = await seatAfter(
+      tx,
+      input,
+      input.source,
+      input.status,
+    );
+    const next = { ...stated, amountCents };
+    if (!moved && !paymentStateChanged(previous, { ...next, handHeldCents })) return previous;
+    const inserted = await tx
       .insert(bookingPaymentEvents)
       .values({
         ...next,
-        ...source.line,
+        ...line,
         previousStatus: previous?.status ?? null,
         operation,
         occurredAt: now,
       })
-      .returning({
-        id: bookingPaymentEvents.id,
-        occurredAt: bookingPaymentEvents.occurredAt,
-        createdAt: bookingPaymentEvents.createdAt,
-      });
-    if (!entry) return null;
-    // The economic receipt is elsewhere for Stripe or a package. A mixed
-    // deposit records only its explicitly separated external portion here.
-    if (next.provider === null || next.provider === "mixed") {
+      .returning({ id: bookingPaymentEvents.id });
+    const entry = firstRow(inserted, "the seat's new payment entry");
+    // The economic receipt is elsewhere for Stripe or a package: only the hand money is recorded here.
+    const heldByHand = handHeldCents > 0 || centsOrZero(previous?.handHeldCents) > 0;
+    if (input.source.from === "hand" || next.provider === null || heldByHand) {
       await recordCollectionBalance(tx, {
         shopId: input.shopId,
         sourceType: "booking",
         sourceId: input.bookingId,
         currency: next.currency,
         method: next.method ?? "other",
-        balanceCents: ["paid", "deposit_paid", "partly_refunded"].includes(next.status)
-          ? next.manualHeldCents
-          : 0,
+        balanceCents: handHeldCents,
         evidence: {
           paymentEntryId: entry.id,
           taxSplitRecorded: false,
@@ -315,27 +301,18 @@ export async function setSeatSource(
         },
       });
     }
-    return { ...next, id: entry.id, updatedAt: entry.occurredAt, createdAt: entry.createdAt };
+    return currentPayment(tx, input.shopId, input.bookingId);
   });
 }
 
-/** A refund ID may replace the pointer, but its original receipt stays in the trail. */
-async function providerSourceWasApplied(tx: AppTransaction, input: SetPaymentInput) {
-  if (!input.providerRef) return false;
-  const [row] = await tx
-    .select({ id: bookingPaymentEvents.id })
-    .from(bookingPaymentEvents)
-    .where(
-      and(
-        eq(bookingPaymentEvents.shopId, input.shopId),
-        eq(bookingPaymentEvents.bookingId, input.bookingId),
-        eq(bookingPaymentEvents.providerRef, input.providerRef),
-        inArray(bookingPaymentEvents.provider, ["stripe", "mixed"]),
-        inArray(bookingPaymentEvents.status, ["paid", "deposit_paid", "partly_refunded"]),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
+function stripeRefOf({ providerRef }: SetPaymentInput): string {
+  return mustExist(providerRef, "the Stripe object a card receipt names");
+}
+
+async function receiptReachedTheSeat(tx: AppTransaction, input: SeatReceiptInput) {
+  const entries = await seatEntriesNewestFirst(tx, input);
+  const receipt = receiptId(input.receiptSource);
+  return entries.some(({ checkoutId, orderId }) => checkoutId === receipt || orderId === receipt);
 }
 
 /** Called only under the booking lock, with a known provider receipt. */
@@ -353,7 +330,7 @@ async function holdUnallocatedSettlement(
         eq(paymentOperationIntents.bookingId, input.bookingId),
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.errorMessage, reason),
-        eq(paymentOperationIntents.stripeObjectId, input.providerRef ?? ""),
+        eq(paymentOperationIntents.stripeObjectId, stripeRefOf(input)),
       ),
     )
     .limit(1);
@@ -386,27 +363,16 @@ function reopenedSinceHandedBack(seatReopenedAt: Date | null, seat: BookingPayme
   );
 }
 
+function paidOnlyByStripe(seat: BookingPayment) {
+  return seat.provider === "stripe" && !seat.alsoByHand;
+}
+
 async function isFirstWordOfReceipt(tx: AppTransaction, input: SeatReceiptInput) {
   return (
     input.provider === "stripe" &&
-    !(await providerSourceWasApplied(tx, input)) &&
+    !(await receiptReachedTheSeat(tx, input)) &&
     !(await everWaitedForTheDesk(tx, input.shopId, input.receiptSource))
   );
-}
-
-async function paidWholeByAnotherSeatSource(
-  tx: AppTransaction,
-  input: SeatReceiptInput,
-  current: BookingPayment,
-) {
-  const paidBy =
-    current.status === "paid"
-      ? await sourcesThatPaidSeat(tx, input.shopId, input.bookingId)
-      : { checkouts: [], invoiceIds: [] };
-  return [
-    ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
-    ...paidBy.invoiceIds,
-  ].some((source) => source === current.providerRef);
 }
 
 async function statusTheFareAllows(
@@ -419,7 +385,7 @@ async function statusTheFareAllows(
     const covered = await seatFareCovered(tx, { shopId, bookingId, seat: current });
     return covered === false ? "deposit_paid" : "paid";
   }
-  const addsToAPartPaidSeat = current?.status === "deposit_paid" && current.provider === "stripe";
+  const addsToAPartPaidSeat = current?.status === "deposit_paid" && paidOnlyByStripe(current);
   if (input.status === "deposit_paid" && input.provider === "stripe" && addsToAPartPaidSeat) {
     const covered = await seatFareCovered(tx, {
       shopId,
@@ -468,7 +434,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
     if (booking.status === "cancelled") {
       if (
         stripeReceiptOnCancelledSeat(booking.status, input) &&
-        !(await providerSourceWasApplied(tx, input))
+        !(await receiptReachedTheSeat(tx, input))
       )
         await holdUnallocatedSettlement(tx, input, SETTLEMENT_ON_CANCELLED_SEAT);
       log("payment.refused_cancelled_booking", "error", {
@@ -487,18 +453,15 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
     if (!isFinalPaymentStatus(status)) {
       const refusal = paymentTransitionRefusal(current, { status }, "provider");
       if (input.provider === "stripe" && current && current.providerRef !== input.providerRef) {
-        if (await providerSourceWasApplied(tx, input)) return current;
+        if (await receiptReachedTheSeat(tx, input)) return current;
         const joinsASibling =
-          current.provider === "stripe" &&
-          (current.status === "deposit_paid" ||
-            (await paidWholeByAnotherSeatSource(tx, input, current)));
+          paidOnlyByStripe(current) &&
+          (current.status === "deposit_paid" || current.status === "paid");
         if (current.provider !== null && !joinsASibling) {
           await holdUnallocatedSettlement(tx, input, SETTLEMENT_SOURCE_MISMATCH);
           return current;
         }
       }
-      if (current?.provider === "mixed" && current.providerRef !== input.providerRef)
-        return current;
       if (current && refusal === "partly_refunded") return current;
       if (current && refusal === "final") {
         if (input.provider === "stripe" && current.provider === null)
@@ -517,9 +480,8 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
       if (
         joinsHandMoney &&
         current &&
-        (current.provider === null || current.provider === "mixed") &&
-        ["paid", "deposit_paid", "partly_refunded"].includes(current.status) &&
-        current.manualHeldCents > 0
+        isCapturedPaymentStatus(current.status) &&
+        current.handHeldCents > 0
       ) {
         return setSeatSource(tx, {
           ...input,
@@ -528,9 +490,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
             current.status === "paid" || current.status === "partly_refunded"
               ? current.status
               : status,
-          manualHeldCents: current.manualHeldCents,
           method: current.method,
-          provider: "mixed",
           recordedByPersonId: current.recordedByPersonId,
         });
       }
@@ -581,7 +541,7 @@ export async function bookingPaymentsFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, BookingPayment>> {
-  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  if (bookingIds.length === 0) return new Map();
   const rows = await db
     .select()
     .from(bookingPayments)
@@ -599,7 +559,7 @@ export async function bookingPaymentsFor(
 export async function paymentsByBooking(db: DbExecutor, shopId: string, bookingIds: string[]) {
   const map = new Map<
     string,
-    { status: PaymentStatus; provider: string | null; paidOnlyExtras: boolean }
+    { status: PaymentStatus; provider: string | null; alsoByHand: boolean; paidOnlyExtras: boolean }
   >();
   if (bookingIds.length === 0) return map;
   const rows = await db
@@ -607,6 +567,7 @@ export async function paymentsByBooking(db: DbExecutor, shopId: string, bookingI
       bookingId: bookingPayments.bookingId,
       status: bookingPayments.status,
       provider: bookingPayments.provider,
+      alsoByHand: bookingPayments.alsoByHand,
       paidOnlyExtras,
     })
     .from(bookingPayments)
@@ -645,8 +606,6 @@ export type PaymentEntrySeed = {
   bookingId: string;
   status: PaymentStatus;
   amountCents?: number | null;
-  /** Only the manually received portion on a mixed Stripe/external payment. */
-  manualHeldCents?: number;
   currency: ShopCurrency;
   provider?: string | null;
   providerRef?: string | null;
@@ -662,21 +621,15 @@ export type PaymentEntrySeed = {
 
 const SOURCES_WITHOUT_RECEIPT = ["dive_package", "trip_credit"] as const;
 
-function seededLine(
-  seed: Pick<PaymentEntrySeed, "status" | "amountCents" | "manualHeldCents" | "provider">,
-  receipt: ReceiptSource | undefined,
-): SeatSourceLine {
-  const heldCents = isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? 0) : 0;
-  const byHandCents = seed.manualHeldCents ?? 0;
-  if (receipt) return { ...receiptColumns(receipt), sourceHeldCents: heldCents - byHandCents };
-  const from = SOURCES_WITHOUT_RECEIPT.find((kind) => kind === seed.provider);
-  if (!from && seed.provider && heldCents > 0)
-    throw new Error(`a ${seed.provider} payment names the checkout or order that holds it`);
-  return lineWithoutReceipt(from ?? (seed.provider ? "decision" : "hand"), {
-    status: seed.status,
-    amountCents: seed.amountCents ?? null,
-    manualHeldCents: seed.manualHeldCents ?? heldCents,
-  });
+function seededLine(seed: PaymentEntrySeed, heldCents: number | null) {
+  const { receiptSource, provider, status } = seed;
+  if (receiptSource)
+    return sourceLine({ from: receiptSource, holds: centsOrZero(heldCents) }, status, 0);
+  const from = SOURCES_WITHOUT_RECEIPT.find((kind) => kind === provider);
+  if (!from && provider && heldCents)
+    throw new Error(`a ${provider} payment names the checkout or order that holds it`);
+  if (from || provider) return sourceLine({ from: from ?? "decision" }, status, 0);
+  return sourceLine({ from: "hand", holds: heldCents }, status, 0);
 }
 
 /**
@@ -688,12 +641,19 @@ function seededLine(
  */
 export function paymentEntries(seeds: PaymentEntrySeed | readonly PaymentEntrySeed[]) {
   const list: readonly PaymentEntrySeed[] = Array.isArray(seeds) ? seeds : [seeds];
-  return list.map(({ updatedAt, createdAt, operation, receiptSource, ...seed }) => ({
-    ...seed,
-    ...seededLine(seed, receiptSource),
+  return list.map((seed) =>
+    seededEntry(seed, isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0),
+  );
+}
+
+function seededEntry(seed: PaymentEntrySeed, heldCents: number | null) {
+  const { updatedAt, createdAt, operation, receiptSource: _receiptSource, ...entry } = seed;
+  return {
+    ...entry,
+    ...seededLine(seed, heldCents),
     previousStatus: null,
     operation: operation ?? (seed.provider === "stripe" ? "checkout_settled" : "manual_mark"),
     occurredAt: updatedAt ?? createdAt ?? nowDate(),
     ...(createdAt ? { createdAt } : {}),
-  }));
+  };
 }

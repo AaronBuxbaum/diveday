@@ -1,3 +1,4 @@
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import {
   inAfterDivePopulation,
@@ -11,6 +12,7 @@ import {
   rolesMissingCredential,
   type TripCrewRole,
 } from "@/lib/crew-and-boats/crew-roles";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -38,7 +40,7 @@ export type SafetyDepartureInput = {
   endsAt: Date;
   plannedDives: number;
   /** Only a boat sails: a shore or pool day is never "sailed with no crew" (review F1). */
-  diveMode: "boat" | "shore" | "pool";
+  diveMode: DiveMode;
   /** Every booking not cancelled: the manifest's own roster. */
   bookingIds: readonly string[];
   /**
@@ -59,7 +61,7 @@ export type SafetyRollCallEvent = {
   /** A booking for a diver's event, a person for a crew member's. */
   subjectId: string;
   checkpoint: string;
-  status: "boarded" | "not_boarded" | "cleared";
+  status: RollCallEventStatus;
   credentialSnapshot?: CrewCredentialSnapshot[] | null;
   credentialSnapshotStartedAt?: Date | null;
   credentialSnapshotCapturedAt?: Date | null;

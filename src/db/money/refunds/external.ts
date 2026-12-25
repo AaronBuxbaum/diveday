@@ -17,7 +17,10 @@ import {
 } from "@/db/money/payment-operations";
 import { seatHeldFromCheckout } from "@/db/money/seat-checkouts";
 import { takeRefundOffSeat } from "@/db/money/seat-give-back";
-import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
+import {
+  findStripePaymentTarget,
+  type StripePaymentTarget,
+} from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
 import {
@@ -30,6 +33,7 @@ import {
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { parkStripeReversal } from "./cancellation";
 import { enqueueCheckoutRefundEvent } from "./refund-claim";
@@ -108,7 +112,6 @@ async function ownRefundInFlight(
   scope: { orderId: string } | { bookingIds: string[] },
   staleBefore: Date,
 ): Promise<boolean> {
-  if ("bookingIds" in scope && scope.bookingIds.length === 0) return false;
   const [live] = await db
     .select({ id: paymentOperationIntents.id })
     .from(paymentOperationIntents)
@@ -164,21 +167,23 @@ export async function recordStripeChargeRefund(
   input: ExternalRefundInput,
   lookup?: PaymentSourceLookup,
 ): Promise<ExternalRefundOutcome> {
-  const outcome = await applyStripeChargeRefund(db, input, lookup);
-  if (outcome.status !== "deferred") return outcome;
-  const now = input.now ?? nowDate();
-  if (now.getTime() - input.occurredAt.getTime() < REVERSAL_PATIENCE_MS) return outcome;
-  // Still waiting after two days: an order that never settled here, a checkout
-  // whose completion never arrived, or DiveDay's own refund stuck between
-  // Stripe and the books. Re-answering 503 would only run out Stripe's retries
-  // and drop it. A human reconciles it instead.
+  const { now = nowDate(), staleBefore = new Date(now.getTime() - PAYMENT_CLAIM_STALE_AFTER_MS) } =
+    input;
   const target = await findStripePaymentTarget(
     db,
     { stripeAccountId: input.stripeAccountId, paymentIntentId: input.paymentIntentId },
     lookup,
   );
+  if (target.kind === "none") return { status: "not_found" };
+  const outcome = await refundTarget(db, target, input, staleBefore);
+  if (outcome.status !== "deferred") return outcome;
+  if (now.getTime() - input.occurredAt.getTime() < REVERSAL_PATIENCE_MS) return outcome;
+  // Still waiting after two days: an order that never settled here, a checkout
+  // whose completion never arrived, or DiveDay's own refund stuck between
+  // Stripe and the books. Re-answering 503 would only run out Stripe's retries
+  // and drop it. A human reconciles it instead.
   // A tip has no seat to match, so it is never parked for a human.
-  if (target.kind === "none" || target.kind === "tip") return { status: "not_found" };
+  if (target.kind === "tip") return { status: "not_found" };
   await parkStripeReversal(db, {
     shopId: target.kind === "order" ? target.order.shopId : target.checkout.shopId,
     target:
@@ -204,14 +209,11 @@ async function countPaidAfterCloseRefund(
   staleBefore: Date,
 ): Promise<ExternalRefundOutcome> {
   return db.transaction(async (tx): Promise<ExternalRefundOutcome> => {
-    const [current] = await tx
-      .select()
-      .from(fareCheckouts)
-      .where(eq(fareCheckouts.id, checkoutId))
-      .for("update");
-    if (current?.paidAfterCloseCents === null || current === undefined) {
-      return { status: "not_found" };
-    }
+    const current = firstRow(
+      await tx.select().from(fareCheckouts).where(eq(fareCheckouts.id, checkoutId)).for("update"),
+      "the checkout paid after it closed",
+    );
+    const capturedCents = mustExist(current.paidAfterCloseCents, "what it captured after closing");
     const [ownInFlight] = await tx
       .select({ id: paymentOperationIntents.id })
       .from(paymentOperationIntents)
@@ -231,7 +233,7 @@ async function countPaidAfterCloseRefund(
     if (ownInFlight) return { status: "deferred" };
     const reversedTotal = Math.min(
       await refundedTotalNetOfLaterFailures(tx, { checkoutId: current.id }, input),
-      current.paidAfterCloseCents,
+      capturedCents,
     );
     if (reversedTotal <= current.refundedCents) return { status: "already_recorded" };
     await tx
@@ -434,12 +436,10 @@ async function refundCheckoutCharge(
     // (`lockSeatsInOrder`). DiveDay's own refund writes a seat and then counts
     // the money here; taking the checkout first deadlocked against it.
     await lockSeatsInOrder(tx, coveredIds);
-    const [current] = await tx
-      .select()
-      .from(fareCheckouts)
-      .where(eq(fareCheckouts.id, checkout.id))
-      .for("update");
-    if (!current) return { status: "not_found" };
+    const current = firstRow(
+      await tx.select().from(fareCheckouts).where(eq(fareCheckouts.id, checkout.id)).for("update"),
+      "the checkout being refunded",
+    );
     const captured = current.settledTotalCents ?? current.totalCents;
     const reversedTotal = Math.min(
       await refundedTotalNetOfLaterFailures(tx, { checkoutId: current.id }, input),
@@ -494,19 +494,12 @@ async function refundCheckoutCharge(
   });
 }
 
-async function applyStripeChargeRefund(
+async function refundTarget(
   db: DbExecutor,
+  target: Exclude<StripePaymentTarget, { kind: "none" }>,
   input: ExternalRefundInput,
-  lookup?: PaymentSourceLookup,
+  staleBefore: Date,
 ): Promise<ExternalRefundOutcome> {
-  const staleBefore =
-    input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
-  const target = await findStripePaymentTarget(
-    db,
-    { stripeAccountId: input.stripeAccountId, paymentIntentId: input.paymentIntentId },
-    lookup,
-  );
-  if (target.kind === "none") return { status: "not_found" };
   if (target.kind === "tip") {
     return recordTipRefund(db, target.checkout, input.amountRefundedCents, input.occurredAt);
   }

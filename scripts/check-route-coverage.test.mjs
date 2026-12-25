@@ -161,7 +161,7 @@ describe("visual registration modules", () => {
     const root = await fixture({
       routes: ["/s/[shopSlug]"],
       specs: ["booking.spec.ts", "visual.spec.ts"],
-      sources: { "booking.spec.ts": 'await page.goto("/s/blue-mantis");' },
+      sources: { "booking.spec.ts": 'test("b", async () => page.goto("/s/blue-mantis"));' },
       visual: 'import { register } from "./visual-audit-account";\nregister(capture);',
       modules: {
         "visual-audit-account.ts": [
@@ -606,7 +606,7 @@ describe("derived coverage", () => {
     const root = await fixture({
       routes: ["/s/[shopSlug]"],
       specs: ["booking.spec.ts", "visual.spec.ts"],
-      sources: { "booking.spec.ts": 'await page.goto("/s/blue-mantis");' },
+      sources: { "booking.spec.ts": 'test("b", async () => page.goto("/s/blue-mantis"));' },
       visual:
         'test("s", async ({ page }) => {\n  await page.goto("/s/blue-mantis");\n  await capture(page, "storefront");\n});\n',
       ledger: { "//": "note" },
@@ -624,7 +624,7 @@ describe("derived coverage", () => {
       routes: ["/s/[shopSlug]"],
       specs: ["booking.spec.ts", "visual.spec.ts"],
       captures: ["storefront"],
-      sources: { "booking.spec.ts": 'await page.goto("/s/blue-mantis");' },
+      sources: { "booking.spec.ts": 'test("b", async () => page.goto("/s/blue-mantis"));' },
       ledger: {
         "//": "note",
         "/s/[shopSlug]": { e2e: ["booking.spec.ts"], visual: ["storefront"] },
@@ -634,5 +634,44 @@ describe("derived coverage", () => {
     // The spec is a literal visit now; the capture is still reached some other way.
     expect(result.next).toEqual({ "/s/[shopSlug]": { visual: ["storefront"] } });
     expect(result.derivedNames).toEqual(['/s/[shopSlug]: e2e "booking.spec.ts"']);
+  });
+});
+
+describe("a spec credits a route only from a test that runs", () => {
+  const routes = ["/a", "/waivers/[token]"];
+  const e2eOf = (source) => [
+    ...deriveCoverage({ routes, specSources: new Map([["x.spec.ts", source]]) }).get(
+      "/waivers/[token]",
+    ).e2e,
+  ];
+
+  it("ignores a path only a comment holds", () => {
+    expect(e2eOf('/** typing into `/waivers/[token]` */\ntest("x", async () => {});')).toEqual([]);
+    expect(e2eOf('// later: "/waivers/abc"\ntest("x", async () => {});')).toEqual([]);
+  });
+
+  it.each([
+    'test.skip("x", async () => { await page.goto("/waivers/abc"); });\ntest("y", () => {});',
+    'test.describe.skip("s", () => { test("x", async () => { await page.goto("/waivers/abc"); }); });',
+    'test("x @quarantine", async () => { await page.goto("/waivers/abc"); });',
+    'const path = "/waivers/abc";\ntest.skip("x", async () => { await page.goto(path); });',
+  ])("ignores a path inside a test that does not run: %s", (source) => {
+    expect(e2eOf(source)).toEqual([]);
+  });
+
+  it("credits a module constant and a helper in a spec with a running test", () => {
+    const source =
+      'const path = "/waivers/abc";\ntest("x", async () => { await page.goto(path); });';
+    expect(e2eOf(source)).toEqual(["x.spec.ts"]);
+  });
+
+  it("gives no visual credit for a capture in a skipped test", () => {
+    const visual =
+      'test.skip("x", async () => { await page.goto("/a"); await capture(page, "shot"); });';
+    const derived = deriveCoverage({
+      routes,
+      visualSources: new Map([["visual.spec.ts", visual]]),
+    });
+    expect([...derived.get("/a").visual]).toEqual([]);
   });
 });

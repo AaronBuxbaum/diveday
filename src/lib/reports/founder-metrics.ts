@@ -1,3 +1,4 @@
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { compareMarkOrder } from "@/lib/boarding/roll-call";
 import {
   type CalendarDate,
@@ -175,7 +176,7 @@ export type DepartureRollCallEvent = {
   bookingId: string;
   /** The departure's start, as a calendar date in the shop's own zone. */
   localDay: CalendarDate;
-  status: "boarded" | "not_boarded" | "cleared";
+  status: RollCallEventStatus;
   occurredAt: Date;
   createdAt: Date;
   seq: number;

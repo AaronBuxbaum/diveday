@@ -101,8 +101,7 @@ export async function claimBookingRefund<Outcome>(
     payment: BookingPayment | null,
   ) => Promise<BookingRefundDecision<Outcome>>,
 ): Promise<BookingRefundClaim<Outcome>> {
-  const staleBefore =
-    input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
+  const { staleBefore = new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS) } = input;
   const refundIntentsForThisBooking = and(
     eq(paymentOperationIntents.shopId, input.shopId),
     eq(paymentOperationIntents.bookingId, input.bookingId),
@@ -195,8 +194,7 @@ async function checkoutHasUnreconciledReversal(
   return held !== undefined;
 }
 
-export async function lockCheckout(tx: AppTransaction, shopId: string, checkoutId: string | null) {
-  if (!checkoutId) return; // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
+export async function lockCheckout(tx: AppTransaction, shopId: string, checkoutId: string) {
   await tx
     .select({ id: checkoutsOfEitherPurpose.id })
     .from(checkoutsOfEitherPurpose)
@@ -256,7 +254,6 @@ export async function enqueueCheckoutRefundEvent(
   checkout: { id: string; shopId: string; refundedCents: number },
   refundCents: number,
 ): Promise<void> {
-  if (refundCents <= 0) return;
   await enqueueCheckoutIntegrationEvent(tx, {
     shopId: checkout.shopId,
     checkoutId: checkout.id,

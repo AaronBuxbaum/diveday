@@ -21,25 +21,25 @@ import { fileURLToPath } from "node:url";
 const COMMENT = /^\s*(?:\/\/+|\/\*+|\*+\/?)/;
 const SKIPPED = /^\s*(?:$|#!|import\b|export\s.*\bfrom\b|\}\s*from\b|from\b|[\w$]+,$)/;
 
+const TAG_LINE = /^(?:@(?:guard|guard-off|rule)\b|[a-z]+(?:-[a-z]+)*-ok:)/;
+
 /**
- * The first sentence of a file's header comment: the first comment block above any code, skipping
- * a shebang and the imports. Markdown bold is kept; an empty string means the file has no header.
+ * The first sentence of a file's header comment: the first comment above any code that is not a
+ * tag, skipping a shebang and the imports. Markdown bold is kept; an empty string means the file has no header.
  */
 export function headerSentence(source) {
-  const lines = source.split("\n");
-  let i = 0;
-  while (i < lines.length && !COMMENT.test(lines[i])) {
-    if (!SKIPPED.test(lines[i])) return "";
-    i += 1;
-  }
   const words = [];
-  for (; i < lines.length && COMMENT.test(lines[i]); i += 1) {
-    const text = lines[i]
+  for (const line of source.split("\n")) {
+    if (!COMMENT.test(line)) {
+      if (words.length || !SKIPPED.test(line)) break;
+      continue;
+    }
+    const text = line
       .replace(COMMENT, "")
       .replace(/\*\/\s*$/, "")
       .trim();
     if (!text && words.length) break;
-    if (text) words.push(text);
+    if (text && !TAG_LINE.test(text)) words.push(text);
   }
   const paragraph = words.join(" ");
   return paragraph.match(/^(.+?[.!?]\**)(?:\s|$)/)?.[1] ?? paragraph;

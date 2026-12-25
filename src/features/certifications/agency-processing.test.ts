@@ -236,6 +236,8 @@ describe("agency processing", () => {
       ]),
     );
 
+    expect((await issuedCardsForTrip(db, shop.id, session.id)).get(priya.id)?.kind).toBe("level");
+
     for (const [kind, id] of [
       ["nitrox", nitrox.id],
       ["specialty", deep.id],

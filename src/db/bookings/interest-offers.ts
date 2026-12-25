@@ -749,7 +749,7 @@ export async function invitableSeats(
 ): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
   const held = await heldSeatCounts(db, trip.shopId, trip.id);
-  let room = (await sellableCapacity(db, trip)) - held.aboard;
+  let room = (await sellableCapacity(db, trip.id, trip)) - held.aboard;
   const diverLimit = diverSeatLimit(trip);
   if (diverLimit !== null) room = Math.min(room, diverLimit - held.divers);
   // The students, its divers: a priced rider is a passenger.

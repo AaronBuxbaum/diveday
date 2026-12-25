@@ -25,7 +25,7 @@ type BuilderBoatOption = { id: string; name: string; capacity: number };
  * site it dives, shipped to a browser for two controls behind a closed panel.
  */
 /** The three kinds of departure a shop can run, in the order the select offers them. */
-export type DiveMode = "boat" | "shore" | "pool";
+export type { DiveMode } from "@/lib/sites/diver-planning";
 
 export type BuilderOptions = {
   courses: BuilderCourseOption[];

@@ -180,7 +180,6 @@ function emptyReport({ mode, base, head, policy }) {
       killed: 0,
       survived: 0,
       uncompilable: 0,
-      accepted: 0,
       notTried: 0,
     },
     files: [],
@@ -226,11 +225,6 @@ export async function runDrills({
     const found = mutantsFor(target.file, source, {
       lines: target.lines ?? undefined,
     });
-    if (found.refused.length > 0) {
-      const at = found.refused.map((entry) => `${target.file}:${entry.line}`).join(", ");
-      report.notRun = `A bare \`// mutation-ok\` at ${at}: give the reason, at least 8 characters, after a colon.`;
-      return { report, outcomes: [] };
-    }
     const selected = select(target.file);
     const entry = {
       path: target.file,
@@ -239,13 +233,11 @@ export async function runDrills({
       testFiles: selected.files,
       killed: 0,
       survivors: [],
-      accepted: found.accepted,
       uncompilable: found.unparsable,
     };
     entries.set(target.file, { entry, selected });
     byFile.set(target.file, found.mutants);
     report.totals.uncompilable += found.unparsable;
-    report.totals.accepted += found.accepted.length;
   }
 
   const all = [...byFile.values()].flat();
@@ -253,7 +245,7 @@ export async function runDrills({
   const chosen = chooseMutants(byFile, maxMutants, head);
   report.capped = chosen.length < all.length;
   report.files = [...entries.values()].map(({ entry }) => entry);
-  if (all.length === 0 && report.totals.accepted === 0) {
+  if (all.length === 0) {
     report.notRun = NOTHING_CHANGED;
     return { report, outcomes: [] };
   }
@@ -302,7 +294,6 @@ export async function runDrills({
         killed: 0,
         survived: 0,
         uncompilable: 0,
-        accepted: 0,
         notTried: 0,
       };
       log(red.log.split("\n").slice(-30).join("\n"));
@@ -391,14 +382,12 @@ export function describe(report) {
     lines.push(`Breakage drills: ${report.notRun}`);
     return {
       lines,
-      blocking:
-        report.mode === "file" || /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun),
+      blocking: report.mode === "file" || /^baseline red/.test(report.notRun),
     };
   }
   const t = report.totals;
   lines.push(
     `Breakage drills: tried ${report.tried} of ${report.eligible} breaks; tests caught ${t.killed}, missed ${t.survived}.` +
-      (t.accepted ? ` ${t.accepted} line(s) marked mutation-ok.` : "") +
       (report.capped ? " Capped: the rest were not tried." : "") +
       (report.timeBoxed ? " Out of time: the rest were not tried." : ""),
   );
@@ -417,7 +406,6 @@ export function describe(report) {
       lines.push(`${file.path}:${s.line}  ${s.operator}: ${s.was} -> ${s.became}  | ${s.snippet}`);
       lines.push(`  ${s.reason ? `${s.reason}. ` : ""}${INSTRUCTION}`);
     }
-    for (const a of file.accepted) lines.push(`${file.path}:${a.line}  accepted: ${a.reason}`);
     if (
       file.survivors.length > 0 &&
       (report.mode === "file" || report.policy[file.class] === "block")

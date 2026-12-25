@@ -63,9 +63,7 @@ async function liveAccount(tx: AppTransaction, accountId: string) {
 }
 
 async function liveSession(tx: AppTransaction, binding: PasskeyBinding) {
-  const account = await liveAccount(tx, binding.userAccountId);
-  if (!account || account.verified.shopId !== binding.shopId) return null;
-  const [session] = await tx
+  const held = tx
     .select({ id: accountSessions.id })
     .from(accountSessions)
     .where(
@@ -77,7 +75,11 @@ async function liveSession(tx: AppTransaction, binding: PasskeyBinding) {
         gt(accountSessions.lastHumanActivityAt, new Date(nowMs() - STAFF_IDLE_LIMIT_MS)),
       ),
     )
-    .for("update");
+    .$dynamic();
+  if ((await held).length === 0) return null;
+  const account = await liveAccount(tx, binding.userAccountId);
+  if (!account || account.verified.shopId !== binding.shopId) return null;
+  const [session] = await held.for("update");
   return session ? account : null;
 }
 
@@ -181,7 +183,14 @@ async function consumeChallenge(
   if (!handle || !/^[A-Za-z0-9_-]{43}$/.test(handle)) return null;
   const [row] = await db
     .delete(accountPasskeyChallenges)
-    .where(eq(accountPasskeyChallenges.tokenHash, hashPendingHandle(handle)))
+    .where(
+      and(
+        eq(accountPasskeyChallenges.tokenHash, hashPendingHandle(handle)),
+        binding
+          ? eq(accountPasskeyChallenges.shopId, binding.shopId)
+          : isNull(accountPasskeyChallenges.shopId),
+      ),
+    )
     .returning();
   if (
     !row ||
@@ -191,7 +200,6 @@ async function consumeChallenge(
     row.expiresAt.getTime() <= nowMs() ||
     row.userAccountId !== (binding?.userAccountId ?? null) ||
     row.accountSessionId !== (binding?.accountSessionId ?? null) ||
-    row.shopId !== (binding?.shopId ?? null) ||
     row.purpose !== (purpose ?? null)
   )
     return null;

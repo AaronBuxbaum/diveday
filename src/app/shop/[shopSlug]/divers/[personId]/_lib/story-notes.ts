@@ -2,6 +2,7 @@ import { seatSailed } from "@/features/bookings/seat-sailed";
 import { catalogItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { toRentableKinds } from "@/lib/gear/rentals";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
@@ -26,7 +27,7 @@ export type StoryNoteBooking = {
     /** A held seat (H-20260724-one-person-per-email) sits on this story on a guess. */
     identityUnconfirmedAt?: Date | null;
   };
-  trip: { status: string; diveMode?: "boat" | "shore" | "pool" | null };
+  trip: { status: string; diveMode?: DiveMode | null };
   reviewRating?: number | null;
   /**
    * Required, never defaulted: a caller that forgot it would put back the

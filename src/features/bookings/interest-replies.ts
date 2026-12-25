@@ -14,9 +14,11 @@ import {
   normalizeInterestReply,
 } from "@/features/bookings/interest-reply";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
+import type { MessageChannel } from "@/lib/messages/channels";
 import {
   type CourtesyProvider,
   charterQuoteLine,
+  deliveryAsStored,
   interestReplySubject,
   interestReplyText,
   type NotificationProvider,
@@ -50,11 +52,11 @@ type InterestReplyRefusal =
   | "quote_not_allowed";
 
 export type InterestReplyResult =
-  | { status: "sent"; channel: "email" | "sms" | "whatsapp"; replyId: string }
+  | { status: "sent"; channel: MessageChannel; replyId: string }
   | { status: "refused"; reason: InterestReplyRefusal }
   | {
       status: "failed";
-      channel: "email" | "sms" | "whatsapp";
+      channel: MessageChannel;
       replyId: string;
       reason: "not_configured" | "send_failed";
     };
@@ -151,7 +153,7 @@ async function transportReply(
   input: ReplySend,
   providers: InterestReplyProviders,
 ): Promise<{
-  channel: "email" | "sms" | "whatsapp";
+  channel: MessageChannel;
   delivery: Delivery | "cannot_be_sent";
 }> {
   const { replyId, route, locale, body, sentBody } = input;
@@ -174,15 +176,7 @@ async function transportReply(
     if (sent.status === "failed" && sent.errorCode === "invalid_notification") {
       return { channel: "email", delivery: "cannot_be_sent" };
     }
-    return {
-      channel: "email",
-      delivery:
-        sent.status === "sent"
-          ? { status: "sent", providerMessageId: sent.providerMessageId }
-          : sent.status === "not_configured"
-            ? { status: "not_configured" }
-            : { status: "failed", errorCode: sent.errorCode },
-    };
+    return { channel: "email", delivery: deliveryAsStored(sent) };
   }
   const senders =
     providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [input.shopId]));
@@ -196,21 +190,13 @@ async function transportReply(
     },
     { sms, whatsapp: senders.get(input.shopId) ?? null },
   );
-  return {
-    channel: sent.channel,
-    delivery:
-      sent.delivery.status === "sent"
-        ? { status: "sent", providerMessageId: sent.delivery.providerMessageId }
-        : sent.delivery.status === "not_configured"
-          ? { status: "not_configured" }
-          : { status: "failed", errorCode: sent.delivery.errorCode },
-  };
+  return { channel: sent.channel, delivery: deliveryAsStored(sent.delivery) };
 }
 
 async function settleReply(
   db: AppDb,
   thisReply: SQL | undefined,
-  channel: "email" | "sms" | "whatsapp",
+  channel: MessageChannel,
   delivery: Delivery,
 ) {
   await db

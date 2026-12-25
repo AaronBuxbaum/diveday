@@ -1,9 +1,23 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { rollCallEventsBothSubjects, shopMilestones, shops } from "@/db/schema/index";
+import {
+  rollCallEventsBothSubjects,
+  shopMilestones,
+  shops,
+  waiverTemplates,
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDiveDays } from "@/lib/reports/founder-metrics";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertBooking,
+  insertPerson,
+  insertShop,
+  insertStaff,
+  insertTrip,
+  insertWaiverRecord,
+} from "@/test/rows";
 import {
   claimFounderDigest,
   departureRollCallEvents,
@@ -80,6 +94,73 @@ describe("syncShopMilestones", () => {
     await syncShopMilestones(db);
     const shopIds = new Set((await db.select().from(shopMilestones)).map((row) => row.shopId));
     expect([...shopIds]).toEqual([shop.id]);
+  });
+});
+
+describe("syncShopMilestones and a rehearsal", () => {
+  async function shopThatCanSignWaivers() {
+    const { db } = ctx;
+    const shop = await insertShop(db);
+    const owner = await insertStaff(db, shop.id, ["owner"]);
+    const diver = await insertPerson(db, shop.id);
+    const [template] = await db
+      .insert(waiverTemplates)
+      .values({ shopId: shop.id, title: "Release", version: 1, body: "Text" })
+      .returning();
+    if (!template) throw new Error("template insert failed");
+    const signed = (signedAt: Date, bookingId: string | null) =>
+      insertWaiverRecord(db, {
+        shopId: shop.id,
+        personId: diver.id,
+        templateId: template.id,
+        bookingId,
+        signedAt,
+        consentedAt: signedAt,
+        completedAt: signedAt,
+        status: "completed",
+        signedName: "Test Diver",
+        signatureMethod: "typed",
+      });
+    const boarded = async (startsAt: Date, isRehearsal: boolean) => {
+      const trip = await insertTrip(db, shop.id, { startsAt, isRehearsal, isPrivate: isRehearsal });
+      const seat = await insertBooking(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: diver.id,
+      });
+      await signed(startsAt, seat.id);
+      await seedRollCallEvidence(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        bookingId: seat.id,
+        recordedByPersonId: owner.id,
+        occurredAt: startsAt,
+        status: "boarded",
+      });
+    };
+    return { db, shop, signed, boarded };
+  }
+  const practiceDay = new Date("2026-07-01T14:00:00Z");
+  const realDay = new Date("2026-07-08T14:00:00Z");
+
+  it("does not call a practice release or roll call the shop's first", async () => {
+    const { db, shop, boarded } = await shopThatCanSignWaivers();
+    await boarded(practiceDay, true);
+    await syncShopMilestones(db);
+    expect(Object.keys(await milestonesOf(db, shop.id))).toEqual(["shop_created"]);
+
+    await boarded(realDay, false);
+    await syncShopMilestones(db);
+    const reached = await milestonesOf(db, shop.id);
+    expect(reached.first_signed_waiver?.reachedAt).toEqual(realDay);
+    expect(reached.first_roll_call?.reachedAt).toEqual(realDay);
+  });
+
+  it("counts a release signed on no departure", async () => {
+    const { db, shop, signed } = await shopThatCanSignWaivers();
+    await signed(practiceDay, null);
+    await syncShopMilestones(db);
+    expect((await milestonesOf(db, shop.id)).first_signed_waiver?.reachedAt).toEqual(practiceDay);
   });
 });
 

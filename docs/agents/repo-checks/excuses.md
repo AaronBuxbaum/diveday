@@ -1,10 +1,10 @@
 # excuses
 
-`scripts/check-excuses.mjs` diffs the branch against its merge base with the trunk and refuses a new excuse from a rule, whichever tool reads it: every `<tag>-ok` comment (`effect-ok`, `mutation-ok`, `length-ok`, all of them), `biome-ignore`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `diveday:allow-*`, `i18n-exempt`, `eslint-disable`, `prettier-ignore` and the coverage tools' `ignore`. It reads `src`, `e2e`, `scripts`, `infra`, `workers` and the workflows. Each kind is counted on its own (`biome-ignore` per lint rule), so removing one never pays for another: a file's count and the total across the diff may not rise; a split or a move carries its excuses along.
+`scripts/check-excuses.mjs` diffs the branch against its merge base with the trunk and refuses a new excuse from a rule, whichever tool reads it: every `<tag>-ok` comment (`effect-ok`, `length-ok`, all of them), `biome-ignore`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `diveday:allow-*`, `i18n-exempt`, `eslint-disable`, `prettier-ignore` and the coverage tools' `ignore`. It reads `src`, `e2e`, `scripts`, `infra`, `workers` and the workflows. Each kind is counted on its own (`biome-ignore` per lint rule), so removing one never pays for another: a file's count and the total across the diff may not rise; a split or a move carries its excuses along.
 
 An excuse is for what cannot be done, not for what is hard (Aaron, 2026-12-24). So the way past red is to do what the rule asks:
 
-- **A break no test catches** (`mutation-ok`): test it, or write the line so the break is impossible. `a ?? b` where `a` is never empty becomes a type without the empty case; a guard for the type's sake becomes a value that cannot be missing.
+- **A break no test catches**: test it, or write the line so the break is impossible; the drills read no comment, so nothing on a line excuses it. `a ?? b` where `a` is never empty becomes a type without the empty case; a guard for the type's sake becomes a value that cannot be missing.
 - **A long function or file**: split it at a real seam.
 - **An effect or a timer**: derive the value while rendering, act in the event handler, or call a hook in `src/components` or `src/lib`.
 - **A lint rule or a type**: fix the type; use the name the rule reads (`unshownOrder`, `byPlace`, `placeholders`).

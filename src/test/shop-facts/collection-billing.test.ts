@@ -17,7 +17,7 @@ describe("collection billing browser facts", () => {
     expect(await getBookingPayment(db, shop.id, fact.bookingId)).toMatchObject({
       provider: null,
       amountCents: 12_000,
-      manualHeldCents: 12_000,
+      handHeldCents: 12_000,
     });
     expect(
       (
@@ -36,7 +36,7 @@ describe("collection billing browser facts", () => {
       providerRef: `cs_visual_${fact.bookingId}`,
       status: "deposit_paid",
       amountCents: 5_000,
-      manualHeldCents: 0,
+      handHeldCents: 0,
     });
     expect(
       (await paymentMarkFactsForTrip(db, shop.id, fact.tripId)).get(fact.bookingId),
@@ -47,12 +47,12 @@ describe("collection billing browser facts", () => {
     const actor = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const fact = await seedMixedCashReceipt(db, shop, actor, nowDate());
     expect(await getBookingPayment(db, shop.id, fact.bookingId)).toMatchObject({
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: 12_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
     });
     expect(
       (await paymentMarkFactsForTrip(db, shop.id, fact.tripId)).get(fact.bookingId),
-    ).toMatchObject({ onlineHeldCents: 5_000, manualHeldCents: 7_000 });
+    ).toMatchObject({ onlineHeldCents: 5_000, handHeldCents: 7_000 });
   });
 });

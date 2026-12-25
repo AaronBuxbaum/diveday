@@ -24,6 +24,7 @@ import { offeredRentableItems } from "@/lib/gear/rentals";
 import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money/money";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import type { FormNotice } from "@/lib/platform/staff-notices";
+import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { formatMoneyCents } from "@/lib/time/format";
 import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/time/zoned";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
@@ -487,7 +488,7 @@ const MODE_KEYS = {
 function departureModes(
   shop: Pick<DetailsSectionContext, "hasBoatDiving" | "hasShoreDiving" | "hasPoolDiving">,
 ) {
-  return (["boat", "shore", "pool"] as const).filter((mode) =>
+  return DIVE_MODES.filter((mode) =>
     mode === "boat"
       ? shop.hasBoatDiving
       : mode === "shore"

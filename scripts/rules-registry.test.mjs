@@ -44,6 +44,25 @@ describe("the rules registry", () => {
     expect(headerSentence(source)).toBe("**Every seat is a seat.**");
   });
 
+  it("never reads a registration or exception tag as the sentence", () => {
+    const source = [
+      "// file-length-ok: one table",
+      "//",
+      "// @guard voice",
+      "// @rule docs",
+      'import { a } from "./a.mjs";',
+      "",
+      "/**",
+      " * The copy holds.",
+      " */",
+    ].join("\n");
+    expect(headerSentence(source)).toBe("The copy holds.");
+    expect(headerSentence("/**\n * @guard a\n * @rule b\n */\nconst x = 1;")).toBe("");
+    expect(headerSentence("// source-read-ok: why\n// A form is built so.\n")).toBe(
+      "A form is built so.",
+    );
+  });
+
   it("finds no header under code", () => {
     expect(headerSentence("const x = 1;\n// late comment.")).toBe("");
   });

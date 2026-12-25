@@ -4,6 +4,7 @@ import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isPlausibleCardNumber, MAX_CARD_NUMBER_LENGTH } from "./card-number";
+import { CERTIFICATION_LEVELS } from "./certification-levels";
 import { CERTIFICATION_AGENCIES, NO_CERTIFICATION_ANSWER } from "./certification-options";
 
 /**
@@ -35,19 +36,7 @@ import { CERTIFICATION_AGENCIES, NO_CERTIFICATION_ANSWER } from "./certification
  *    nitrox certified", so it can never contradict a card already on file.
  */
 
-/**
- * The ladder as a runtime tuple. The `satisfies` is the point: adding a rung to
- * `CertificationLevel` without adding it here is a **compile error**, so the
- * list-action parser stays aligned with the current ladder (the same guard
- * shape as `LEVEL_CODES` in trip-admission.ts).
- */
-export const DECLARABLE_CERTIFICATION_LEVELS = [
-  "open_water",
-  "advanced_open_water",
-  "rescue",
-  "divemaster",
-  "instructor",
-] as const satisfies readonly CertificationLevel[];
+export const DECLARABLE_CERTIFICATION_LEVELS = CERTIFICATION_LEVELS;
 
 /**
  * **"I'm not certified yet" — an answer, and deliberately not a rung.**

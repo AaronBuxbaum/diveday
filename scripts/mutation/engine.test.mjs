@@ -116,29 +116,11 @@ describe("mutantsFor", () => {
     expect(found.mutants).toEqual([]);
   });
 
-  it("accepts a line marked mutation-ok with a reason, on the line or the line above", () => {
-    const source = [
-      "export function m(a: number) {",
-      "  // mutation-ok: the label text only, no decision",
-      "  const label = a > 1;",
-      "  const other = a < 2; // mutation-ok: rounding is pinned upstream",
-      "  return a === 3;",
-      "}",
-    ].join("\n");
-    const found = drill(source);
-    expect(found.accepted).toEqual([
-      { line: 3, reason: "the label text only, no decision" },
-      { line: 4, reason: "rounding is pinned upstream" },
-    ]);
-    expect(found.refused).toEqual([]);
-    expect(found.mutants.map((m) => m.line).filter((line) => line === 3 || line === 4)).toEqual([]);
-  });
-
-  it("refuses a bare or too short mutation-ok", () => {
-    const found = drill(
-      "export const a = (x: number) => x > 1; // mutation-ok\nexport const b = (x: number) => x > 2; // mutation-ok: tiny\n",
-    );
-    expect(found.refused).toEqual([{ line: 1 }, { line: 2 }]);
+  it("breaks a line whatever the comment beside it claims", () => {
+    const line = "export const a = (x: number) => x > 1;";
+    const drilled = (source) => drill(source).mutants.map((m) => m.operator);
+    expect(drilled(`${line} // mutation-ok: cannot matter`)).toEqual(drilled(line));
+    expect(drilled(line)).not.toEqual([]);
   });
 
   it("keeps only the changed lines from a synthetic -U0 diff", () => {

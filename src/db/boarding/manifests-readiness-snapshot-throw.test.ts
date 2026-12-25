@@ -1,5 +1,5 @@
 import { desc, eq, sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { rollCallEventsBothSubjects, tripRequirements } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -45,12 +45,15 @@ describe("a readiness read that throws at an after-dive count", () => {
     });
 
     await breakOnlyTheReadinessRead();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const recorded = await recordRollCall(db, {
       ...base,
       status: "boarded",
       checkpoint: "after_dive_1",
     });
     expect(recorded.ok).toBe(true);
+    expect(logged.mock.calls.flat().join()).toContain("roll_call.readiness_snapshot_skipped");
+    logged.mockRestore();
 
     const [row] = await db
       .select({

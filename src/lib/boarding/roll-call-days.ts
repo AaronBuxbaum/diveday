@@ -5,7 +5,9 @@
  *   `cleared` takes back its own day's mark.
  */
 
-export type RollCallStatus = "boarded" | "not_boarded" | "cleared";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
+
+export type RollCallStatus = RollCallEventStatus;
 
 /** One result, with the subject it is about and its meeting day (0-based). */
 export type DayMark = {
@@ -29,7 +31,12 @@ const ordinalOf = (checkpoint: string) => {
 
 type Standing<M> = M & { status: "boarded" | "not_boarded" };
 type Missing<M> = M & { status: "not_boarded" };
-const stillStands = <M extends DayMark>(mark: M): mark is Standing<M> => mark.status !== "cleared";
+const STANDS: Record<RollCallStatus, boolean> = {
+  boarded: true,
+  not_boarded: true,
+  cleared: false,
+};
+const stillStands = <M extends DayMark>(mark: M): mark is Standing<M> => STANDS[mark.status];
 const saysNotBack = <M extends DayMark>(mark: M): mark is Missing<M> =>
   mark.status === "not_boarded" && isAfterDive(mark.checkpoint);
 

@@ -88,7 +88,6 @@ export async function seedDawnPayments(
         bookingId: seat.id,
         status: "paid" as const,
         amountCents: trip.priceCents,
-        manualHeldCents: trip.priceCents ?? 0,
         currency: "usd",
         method: "cash" as const,
         recordedByPersonId: actorId,

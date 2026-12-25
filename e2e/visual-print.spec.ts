@@ -262,7 +262,9 @@ test.describe("print", () => {
     await openReefTrip(page);
     const tripPath = new URL(page.url()).pathname;
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet" }).waitFor();
+    await page
+      .getByRole("heading", { name: staff("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
     // **The packet's chrome stays off paper.** The packet is sheets (issue
     // #2745) whose only links are people's names (a fact on the sheet, a link
@@ -295,7 +297,9 @@ test.describe("print", () => {
     await openTripFromBoard(page, DEMO_MEDICAL_ALERT_TRIP);
     const tripPath = new URL(page.url()).pathname.replace(/\/(manifest|prep)$/, "");
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet" }).waitFor();
+    await page
+      .getByRole("heading", { name: staff("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
     await expect(page.getByText(DEMO_MEDICAL_ALERT)).toBeVisible();
     await page.emulateMedia({ media: "screen" });

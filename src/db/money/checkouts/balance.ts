@@ -50,6 +50,7 @@ export async function depositBalancesFor(
       participantType: bookings.participantType,
       paymentStatus: bookingPayments.status,
       provider: bookingPayments.provider,
+      alsoByHand: bookingPayments.alsoByHand,
       fareHeldCents,
       diveSpent:
         sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`.mapWith(
@@ -69,7 +70,7 @@ export async function depositBalancesFor(
     seats.flatMap((seat) => {
       if (seat.paymentStatus !== "deposit_paid" || seat.diveSpent) return [];
       if (seat.trip.isRehearsal || seat.trip.status === "cancelled") return [];
-      if (seat.provider === "mixed") return [];
+      if (seat.alsoByHand) return [];
 
       const listCents = seatListPriceCents(seat.trip, seat.course, seat.participantType);
       const fareCents = seat.fareHeldCents;

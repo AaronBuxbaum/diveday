@@ -24,7 +24,7 @@ const drills = (overrides = {}) => ({
   capped: false,
   eligible: 4,
   tried: 4,
-  totals: { killed: 4, survived: 0, uncompilable: 0, accepted: 0, notTried: 0 },
+  totals: { killed: 4, survived: 0, uncompilable: 0, notTried: 0 },
   files: [],
   ...overrides,
 });
@@ -186,7 +186,7 @@ describe("risk card verdict", () => {
       ],
       body: "",
       mutation: drills({
-        totals: { killed: 3, survived: 1, uncompilable: 0, accepted: 1, notTried: 0 },
+        totals: { killed: 3, survived: 1, uncompilable: 0, notTried: 0 },
         files: [
           {
             path: "src/lib/boarding/readiness.ts",
@@ -201,7 +201,6 @@ describe("risk card verdict", () => {
                 snippet: "if (a < b)",
               },
             ],
-            accepted: [{ line: 150, reason: "log text only" }],
           },
         ],
       }),
@@ -210,7 +209,6 @@ describe("risk card verdict", () => {
     expect(card.verdict).toBe("eyes");
     expect(card.markdown).toContain("src/lib/boarding/readiness.ts:123");
     expect(card.markdown).toContain("CI blocks this");
-    expect(card.markdown).toContain("excused from the breakage drills: log text only");
   });
 
   it("does not say CI blocks a class set to warn", () => {
@@ -222,7 +220,7 @@ describe("risk card verdict", () => {
       body: "",
       mutation: drills({
         policy: { money: "block", safety: "warn" },
-        totals: { killed: 0, survived: 1, uncompilable: 0, accepted: 0, notTried: 0 },
+        totals: { killed: 0, survived: 1, uncompilable: 0, notTried: 0 },
         files: [
           {
             path: "src/lib/boarding/readiness.ts",
@@ -281,7 +279,7 @@ describe("risk card verdict", () => {
         capped: true,
         eligible: 412,
         tried: 150,
-        totals: { killed: 150, survived: 0, uncompilable: 0, accepted: 0, notTried: 262 },
+        totals: { killed: 150, survived: 0, uncompilable: 0, notTried: 262 },
       }),
       referee: referee(),
     });

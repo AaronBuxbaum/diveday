@@ -11,6 +11,7 @@ import {
 import { setSeatSource } from "@/db/money/payments";
 import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { heldOnSeat } from "@/db/money/seat-sources";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import type { BookingPayment, PaymentEventOperation } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
@@ -89,6 +90,34 @@ async function sessionsOfCheckouts(tx: AppTransaction, shopId: string, sources: 
   return new Map(checkouts.map((checkout) => [checkout.id, checkout.stripeSessionId]));
 }
 
+export async function sendBackToCard(
+  tx: AppTransaction,
+  payment: BookingPayment,
+): Promise<
+  BookingRefundDecision<{
+    status: "manual";
+    reason: "not_stripe" | "not_connected" | "not_refundable";
+  }>
+> {
+  const { provider, providerRef, alsoByHand, amountCents, currency } = payment;
+  if (provider !== "stripe" || alsoByHand || !providerRef) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
+  }
+  if (!amountCents) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+  }
+  const account = await getShopStripeAccount(tx, payment.shopId);
+  if (!account || !canAcceptPayments(account)) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
+  }
+  const source = await nextSourceToRefund(tx, { ...payment, providerRef, amountCents });
+  if (!source) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+  }
+  const { stripeAccountId } = account;
+  return { proceed: true, plan: { ...source, stripeAccountId, currency } };
+}
+
 export type SeatRefundResult =
   | { status: "refunded"; amountCents: number }
   | { status: "manual"; reason: "not_connected" | "not_refundable" }
@@ -144,8 +173,8 @@ export async function refundSeat<Outcome extends { status: string }>(
     // local payment-row update below that could still fail (CR-005).
     if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
     await db.transaction(async (tx) => {
-      await lockSeatsInOrder(tx, [input.bookingId]); // mutation-ok: a row lock, tested on real Postgres by "holds the seat before the checkout"
-      await lockCheckout(tx, input.shopId, plan.checkoutId); // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
+      await lockSeatsInOrder(tx, [input.bookingId]);
+      if (plan.checkoutId) await lockCheckout(tx, input.shopId, plan.checkoutId);
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
       const seat = { shopId: input.shopId, bookingId: input.bookingId, ...entry };

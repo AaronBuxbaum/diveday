@@ -130,9 +130,9 @@ describe("the desk's mark on a seat that paid only for a rental online", () => {
       expect(await seat.mark("paid", "120.00")).toContain("notice=payment&");
       expect(await seat.row()).toMatchObject({
         status: "paid",
-        provider: "mixed",
+        alsoByHand: true,
         amountCents: 12_000 + rentalHeld,
-        manualHeldCents: 12_000,
+        handHeldCents: 12_000,
       });
       expect(await seat.blockers()).toEqual([]);
       expect(await seat.reported()).toBe(12_000 + rentalHeld);
@@ -156,7 +156,7 @@ describe("the desk's mark on a seat that paid only for a rental online", () => {
       expect(await seat.row()).toMatchObject({
         status: "deposit_paid",
         amountCents: 4_000 - refunded,
-        manualHeldCents: 0,
+        handHeldCents: 0,
       });
       expect(await seat.blockers()).toEqual([]);
       expect(await seat.reported()).toBe(4_000 - refunded);
@@ -176,7 +176,7 @@ describe("the desk's mark on a seat that paid only for a rental online", () => {
     expect(await seat.row()).toMatchObject({
       status: "paid",
       amountCents: 15_000,
-      manualHeldCents: 12_000,
+      handHeldCents: 12_000,
     });
     expect(await seat.blockers()).toEqual([]);
   });

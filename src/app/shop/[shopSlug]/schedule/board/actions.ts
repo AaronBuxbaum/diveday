@@ -28,6 +28,7 @@ import {
 } from "@/features/trips/weekday-pattern";
 import { minorToMajor } from "@/lib/money/money";
 import { trackEvent } from "@/lib/platform/analytics";
+import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import {
@@ -44,8 +45,6 @@ import { attachRequestedInterests, requestsAskForCharter } from "./attach-intere
 import { copyCrewIfAsked, duplicateSchema } from "./copy-departure";
 import { crewPersonIdsFrom, repeatWeekdaysFrom } from "./crew-form";
 import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults";
-
-const DIVE_MODES = ["boat", "shore", "pool"] as const;
 
 const removeDepartureForm = z.object({ tripId: z.uuid() });
 

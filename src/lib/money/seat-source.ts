@@ -1,3 +1,4 @@
+import type { PaymentEventOperation } from "@/db/schema";
 import type { PaymentStatusValue } from "@/lib/money/payment-source";
 import { centsOrZero } from "./cents";
 
@@ -16,12 +17,17 @@ export type ReceiptSource = { checkoutId: string } | { orderId: string };
 
 type NoReceiptKind = Exclude<SeatSourceKind, "checkout" | "order">;
 
+type HandChange = { from: "hand"; holds: number | null };
+
 export type ReceiptChange =
   | { from: ReceiptSource; holds: number }
   | { from: ReceiptSource; gaveBack: number }
   | { from: ReceiptSource; tookBack: number };
 
-export type SeatSourceChange = ReceiptChange | { from: NoReceiptKind };
+export type SeatSourceChange =
+  | ReceiptChange
+  | HandChange
+  | { from: Exclude<NoReceiptKind, "hand"> };
 
 export type SeatSourceLine = {
   sourceKind: SeatSourceKind;
@@ -29,8 +35,6 @@ export type SeatSourceLine = {
   orderId: string | null;
   sourceHeldCents: number | null;
 };
-
-type SeatAfter = { status: string; amountCents: number | null; manualHeldCents: number };
 
 export function namesReceipt(change: SeatSourceChange): change is ReceiptChange {
   return typeof change.from !== "string";
@@ -48,18 +52,32 @@ export function receiptHeldCents(change: ReceiptChange, heldCents: number): numb
   return heldCents + change.tookBack;
 }
 
-function handLeavesNothing(seat: SeatAfter): boolean {
-  if (seat.status === "unpaid" || seat.status === "waived") return true;
-  return seat.status === "paid" && seat.amountCents === null;
+const WITHOUT_RECEIPT = { checkoutId: null, orderId: null };
+
+export function sourceLine(
+  change: SeatSourceChange,
+  status: PaymentStatusValue,
+  heldCents: number,
+): SeatSourceLine {
+  if (namesReceipt(change))
+    return { ...receiptColumns(change.from), sourceHeldCents: receiptHeldCents(change, heldCents) };
+  if (change.from !== "hand")
+    return { ...WITHOUT_RECEIPT, sourceKind: change.from, sourceHeldCents: 0 };
+  const clearsTheSeat =
+    status === "unpaid" || status === "waived" || (status === "paid" && change.holds === null);
+  if (clearsTheSeat) return { ...WITHOUT_RECEIPT, sourceKind: "decision", sourceHeldCents: 0 };
+  const sourceHeldCents = status === "deposit_paid" ? change.holds : centsOrZero(change.holds);
+  return { ...WITHOUT_RECEIPT, sourceKind: "hand", sourceHeldCents };
 }
 
-export function lineWithoutReceipt(from: NoReceiptKind, seat: SeatAfter): SeatSourceLine {
-  const noReceipt = { checkoutId: null, orderId: null };
-  if (from !== "hand") return { ...noReceipt, sourceKind: from, sourceHeldCents: 0 };
-  if (handLeavesNothing(seat)) return { ...noReceipt, sourceKind: "decision", sourceHeldCents: 0 };
-  const sourceHeldCents =
-    seat.status === "deposit_paid" && seat.amountCents === null ? null : seat.manualHeldCents;
-  return { ...noReceipt, sourceKind: "hand", sourceHeldCents };
+export function seatAmountCents(
+  newestFirst: readonly [SeatSourceEntry, ...SeatSourceEntry[]],
+  status: PaymentStatusValue,
+): number | null {
+  if (status === "refunded") return 0;
+  const [newest] = newestFirst;
+  const nothingToAdd = newest.sourceKind === "decision" || newest.sourceHeldCents === null;
+  return nothingToAdd || status === "unpaid" ? null : seatHeldCents(newestFirst);
 }
 
 export type SeatSourceEntry = Omit<SeatSourceLine, "sourceKind"> & {
@@ -90,6 +108,10 @@ export function receiptId(from: ReceiptSource): string {
   return "checkoutId" in from ? from.checkoutId : from.orderId;
 }
 
+export function sourceId(from: SeatSourceChange["from"]): string {
+  return typeof from === "string" ? from : receiptId(from);
+}
+
 export function handedBackAt(
   newestFirst: readonly (SeatSourceEntry & { status: PaymentStatusValue; occurredAt: Date })[],
   from: ReceiptSource,
@@ -102,7 +124,47 @@ export function handedBackAt(
   return null;
 }
 
+type HandTaking = { cents: number; takenAt: Date };
+
+function keepOldest(takings: readonly HandTaking[], cents: number): HandTaking[] {
+  let left = cents;
+  return takings.flatMap((taking) => {
+    const kept = Math.min(left, taking.cents);
+    left -= kept;
+    return kept > 0 ? [{ ...taking, cents: kept }] : [];
+  });
+}
+
+export function handTakings(
+  newestFirst: readonly (SeatSourceEntry & { occurredAt: Date })[],
+): HandTaking[] {
+  let takings: HandTaking[] = [];
+  let taken = 0;
+  for (const { sourceKind, sourceHeldCents, occurredAt } of newestFirst.toReversed()) {
+    if (sourceKind !== "hand" && sourceKind !== "decision") continue;
+    const held = centsOrZero(sourceHeldCents);
+    if (held > taken) takings.push({ cents: held - taken, takenAt: occurredAt });
+    else takings = keepOldest(takings, held);
+    taken = held;
+  }
+  return takings;
+}
+
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
+
+export function returnedCents(
+  newestFirst: readonly (SeatEntry & { operation: PaymentEventOperation })[],
+): number {
+  let returned = 0;
+  for (const [at, { status, operation }] of newestFirst.entries()) {
+    const gaveBack =
+      seatHeldCents(newestFirst.slice(at + 1)) - seatHeldCents(newestFirst.slice(at));
+    if (operation === "refund_failed") returned += gaveBack;
+    else if (status === "refunded" || status === "partly_refunded")
+      returned += Math.max(0, gaveBack);
+  }
+  return returned;
+}
 
 function sinceLastDecision(newestFirst: readonly SeatEntry[]): SeatEntry[] {
   const since: SeatEntry[] = [];

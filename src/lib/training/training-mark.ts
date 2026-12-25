@@ -1,3 +1,4 @@
+import type { BookingStatus } from "@/db/schema";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { isDiver } from "@/lib/bookings/participant-types";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
@@ -32,7 +33,7 @@ export type TrainingMarkSeat = {
  */
 export type TrainingMarkEnrollment = {
   personId: string;
-  status: "booked" | "no_show" | "cancelled";
+  status: BookingStatus;
   identityHeld: boolean;
   participantType: ParticipantType;
   courseId: string | null;
@@ -55,6 +56,12 @@ export type TrainingMarkProblem =
   /** The session ends before this departure leaves: the dive is not part of it. */
   | "ends_before_departure";
 
+const ENROLLMENT_STANDS: Record<BookingStatus, boolean> = {
+  booked: true,
+  no_show: true,
+  cancelled: false,
+};
+
 /**
  * Whether a mark from `seat` to `enrollment` stands, or the first reason it does
  * not. Never reads the clock: only a fact changing undoes a mark.
@@ -67,7 +74,7 @@ export function trainingMarkProblem(
   if (!isDiver(seat.participantType)) return "seat_not_diving";
   if (!enrollment) return "enrollment_missing";
   if (enrollment.personId !== seat.personId) return "enrollment_other_person";
-  if (enrollment.status === "cancelled" || enrollment.departureCanceled) {
+  if (!ENROLLMENT_STANDS[enrollment.status] || enrollment.departureCanceled) {
     return "enrollment_canceled";
   }
   if (enrollment.identityHeld) return "enrollment_held";

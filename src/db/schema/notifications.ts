@@ -14,6 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
 import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -74,13 +75,14 @@ export const notificationKind = pgEnum("notification_kind", [
  * A courtesy text rides beside its email as a row of its own, so an SMS receipt has a message
  * id to land on.
  */
-export const notificationChannel = pgEnum("notification_channel", ["email", "sms", "whatsapp"]);
+export const notificationChannel = pgEnum("notification_channel", MESSAGE_CHANNELS);
 
 export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
   "sent",
   "failed",
   "not_configured",
 ]);
+export type NotificationDeliveryStatus = (typeof notificationDeliveryStatus.enumValues)[number];
 
 /** Durable retry state for transient provider failures. */
 export const notificationQueueStatus = pgEnum("notification_queue_status", [
@@ -103,6 +105,7 @@ export const notificationProviderStatus = pgEnum("notification_provider_status",
   "failed",
   "suppressed",
 ]);
+export type NotificationProviderStatus = (typeof notificationProviderStatus.enumValues)[number];
 
 /**
  * One row per send about a booking; a kind's latest status is its newest row
@@ -319,6 +322,7 @@ export const inboundKeywordIntent = pgEnum("inbound_keyword_intent", [
   /** `LATE`: the diver is running late. */
   "late",
 ]);
+export type InboundKeywordIntent = (typeof inboundKeywordIntent.enumValues)[number];
 
 /**
  * A message a diver sent to the shop (ADR 20260907-two-way-inbox). Why:

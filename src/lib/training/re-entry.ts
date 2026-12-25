@@ -1,4 +1,3 @@
-import type { reEntryAsk } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { nowDate } from "@/lib/time/clock";
 
@@ -21,24 +20,17 @@ import { nowDate } from "@/lib/time/clock";
  * carts"). A diver who has just chosen "getting comfortable again" has told us
  * the same thing, in this session, at no cost.
  */
-export type ReEntryAsk = (typeof reEntryAsk.enumValues)[number];
+export type ReEntryAsk = (typeof RE_ENTRY_ASKS)[number];
 
 /**
  * The three asks, in the order they are offered — smallest to largest, so a
  * diver who wants nothing more than a word on deck reads that first.
  *
- * A runtime tuple with a `satisfies`, so a value added to the pgEnum without a
- * label here is a compile error.
- *
  * The drawn fourth offer, "a five-minute refresher to read tonight", is
  * deliberately absent: no such primer exists anywhere in this product, and
  * offering one would be a promise DiveDay cannot keep.
  */
-export const RE_ENTRY_ASKS = [
-  "deck_word",
-  "easy_first_dive",
-  "refresher_course",
-] as const satisfies readonly ReEntryAsk[];
+export const RE_ENTRY_ASKS = ["deck_word", "easy_first_dive", "refresher_course"] as const;
 
 /**
  * **The offers actually worth making**, which is all three only where the shop

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addsToHeldMoney,
-  heldAfterMark,
+  handMoneyAfterMark,
   markNeedsWriteOffRight,
   markRetryParams,
   readManualPaymentMark,
@@ -104,7 +104,7 @@ describe("markNeedsWriteOffRight", () => {
   });
 });
 
-describe("heldAfterMark", () => {
+describe("handMoneyAfterMark", () => {
   const cash = (amountCents: number) => ({
     kind: "money" as const,
     amountCents,
@@ -113,50 +113,48 @@ describe("heldAfterMark", () => {
   const handDeposit = {
     status: "deposit_paid",
     amountCents: 5_000,
+    handHeldCents: 5_000,
+    alsoByHand: false,
     provider: null,
     method: "card" as const,
   };
+  const cardDeposit = { ...handDeposit, provider: "stripe", handHeldCents: 0, method: null };
 
   it("adds a balance to a deposit that was also marked by hand", () => {
-    expect(heldAfterMark(handDeposit, "paid", cash(7_000))).toEqual({
-      amountCents: 12_000,
+    expect(handMoneyAfterMark(handDeposit, cash(7_000))).toEqual({
+      holds: 12_000,
       method: "cash",
     });
   });
 
-  it("leaves a checkout's deposit to Reports' own add-back, so it is not counted twice", () => {
-    expect(
-      heldAfterMark({ ...handDeposit, provider: "stripe", method: null }, "paid", cash(7_000)),
-    ).toEqual({ amountCents: 7_000, method: "cash" });
-  });
-
-  it("keeps a hand deposit when the rest is written off with a blank Paid mark", () => {
-    expect(heldAfterMark(handDeposit, "paid", { kind: "no_money" })).toEqual({
-      amountCents: 5_000,
-      method: "card",
-    });
-    expect(heldAfterMark(null, "paid", { kind: "no_money" })).toEqual({
-      amountCents: null,
+  it("counts only hand money beside a deposit paid online", () => {
+    expect(handMoneyAfterMark(cardDeposit, cash(7_000))).toEqual({ holds: 7_000, method: "cash" });
+    expect(handMoneyAfterMark(cardDeposit, { kind: "no_money" })).toEqual({
+      holds: 0,
       method: null,
     });
   });
 
-  it("replaces, never adds, when a mark corrects one already made", () => {
-    expect(
-      heldAfterMark(
-        { status: "paid", amountCents: 9_000, provider: null, method: "cash" },
-        "paid",
-        cash(12_000),
-      ),
-    ).toEqual({ amountCents: 12_000, method: "cash" });
-    expect(heldAfterMark(handDeposit, "deposit_paid", cash(6_000))).toEqual({
-      amountCents: 6_000,
-      method: "cash",
+  it("keeps a hand deposit when the rest is written off with a blank Paid mark", () => {
+    expect(handMoneyAfterMark(handDeposit, { kind: "no_money" })).toEqual({
+      holds: 5_000,
+      method: "card",
     });
-    expect(heldAfterMark(null, "paid", cash(12_000))).toEqual({
-      amountCents: 12_000,
-      method: "cash",
+    expect(handMoneyAfterMark(null, { kind: "no_money" })).toEqual({ holds: null, method: null });
+  });
+
+  it("holds nothing after a mark that carries no money", () => {
+    expect(handMoneyAfterMark(handDeposit, { kind: "not_money" })).toEqual({
+      holds: null,
+      method: null,
     });
+  });
+
+  it("replaces, never adds, when a mark corrects a payment already made", () => {
+    const paid = { ...handDeposit, status: "paid", amountCents: 9_000, handHeldCents: 9_000 };
+    expect(handMoneyAfterMark(paid, cash(12_000))).toEqual({ holds: 12_000, method: "cash" });
+    expect(handMoneyAfterMark(paid, { kind: "no_money" })).toEqual({ holds: null, method: null });
+    expect(handMoneyAfterMark(null, cash(12_000))).toEqual({ holds: 12_000, method: "cash" });
   });
 });
 
@@ -277,26 +275,35 @@ describe("splitPartyPayment", () => {
 
 describe("additional external receipts", () => {
   it.each([
-    ["deposit_paid", null, 5_000, 5_000, true],
-    ["deposit_paid", "stripe", 5_000, 0, true],
-    ["deposit_paid", "mixed", 9_000, 4_000, true],
-    ["deposit_paid", "package", 5_000, 0, false],
-    ["partly_refunded", null, 9_000, 9_000, true],
-    ["partly_refunded", "mixed", 7_000, 7_000, true],
-    ["partly_refunded", "mixed", 9_000, 4_000, false],
-    ["partly_refunded", "stripe", 5_000, 0, false],
-    ["paid", null, 12_000, 12_000, false],
+    ["deposit_paid", null, 5_000, 5_000, false, true],
+    ["deposit_paid", "stripe", 5_000, 0, false, true],
+    ["deposit_paid", "stripe", 9_000, 4_000, true, true],
+    ["deposit_paid", "package", 5_000, 0, false, false],
+    ["partly_refunded", null, 9_000, 9_000, false, true],
+    ["partly_refunded", "stripe", 7_000, 7_000, true, true],
+    ["partly_refunded", "stripe", 9_000, 4_000, true, false],
+    ["partly_refunded", "stripe", 5_000, 0, false, false],
+    ["paid", null, 12_000, 12_000, false, false],
+    ["paid", "stripe", 7_000, 7_000, true, false],
   ] as const)(
     "recognizes %s/%s with held%d and manual%d",
-    (status, provider, amountCents, manualHeldCents, expected) => {
-      expect(addsToHeldMoney({ status, provider, amountCents, manualHeldCents })).toBe(expected);
+    (status, provider, amountCents, handHeldCents, alsoByHand, expected) => {
+      expect(addsToHeldMoney({ status, provider, amountCents, handHeldCents, alsoByHand })).toBe(
+        expected,
+      );
     },
   );
 
-  it.each(["stripe", "mixed", "cash"])(
+  it.each(["stripe", "cash"])(
     "adds to a part-refunded extra paid by %s, where no fare was taken",
     (provider) => {
-      const seat = { status: "partly_refunded", provider, amountCents: 3_000, manualHeldCents: 0 };
+      const seat = {
+        status: "partly_refunded",
+        provider,
+        amountCents: 3_000,
+        handHeldCents: 0,
+        alsoByHand: false,
+      };
       expect(addsToHeldMoney({ ...seat, paidOnlyExtras: true })).toBe(true);
       expect(addsToHeldMoney({ ...seat, paidOnlyExtras: false })).toBe(false);
     },

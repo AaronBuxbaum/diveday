@@ -28,26 +28,28 @@ export async function listUpcomingTripsForSite(
   diveSiteId: string,
   now: Date = nowDate(),
 ): Promise<UpcomingSiteTrip[]> {
-  const rows = await db
-    .selectDistinct({
-      tripId: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      plannedDives: trips.plannedDives,
-      diveMode: trips.diveMode,
-    })
-    .from(tripDives)
-    // The staff site page; a rehearsal is staff's own.
-    .innerJoin(includingRehearsals(trips), eq(trips.id, tripDives.tripId))
-    .where(
-      and(
-        eq(tripDives.diveSiteId, diveSiteId),
-        eq(trips.shopId, shopId),
-        ne(trips.status, "cancelled"),
-        gte(trips.startsAt, now),
-      ),
-    )
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+  const rows = await includingRehearsals(
+    db
+      .selectDistinct({
+        tripId: trips.id,
+        title: trips.title,
+        startsAt: trips.startsAt,
+        plannedDives: trips.plannedDives,
+        diveMode: trips.diveMode,
+      })
+      .from(tripDives)
+      .innerJoin(trips, eq(trips.id, tripDives.tripId))
+      .where(
+        and(
+          eq(tripDives.diveSiteId, diveSiteId),
+          eq(trips.shopId, shopId),
+          ne(trips.status, "cancelled"),
+          gte(trips.startsAt, now),
+        ),
+      )
+      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id)),
+    "the staff site page",
+  );
   return rows;
 }
 
@@ -97,7 +99,7 @@ export async function listUpcomingDeparturesForSite(
           exists(
             db
               .select({ one: sql`1` })
-              .from(tripDives)
+              .from(includingRehearsals(tripDives, "asked only of a departure already kept"))
               .where(
                 and(
                   eq(tripDives.tripId, tripsWithDeleted.id),

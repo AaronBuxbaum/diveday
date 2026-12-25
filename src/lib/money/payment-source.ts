@@ -1,12 +1,7 @@
+import type { PaymentStatus } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
-export type PaymentStatusValue =
-  | "unpaid"
-  | "deposit_paid"
-  | "paid"
-  | "partly_refunded"
-  | "waived"
-  | "refunded";
+export type PaymentStatusValue = PaymentStatus;
 
 /**
  * Payment states in which the shop has actually **taken money** for a seat and
@@ -66,10 +61,11 @@ export function isCapturedPaymentStatus(
 export function paymentSourceLine(
   status: PaymentStatusValue | null | undefined,
   provider: string | null | undefined,
+  alsoByHand: boolean,
 ): PaymentSourceCode | null {
   if (status === "unpaid" && provider === "trip_credit_returned") return "credit_returned";
   if (isCapturedPaymentStatus(status)) {
-    if (provider === "mixed") return "mixed";
+    if (alsoByHand) return "mixed";
     if (provider === "stripe") return "online";
     if (provider === "dive_package") return "package";
     if (provider === "trip_credit") return "credit";
