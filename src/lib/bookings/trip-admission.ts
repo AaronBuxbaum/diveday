@@ -1,7 +1,6 @@
 import type {
   Certification,
   CertificationAgency,
-  DiveSpecialty,
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
@@ -12,7 +11,8 @@ import {
   type StandingEvidence,
   standing,
 } from "@/lib/boarding/readiness";
-import { certificationRank } from "@/lib/certifications/certification-levels";
+import { CERTIFICATION_LEVELS, certificationRank } from "@/lib/certifications/certification-levels";
+import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
 import {
@@ -21,11 +21,7 @@ import {
   type TrainingDiveReach,
   type TripLevelRequirement,
 } from "@/lib/training/training-mark";
-import {
-  type Requirement,
-  requirementDemandsNothing,
-  unionRequirements,
-} from "@/lib/waivers/requirement";
+import { type Requirement, unionRequirements } from "@/lib/waivers/requirement";
 import { isDiver, type ParticipantType } from "./participant-types";
 
 /**
@@ -125,21 +121,18 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
 
   // Trip and sites folded: strictest level, union of specialties, nitrox if either wants it. No row is not no gate.
   const effective = unionRequirements(input.requirement, input.siteRequirement);
-  // mutation-ok: with nothing demanded the ladder below raises no blocker, so skipping this early admit changes no answer
-  if (requirementDemandsNothing(effective)) return ADMITTED;
-
   // Fail-open on absence of evidence (H-20260724-one-person-per-email): the matched person's cards are
   // not the booker's. Readiness raises `identity_unconfirmed` and fails closed until a staffer confirms.
   if (input.identityUnconfirmed) return ADMITTED;
 
   // A stated card is taken at its word before the boat (H-20260803-booking-time-trip-admission); readiness
   // requires a sighting. Not an enforcement boundary: the refusal tells the buyer at the sale what the trip needs.
-  const evidence = input.evidence;
+  const { evidence } = input;
+  const { trainingDiveReach = "site" } = evidence;
   const certifications = evidence.certifications;
   const specialtyCertifications = evidence.specialtyCertifications;
   const nitroxCertifications = evidence.nitroxCertifications;
-  // mutation-ok: a declared level is a rung name, never falsy, so ?? and || agree
-  const declaredLevel = input.declared?.level ?? null;
+  const declaredLevel = input.declared?.level;
   const declaredNitrox = Boolean(input.declared?.nitrox);
   // A diver who names a rung is judged on their own words, no longer an unknown stranger.
   if (!shopHasAdjudicated(certifications) && !declaredLevel && !declaredNitrox) return ADMITTED;
@@ -163,8 +156,7 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
         input.requirement,
         input.siteRequirement,
         course,
-        // mutation-ok: the reach is the word site or default, never falsy, so ?? and || agree
-        evidence.trainingDiveReach ?? "site",
+        trainingDiveReach,
       ).minimumCertificationLevel;
       return marked === null || levelStanding(marked, sale, "sale") === null;
     });
@@ -173,23 +165,6 @@ export function decideTripAdmission(input: TripAdmissionInput): TripAdmission {
     : blockers;
   return refusal.length === 0 ? ADMITTED : { admitted: false, refusal };
 }
-
-/** Every value a refusal's params can hold; an exhaustive `Record` so a new rung or specialty is a type error. */
-const LEVEL_CODES: Record<CertificationLevel, true> = {
-  open_water: true, // mutation-ok: only the key is read, never the value
-  advanced_open_water: true, // mutation-ok: only the key is read, never the value
-  rescue: true, // mutation-ok: only the key is read, never the value
-  divemaster: true, // mutation-ok: only the key is read, never the value
-  instructor: true, // mutation-ok: only the key is read, never the value
-};
-
-const SPECIALTY_CODES: Record<DiveSpecialty, true> = {
-  deep: true, // mutation-ok: only the key is read, never the value
-  wreck: true, // mutation-ok: only the key is read, never the value
-  night: true, // mutation-ok: only the key is read, never the value
-  drysuit: true, // mutation-ok: only the key is read, never the value
-  cavern: true, // mutation-ok: only the key is read, never the value
-};
 
 /** The four sale-threshold blockers with their params and ladder place; anything else was not written by the encoder. */
 const REFUSAL_CODES = {
@@ -219,11 +194,8 @@ const PARAM = "-";
 export function encodeTripAdmissionRefusal(refusal: TripAdmissionRefusal): string {
   return refusal
     .map(({ code, params: held }) => {
-      // mutation-ok: a code outside the table reads undefined from it either way
-      const shape = isOneOf(keysOf(REFUSAL_CODES), code) ? REFUSAL_CODES[code] : undefined;
-      // mutation-ok: a param is a non-empty code or absent, so ?? and || both give an empty string for absent
-      const params = shape ? shape.params.map((name) => held?.[name] ?? "") : [];
-      return [code, ...params].join(PARAM);
+      const names = isOneOf(keysOf(REFUSAL_CODES), code) ? REFUSAL_CODES[code].params : [];
+      return [code, ...names.map((name) => held?.[name])].join(PARAM);
     })
     .join(BLOCKER);
 }
@@ -237,10 +209,10 @@ function decodeBlocker(item: string): (ReadinessBlocker & { code: RefusalCode })
   for (const [index, name] of shape.params.entries()) {
     const value = values[index];
     if (name === "specialty") {
-      if (!isOneOf(keysOf(SPECIALTY_CODES), value)) return null;
+      if (!isOneOf(DIVE_SPECIALTIES, value)) return null;
       params.specialty = value;
     } else {
-      if (!isOneOf(keysOf(LEVEL_CODES), value)) return null;
+      if (!isOneOf(CERTIFICATION_LEVELS, value)) return null;
       params[name] = value;
     }
   }
@@ -255,6 +227,12 @@ function decodeBlocker(item: string): (ReadinessBlocker & { code: RefusalCode })
   return shape.params.length > 0 ? { code, params } : { code };
 }
 
+/** Level, then specialties, then nitrox; only specialties repeat, each once. */
+function mayFollow(previous: RefusalCode, next: RefusalCode): boolean {
+  if (previous === "specialty_missing" && next === "specialty_missing") return true;
+  return REFUSAL_CODES[next].rank > REFUSAL_CODES[previous].rank;
+}
+
 /**
  * The inverse over an attacker-supplied query: anything the encoder would not write is null (unknown
  * codes, wrong order, repeats), never half-decoded. `string[]` is a real Next shape (`?gate=a&gate=b`).
@@ -263,21 +241,17 @@ export function decodeTripAdmissionRefusal(
   value: string | readonly string[] | undefined | null,
 ): TripAdmissionRefusal | null {
   if (typeof value !== "string" || !value) return null;
-  const refusal: ReadinessBlocker[] = [];
-  // mutation-ok: ranks start at 0, so any start below 0 orders the first blocker the same way
-  let lastRank = -1;
+  const refusal: NonNullable<ReturnType<typeof decodeBlocker>>[] = [];
   const specialties = new Set<string>();
   for (const item of value.split(BLOCKER)) {
     const blocker = decodeBlocker(item);
     if (!blocker) return null;
-    const rank = REFUSAL_CODES[blocker.code].rank;
-    // Level, then specialties, then nitrox; only specialties repeat, each once.
-    if (rank < lastRank || (rank === lastRank && rank !== 1)) return null;
+    const previous = refusal.at(-1);
+    if (previous && !mayFollow(previous.code, blocker.code)) return null;
     if (blocker.params?.specialty) {
       if (specialties.has(blocker.params.specialty)) return null;
       specialties.add(blocker.params.specialty);
     }
-    lastRank = rank;
     refusal.push(blocker);
   }
   return refusal;

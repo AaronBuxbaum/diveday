@@ -2,6 +2,7 @@ import type { OrderCollection } from "@/db/schema";
 import { readTypedMoney } from "@/lib/people/forgiving-fields";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { uuidParam } from "@/lib/platform/uuid";
+import { centsOrZero } from "./cents";
 import { majorToMinor } from "./money";
 
 /**
@@ -350,7 +351,7 @@ function besideCounterInvoice(
   if (reading.kind === "no_money")
     return { amountCents, manualHeldCents: 0, provider, providerRef, method };
   return {
-    amountCents: (amountCents ?? 0) + reading.amountCents, // mutation-ok: a settled invoice always names its amount
+    amountCents: centsOrZero(amountCents) + reading.amountCents,
     manualHeldCents: reading.amountCents,
     provider: "mixed",
     providerRef,

@@ -1,4 +1,5 @@
 import type { PaymentStatusValue } from "@/lib/money/payment-source";
+import { centsOrZero } from "./cents";
 
 export const SEAT_SOURCE_KINDS = [
   "checkout",
@@ -70,7 +71,7 @@ export function heldBySeatSource(newestFirst: readonly SeatSourceEntry[]): Map<s
   for (const { sourceKind, checkoutId, orderId, sourceHeldCents } of newestFirst) {
     if (sourceKind === "decision") break;
     const source = checkoutId ?? orderId ?? sourceKind ?? "unnamed";
-    if (!held.has(source)) held.set(source, sourceHeldCents ?? 0); // mutation-ok: a held 0 and an unstated amount both count as 0
+    if (!held.has(source)) held.set(source, centsOrZero(sourceHeldCents));
   }
   return held;
 }

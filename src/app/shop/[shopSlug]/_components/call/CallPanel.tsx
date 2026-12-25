@@ -1,24 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bindFormDraft, draftForForm } from "@/app/actions/form-draft-props";
-import { AutoOpenDetails } from "@/components/AutoOpenDetails";
-import { FormDraft } from "@/components/FormDraft";
-import { formDraftCopy } from "@/components/form-draft-copy";
-import { SubmitButton } from "@/components/SubmitButton";
 import {
   type BookingRequestCardItem,
   BookingRequestContext,
   RelevantBookingRequests,
 } from "@/components/seat-diver/BookingRequestCards";
-import { PersonFieldTrio } from "@/components/seat-diver/PersonFieldTrio";
 import { buttonClass } from "@/components/ui/button";
-import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
-import { SummaryCaret } from "@/components/ui/disclosure";
-import { FieldActions, FormStatus } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
 import { getNewBookingPage } from "@/features/bookings/new-booking-page";
 import { departurePickerWindow } from "@/features/trips/departure-picker-window";
@@ -28,19 +19,11 @@ import { callPanelHref, isCallOutcome } from "@/lib/messages/took-a-call";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import {
-  calendarDateInTimezone,
-  formatCalendarDate,
-  groupByLocalDay,
-} from "@/lib/time/calendar-date";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { formatShortDate, formatTime, formatTimeRange } from "@/lib/time/format";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
-import { tookACallAction } from "../../call-actions";
-import { CallNoteSlot } from "./CallNoteSlot";
-import type { DeparturePickerDay } from "./DeparturePicker";
+import { addBandHref, departurePickerDays, fullDepartures, requestLines } from "./call-departures";
 import { DepartureWindowSection } from "./DepartureWindowSection";
-import { type CallDeparture, TookACallFields } from "./TookACallFields";
+import { TookACallForm } from "./TookACallForm";
 
 /** The `?notice=` the call form can come back with, from `../../call-actions.ts`. */
 const CALL_NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
@@ -67,7 +50,6 @@ export type CallPanelSearch = {
  * (`callPanelHref`). It keeps a draft as it is typed (ADR 20260906-before-you-ask, decision 3),
  * which is what a call interrupted mid-sentence needs.
  */
-// length-ok: over the limit when the rule was set
 export async function CallPanel({
   db,
   shop,
@@ -111,79 +93,30 @@ export async function CallPanel({
     window: pickerWindow,
     requestId,
   });
-  // The wait list is only for a full boat, so the call form offers only those.
-  const fullDepartures: CallDeparture[] = upcoming.trips
-    .filter((trip) => spotsRemaining(seatsOnSale(trip)) === 0)
-    .map((trip) => ({
-      id: trip.id,
-      label: t("calls.departureFull", {
-        title: trip.title,
-        date: formatShortDate(trip.startsAt, locale, shop.timezone),
-        time: formatTime(trip.startsAt, locale, shop.timezone),
-      }),
-    }));
   const callNotice = noticeFromParam(notice, CALL_NOTICES);
   if (requestId && !selectedRequest) notFound();
   const { byDay: relevantRequestsByDate, firstDayById: relevantDateById } = dateRequestsByDay(
     relevantRows,
     tripDates,
   );
-  const requestSubject = (row: DateInterestRow) =>
-    row.courseTitle
-      ? t("requests.aboutCourse", { course: row.courseTitle })
-      : t("requests.aboutDive", { interest: row.interest ?? "" });
-  const requestName = (row: DateInterestRow) => row.name ?? t("requests.anonymous");
-  const requestDivers = (row: DateInterestRow) =>
-    t("requests.divers", { count: Math.max(1, row.partySize ?? 1) });
-  /** A departure's add band, or this panel, with the request being booked carried along. */
-  const bookingPath = (requestForBooking?: string, tripId?: string) => {
-    if (!tripId) return callPanelHref(shopSlug, { request: requestForBooking });
-    const query = new URLSearchParams({ add: "1" });
-    if (requestForBooking) query.set("request", requestForBooking);
-    return `${shopPath(shopSlug, "trips", tripId)}?${query.toString()}`;
-  };
-  const relevantRequestItems: BookingRequestCardItem[] = relevantDateById.size
-    ? relevantRows
-        .filter((row) => relevantDateById.has(row.id))
-        .flatMap((row) => {
-          const date = relevantDateById.get(row.id);
-          if (!date) return [];
-          return [
-            {
-              id: row.id,
-              name: requestName(row),
-              subject: requestSubject(row),
-              diversLabel: requestDivers(row),
-              dateLabel: formatCalendarDate(date, locale),
-              href: bookingPath(row.id),
-            },
-          ];
-        })
-    : [];
-  /** The days, and the departures inside each. */
-  const pickerDays: DeparturePickerDay[] = groupByLocalDay(
-    trips,
-    shop.timezone,
-    (trip) => trip.startsAt,
-  ).map((group) => ({
-    day: group.day,
-    label: formatCalendarDate(group.day, locale),
-    rows: group.items.map((trip) => {
-      const requestCount = relevantRequestsByDate.get(group.day)?.length ?? 0;
-      return {
-        id: trip.id,
-        href: bookingPath(selectedRequest?.id, trip.id),
-        title: trip.title,
-        time: formatTimeRange(trip.startsAt, trip.endsAt, locale, shop.timezone),
-        // Seats left, not "booked/capacity": the question at this moment is
-        // whether this diver fits.
-        seats: t("bookings.new.seatsLeft", { count: spotsRemaining(trip) }),
-        ...(requestCount > 0
-          ? { requests: t("bookings.new.requestsCount", { count: requestCount }) }
-          : {}),
-      };
-    }),
-  }));
+  const relevantRequestItems = relevantRows.flatMap((row): BookingRequestCardItem[] => {
+    const date = relevantDateById.get(row.id);
+    if (!date) return [];
+    return [
+      {
+        id: row.id,
+        ...requestLines(row, t),
+        dateLabel: formatCalendarDate(date, locale),
+        href: callPanelHref(shopSlug, { request: row.id }),
+      },
+    ];
+  });
+  const wording = { locale, timeZone: shop.timezone, t };
+  const pickerDays = departurePickerDays(trips, {
+    ...wording,
+    requestsByDay: relevantRequestsByDate,
+    bookingHref: (tripId) => addBandHref(shopSlug, tripId, selectedRequest?.id),
+  });
 
   return (
     // Not a card: what it holds are cards and a ledger, and a card around
@@ -201,9 +134,7 @@ export async function CallPanel({
         <BookingRequestContext
           className="mt-6"
           title={t("bookings.new.fromRequest")}
-          name={requestName(selectedRequest)}
-          diversLabel={requestDivers(selectedRequest)}
-          subject={requestSubject(selectedRequest)}
+          {...requestLines(selectedRequest, t)}
           sourceHref={`/shop/${shopSlug}/requests`}
           sourceLabel={t("bookings.new.viewRequests")}
           personHref={
@@ -234,73 +165,17 @@ export async function CallPanel({
         t={t}
       />
 
-      <AutoOpenDetails
-        openOnHash="call"
-        id="call"
+      <TookACallForm
+        shop={shop}
+        draftBinding={draftBinding}
+        draft={draftForForm(callDraft, locale, shop.timezone)}
         open={callNotice !== undefined || callDraft !== null}
-        className={sectionCardClass({
-          padding: "none",
-          className: "group/call mt-10 scroll-mt-24",
-        })}
-      >
-        <summary className={cardSummaryClass({ className: "min-h-11 justify-between p-5 sm:p-6" })}>
-          <h2 className={SECTION_TITLE_CLASS}>{t("calls.title")}</h2>
-          <SummaryCaret
-            line={`h-lh ${SECTION_TITLE_CLASS}`}
-            className="size-4 text-muted group-open/call:rotate-90"
-          />
-        </summary>
-        <form
-          key={draftBinding.scope}
-          action={tookACallAction}
-          className="border-t border-border p-5 sm:p-6"
-        >
-          <FormDraft
-            form="took_a_call"
-            draft={draftForForm(callDraft, locale, shop.timezone)}
-            actions={draftBinding.actions}
-            copy={formDraftCopy(t)}
-          />
-          <CallNoteSlot shopId={shop.id} t={t} />
-          <PersonFieldTrio
-            as="div"
-            email="optional"
-            nameLabel={t("seatDiver.nameLabel")}
-            emailLabel={t("seatDiver.emailLabel")}
-            phoneLabel={t("seatDiver.phoneLabel")}
-            optionalHint={t("seatDiver.optionalHint")}
-          />
-          <TookACallFields
-            copy={{
-              outcomeHeading: t("calls.outcomeHeading"),
-              outcome: {
-                "date-request": t("calls.outcome.dateRequest"),
-                waitlist: t("calls.outcome.waitlist"),
-              },
-              departureLabel: t("calls.departureLabel"),
-              departureUnchosen: t("calls.departureUnchosen"),
-              noDepartures: t("calls.noDepartures"),
-              interestLabel: t("calls.interestLabel"),
-              interestPlaceholder: t("calls.interestPlaceholder"),
-              preferredDateLabel: t("calls.preferredDateLabel"),
-              diversLabel: t("calls.diversLabel"),
-              noteLabel: t("calls.noteLabel"),
-              optionalHint: t("seatDiver.optionalHint"),
-            }}
-            departures={fullDepartures}
-            waitlistOn={shop.waitlistEnabled}
-            defaultOutcome={isCallOutcome(outcome) ? outcome : null}
-          />
-          <FieldActions className="mt-4">
-            <SubmitButton pendingLabel={t("calls.submitting")} className={buttonClass()}>
-              {t("calls.submit")}
-            </SubmitButton>
-            <FormStatus tone={callNotice?.tone ?? "danger"}>
-              {callNotice ? t(callNotice.key) : null}
-            </FormStatus>
-          </FieldActions>
-        </form>
-      </AutoOpenDetails>
+        notice={callNotice}
+        departures={fullDepartures(upcoming.trips, wording)}
+        defaultOutcome={isCallOutcome(outcome) ? outcome : null}
+        locale={locale}
+        t={t}
+      />
     </section>
   );
 }
