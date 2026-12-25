@@ -75,7 +75,7 @@ export function makeActivitySafe(page: Page): Page {
   return page;
 }
 
-const STREAMED_BUT_NOT_SHOWN = 'div[hidden][id^="S:"]';
+const STREAMED_BUT_NOT_SHOWN = 'template[id^="B:"]:not([hidden][id^="S:"] template)';
 
 /** The staff header's Search trigger; it draws `data-hydrated="true"` once React has attached its listener. */
 export const STAFF_HYDRATION_PROBE = '[aria-keyshortcuts="Meta+K Control+K"]';
