@@ -1,3 +1,4 @@
+import { type Email, toEmail } from "@/lib/people/email";
 import { phoneDigits } from "@/lib/people/person-fields";
 import { toE164 } from "@/lib/people/phone";
 import { isUuid } from "@/lib/platform/uuid";
@@ -47,10 +48,10 @@ const INBOUND_REPLY_PREFIX = "reply+";
  * quoted display name can hold `<…>`, and reading it would file a DMARC-passing stranger's mail on a
  * named diver's record (`/api/webhooks/email-inbound`). Pinned by `src/lib/messages/inbox.test.ts`.
  */
-export function normalizeEmailAddress(raw: string | null | undefined): string | null {
+export function normalizeEmailAddress(raw: string | null | undefined): Email | null {
   if (!raw) return null;
   const angled = [...raw.matchAll(/<([^<>]*)>/g)].at(-1);
-  const candidate = (angled?.[1] ?? raw).trim().toLowerCase();
+  const candidate = toEmail(angled?.[1] ?? raw);
   // An addr-spec, not merely "has an @": anything else is refused, never normalised.
   if (!/^[^\s@<>",;]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(candidate)) return null;
   return candidate;

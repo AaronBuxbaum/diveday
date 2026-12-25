@@ -168,6 +168,7 @@ export const shopStripeAccountForRender = cache(
     getShopStripeAccount(db, shopId),
 );
 
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function getShopStripeAccountByAccountId(
   db: DbExecutor,
   stripeAccountId: string,
@@ -191,6 +192,7 @@ function holderOf(shop: { isDemo: boolean; slug: string }): NonNullable<StripeAc
 }
 
 /** Who holds a connected account (`stripeSecretKeyFor`), or null when no shop does. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function stripeAccountHolder(
   db: DbExecutor,
   stripeAccountId: string,
@@ -235,6 +237,7 @@ export type StripeAccountStatusFlags = {
   defaultCurrency?: string;
 };
 
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function setShopStripeAccountStatus(
   db: DbExecutor,
   stripeAccountId: string,
@@ -256,6 +259,7 @@ export async function setShopStripeAccountStatus(
  * that is Settings' story. Turning payments back on clears the mark, so the
  * next restriction is news again.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function applyStripeAccountStatus(
   db: DbExecutor,
   stripeAccountId: string,
@@ -317,6 +321,7 @@ export async function applyStripeAccountStatus(
  * right now (the settings page), where there is no stale event to order
  * against.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function disconnectShopStripeAccount(
   db: DbExecutor,
   stripeAccountId: string,
@@ -378,6 +383,7 @@ export function checkoutMode(account: ShopStripeAccount | null): true | "test-mo
 }
 
 /** Refresh stored account flags from a live Stripe lookup; a failed lookup leaves the stored row untouched. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function refreshShopStripeAccountStatus(
   db: DbExecutor,
   stripeAccountId: string,

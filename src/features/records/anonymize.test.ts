@@ -13,6 +13,7 @@ import {
   personRoles,
   recapPulses,
   rollCallEventsBothSubjects,
+  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
@@ -579,5 +580,28 @@ describe("anonymizeDiver — who may erase", () => {
       email: "marta@example.com",
       anonymizedAt: null,
     });
+  });
+});
+
+describe("anonymizeDiver: copies a device already holds", () => {
+  it("puts every offline copy issued before the erasure out of date, once", async () => {
+    const { db, shop, owner } = await erasureFixtures();
+    const epoch = async () => {
+      const [row] = await db
+        .select({ value: shops.offlineErasureEpoch })
+        .from(shops)
+        .where(eq(shops.id, shop.id));
+      if (!row) throw new Error("shop missing");
+      return row.value;
+    };
+    const before = await epoch();
+    const diver = await insertPerson(db, shop.id, { fullName: "Ines Prado" });
+    const erased = await anonymizeDiver(db, {
+      shopId: shop.id,
+      personId: diver.id,
+      actorPersonId: owner.id,
+    });
+    expect(erased.ok).toBe(true);
+    expect(await epoch()).toBe(before + 1);
   });
 });

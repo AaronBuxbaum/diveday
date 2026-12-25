@@ -69,6 +69,7 @@ function logPaidDisqualified(
  * Idempotent and self-healing: a completed checkout re-runs the cascade; refunded or waived seats never regress (CR-004).
  */
 // length-ok: over the limit when the rule was set
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutPaidBySessionId(
   db: DbExecutor,
   {
@@ -407,6 +408,7 @@ async function settleTipCheckout(
  * (ADR 20260803-async-payment-failed). `booking_payments` is untouched: no payment row was ever written. Matches only
  * a `pending` row of the expected account, so it can never demote a settled checkout.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutPaymentFailedBySessionId(
   db: DbExecutor,
   stripeSessionId: string,
@@ -432,6 +434,7 @@ export async function markCheckoutPaymentFailedBySessionId(
 }
 
 /** A Stripe-expired session can no longer be paid; pending → expired, payments untouched. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutExpiredBySessionId(
   db: DbExecutor,
   stripeSessionId: string,

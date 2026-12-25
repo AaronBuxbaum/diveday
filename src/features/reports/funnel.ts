@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { demoEntries, type SetupRequest, setupRequests } from "@/db/schema/index";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import type { PricingPlan } from "@/lib/money/billing/pricing-plans";
+import { toEmail } from "@/lib/people/email";
 import type { SourceCount } from "@/lib/reports/founder-metrics";
 import type { FunnelSource } from "@/lib/reports/funnel";
 import type { SetupRequestInput } from "@/lib/shop-setup/setup-requests";
@@ -43,7 +44,8 @@ export async function countDemoEntriesBySource(
 /** Store one set-up request, exactly as the form validated it. */
 export async function recordSetupRequest(
   db: DbExecutor,
-  input: Omit<SetupRequestInput, "currentSystemGuide"> & {
+  input: Omit<SetupRequestInput, "currentSystemGuide" | "email"> & {
+    email: string;
     currentSystemGuide?: string | null;
     receiptPending?: boolean;
     source: FunnelSource | "unknown";
@@ -62,7 +64,7 @@ export async function recordSetupRequest(
       currentSystem: input.currentSystem ?? "",
       currentSystemGuide: input.currentSystemGuide ?? null,
       contactName: input.contactName,
-      email: input.email,
+      email: toEmail(input.email),
       phone: input.phone,
       source: input.source,
       locale: input.locale,
@@ -140,11 +142,11 @@ export async function countUnnotifiedSetupRequests(
  * how many rows went, so the reply to the person can say so.
  */
 export async function deleteSetupRequestsByEmail(db: DbExecutor, email: string): Promise<number> {
-  const address = email.trim().toLowerCase();
+  const address = toEmail(email);
   if (!address) return 0;
   const gone = await db
     .delete(setupRequests)
-    .where(eq(sql`lower(${setupRequests.email})`, address))
+    .where(eq(setupRequests.email, address))
     .returning({ id: setupRequests.id });
   return gone.length;
 }

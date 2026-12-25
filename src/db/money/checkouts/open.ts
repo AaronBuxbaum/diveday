@@ -11,6 +11,7 @@ import type { BookingCheckout } from "@/db/schema";
 import { checkoutBookingsOfEitherPurpose, checkoutsOfEitherPurpose } from "@/db/schema";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { CheckoutProvider, CreateCheckoutSessionRequest } from "@/lib/money/payments/checkout";
+import { toEmail } from "@/lib/people/email";
 import { firstRow } from "@/lib/platform/must-exist";
 import { retireOverlappingPendingCheckouts } from "./reprice";
 
@@ -44,6 +45,7 @@ export async function claimCheckoutAttempt(
     tripId: input.tripId,
   });
   const claimed = await claimBookingsForCheckout(db, {
+    shopId: input.shopId,
     bookingIds: input.bookingIds,
     intentId: intent.id,
   });
@@ -111,7 +113,7 @@ export async function openCheckoutPage(
           stripeAccountId: request.stripeAccountId,
           stripeSessionId: session.stripeSessionId,
           checkoutUrl: session.checkoutUrl,
-          customerEmail: request.customerEmail,
+          customerEmail: toEmail(request.customerEmail),
           // Snapshotted: a later currency switch never reinterprets this (ADR 20260731-shop-currency).
           currency: request.currency,
           taxEnabled: request.taxEnabled,
@@ -131,10 +133,10 @@ export async function openCheckoutPage(
 
     return { ok: true, checkout: created, reused: false };
   } finally {
-    await releaseBookingCheckoutClaim(
-      db,
-      seats.map((seat) => seat.bookingId),
+    await releaseBookingCheckoutClaim(db, {
+      shopId: quote.shopId,
+      bookingIds: seats.map((seat) => seat.bookingId),
       intentId,
-    );
+    });
   }
 }

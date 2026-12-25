@@ -89,7 +89,7 @@ export default async function PartySeatWaiverPage({
         readyPath={panel}
         doctorPath={doctorDoor ? `${path}/doctor` : null}
         signedRail={completedWaiverRail(true, !!state.record.shopAnswers)}
-        diveSitesList={await getTripDiveSitesPeek(db, capability.tripId)}
+        diveSitesList={await getTripDiveSitesPeek(db, capability.shopId, capability.tripId)}
       />
     );
   }

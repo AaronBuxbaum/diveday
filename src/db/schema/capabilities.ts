@@ -25,6 +25,7 @@ import {
 } from "@/lib/accounts/capabilities";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { emailCheck } from "./email-check";
 import { setupRequests } from "./funnel";
 import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
@@ -157,6 +158,7 @@ export const capabilities = pgTable(
         sql` or `,
       ),
     ),
+    emailCheck("capabilities_sent_to_canonical", table.sentTo),
     check(
       "capabilities_scope_by_purpose",
       sql`(${table.shopId} is null) = (${table.purpose}::text in (${sqlList(platformPurposes())}))`,

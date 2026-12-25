@@ -161,6 +161,7 @@ async function ownRefundInFlight(
  * did. Tenant-safe by construction: the target is found by the event's own
  * account (`findStripePaymentTarget`).
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,

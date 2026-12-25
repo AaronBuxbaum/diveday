@@ -1,12 +1,12 @@
 import { and, eq, gt, ne } from "drizzle-orm";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripCrewAssignments, listStaff } from "@/db/trips/trips";
-import { getReadyPageData } from "@/features/boarding/ready";
 import {
   assignHelpRequestHelper,
   getHelpRequestForBooking,
@@ -85,7 +85,7 @@ async function save(token: string, fields: Record<string, string>) {
 }
 
 async function read(bookingId: string) {
-  return liveSeat(await getReadyPageData(fileCtx.db, bookingId));
+  return liveSeat(await readyPageOf(fileCtx.db, bookingId));
 }
 
 /** A seat whose diver has never been aboard before, so the first-trip question is asked. */

@@ -31,6 +31,7 @@ import {
   signingDate,
 } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/waivers/signatures";
 import {
@@ -87,6 +88,8 @@ export async function activeStaffAttestorId(
   return requireActiveStaffId(tx, shopId, personId);
 }
 
+type SignerSeat = { bookingId: string; startsAt: Date; endsAt: Date; heldToMedical: boolean };
+
 /** The diver a paper release will be filed for, resolved from either subject. */
 type WaiverSigner = {
   ok: true;
@@ -99,7 +102,7 @@ type WaiverSigner = {
   /** The booker said "Under 18"; with no seat, any upcoming seat of the person that says so. */
   minorDeclared: boolean;
   /** The seat's trip and kind, so a lapse is read where the roster reads it; null with no seat. */
-  seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
+  seat: SignerSeat | null;
 };
 
 async function bookingSigner(
@@ -143,6 +146,7 @@ async function bookingSigner(
         booking.personId,
       ),
     seat: {
+      bookingId: booking.id,
       startsAt: booking.tripStartsAt,
       endsAt: booking.tripEndsAt,
       heldToMedical: isHeldToMedical(booking.participantType),
@@ -171,20 +175,19 @@ async function personSigner(
     fullName: person.fullName,
     dateOfBirth: person.dateOfBirth,
     minorDeclared: declared.has(person.id),
-    seat: undefined,
+    seat: null,
   };
 }
 
 type StandingRecordQuery = {
   shopId: string;
-  bookingId: string | null;
   personId: string;
   templateGeneration: number;
   /** For the guardian rule: a minor's solo record is not "already done" (ADR 20260907-guardian-co-signature). */
   signer: GuardianSigner;
   now: Date;
   /** The seat's trip, so a release lapsing before it is replaced (`waiverClockInstant`). */
-  seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
+  seat: SignerSeat | null;
 };
 
 /** The idempotency check: a seat's existing answer, or a person's still-standing record (a lapsed one is being replaced). */
@@ -224,21 +227,17 @@ async function newerRefusalOf(tx: DbExecutor, input: StandingRecordQuery, since:
 }
 
 async function seatOrPersonRecord(tx: DbExecutor, input: StandingRecordQuery) {
-  if (input.bookingId) {
+  const { seat } = input;
+  if (seat) {
     const current = await tx
       .select()
       .from(waiverRecords)
-      .where(and(eq(waiverRecords.bookingId, input.bookingId), isNull(waiverRecords.supersededAt)));
-    const clockAt = input.seat ? waiverClockInstant({ now: input.now, ...input.seat }) : input.now;
+      .where(and(eq(waiverRecords.bookingId, seat.bookingId), isNull(waiverRecords.supersededAt)));
+    const clockAt = waiverClockInstant({ now: input.now, ...seat });
     return current.find(
       (record) =>
         (record.status === "completed" || record.status === "medical_review") &&
-        !bookingRecordLapsed(
-          record,
-          input.templateGeneration,
-          clockAt,
-          input.seat?.heldToMedical ?? true,
-        ) &&
+        !bookingRecordLapsed(record, input.templateGeneration, clockAt, seat.heldToMedical) &&
         !guardianSignatureMissing(record, input.signer),
     );
   }
@@ -338,12 +337,14 @@ export async function recordInPersonWaiver(
         if (input.guardian.namesakeAttested !== true) {
           return { ok: false, reason: "guardian_name_matches_diver" };
         }
-        guardian = namesakeAttestationProvider.capture({
-          signerName: input.guardian.name,
-          agreed: true,
-          signedAt: now,
-        });
-        if (!guardian) return { ok: false, reason: "guardian_invalid" };
+        guardian = mustExist(
+          namesakeAttestationProvider.capture({
+            signerName: input.guardian.name,
+            agreed: true,
+            signedAt: now,
+          }),
+          "the signature the first capture took",
+        );
       }
       // A tick on a form whose two names differ asserts nothing, so it records
       // nothing: the assertion is only meaningful for the case it names, and a
@@ -356,7 +357,6 @@ export async function recordInPersonWaiver(
 
     const standing = await standingWaiverRecord(tx, {
       shopId: input.shopId,
-      bookingId: signer.bookingId,
       personId: signer.personId,
       templateGeneration: template.materialGeneration,
       signer: guardianSigner,
@@ -418,7 +418,6 @@ export async function recordInPersonWaiver(
           }
         : {}),
     });
-    if (!record) throw new Error("recordInPersonWaiver: insert returned no row");
     const sealed = {
       ...record,
       integrityHash: computeWaiverIntegrityHash(record),

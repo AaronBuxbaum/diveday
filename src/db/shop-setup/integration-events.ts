@@ -518,6 +518,7 @@ export async function orderHasIntegrationEvent(
  * Named payers retain their foreign key, and people are not hard-deleted outside
  * a shop purge. Walk-in events carry explicit null and need no identity lookup.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function hydrateIntegrationEventPayload(
   db: DbExecutor,
   event: IntegrationEvent,
@@ -572,6 +573,7 @@ function deliveryIsEligible(at: Date) {
  */
 export type DueDeliveryOrder = "oldest-first" | "newest-first";
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function listDueIntegrationDeliveries(
   db: DbExecutor,
   limit = 25,
@@ -617,6 +619,7 @@ export async function listDueIntegrationDeliveries(
 }
 
 /** Claim is a conditional update: two cron workers can select the same row, but only one wins. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function claimIntegrationDelivery(db: DbExecutor, deliveryId: string) {
   const now = nowDate();
   const [row] = await db
@@ -632,6 +635,7 @@ export async function claimIntegrationDelivery(db: DbExecutor, deliveryId: strin
   return row ?? null;
 }
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function markIntegrationDeliveryDelivered(
   db: DbExecutor,
   deliveryId: string,
@@ -643,6 +647,7 @@ export async function markIntegrationDeliveryDelivered(
     .where(eq(integrationDeliveries.id, deliveryId));
 }
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function markIntegrationDeliveryFailed(
   db: DbExecutor,
   input: { deliveryId: string; attemptCount: number; errorCode: string; retryable: boolean },

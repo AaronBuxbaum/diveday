@@ -49,7 +49,7 @@ Alternatives/Consequences for why, and what would be needed to add them.
   Professional or certified parent/guardian; ages 12–14 reach 18 m/60 ft with any certified adult.
   ([Junior Open Water Diver vs. Open Water Diver](https://blog.padi.com/junior-open-water-vs-open-water/);
   [PADI Scuba Diving Restrictions](https://blog.padi.com/padi-diving-restrictions/).) Already
-  recorded in [glossary.md](../../product/glossary.md#certification) as domain reference.
+  recorded in [glossary.md](../../product/glossary/certification.md) as domain reference.
 - **Advanced Open Water Diver:** depth ceiling 30 m/100 ft — the same number for PADI and SSI.
   ([How Deep Can Open Water vs. Advanced Divers Go?](https://blog.padi.com/how-deep-can-open-water-vs-advanced-divers-go/);
   [SSI Advanced Open Water Diver](https://www.divessi.com/en/advanced-training/scuba-diving/advanced-open-water-diver).)

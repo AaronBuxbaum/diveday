@@ -69,6 +69,7 @@ export type CourtesyEmailUnsubscribeContext = {
  * a diver clicking an old email's link twice should see a real
  * "you're already unsubscribed" state, not a dead link.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function resolveCourtesyEmailUnsubscribeToken(
   db: DbExecutor,
   token: string,
@@ -100,6 +101,7 @@ export async function resolveCourtesyEmailUnsubscribeToken(
  * token, then opts the person it names out of courtesy email. Idempotent — a
  * token clicked twice just confirms the same outcome rather than erroring.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function optOutPersonFromCourtesyEmailByToken(
   db: AppDb,
   input: { token: string; now?: Date },

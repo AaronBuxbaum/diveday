@@ -2,7 +2,7 @@ import { type Email, toEmailOrNull } from "@/lib/people/email";
 import {
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
-  diverEmailSchema,
+  emailSchema,
   phoneDigits,
 } from "@/lib/people/person-fields";
 import { unguardFormula } from "@/lib/platform/csv-formula";
@@ -206,8 +206,7 @@ export function readPastedList(text: string): PasteListRead {
     }
     const dropped: PastedContactDrop[] = [];
     const emailCell = toEmailOrNull(columns.email === undefined ? "" : row[columns.email]);
-    const email =
-      emailCell && diverEmailSchema.safeParse(emailCell).success ? emailCell : undefined;
+    const email = emailCell && emailSchema.safeParse(emailCell).success ? emailCell : undefined;
     if (emailCell && !email) dropped.push("email");
     const phoneCell = columns.phone === undefined ? "" : (row[columns.phone] ?? "");
     const phone =
