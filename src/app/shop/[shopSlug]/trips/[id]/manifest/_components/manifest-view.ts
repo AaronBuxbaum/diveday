@@ -7,7 +7,6 @@ import { nowDate } from "@/lib/time/clock";
 import type { ManifestActionContext } from "../manifest-bound";
 import { bindManifestActions } from "./bound-actions";
 import { buddyBuilderView } from "./buddy-builder-view";
-import { emergencyReferenceCopy } from "./manifest-copy";
 import { readManifestPage } from "./manifest-reads";
 import { openCheckpoint } from "./open-checkpoint";
 import { printedBoatProcedureCopy, printedKitRegister } from "./PrintedBoatProcedure";
@@ -92,7 +91,6 @@ export async function readManifestView({
     t,
   });
   const notesByBooking = manifestNoteThreads(read.bookingNotes, read.diverNotes);
-  const emergencyCopy = emergencyReferenceCopy(t);
   // This departure's own boat on every copy of the card, the shop line only without one (item 11).
   const emergencyReference = emergencyReferenceForDeparture(shop.emergencyReference, read.vessel);
   const rollCall = manifestRollCallProps({
@@ -116,7 +114,7 @@ export async function readManifestView({
   const boatPaper = {
     idPrefix,
     reference: emergencyReference,
-    emergencyCopy,
+    t,
     copy: printedBoatProcedureCopy(t),
     kitRegister: printedKitRegister(read.kitRecord, t, locale),
   };
@@ -136,6 +134,7 @@ export async function readManifestView({
   });
   const dockDesk = {
     t,
+    locale,
     shop,
     tripId,
     isDeparture,
@@ -166,7 +165,6 @@ export async function readManifestView({
     actionContext,
     actions,
     buddy,
-    emergencyCopy,
     emergencyReference,
     rollCall,
     boatPaper,

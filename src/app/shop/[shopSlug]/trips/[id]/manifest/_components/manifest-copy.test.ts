@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t } from "./diver-roll-call.test-support";
-import {
-  catchUpStripView,
-  emergencyReferenceCopy,
-  offlineManifestManagerCopy,
-} from "./manifest-copy";
+import { catchUpStripView, offlineManifestManagerCopy } from "./manifest-copy";
 
 describe("the manifest's copy builders", () => {
   it("draws no catch-up for somebody who has never worked the departure", () => {
@@ -19,8 +15,7 @@ describe("the manifest's copy builders", () => {
     expect(view?.sentences).toEqual([]);
   });
 
-  it("resolves every word the emergency card and the offline copy need", () => {
-    expect(emergencyReferenceCopy(t).heading).toBe(t("manifest.emergency.heading"));
+  it("resolves every word the offline copy needs", () => {
     expect(offlineManifestManagerCopy(t).groupHeading).toBe(t("manifest.onThisPhone"));
   });
 });

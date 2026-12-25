@@ -2,23 +2,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { EmergencyReferenceCard } from "./EmergencyReferenceCard";
 
+const t = staffTranslator("en-US");
 const copy = {
-  heading: "In an emergency",
-  // The shipped words (`manifest.emergency.empty`): a fact, with no errand.
-  empty: "No emergency numbers recorded for this shop.",
-  vesselLabel: "Vessel:",
-  callSignLabel: "Call sign:",
-  mmsiLabel: "MMSI:",
-  // The shipped words (`manifest.emergency.*`): a working channel is never
-  // printed as a bare "Channel", or a captain could call Mayday on it.
-  workingChannelLabel: "Working channel (VHF):",
-  workingChannelNotRecorded: "not recorded",
-  distressChannel: "Distress and calling: VHF 16, not this channel",
-  shoreContactLabel: "Shore contact:",
-  planLabel: "First moves",
+  empty: t("manifest.emergency.empty"),
+  distressChannel: t("manifest.emergency.distressChannel"),
 };
 
 afterEach(cleanup);
@@ -27,7 +18,8 @@ describe("EmergencyReferenceCard", () => {
   it("prints the departure's own boat and never the shop-wide hull beside it (fourth review, item 11)", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           // What `emergencyReferenceForDeparture` hands over for a boat: the
@@ -48,7 +40,8 @@ describe("EmergencyReferenceCard", () => {
   it("prints the boat's working channel as a working channel, with 16 named for distress (issue #2672)", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: "WDM2201", mmsi: "338055502", workingChannel: "68" },
@@ -63,7 +56,8 @@ describe("EmergencyReferenceCard", () => {
   it("never prints the channel without the word working (dock review B1)", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: null, mmsi: null, workingChannel: "72 or 69" },
@@ -83,7 +77,8 @@ describe("EmergencyReferenceCard", () => {
   ])("says a channel that is %s is not recorded", (_label, workingChannel) => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: null, mmsi: null, workingChannel },
@@ -95,10 +90,10 @@ describe("EmergencyReferenceCard", () => {
   });
 
   it("omits the working-channel row where no not-recorded words are given, keeping the distress line (B51)", () => {
-    const { workingChannelNotRecorded: _omitted, ...savedCopy } = copy;
     const { container } = render(
       <EmergencyReferenceCard
-        copy={savedCopy}
+        t={t}
+        statesMissingChannel={false}
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: null, mmsi: null, workingChannel: null },
@@ -111,10 +106,10 @@ describe("EmergencyReferenceCard", () => {
   });
 
   it("still says a recorded channel when no not-recorded words are given", () => {
-    const { workingChannelNotRecorded: _omitted, ...savedCopy } = copy;
     const { container } = render(
       <EmergencyReferenceCard
-        copy={savedCopy}
+        t={t}
+        statesMissingChannel={false}
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: null, mmsi: null, workingChannel: "68" },
@@ -127,7 +122,8 @@ describe("EmergencyReferenceCard", () => {
   it("leaves out a radio fact the boat's row does not hold", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: null, mmsi: null },
@@ -144,7 +140,8 @@ describe("EmergencyReferenceCard", () => {
     // empty reference must not read as a filled card.
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           boat: { name: "Mantis I", callSign: "WDM2201", mmsi: null },
@@ -159,7 +156,8 @@ describe("EmergencyReferenceCard", () => {
   it("prints the shop's vessel line under a boat whose row holds no radio fact (review B1)", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           vessel: "VHF 16, MMSI 338055501",
@@ -176,7 +174,8 @@ describe("EmergencyReferenceCard", () => {
   it("renders every number as reference text — nothing here can place a call", () => {
     const { container } = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           lines: [
             { label: "Chamber", phone: "+1 305 555 0177" },
@@ -204,11 +203,15 @@ describe("EmergencyReferenceCard", () => {
   });
 
   it("states the absence and asks for nothing", () => {
-    render(<EmergencyReferenceCard copy={copy} reference={EMPTY_EMERGENCY_REFERENCE} />);
+    render(
+      <EmergencyReferenceCard t={t} statesMissingChannel reference={EMPTY_EMERGENCY_REFERENCE} />,
+    );
 
     // The panel is still there — a crew that finds no card cannot tell the
     // difference between "nothing recorded" and "this build lost the feature".
-    expect(screen.getByRole("heading", { name: "In an emergency" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: t("manifest.emergency.heading") }),
+    ).toBeInTheDocument();
     expect(screen.getByText(copy.empty)).toBeInTheDocument();
     // And nothing to tap. This reader is offshore, with no signal and usually
     // no permission to open Settings, so an errand here is a job they cannot
@@ -223,11 +226,12 @@ describe("EmergencyReferenceCard", () => {
     // word of it. A panel that went neutral exactly when there is nothing
     // under it is the one a crew skims past.
     const empty = render(
-      <EmergencyReferenceCard copy={copy} reference={EMPTY_EMERGENCY_REFERENCE} />,
+      <EmergencyReferenceCard t={t} statesMissingChannel reference={EMPTY_EMERGENCY_REFERENCE} />,
     );
     const full = render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{ ...EMPTY_EMERGENCY_REFERENCE, lines: [{ label: "Chamber", phone: "VHF 16" }] }}
       />,
     );
@@ -239,7 +243,7 @@ describe("EmergencyReferenceCard", () => {
 
   it("stands on the bed at rest", () => {
     const { container } = render(
-      <EmergencyReferenceCard copy={copy} reference={EMPTY_EMERGENCY_REFERENCE} />,
+      <EmergencyReferenceCard t={t} statesMissingChannel reference={EMPTY_EMERGENCY_REFERENCE} />,
     );
     expect(container.querySelector("section")).toHaveClass(
       ...TONE_PANEL_CLASS.split(" "),
@@ -251,7 +255,8 @@ describe("EmergencyReferenceCard", () => {
   it("keeps the plan's own line breaks", () => {
     render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{ ...EMPTY_EMERGENCY_REFERENCE, plan: "Give O2.\nThen call." }}
       />,
     );
@@ -263,7 +268,8 @@ describe("EmergencyReferenceCard", () => {
   it("wraps the vessel and shore-contact lines without a one-word last line", () => {
     render(
       <EmergencyReferenceCard
-        copy={copy}
+        t={t}
+        statesMissingChannel
         reference={{
           ...EMPTY_EMERGENCY_REFERENCE,
           vessel: "Mantis II, moored at the fuel dock",
@@ -272,7 +278,11 @@ describe("EmergencyReferenceCard", () => {
       />,
     );
 
-    expect(screen.getByText("Vessel:").parentElement).toHaveClass("text-pretty");
-    expect(screen.getByText("Shore contact:").parentElement).toHaveClass("text-pretty");
+    expect(screen.getByText(t("manifest.emergency.vesselLabel")).parentElement).toHaveClass(
+      "text-pretty",
+    );
+    expect(screen.getByText(t("manifest.emergency.shoreContactLabel")).parentElement).toHaveClass(
+      "text-pretty",
+    );
   });
 });

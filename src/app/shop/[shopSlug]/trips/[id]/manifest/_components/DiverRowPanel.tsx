@@ -198,11 +198,11 @@ export function DiverRowPanel({
           hiddenFields={{ bookingId: diver.bookingId }}
           resetKey={bookingNotes.filter((note) => note.scope === "booking").length}
           rows={2}
+          t={t}
           copy={{
-            label: t("trips.roster.addNoteLabel"),
+            addLabel: t("trips.roster.addNoteLabel"),
             placeholder: t("trips.roster.addNotePlaceholder"),
             add: t("trips.roster.addPrivateNote"),
-            adding: t("words.busy.adding"),
           }}
         />
       </div>

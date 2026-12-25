@@ -20,6 +20,7 @@ import { LostItemsSection } from "./LostItemsSection";
  */
 export function DockDesk({
   t,
+  locale,
   shop,
   tripId,
   isDeparture,
@@ -29,6 +30,7 @@ export function DockDesk({
   paper = false,
 }: {
   t: StaffTranslator;
+  locale: string;
   /**
    * The shop: its zone says which day a crew word was said on, and Lost and
    * found shows only while the shop keeps that list (the Features page).
@@ -91,6 +93,8 @@ export function DockDesk({
       {shop.lostFoundEnabled ? (
         <LostItemsSection
           t={t}
+          locale={locale}
+          timeZone={shop.timezone}
           shopId={shop.id}
           tripId={tripId}
           open={leftAboardOpen({ ...trip, now, timeZone: shop.timezone, stage, cancelled })}

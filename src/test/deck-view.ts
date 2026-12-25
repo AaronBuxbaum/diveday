@@ -1,6 +1,5 @@
 import { buddyBuilderView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/buddy-builder-view";
 import type { DeckRollCall } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/DeckRollCall";
-import { emergencyReferenceCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
 import { offlineManifestPayload } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/offline-payload";
 import {
   printedBoatProcedureCopy,
@@ -142,7 +141,6 @@ export function aDeckView({
     locale: LOCALE,
     t,
   });
-  const emergencyCopy = emergencyReferenceCopy(t);
   const emergencyReference = emergencyReferenceForDeparture(shop.emergencyReference, null);
   const stageStrip = { stage: null, meetingWindows: undefined };
   const diveParticipation: DeckView["diveParticipation"] = new Map();
@@ -188,7 +186,6 @@ export function aDeckView({
     actionContext: { tripId: trip.id, checkpoint },
     actions,
     buddy,
-    emergencyCopy,
     emergencyReference,
     rollCall: manifestRollCallProps({
       idPrefix: undefined,
@@ -211,7 +208,7 @@ export function aDeckView({
     boatPaper: {
       idPrefix: undefined,
       reference: emergencyReference,
-      emergencyCopy,
+      t,
       copy: printedBoatProcedureCopy(t),
       kitRegister: printedKitRegister(null, t, LOCALE),
     },
@@ -231,6 +228,7 @@ export function aDeckView({
     }),
     dockDesk: {
       t,
+      locale: LOCALE,
       shop,
       tripId: trip.id,
       isDeparture,

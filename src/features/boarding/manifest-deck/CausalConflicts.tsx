@@ -53,16 +53,8 @@ export function RollCallConflicts({
         context={context}
         locale={locale}
         timeZone={view.envelope.snapshot.shop.timezone}
-        copy={{
-          heading: t("manifest.conflicts.heading", { name: row.name }),
-          unknownOrder: t("manifest.conflicts.unknownOrder"),
-          unknownDay: t("manifest.conflicts.unknownDay"),
-          statuses: {
-            boarded: t("manifest.conflicts.aboard"),
-            not_boarded: t(departure ? "manifest.conflicts.ashore" : "manifest.conflicts.missing"),
-            cleared: t("manifest.conflicts.cleared"),
-          },
-        }}
+        personName={row.name}
+        t={t}
       >
         {(["boarded", "not_boarded", "cleared"] as const).map((status) => (
           <button

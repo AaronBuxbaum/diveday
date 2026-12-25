@@ -93,7 +93,6 @@ export async function TripManifestPageBody({
     manifest,
     actionContext,
     actions,
-    emergencyCopy,
     emergencyReference,
     rollCall,
     boatPaper,
@@ -260,9 +259,9 @@ export async function TripManifestPageBody({
                   payload={payload}
                   copy={offlineManifestManagerCopy(t)}
                 >
-                  <ManifestDeviceSettings t={t} />
+                  <ManifestDeviceSettings t={t} locale={locale} timeZone={shop.timezone} />
                 </OfflineManifestManager>
-                <EmergencyReferenceCard reference={emergencyReference} copy={emergencyCopy} />
+                <EmergencyReferenceCard reference={emergencyReference} t={t} statesMissingChannel />
                 <ManifestMilestones
                   tripId={tripId}
                   checkpoint={checkpoint}
