@@ -85,7 +85,7 @@ export type IncidentReportView = {
     sentAt: Date | null;
     foundAt: Date | null;
     foundByName: string | null;
-    /** The all-clear after Found: sent, partial, or none (demo, no origin). Null before Found. */
+    /** The all-clear after Found: sent, partial, or none (demo). Null before Found. */
     allClear: { state: "sent"; sentAt: Date } | { state: "partial" | "none" } | null;
   } | null;
 };

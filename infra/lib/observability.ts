@@ -181,10 +181,8 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       // missing-diver report; the line's action field says which.
       "safety_action.failed",
       "incident.missing_diver_alert_failed",
-      "incident.missing_diver_alert_no_origin",
       "incident.missing_diver_alert_unrecorded",
       "incident.missing_diver_all_clear_failed",
-      "incident.missing_diver_all_clear_no_origin",
     ],
     threshold: 1,
     periodMinutes: 5,
