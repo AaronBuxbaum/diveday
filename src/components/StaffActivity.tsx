@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { LAYER_LOCK_CLASS } from "@/components/ui/layer";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useFocusTrap } from "@/components/useFocusTrap";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 
 const INPUT_GAP_MS = 60_000;
@@ -17,8 +18,7 @@ export function StaffActivity({
   copy,
 }: {
   sessionId: string;
-  // copy-type-ok: there when the rule was set
-  copy: { title: string; body: string; retry: string; signIn: string };
+  copy: StaffMessages["shared"]["sessionIdle"];
 }) {
   const [locked, setLocked] = useState(false);
   const [retry, setRetry] = useState<(() => void) | null>(null);

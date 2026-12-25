@@ -12,6 +12,7 @@ import {
   createSitePopup,
   createSiteTooltip,
 } from "./map-markup";
+import type { PinDetailsWords } from "./map-popup-details";
 import { loadSitePopupDetails } from "./map-popup-details";
 import { clearMapViewport, readMapViewport, writeMapViewport } from "./map-viewport-storage";
 import { createInteractiveMap } from "./modifier-wheel-map";
@@ -43,8 +44,7 @@ export type SiteMapProps = {
   shopAnchor?: ShopAnchor | null;
   pins: MapPin[];
   loadPinDetails?: (id: string) => Promise<MapPinDetails | null>;
-  // copy-type-ok: there when the rule was set
-  pinDetailsWords?: { loading: string; unavailable: string };
+  pinDetailsWords?: PinDetailsWords;
   selectedPinId?: string | null;
   onSelectPin?: (id: string | null) => void;
   className?: string;

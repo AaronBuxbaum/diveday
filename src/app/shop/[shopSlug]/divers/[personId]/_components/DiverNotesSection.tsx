@@ -89,11 +89,11 @@ export function DiverNotesSection({
           <PrivateNoteForm
             action={addDiverNoteAction.bind(null, personId)}
             resetKey={notes.length}
+            t={t}
             copy={{
-              label: t("divers.notes.addLabel"),
+              addLabel: t("divers.notes.addLabel"),
               placeholder: t("divers.notes.placeholder"),
               add: t("divers.notes.add"),
-              adding: t("words.busy.adding"),
             }}
           />
           {status ? (

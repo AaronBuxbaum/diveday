@@ -4,6 +4,7 @@ import { type ChangeEvent, useEffect, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
 import { byPlace } from "@/components/ui/by-place";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
@@ -25,18 +26,9 @@ export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
  * whatever the reader's is, so a Spanish diver met one English control on a
  * page where every other word was Spanish.
  */
-export type ImageFileInputCopy = {
-  // copy-type-ok: there when the rule was set
-  tooMany?: string;
-  // copy-type-ok: there when the rule was set
-  wrongTypeSuffix: string;
-  // copy-type-ok: there when the rule was set
-  tooBigSuffix: string;
-  // copy-type-ok: there when the rule was set
-  choose: string;
-  // copy-type-ok: there when the rule was set
-  chooseAnother: string;
-};
+type ImageInputMessages = StaffMessages["shared"]["imageInput"];
+export type ImageFileInputCopy = Omit<ImageInputMessages, "tooMany" | "chooseOthers"> &
+  Partial<Pick<ImageInputMessages, "tooMany">>;
 
 export function describeImageProblem(
   files: File[],

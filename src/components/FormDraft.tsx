@@ -6,6 +6,7 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { fill } from "@/i18n/fill";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/platform/form-drafts";
 import { applyFormFields } from "./apply-form-fields";
 import {
@@ -15,13 +16,7 @@ import {
   rememberFormDraft,
 } from "./form-draft-memory";
 
-export type FormDraftCopy = {
-  /** "Picked up from the desk, {time}." */
-  // copy-type-ok: there when the rule was set
-  pickedUp: string;
-  // copy-type-ok: there when the rule was set
-  startOver: string;
-};
+export type FormDraftCopy = Omit<StaffMessages["shared"]["formDraft"], "unsavedSection">;
 
 /**
  * The two server actions a draft needs, handed in by the page — a component

@@ -2,14 +2,12 @@
 
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
 
-export type SendHoldCopy = {
+export type SendHoldCopy = Pick<StaffMessages["shared"]["sendHold"], "undo"> & {
   /** "Sending…" — said for the whole hold, beside Undo. */
-  // copy-type-ok: there when the rule was set
-  sendingNow: string;
-  // copy-type-ok: there when the rule was set
-  undo: string;
+  sendingNow: StaffMessages["words"]["busy"]["sending"];
 };
 
 /**
