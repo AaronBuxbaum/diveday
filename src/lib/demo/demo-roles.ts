@@ -34,7 +34,6 @@ const WORN_BY: readonly (readonly [Role, DemoRoleId])[] = [
   ["captain", "captain"],
 ];
 
-/** Which demo role the switcher shows as worn by someone holding these roles. */
 export function demoRoleFor(roles: readonly Role[]): DemoRoleId {
   return WORN_BY.find(([held]) => roles.includes(held))?.[1] ?? "diver";
 }

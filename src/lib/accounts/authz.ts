@@ -37,7 +37,6 @@ export const CREWING_ROLES: readonly Role[] = [
 
 export const STAFF_ROLES: readonly Role[] = [...CREWING_ROLES, "desk"];
 
-/** The role a shop may never be left without, and the one a lookup of "whose shop" reads. */
 export const SHOP_OWNER: Role = "owner";
 
 export function mayCrew(roles: readonly string[]): boolean {
@@ -131,7 +130,6 @@ export function can(roles: readonly Role[] | null | undefined, permission: Permi
   return (roles ?? []).some((role) => holders.includes(role));
 }
 
-/** Who is told something unless they say otherwise. Not a permission: nothing here opens a door. */
 export const AUDIENCES = {
   seatSold: OWNER_OR_MANAGER,
   afterHoursPing: OWNER_OR_MANAGER,
