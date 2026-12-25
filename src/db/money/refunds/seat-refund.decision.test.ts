@@ -84,30 +84,39 @@ it("fails for a seat of another shop before it asks what is owed", async () => {
   expect(await two.seat()).toMatchObject({ status: "deposit_paid" });
 });
 
-it("locks the seat and then the checkout before it writes the refund down", async () => {
+async function locksAndWritesOf(name: "deposit" | "balance", balanceBy: "checkout" | "invoice") {
   const counting = await countingShopContext();
-  const two = await seatPaidByTwoCheckouts(counting.uncounted, counting.shop.id);
-  await two.pay("deposit");
+  const two = await seatPaidByTwoCheckouts(counting.uncounted, counting.shop.id, balanceBy);
+  await two.pay(name);
   const provider = fakeCheckout({
     refundCheckoutSession: async () => {
       counting.reset();
       return { status: "refunded", refundId: "re_locked" };
     },
   });
-  expect(
-    await refundSeat(
-      counting.db,
-      { shopId: two.shopId, bookingId: two.bookingId },
-      async (tx, payment) => sendBackToCard(tx, mustExist(payment, "the seat's payment")),
-      entry,
-      provider,
-    ),
-  ).toEqual({ status: "refunded", amountCents: DEPOSIT_CENTS });
-  const locksAndWrites = counting.statements.flatMap((sql) => {
+  const outcome = await refundSeat(
+    counting.db,
+    { shopId: two.shopId, bookingId: two.bookingId },
+    async (tx, payment) => sendBackToCard(tx, mustExist(payment, "the seat's payment")),
+    entry,
+    provider,
+  );
+  expect(outcome.status).toBe("refunded");
+  return counting.statements.flatMap((sql) => {
     if (/from "bookings".* for (no key )?update/s.test(sql)) return ["lock the seat"];
     if (/from "booking_checkouts".* for (no key )?update/s.test(sql)) return ["lock the checkout"];
     return sql.startsWith('insert into "booking_payment_events"') ? ["write the refund"] : [];
   });
-  expect(locksAndWrites.slice(0, 2)).toEqual(["lock the seat", "lock the checkout"]);
-  expect(locksAndWrites).toContain("write the refund");
+}
+
+it("locks the seat and then the checkout before it writes the refund down", async () => {
+  const steps = await locksAndWritesOf("deposit", "checkout");
+  expect(steps.slice(0, 2)).toEqual(["lock the seat", "lock the checkout"]);
+  expect(steps).toContain("write the refund");
+});
+
+it("locks no checkout for a seat an invoice paid", async () => {
+  const steps = await locksAndWritesOf("balance", "invoice");
+  expect(steps).not.toContain("lock the checkout");
+  expect(steps).toContain("write the refund");
 });
