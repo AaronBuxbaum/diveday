@@ -31,7 +31,20 @@ vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => ({
 }));
 
 const base = anOfflineManifestEnvelope();
-const words = new Proxy({}, { get: (_, key) => String(key) }) as OfflineManifestSyncCopy;
+const copy: OfflineManifestSyncCopy = {
+  checkingDevice: "checking",
+  reconcilePendingOne: "one pending",
+  reconcilePendingOther: "{count} pending",
+  reconcileCaughtUp: "caught up",
+  reconcileErrorFallback: "could not reach",
+  reconcileSignIn: "signed out; sign in again",
+  reconcilePaused: "sync paused",
+  savingMessage: "saving",
+  saveErrorFallback: "save failed",
+  offlineWithSavedCopy: "offline with copy",
+  offlineNoSavedCopy: "offline no copy",
+  refreshNoSignal: "no signal",
+};
 
 const holding = (...marks: ("pending" | "applied")[]): OfflineManifestEnvelope => ({
   ...base,
@@ -56,7 +69,7 @@ it("re-reads the page when one of two marks lands and the phone woke while they 
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(saveOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(syncOfflineManifest).mockReturnValue(sending.promise);
-  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, words));
+  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, copy));
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   act(() => window.dispatchEvent(new Event("focus")));
   await act(async () => {});
@@ -71,7 +84,7 @@ it("leaves the page alone when the phone wakes to the same marks still waiting",
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(saveOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(syncOfflineManifest).mockReturnValue(new Promise(() => {}));
-  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, words));
+  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, copy));
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   const shown = result.current.saved;
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
