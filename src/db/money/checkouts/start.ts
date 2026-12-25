@@ -127,7 +127,6 @@ const NO_CHARGE = { amountCents: 0, isDeposit: false, balanceDueCents: 0 } as co
 type CheckoutSeat = Awaited<ReturnType<typeof checkoutSeats>>[number];
 type SeatCharges = Map<string, ReturnType<typeof seatCheckoutCharge>>;
 
-/** What one seat is asked for the trip itself, after its prepaid dives. */
 type TripAsk = { cents: number; isDeposit: boolean };
 
 async function tripAsks(
