@@ -263,6 +263,28 @@ describe("a connection that drops more than once, or while it is being closed", 
     expect(quiet.events()).toEqual([]);
   });
 
+  it("waits twice as long after each refusal, and never more than half a minute", async () => {
+    await connectAndListen(2000, () => {
+      const refused = new FakeClient();
+      refused.connectError = new Error("connection refused");
+      return asNotifyClient(refused);
+    });
+    await vi.advanceTimersByTimeAsync(120_000);
+    const waits = quiet.events().map((line) => line.retryInMs);
+    expect(waits).toEqual([2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000, 30_000]);
+  });
+
+  it("reconnects when the connection ends without an error", async () => {
+    const clients: FakeClient[] = [];
+    await connectAndListen(2000, () => {
+      clients.push(new FakeClient());
+      return asNotifyClient(clients[clients.length - 1]);
+    });
+    clients[0]?.emit("end", undefined);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clients).toHaveLength(2);
+  });
+
   it("reconnects once when the driver reports one drop twice", async () => {
     const clients: FakeClient[] = [];
     const createClient = () => {
