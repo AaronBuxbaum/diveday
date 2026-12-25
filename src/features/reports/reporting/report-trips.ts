@@ -176,7 +176,11 @@ export async function crewCountsByTrip(
     .from(tripAssignments)
     .innerJoin(
       includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, tripAssignments.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      and(
+        eq(tripsWithDeleted.id, tripAssignments.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        notRehearsal(tripsWithDeleted),
+      ),
     )
     .where(inArray(tripAssignments.tripId, tripIds))
     .groupBy(tripAssignments.tripId);

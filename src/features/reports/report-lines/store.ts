@@ -174,7 +174,7 @@ export async function counterTaxIncluded(
 ): Promise<number> {
   const [row] = await db
     .select({ total: sql`coalesce(sum(${orders.amountPaidCents}), 0)`.mapWith(asInteger) })
-    .from(orders)
+    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
     .where(
       and(
         eq(orders.shopId, shopId),
@@ -205,14 +205,14 @@ async function moneyOut(
 ): Promise<{ refundedCents: number; discountedCents: number; disputesLostCents: number }> {
   const [orderRefunds] = await db
     .select({ total: sql`coalesce(sum(${orders.refundedCents}), 0)`.mapWith(asInteger) })
-    .from(orders)
+    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
     .where(and(eq(orders.shopId, shopId), gte(orders.paidAt, startUtc), lt(orders.paidAt, endUtc)));
   const [checkoutMoney] = await db
     .select({
       refunded: sql`coalesce(sum(${fareCheckouts.refundedCents}), 0)`.mapWith(asInteger),
       discounted: sql`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`.mapWith(asInteger),
     })
-    .from(fareCheckouts)
+    .from(includingRehearsals(fareCheckouts, "a rehearsal is never checked out"))
     .where(
       and(
         eq(fareCheckouts.shopId, shopId),
@@ -252,87 +252,79 @@ async function moneyByLine(
 // a gear-bench job, and whether its booking's departure is a course session,
 // decide the line; each line's kept share is the order's own.
 function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return (
-    db
-      .select({
-        orderId: orders.id,
-        counterReceipt: orders.counterReceipt,
-        taxCents: orders.taxCents,
-        taxInclusive: orders.taxInclusive,
-        tipCents: orders.tipCents,
-        passThroughCents: orders.passThroughCents,
-        kind: orderLineItems.kind,
-        quantity: orderLineItems.quantity,
-        unitAmountCents: orderLineItems.unitAmountCents,
-        amountPaidCents: orders.amountPaidCents,
-        totalCents: orders.totalCents,
-        workOrder:
-          sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
-            asBoolean,
-          ),
-        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-      })
-      .from(orderLineItems)
-      .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
-      .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      // Money only, and a rehearsal can never be
-      // invoiced (`issueOrder` refuses its seats).
-      .leftJoin(
-        includingRehearsals(includingDeleted(tripsWithDeleted)),
-        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
-      )
-      .where(
-        and(
-          eq(orderLineItems.shopId, shopId),
-          inArray(orders.status, [...KEPT_ORDER_STATUSES]),
-          gte(orders.paidAt, startUtc),
-          lt(orders.paidAt, endUtc),
+  return db
+    .select({
+      orderId: orders.id,
+      counterReceipt: orders.counterReceipt,
+      taxCents: orders.taxCents,
+      taxInclusive: orders.taxInclusive,
+      tipCents: orders.tipCents,
+      passThroughCents: orders.passThroughCents,
+      kind: orderLineItems.kind,
+      quantity: orderLineItems.quantity,
+      unitAmountCents: orderLineItems.unitAmountCents,
+      amountPaidCents: orders.amountPaidCents,
+      totalCents: orders.totalCents,
+      workOrder:
+        sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
+          asBoolean,
         ),
-      )
-  );
+      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+    })
+    .from(orderLineItems)
+    .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
+    .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+    .leftJoin(
+      includingRehearsals(includingDeleted(tripsWithDeleted), "a rehearsal seat is never invoiced"),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .where(
+      and(
+        eq(orderLineItems.shopId, shopId),
+        inArray(orders.status, [...KEPT_ORDER_STATUSES]),
+        gte(orders.paidAt, startUtc),
+        lt(orders.paidAt, endUtc),
+      ),
+    );
 }
 
 // Every seat of every booking checkout completed in the window: its trip
 // ask goes to Courses or Fun dives by its departure, its gear to Rentals,
 // and its pass-through nowhere.
 function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return (
-    db
-      .select({
-        tripCents:
-          sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
-            asInteger,
-          ),
-        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-        totalCents: fareCheckouts.totalCents,
-        settledTotalCents: fareCheckouts.settledTotalCents,
-        taxCents: fareCheckouts.taxCents,
-        refundedCents: fareCheckouts.refundedCents,
-        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-      })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        fareCheckouts,
-        and(
-          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-          eq(fareCheckouts.shopId, shopId),
+  return db
+    .select({
+      tripCents:
+        sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
+          asInteger,
         ),
-      )
-      // Money only, and a rehearsal can never be
-      // checked out (`startBookingCheckout` refuses it).
-      .innerJoin(
-        includingRehearsals(includingDeleted(tripsWithDeleted)),
-        and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
-      )
-      .where(
-        and(
-          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-          eq(fareCheckouts.status, "completed"),
-          gte(fareCheckouts.completedAt, startUtc),
-          lt(fareCheckouts.completedAt, endUtc),
-        ),
-      )
-  );
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      totalCents: fareCheckouts.totalCents,
+      settledTotalCents: fareCheckouts.settledTotalCents,
+      taxCents: fareCheckouts.taxCents,
+      refundedCents: fareCheckouts.refundedCents,
+      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(
+      fareCheckouts,
+      and(
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
+      ),
+    )
+    .innerJoin(
+      includingRehearsals(includingDeleted(tripsWithDeleted), "a rehearsal is never checked out"),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+        gte(fareCheckouts.completedAt, startUtc),
+        lt(fareCheckouts.completedAt, endUtc),
+      ),
+    );
 }
 
 // Every booking a staff member marked paid by hand (cash at the desk, a
@@ -356,7 +348,7 @@ function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc:
       and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
-      includingRehearsals(includingDeleted(tripsWithDeleted)),
+      includingDeleted(tripsWithDeleted),
       and(
         eq(tripsWithDeleted.id, bookings.tripId),
         eq(tripsWithDeleted.shopId, shopId),
@@ -503,7 +495,7 @@ export async function packageDivesOwedAt(
       unitAmountCents: orderLineItems.unitAmountCents,
       diveCount: divePackages.diveCount,
     })
-    .from(divePackageEntitlements)
+    .from(includingRehearsals(divePackageEntitlements, "a rehearsal seat spends no package dive"))
     .innerJoin(
       orders,
       and(eq(orders.id, divePackageEntitlements.orderId), eq(orders.shopId, shopId)),

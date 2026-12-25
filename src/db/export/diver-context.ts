@@ -22,6 +22,7 @@ import {
   workOrderCare,
   workOrderLines,
 } from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type DiverExportScope, diverOwnRows, readScoped } from "./scoped-read";
 import { loadCardExportRows, readPersonalInstrumentHistory } from "./shared-context";
@@ -151,6 +152,7 @@ function readDiverBuddyRows(tx: AppTransaction, scope: DiverExportScope) {
     .where(
       and(
         eq(buddyTeamMembers.shopId, shopId),
+        notRehearsal(tripsWithDeleted),
         or(
           bookingIds.length ? inArray(buddyTeamMembers.bookingId, bookingIds) : undefined,
           diverOwnRows(buddyTeamMembers.crewPersonId, personId),

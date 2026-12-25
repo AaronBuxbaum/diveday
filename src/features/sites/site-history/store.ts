@@ -5,6 +5,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   diveSites,
   executedDives,
+  includingRehearsals,
   includingRemoved,
   peopleWithRemoved,
   tripDives,
@@ -13,6 +14,8 @@ import {
 import { observedWords, type SiteHistory, type SiteHistoryRecord, siteHistoryOf } from "./rules";
 
 const actualSite = alias(diveSites, "actual_site");
+
+const SAME_WATER = "staff read what the water was like, and a practice dive was in it";
 
 /**
  * **What each planned site was like the last time a boat went**: for every site id, the newest
@@ -49,7 +52,7 @@ export async function lastAtSites(
           conditions: executedDives.observedConditions,
           actualSiteName: actualSite.name,
         })
-        .from(executedDives)
+        .from(includingRehearsals(executedDives, SAME_WATER))
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, executedDives.tripId))
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
         .leftJoin(
@@ -75,7 +78,7 @@ export async function lastAtSites(
           conditions: executedDives.observedConditions,
           actualSiteName: actualSite.name,
         })
-        .from(tripDives)
+        .from(includingRehearsals(tripDives, SAME_WATER))
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
         .innerJoin(
           executedDives,

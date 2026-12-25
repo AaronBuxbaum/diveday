@@ -116,6 +116,10 @@ async function countReviewsReceived(
     .select({ n: count() })
     .from(tripReviews)
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, tripReviews.tripId), notRehearsal(tripsWithDeleted)),
+    )
     .where(
       and(
         eq(tripReviews.shopId, shopId),
@@ -143,7 +147,7 @@ async function countDateRequestsWaiting(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(interests)
+    .from(includingRehearsals(interests, "a date request names no departure"))
     .innerJoin(shops, eq(shops.id, interests.shopId))
     .where(
       and(
@@ -176,6 +180,10 @@ async function countIncidentsFiled(
   const [row] = await db
     .select({ n: count() })
     .from(incidentReports)
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, incidentReports.tripId), notRehearsal(tripsWithDeleted)),
+    )
     .where(
       and(
         eq(incidentReports.shopId, shopId),
@@ -197,6 +205,9 @@ async function countIncidentsFiled(
  * was recorded; a blank one is `null` and never fails the email (security
  * L3). Never the words.
  */
+const EVERY_EMERGENCY_READ =
+  "a read on a rehearsal still opened a real diver's words, and the owner hears of every one";
+
 async function readEmergencyReads(
   db: DbExecutor,
   shopId: string,
@@ -219,8 +230,10 @@ async function readEmergencyReads(
           departureStartsAt: tripsWithDeleted.startsAt,
         })
         .from(activityEvents)
-        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
+        .innerJoin(
+          includingRehearsals(includingDeleted(tripsWithDeleted), EVERY_EMERGENCY_READ),
+          departure,
+        )
         .where(
           and(
             eq(activityEvents.shopId, shopId),
@@ -240,8 +253,10 @@ async function readEmergencyReads(
       db
         .select({ reader: readerName, count: reads })
         .from(activityEvents)
-        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
+        .innerJoin(
+          includingRehearsals(includingDeleted(tripsWithDeleted), EVERY_EMERGENCY_READ),
+          departure,
+        )
         .where(
           and(
             eq(activityEvents.shopId, shopId),

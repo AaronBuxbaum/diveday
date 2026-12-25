@@ -17,11 +17,12 @@ import {
   bookings,
   cards,
   courses,
+  includingRehearsals,
   interests,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
-import { notRehearsal } from "@/db/trips/trips";
+import { type RealDepartures, realDepartures } from "@/db/trips/trips";
 
 /**
  * **The owner's few numbers**, each a plain SQL aggregate over rows the shop already holds.
@@ -57,9 +58,9 @@ export async function readOwnerStats(
   input: { since: Date; until: Date; timeZone: string },
 ): Promise<OwnerStats> {
   const { since, until: now, timeZone } = input;
-  const inWindow = and(
+  const inWindow = realDepartures(
+    tripsWithDeleted,
     eq(tripsWithDeleted.shopId, shopId),
-    notRehearsal(tripsWithDeleted),
     eq(tripsWithDeleted.status, "scheduled"),
     gte(tripsWithDeleted.startsAt, since),
     lt(tripsWithDeleted.startsAt, now),
@@ -83,7 +84,7 @@ export async function readOwnerStats(
   };
 }
 
-async function readRepeat(db: DbExecutor, shopId: string, inWindow: ReturnType<typeof and>) {
+async function readRepeat(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   const perDiver = db
     .select({ departures: countDistinct(bookings.tripId).as("departures") })
     .from(bookings)
@@ -110,7 +111,7 @@ async function readRepeat(db: DbExecutor, shopId: string, inWindow: ReturnType<t
 async function readCourseFunnel(
   db: DbExecutor,
   shopId: string,
-  inWindow: ReturnType<typeof and>,
+  inWindow: RealDepartures,
   since: Date,
   now: Date,
 ): Promise<OwnerStats["courses"]> {
@@ -124,7 +125,7 @@ async function readCourseFunnel(
     () =>
       db
         .select({ courseId: interests.courseId, n: count() })
-        .from(interests)
+        .from(includingRehearsals(interests, "a rehearsal takes no wait list, so none names one"))
         .where(
           and(
             eq(interests.shopId, shopId),
@@ -189,42 +190,51 @@ async function readCourseFunnel(
     .sort((a, b) => b.booked - a.booked || a.title.localeCompare(b.title, "en"));
 }
 
+const MEDICAL_REVIEW_IS_UNDECIDED =
+  "undecided: the owner's medical review figures count a release signed on a rehearsal seat";
+
 async function readMedical(
   db: DbExecutor,
   shopId: string,
   since: Date,
   now: Date,
 ): Promise<OwnerStats["medical"]> {
-  const [cleared] = await db
-    .select({
-      cleared: count(),
-      medianHours:
-        sql`percentile_cont(0.5) within group (order by extract(epoch from ${waiverRecords.medicalClearedAt} - ${waiverRecords.signedAt}) / 3600.0)`
-          .mapWith(asDecimal)
-          .nullable(),
-    })
-    .from(waiverRecords)
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.medicalReviewRequired, true),
-        isNotNull(waiverRecords.signedAt),
-        gte(waiverRecords.medicalClearedAt, since),
-        lt(waiverRecords.medicalClearedAt, now),
+  const [cleared] = await includingRehearsals(
+    db
+      .select({
+        cleared: count(),
+        medianHours:
+          sql`percentile_cont(0.5) within group (order by extract(epoch from ${waiverRecords.medicalClearedAt} - ${waiverRecords.signedAt}) / 3600.0)`
+            .mapWith(asDecimal)
+            .nullable(),
+      })
+      .from(waiverRecords)
+      .where(
+        and(
+          eq(waiverRecords.shopId, shopId),
+          eq(waiverRecords.medicalReviewRequired, true),
+          isNotNull(waiverRecords.signedAt),
+          gte(waiverRecords.medicalClearedAt, since),
+          lt(waiverRecords.medicalClearedAt, now),
+        ),
       ),
-    );
-  const [waiting] = await db
-    .select({ n: count() })
-    .from(waiverRecords)
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.status, "medical_review"),
-        isNull(waiverRecords.medicalClearedAt),
-        isNull(waiverRecords.medicalClearanceDeclinedAt),
-        isNull(waiverRecords.supersededAt),
+    MEDICAL_REVIEW_IS_UNDECIDED,
+  );
+  const [waiting] = await includingRehearsals(
+    db
+      .select({ n: count() })
+      .from(waiverRecords)
+      .where(
+        and(
+          eq(waiverRecords.shopId, shopId),
+          eq(waiverRecords.status, "medical_review"),
+          isNull(waiverRecords.medicalClearedAt),
+          isNull(waiverRecords.medicalClearanceDeclinedAt),
+          isNull(waiverRecords.supersededAt),
+        ),
       ),
-    );
+    MEDICAL_REVIEW_IS_UNDECIDED,
+  );
   return {
     cleared: cleared?.cleared ?? 0,
     medianHours: cleared?.medianHours ?? null,
@@ -247,18 +257,21 @@ type SeatWaiverRows = {
 async function readSeatWaivers(
   db: DbExecutor,
   shopId: string,
-  inWindow: ReturnType<typeof and>,
+  inWindow: RealDepartures,
   timeZone: string,
 ): Promise<SeatWaiverRows> {
   const waiverBy = (cutoff: ReturnType<typeof sql>) =>
-    sql`exists (
+    includingRehearsals(
+      sql`exists (
     select 1 from ${waiverRecords}
     where ${waiverRecords.shopId} = ${shopId}
       and ${waiverRecords.personId} = ${bookings.personId}
       and ${waiverRecords.status} = 'completed'
       and ${waiverRecords.supersededAt} is null
       and ${waiverRecords.signedAt} <= ${cutoff}
-  )`.mapWith(asBoolean);
+  )`.mapWith(asBoolean),
+      "a release covers the person, wherever it was signed",
+    );
   const dayStart = sql`(date_trunc('day', ${tripsWithDeleted.startsAt} at time zone ${timeZone}) at time zone ${timeZone})`;
   // The strict "before the day" is a signature at or before the day's first instant minus a tick.
   const beforeDay = sql`(${dayStart} - interval '1 microsecond')`;

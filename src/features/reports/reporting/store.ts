@@ -31,13 +31,14 @@ import {
   courses,
   importedPaymentHistory,
   includingDeleted,
+  includingRehearsals,
   orders,
   shops,
   tripLenses,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
-import { notRehearsal } from "@/db/trips/trips";
+import { notRehearsal, type RealDepartures, realDepartures } from "@/db/trips/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
@@ -181,7 +182,7 @@ function tallyByDeparture(reads: {
 async function partnerReferredSeatsForWindow(
   db: DbExecutor,
   shopId: string,
-  inWindow: SQL | undefined,
+  inWindow: RealDepartures,
 ) {
   const [totals] = await db
     .select({ seats: count(bookings.id) })
@@ -219,7 +220,7 @@ async function partnerReferredSeatsForWindow(
  * assumption throughout — a pre-existing limitation of the whole page, not
  * one tips introduce.
  */
-async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   const [row] = await db
     .select({ total: sum(tipNetCents), tipCount: count(tipCheckouts.id) })
     .from(tipCheckouts)
@@ -242,7 +243,7 @@ async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | un
 // non-superseded release at the shop — matching the boarding gate, not merely a
 // release issued for that exact booking. countDistinct on the booking id so a
 // diver with several signed releases still counts their booking once.
-async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   return db
     .select({
       tripId: tripsWithDeleted.id,
@@ -278,7 +279,7 @@ async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: SQL |
 // `bookings`/`bookingPayments` carry their own (independently-writable)
 // `shop_id` alongside the FK chain to `trips` — every join here is scoped
 // to both, so this never trusts a child row's own shop_id alone (CR-007).
-async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   return db
     .select({ tripId: tripsWithDeleted.id, total: sum(bookingPayments.amountCents) })
     .from(bookingPayments)
@@ -302,7 +303,7 @@ async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL 
  * 20261007-participant-types). Same basis as `seatsBooked` — active bookings
  * on this month's live trips — so the split always sums to it.
  */
-async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   const rows = await db
     .select({ participantType: bookings.participantType, seats: count(bookings.id) })
     .from(bookings)
@@ -327,11 +328,11 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL 
  * percent off its completed checkout carried, before any deposit or refund. A
  * fixed-amount code is not taken off: the seat does not record its share.
  */
-async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   // The biggest percent off any completed checkout gave this seat.
   const percentOff = sql`(
     select max(${fareCheckouts.appliedDiscountPercent})
-    from ${checkoutBookingsOfEitherPurpose}
+    from ${includingRehearsals(checkoutBookingsOfEitherPurpose, "asked only of a seat `inWindow` kept")}
     join ${fareCheckouts} on ${fareCheckouts.id} = ${checkoutBookingsOfEitherPurpose.checkoutId}
     where ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id}
       and ${fareCheckouts.status} = 'completed'
@@ -403,7 +404,7 @@ const seatHoldsMoney = (shopId: string) =>
 async function currentCheckoutShare(
   db: DbExecutor,
   shopId: string,
-  inWindow: SQL | undefined,
+  inWindow: RealDepartures,
   cents:
     | typeof checkoutBookingsOfEitherPurpose.taxCents
     | typeof checkoutBookingsOfEitherPurpose.passThroughCents,
@@ -439,7 +440,7 @@ async function currentCheckoutShare(
 // mirror (the invoice is still the authoritative collected amount). Use it
 // only when no current payment row exists, avoiding double counting the
 // normal webhook/manual-payment path above.
-async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   return db
     .select({
       tripId: tripsWithDeleted.id,
@@ -465,7 +466,7 @@ async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow
           exists(
             db
               .select({ id: bookingPayments.id })
-              .from(bookingPayments)
+              .from(includingRehearsals(bookingPayments, "asked only of a seat `inWindow` kept"))
               .where(
                 and(
                   eq(bookingPayments.bookingId, orders.bookingId),
@@ -486,7 +487,7 @@ async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow
 async function invoiceBookingAmountsByTrip(
   db: DbExecutor,
   shopId: string,
-  inWindow: SQL | undefined,
+  inWindow: RealDepartures,
 ) {
   return db
     .select({
@@ -529,7 +530,7 @@ async function standaloneOrderRevenueBetween(
       tax: sum(orders.taxCents),
       passThrough: sum(orders.passThroughCents),
     })
-    .from(orders)
+    .from(includingRehearsals(orders, "these orders name no seat"))
     .where(
       and(
         eq(orders.shopId, shopId),
@@ -620,10 +621,10 @@ export async function getMonthlyReport(
   // Two routes reach a deleted departure with bookings: the e2e-only `offSeason` fact
   // (demo shops only; revenue against no seats after it is that seed, not this report), and a
   // rehearsal cleared overnight, which `inWindow` leaves out as it does every rehearsal.
-  const inWindow = and(
+  const inWindow = realDepartures(
+    tripsWithDeleted,
     eq(tripsWithDeleted.shopId, shopId),
     ne(tripsWithDeleted.status, "cancelled"),
-    notRehearsal(tripsWithDeleted),
     gte(tripsWithDeleted.startsAt, startUtc),
     lt(tripsWithDeleted.startsAt, endUtc),
   );
