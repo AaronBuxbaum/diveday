@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  handedBackAt,
   lineWithoutReceipt,
   namesReceipt,
   receiptColumns,
   receiptHeldCents,
+  receiptId,
   type SeatSourceLine,
   seatHeldCents,
+  statusAfterFailedRefund,
+  totalCents,
 } from "./seat-source";
 
 const CHECKOUT = { checkoutId: "checkout-1" };
@@ -121,5 +125,176 @@ describe("seatHeldCents", () => {
   it("counts an unstated hand amount, and an entry that names no source, as nothing", () => {
     const unnamed = { ...hand(null), sourceKind: null };
     expect(seatHeldCents([hand(null), unnamed, receipt(ORDER, 7_000)])).toBe(7_000);
+  });
+});
+
+describe("totalCents", () => {
+  it("adds up every source, and is 0 for a seat with none", () => {
+    expect(
+      totalCents(
+        new Map([
+          ["checkout-1", 3_000],
+          ["hand", 2_000],
+        ]),
+      ),
+    ).toBe(5_000);
+    expect(totalCents(new Map())).toBe(0);
+  });
+});
+
+describe("receiptId", () => {
+  it("is the checkout's or the order's own", () => {
+    expect(receiptId(CHECKOUT)).toBe("checkout-1");
+    expect(receiptId(ORDER)).toBe("order-1");
+  });
+});
+
+describe("statusAfterFailedRefund", () => {
+  type Entry = Parameters<typeof statusAfterFailedRefund>[0][number];
+  const checkout = (status: Entry["status"], sourceHeldCents: number): Entry => ({
+    status,
+    sourceKind: "checkout",
+    checkoutId: "checkout-1",
+    orderId: null,
+    sourceHeldCents,
+  });
+  const order = (status: Entry["status"], sourceHeldCents: number): Entry => ({
+    status,
+    sourceKind: "order",
+    checkoutId: null,
+    orderId: "order-1",
+    sourceHeldCents,
+  });
+  const returnedByHand: Entry = {
+    status: "refunded",
+    sourceKind: "decision",
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents: 0,
+  };
+
+  it.each<[string, Entry["status"], Entry[], number]>([
+    [
+      "goes back to the receipt's own once all of it returned",
+      "deposit_paid",
+      [checkout("refunded", 0), checkout("deposit_paid", 3_000)],
+      3_000,
+    ],
+    [
+      "stays partly refunded while some of it is still away",
+      "partly_refunded",
+      [checkout("refunded", 0), checkout("paid", 7_000)],
+      5_000,
+    ],
+    [
+      "stays partly refunded while another payment is still away",
+      "partly_refunded",
+      [
+        checkout("refunded", 0),
+        order("partly_refunded", 0),
+        order("paid", 7_000),
+        checkout("deposit_paid", 3_000),
+      ],
+      3_000,
+    ],
+    [
+      "leaves a seat that was paid again as it is",
+      "paid",
+      [order("paid", 7_000), checkout("refunded", 0), checkout("deposit_paid", 3_000)],
+      3_000,
+    ],
+    [
+      "is partly refunded after everything was handed back by hand",
+      "partly_refunded",
+      [returnedByHand, checkout("partly_refunded", 5_000), checkout("paid", 7_000)],
+      2_000,
+    ],
+    [
+      "goes back to paid once all of it returned",
+      "paid",
+      [checkout("refunded", 0), checkout("paid", 7_000)],
+      7_000,
+    ],
+    [
+      "adds up to what the receipt still held",
+      "paid",
+      [checkout("partly_refunded", 4_000), checkout("paid", 7_000)],
+      3_000,
+    ],
+    [
+      "stays partly refunded one cent short",
+      "partly_refunded",
+      [checkout("partly_refunded", 4_000), checkout("paid", 7_000)],
+      2_999,
+    ],
+    [
+      "stays partly refunded while one cent of another payment is away",
+      "partly_refunded",
+      [
+        checkout("refunded", 0),
+        order("partly_refunded", 0),
+        checkout("deposit_paid", 3_000),
+        order("paid", 1),
+      ],
+      3_000,
+    ],
+    [
+      "leaves a paid seat paid though another payment is away",
+      "paid",
+      [order("paid", 3_000), checkout("refunded", 0), checkout("deposit_paid", 7_000)],
+      100,
+    ],
+    [
+      "leaves a deposit a deposit though another payment is away",
+      "deposit_paid",
+      [order("deposit_paid", 3_000), checkout("refunded", 0), checkout("paid", 7_000)],
+      100,
+    ],
+    [
+      "asks only about payments since the last decision",
+      "deposit_paid",
+      [
+        checkout("refunded", 0),
+        checkout("deposit_paid", 3_000),
+        returnedByHand,
+        order("paid", 7_000),
+      ],
+      3_000,
+    ],
+    ["is partly refunded where nothing was ever paid", "partly_refunded", [], 500],
+  ])("%s", (_why, status, newestFirst, tookBack) => {
+    expect(statusAfterFailedRefund(newestFirst, { from: CHECKOUT, tookBack })).toBe(status);
+  });
+});
+
+describe("handedBackAt", () => {
+  const at = (minute: number) => new Date(Date.UTC(2031, 0, 1, 12, minute));
+  const paid = (minute: number) => ({
+    status: "paid" as const,
+    sourceKind: "checkout" as const,
+    checkoutId: "checkout-1",
+    orderId: null,
+    sourceHeldCents: 7_000,
+    occurredAt: at(minute),
+  });
+  const decided = (status: "refunded" | "unpaid", minute: number) => ({
+    status,
+    sourceKind: "decision" as const,
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents: 0,
+    occurredAt: at(minute),
+  });
+
+  it("names the newest return by hand after the payment", () => {
+    expect(handedBackAt([decided("unpaid", 3), decided("refunded", 2), paid(1)], CHECKOUT)).toEqual(
+      at(2),
+    );
+  });
+
+  it("is nothing for a payment written since, or a seat nobody handed anything back on", () => {
+    expect(handedBackAt([paid(3), decided("refunded", 2)], CHECKOUT)).toBeNull();
+    expect(handedBackAt([decided("unpaid", 2), paid(1)], CHECKOUT)).toBeNull();
+    expect(handedBackAt([decided("unpaid", 2)], ORDER)).toBeNull();
   });
 });

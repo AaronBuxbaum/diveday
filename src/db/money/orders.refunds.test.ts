@@ -8,7 +8,6 @@ import type {
 } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
-import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { createOrder, getOrder, refreshOrderStatus, refundOrder } from "./orders";
 import {
   connectedShop,
@@ -442,7 +441,6 @@ describe("orders — a partial refund", () => {
   // afterwards is arbitrarily old — and writing figures derived from it as
   // *absolutes* made `applyOrderUpdate`'s own `FOR UPDATE` decorative.
   it("adds up two refunds that overlap, instead of the later erasing the earlier", async () => {
-    sourcesDisagreeBecause("the racing refund is a bare update of the order");
     const { db, shop, order } = await paidOrder();
     // A second refund lands while this one is at Stripe — exactly the window
     // the claim's lock cannot cover, since it commits before the network call.

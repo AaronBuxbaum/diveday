@@ -27,7 +27,8 @@ and the seat a payment is for (`bookings`).
 - Every Stripe-mutating call carries an Idempotency-Key from a `payment_operation_intents` row
   written first; paid state comes only from Stripe, never a return URL; a payment status only
   moves forward and a cancelled booking is never paid, except that a failed refund puts `paid` back
-  because the shop still holds the money (ADR 20260723-payment-operation-intents).
+  because the shop still holds the money, and a released package dive leaves `deposit_paid`,
+  never `paid`, for the extras money the cancelled seat still holds (ADR 20260723-payment-operation-intents).
 - A zero-decimal currency is never divided by 100 and a settled order keeps its currency; a refund
   automates only inside the stated window for a real Stripe payment, and anything else routes to
   staff; a replayed webhook repairs a partial write but never regresses a refund; a full refund

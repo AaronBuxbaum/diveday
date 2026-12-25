@@ -12,10 +12,8 @@ const FIRST_CHECK_MS = 10_000;
 
 /** The nonce is a non-authorizing challenge and contains no user data. */
 function leaveTokenInCookie(tripId: string, token: string): boolean {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
   try {
-    // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not available on all supported devices.
-    document.cookie = `${manifestHistoryCookieName(tripId)}=${token}; Path=/; Max-Age=60; SameSite=Lax${secure}`;
+    writeManifestHistoryCookie(tripId, token);
     return readManifestHistoryCookie(document.cookie, tripId) === token;
   } catch {
     return false;

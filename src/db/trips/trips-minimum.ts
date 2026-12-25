@@ -11,6 +11,8 @@ import {
 } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
+import { settleConfirmedPackageCoverage } from "@/db/bookings/bookings";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewRunningChange } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
@@ -365,11 +367,26 @@ export async function reinstateTrip(
       // The seats sail again, so credit the call-off returned can be spent on them again. A seat
       // the diver cancelled keeps its own cancel's story.
       const seats = await tx
-        .select({ id: bookings.id })
+        .select({
+          id: bookings.id,
+          personId: bookings.personId,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        })
         .from(bookings)
         .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled));
+      await lockSeatsInOrder(
+        tx,
+        seats.map((seat) => seat.id),
+      );
       for (const seat of seats) {
         await resetReturnedTripCreditForReopenedBooking(tx, shopId, seat.id);
+        if (seat.identityUnconfirmedAt) continue;
+        await settleConfirmedPackageCoverage(tx, {
+          shopId,
+          personId: seat.personId,
+          bookingId: seat.id,
+          calledOffAt: existing.trip.cancelledAt,
+        });
       }
       await recordCrewRunningChange(tx, {
         shopId,
