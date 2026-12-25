@@ -180,7 +180,6 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     roll_call_stale_shore: ["shopPhone"],
   };
 
-  /** Every kind with a way to reach a person beside `to`. */
   const withOtherHandles = () =>
     branches()
       .map(({ kind, email, phone }) => ({

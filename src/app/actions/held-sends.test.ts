@@ -16,7 +16,6 @@ const fileCtx = fileScopedShopContext();
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
-import { instance } from "@/test/narrow";
 import { insertPerson } from "@/test/rows";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
