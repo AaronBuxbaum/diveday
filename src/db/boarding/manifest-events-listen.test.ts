@@ -370,6 +370,19 @@ describe("the shared LISTEN connection's lifetime", () => {
     );
   });
 
+  it("keeps the connection for a viewer who stays after another leaves", async () => {
+    const client = new FakeClient();
+    await connectAndListen(2000, () => asNotifyClient(client));
+    const first = subscribeManifestEvents("shop-a", "trip-1", () => {});
+    const second = subscribeManifestEvents("shop-a", "trip-2", () => {});
+    first();
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS * 3);
+    expect(client.ended).toBe(false);
+    second();
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS);
+    expect(client.ended).toBe(true);
+  });
+
   it("keeps the connection when a viewer reconnects inside the idle window", async () => {
     const clients = [new FakeClient(), new FakeClient()];
     let created = 0;
