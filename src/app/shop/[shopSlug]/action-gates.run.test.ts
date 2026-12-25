@@ -15,6 +15,7 @@ import {
 } from "@/test/staff-session";
 import { hideFirstRunAction } from "./_components/today/first-run-actions";
 import { saveProfileAction, setNeedsStaffFitAction } from "./divers/[personId]/fit-actions";
+import { eraseGuardianEmailAction, mergeDiverAction } from "./divers/[personId]/record-actions";
 import { createCounterRentalAction } from "./gear/rentals/actions";
 import { sendWorkOrderBillAction } from "./gear/work-orders/follow-up-actions";
 import { callDayBlowoutAction } from "./schedule/blowout/day/[date]/actions";
@@ -132,6 +133,25 @@ describe("a day's weather call", () => {
     expect(callDayBlowout).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ refunds: role?.role === "captain" ? "queue" : "release" }),
+    );
+  });
+});
+
+describe("a diver's record", () => {
+  const owner = () => seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
+
+  eachRole("mergeDiver", async (admitted) => {
+    const diver = await owner();
+    expect(await landsWith(() => mergeDiverAction(diver, form({ survivorId: "nobody" })))).toBe(
+      admitted ? "merge-invalid" : "not-authorized-merge",
+    );
+  });
+
+  eachRole("erasePersonalData", async (admitted) => {
+    const diver = await owner();
+    const mistyped = form({ email: "guardian@example.com", confirmEmail: "other@example.com" });
+    expect(await landsWith(() => eraseGuardianEmailAction(diver, mistyped))).toBe(
+      admitted ? "guardian-email-mismatch" : "not-authorized-guardian-email",
     );
   });
 });
