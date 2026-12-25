@@ -162,4 +162,22 @@ describe("buddy teams — who is missing, by name (ADR 20260804-buddy-teams)", (
     });
     expect(manifest.divers[0]).toMatchObject({ buddyAlert: null, buddyMissing: [] });
   });
+
+  it("raises nothing at the dock over a teammate no longer on the manifest", () => {
+    const manifest = buildTripManifest({
+      trip,
+      checkpoint: "departure",
+      crew: [],
+      divers: [
+        diver("booking-tom", "Tom Okafor", {
+          rollCall: boardedAt(),
+          buddyTeam: team("team-1", [
+            otherDiver("booking-gone", "Ghost Person"),
+            { kind: "crew", personId: "gone", fullName: "Ghost Guide" },
+          ]),
+        }),
+      ],
+    });
+    expect(manifest.divers[0]).toMatchObject({ buddyAlert: null, buddyMissing: [] });
+  });
 });

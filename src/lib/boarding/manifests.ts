@@ -13,7 +13,7 @@ import type {
 } from "./manifest-types";
 import type { ReadinessResult } from "./readiness";
 import type { RollCallCheckpoint, RollCallRecord } from "./roll-call";
-import { compareMarkOrder, isNotBackAboard, isRollCallCheckpoint } from "./roll-call";
+import { compareMarkOrder, isNotBackAboard } from "./roll-call";
 
 /** Re-exported from `./roll-call`, which the service worker bundles and so must import nothing. */
 export type {
@@ -353,8 +353,6 @@ export function manifestAtCheckpoint(
   manifests: readonly TripManifest[],
   checkpoint: string,
 ): TripManifest | null {
-  const plannedDives = manifests[0]?.trip.plannedDives ?? 0;
-  if (!isRollCallCheckpoint(checkpoint, plannedDives)) return null;
   return manifests.find((manifest) => manifest.checkpoint === checkpoint) ?? null;
 }
 

@@ -502,3 +502,39 @@ describe("rollCallRecordedTone", () => {
     expect(rollCallRecordedTone(carried)).toBe("notBoardedImplied");
   });
 });
+
+describe("a diver whose marks disagree", () => {
+  const counts = (checkpoint: "departure" | "after_dive_1") =>
+    buildTripManifest({
+      trip,
+      checkpoint,
+      crew: [crewMember({ id: "cap", fullName: "Dana Reyes", roles: ["captain"] })],
+      divers: [
+        {
+          ...SOLD_AS_DIVER,
+          bookingId: "booking-torn",
+          fullName: "Tom Okafor",
+          email: null,
+          emergencyContactName: null,
+          emergencyContactPhone: null,
+          readiness: { status: "ready", blockers: [] },
+          rentalFit: { state: "own_kit" },
+          nitroxRequested: false,
+          checkedIn: false,
+          rollCall: { ...notBoardedAt(), evidenceConflict: true },
+        },
+      ],
+    });
+
+  it("is still awaited at the dock, where not boarded would otherwise settle them", () => {
+    const { summary, completeness } = counts("departure");
+    expect(summary).toMatchObject({ awaiting: 1, notBackAboard: 0, unaccountedFor: 1 });
+    expect(completeness.complete).toBe(false);
+  });
+
+  it("is missing after a dive, and counted once", () => {
+    const { summary, completeness } = counts("after_dive_1");
+    expect(summary).toMatchObject({ awaiting: 0, notBackAboard: 1, unaccountedFor: 1 });
+    expect(completeness.complete).toBe(false);
+  });
+});
