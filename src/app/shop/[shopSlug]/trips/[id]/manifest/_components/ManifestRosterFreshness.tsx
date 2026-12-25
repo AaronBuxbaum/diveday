@@ -100,3 +100,17 @@ export function ManifestRosterFreshness({
     </p>
   );
 }
+
+function setCookie(tripId: string, value: string): void {
+  // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is missing on supported phones, and its write is not done before the page goes
+  document.cookie = `${manifestHistoryCookieName(tripId)}=${value}`;
+}
+
+function writeManifestHistoryCookie(tripId: string, token: string): void {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  setCookie(tripId, `${token}; Path=/; Max-Age=60; SameSite=Lax${secure}`);
+}
+
+export function clearManifestHistoryCookie(tripId: string): void {
+  setCookie(tripId, "; Path=/; Max-Age=0");
+}

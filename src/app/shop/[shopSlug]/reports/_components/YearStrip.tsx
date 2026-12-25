@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { byPlace } from "@/components/ui/by-place";
 import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
@@ -93,14 +94,12 @@ export function YearStrip({
         style={columns}
         aria-hidden="true"
       >
-        {cells.map((cell, index) =>
+        {byPlace(cells, (cell) =>
+          // A square before the year's first day only holds the week's shape.
           cell.day === null ? (
-            // A square before the year's first day: the grid keeps the week's
-            // shape, and nothing is drawn in it.
-            // biome-ignore lint/suspicious/noArrayIndexKey: padding squares have no identity but their position.
-            <span key={`pad-${index}`} className="aspect-square" />
+            <span className="aspect-square" />
           ) : (
-            <DaySquare key={cell.day} cell={cell} titles={titles} />
+            <DaySquare cell={cell} titles={titles} />
           ),
         )}
       </div>

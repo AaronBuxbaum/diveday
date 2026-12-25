@@ -3,6 +3,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
+import { SAMPLE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { AppBar, MOCK_BODY, MOCK_SECONDARY_BUTTON } from "./MarketingScreenFallbacks";
@@ -91,8 +92,7 @@ export function ArrivalDeskFallback({
           </div>
           <div className="px-4 py-2.5">
             <div className="flex items-center gap-2">
-              {/* i18n-exempt: sample diver name used only in marketing mockups */}
-              <p className="min-w-0 flex-1 text-sm font-semibold">Diego Alvarez</p>
+              <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.heldDiver}</p>
               <RowCaret />
             </div>
             <p className="flex items-baseline gap-2 text-xs text-danger">
@@ -101,8 +101,8 @@ export function ArrivalDeskFallback({
                 {held === "card"
                   ? t("fallback.arrivalDesk.cardReason")
                   : t("fallback.arrivalDesk.heldReason", {
-                      bookedAs: "Mateo Rossi",
-                      name: "Diego Alvarez",
+                      bookedAs: SAMPLE.heldDiverBookedAs,
+                      name: SAMPLE.heldDiver,
                     })}
               </span>
             </p>
@@ -123,8 +123,7 @@ export function ArrivalDeskFallback({
                 <p className={groupLabelClass()}>{t("fallback.arrivalDesk.ready", { count: 1 })}</p>
               </div>
               <div className="flex items-center gap-2 px-4 py-1.5">
-                {/* i18n-exempt: sample diver name used only in marketing mockups */}
-                <p className="min-w-0 flex-1 text-sm font-semibold">Priya Sharma</p>
+                <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.readyDiver}</p>
                 <button
                   type="button"
                   disabled
@@ -144,8 +143,7 @@ export function ArrivalDeskFallback({
           </div>
           {checkedIn ? (
             <div className="flex items-center gap-2 px-4 py-1.5">
-              {/* i18n-exempt: sample diver name used only in marketing mockups */}
-              <p className="min-w-0 flex-1 text-sm font-semibold">Priya Sharma</p>
+              <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.readyDiver}</p>
               <button
                 type="button"
                 disabled
@@ -158,8 +156,7 @@ export function ArrivalDeskFallback({
             </div>
           ) : null}
           <div className="flex items-center gap-2 px-4 py-1.5">
-            {/* i18n-exempt: sample diver name used only in marketing mockups */}
-            <p className="min-w-0 flex-1 text-sm font-semibold">Tom Okafor</p>
+            <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.aboardDiver}</p>
             <button
               type="button"
               disabled

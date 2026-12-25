@@ -806,8 +806,7 @@ async function lockWaiverForWriting(
     .where(
       and(eq(peopleWithRemoved.id, initial.personId), eq(peopleWithRemoved.shopId, initial.shopId)),
     )
-    // diveday:allow-update-lock: the signer and guardian facts must not change while the signature is recorded.
-    .for("update")
+    .for("no key update")
     .limit(1);
   if (!person || person.anonymizedAt || person.mergedIntoPersonId) return "unavailable";
   if (initial.bookingId) {

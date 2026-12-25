@@ -1,6 +1,7 @@
 import { groupLabelClass } from "@/components/ui/group-label";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
+import { SAMPLE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { AppBar, MOCK_BODY, MOCK_PRIMARY_BUTTON } from "./MarketingScreenFallbacks";
@@ -38,12 +39,10 @@ export function CardCheckFallback({
     <div className="bg-background">
       <AppBar label={t("fallback.cardCheck.label")} />
       <div className={MOCK_BODY}>
-        {/* i18n-exempt: sample diver name used only in marketing mockups */}
-        <h3 className={SUB_TITLE_CLASS}>Priya Sharma</h3>
+        <h3 className={SUB_TITLE_CLASS}>{SAMPLE.readyDiver}</h3>
         <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.cardCheck.heading")}</p>
         <div className="mt-2 rounded-inset border border-border bg-surface p-4">
-          {/* i18n-exempt: sample certification used only in marketing mockups */}
-          <p className="text-sm font-semibold">PADI Advanced Open Water</p>
+          <p className="text-sm font-semibold">{SAMPLE.card}</p>
           <p className="mt-1 text-xs text-muted tabular-nums">
             {t("fallback.cardCheck.cardNumber", { number: "3481926" })}
           </p>

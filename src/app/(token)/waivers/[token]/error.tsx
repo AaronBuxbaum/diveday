@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /**
  * A backstop for the waiver-signing page — the surface a diver opens from a
@@ -15,7 +15,7 @@ import { ErrorPage } from "@/components/ErrorPage";
  * 20260803-error-boundary-copy-bridge).
  */
 export default function WaiverError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage
       title={t("title")}

@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { demoIllustration } from "@/content/demo-illustrations";
+import { DEMO_EMERGENCY_LINES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -73,7 +74,6 @@ export const MINTED_DEMO_BRAND: Partial<typeof shops.$inferInsert> = {
 };
 
 /** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset. */
-// length-ok: over the limit when the rule was set
 export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> {
   const [shop] = await db
     .insert(shops)
@@ -100,14 +100,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       contactPhone: "+1 305 555 0142",
       // Seeded because the offline manifest renders them.
       emergencyReference: {
-        lines: [
-          // i18n-exempt: a shop types its own labels here, like its packing list.
-          { label: "Recompression chamber", phone: "+1 305 555 0177" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "Coast Guard (Sector Key West)", phone: "+1 305 555 0188" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "DAN emergency hotline", phone: "+1 919 555 0111" },
-        ],
+        lines: DEMO_EMERGENCY_LINES,
         // Only the fallback now: a departure on a
         // boat prints that boat's own name, call sign and MMSI, seeded below.
         vessel: "Both boats keep VHF 16",
@@ -232,17 +225,13 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
   // Staff sign in through the demo bypass token, so "password" stops working if `isDemo` is turned off.
   // Cost 4 keeps seeding fast; real account flows use a production cost.
   const logins = Object.values(DEV_STAFF_LOGINS);
-  const accountRows = logins.map(async (login) => {
-    const person = staff.find((p) => p.email === login.email);
-    if (!person) throw new Error(`seed: no staff person for ${login.email}`);
-    return {
-      personId: person.id,
-      email: login.email,
-      hashedPassword: await hash(crypto.randomUUID(), 4),
-    };
-  });
-  // The fan-out is bcrypt, not queries: one `.values()` insert.
-  const accounts = await Promise.all(accountRows); // diveday:allow-db-concurrency: bcrypt, not queries
+  const accounts = await withPlaceholderPasswords(
+    logins.map((login) => {
+      const person = staff.find((p) => p.email === login.email);
+      if (!person) throw new Error(`seed: no staff person for ${login.email}`);
+      return { personId: person.id, email: login.email };
+    }),
+  );
   await db.insert(userAccounts).values(accounts);
 
   await seedStaffPortraits(
@@ -446,13 +435,12 @@ export async function createDemoShop(
 
   // Placeholder hashes: every demo sign-in uses the isDemo bypass token, so these
   // accounts never need a password that matches.
-  const accountRows = pairedWithCast(staff).map(async ({ person, def }) => ({
-    personId: person.id,
-    email: identity.emailFor(def.local),
-    hashedPassword: await hash(crypto.randomUUID(), 4),
-  }));
-  // Same shape as `seedDemo`'s above, and the same acknowledgement.
-  const accounts = await Promise.all(accountRows); // diveday:allow-db-concurrency: bcrypt, not queries
+  const accounts = await withPlaceholderPasswords(
+    pairedWithCast(staff).map(({ person, def }) => ({
+      personId: person.id,
+      email: identity.emailFor(def.local),
+    })),
+  );
   await db.insert(userAccounts).values(accounts);
 
   // The canonical demo's roster day, so a minted shop's rostering is not empty (ADR 20260815-per-test-private-shops).
@@ -503,3 +491,13 @@ export { seedRecentRecaps } from "./recent-recaps";
 export { seedRollCallEvidence } from "./roll-call-evidence";
 export { SEED_SHAPES, type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
 export { syncDemoShopBrand, syncDemoShopPackingCopy, syncDemoShopWelcome } from "./shop-brand";
+
+/** Hashed side by side: the fan-out is bcrypt, never a query. */
+async function withPlaceholderPasswords<Login>(logins: Login[]) {
+  return Promise.all(
+    logins.map(async (login) => ({
+      ...login,
+      hashedPassword: await hash(crypto.randomUUID(), 4),
+    })),
+  );
+}

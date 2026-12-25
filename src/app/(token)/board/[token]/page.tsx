@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DeadLink } from "@/components/DeadLink";
+import {
+  BOARD_CLOCK_CLASS,
+  BOARD_EMPTY_CLASS,
+  BOARD_SHOP_CLASS,
+  BOARD_TITLE_CLASS,
+} from "@/components/ui/typography";
 import { getDb } from "@/db/client";
 import { openDockBoard, readDockBoard } from "@/features/boarding/dock-board";
 import { diverTranslator } from "@/i18n/messages";
@@ -42,19 +48,14 @@ export default async function DockBoardPage({ params }: { params: Promise<{ toke
       <header className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-[110rem] flex-wrap items-end justify-between gap-x-8 gap-y-2 px-4 py-5 sm:px-8 lg:px-12 lg:py-8">
           <div>
-            {/* diveday:allow-type-ramp: a lobby screen read from across the room */}
-            <p className="text-lg font-bold sm:text-xl 2xl:text-2xl">{board.shop.name}</p>
-            {/* diveday:allow-type-ramp: a lobby screen read from across the room */}
-            <h1 className="text-4xl leading-tight font-bold sm:text-5xl 2xl:text-6xl">
-              {t("dockBoard.title")}
-            </h1>
+            <p className={BOARD_SHOP_CLASS}>{board.shop.name}</p>
+            <h1 className={BOARD_TITLE_CLASS}>{t("dockBoard.title")}</h1>
           </div>
           <p className="text-end tabular-nums">
             <span className="block text-lg sm:text-xl 2xl:text-2xl">
               {formatWeekday(now, locale, timeZone)}
             </span>
-            {/* diveday:allow-type-ramp: the clock on the wall, read from the door */}
-            <span className="block text-3xl font-bold sm:text-4xl 2xl:text-5xl">
+            <span className={`block ${BOARD_CLOCK_CLASS}`}>
               {formatTimeTz(now, locale, timeZone)}
             </span>
           </p>
@@ -62,10 +63,7 @@ export default async function DockBoardPage({ params }: { params: Promise<{ toke
       </header>
       <main className="mx-auto max-w-[110rem] px-4 pb-12 sm:px-8 lg:px-12">
         {board.departures.length === 0 ? (
-          // diveday:allow-type-ramp: a lobby screen read from across the room
-          <p className="py-24 text-center text-3xl font-bold sm:text-4xl">
-            {t("dockBoard.noneToday")}
-          </p>
+          <p className={`py-24 text-center ${BOARD_EMPTY_CLASS}`}>{t("dockBoard.noneToday")}</p>
         ) : (
           <ol>
             {board.departures.map((departure) => (

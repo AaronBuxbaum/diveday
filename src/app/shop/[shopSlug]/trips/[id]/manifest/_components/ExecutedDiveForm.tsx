@@ -122,7 +122,17 @@ function ActualSiteField({
 }) {
   const t = useStaffTranslations();
   return (
-    <Field label={t("manifest.executedDive.actualSite")} hint={t("manifest.executedDive.optional")}>
+    <Field
+      label={t("manifest.executedDive.actualSite")}
+      hint={t("manifest.executedDive.optional")}
+      below={
+        <datalist id={`sites-${diveNumber}`}>
+          {liveDiveSites.map((site) => (
+            <option key={site.id} value={site.name} />
+          ))}
+        </datalist>
+      }
+    >
       <input
         list={`sites-${diveNumber}`}
         value={actual.siteName}
@@ -136,11 +146,6 @@ function ActualSiteField({
         }}
         className={controlClass}
       />
-      <datalist id={`sites-${diveNumber}`}>
-        {liveDiveSites.map((site) => (
-          <option key={site.id} value={site.name} />
-        ))}
-      </datalist>
     </Field>
   );
 }

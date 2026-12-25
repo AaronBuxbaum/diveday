@@ -13,9 +13,9 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   it and it does not survive the failure it is there for. Each invocation derives a per-worktree
   base port; `E2E_BASE_PORT` overrides it.
 - **No timing guesses.** `waitForTimeout`, `networkidle`, spec-level `retries:` and hand-rolled retry
-  loops are refused by `pnpm check:repo e2e-hygiene` unless the line carries
-  `diveday:allow-e2e-hygiene <rule>: <why>` naming the mechanism that makes it deterministic. The
-  suite runs `retries: 0` so a flake fails loudly and gets root-caused; the fix for a race is always
+  loops are refused by `pnpm check:repo e2e-hygiene`, with no way past on a line. A press meant to beat
+  hydration holds the script back (`holdClientChunk`); a thing that must not change for a while goes
+  through `staysTheSame`, which keeps looking until the time is up. The suite runs `retries: 0` so a flake fails loudly and gets root-caused; the fix for a race is always
   waiting for what the destination page itself renders.
 - **An absence assertion pairs with a positive query.** A locator naming a string nothing renders
   any more satisfies `.toHaveCount(0)` for the wrong reason, so keep the same string queried

@@ -577,6 +577,10 @@
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/rawImage.grit"]
+    },
+    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",

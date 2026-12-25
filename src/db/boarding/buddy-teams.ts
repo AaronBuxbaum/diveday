@@ -1,10 +1,10 @@
 // file-length-ok: over the limit when the rule was set
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { verifiedLevelCardsOfSeat } from "@/db/certifications/card-columns";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { queryAll, unshownOrder, violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -903,8 +903,7 @@ export async function listTripBuddyTeams(
     .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
     .innerJoin(recordedBy, eq(recordedBy.id, buddyTeamMembers.pairedByPersonId))
     .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
-    // biome-ignore lint/plugin/timeLastOrder: with no formed event, a team's first row seen is its earliest; members and teams are ordered on names after grouping
-    .orderBy(asc(buddyTeamMembers.createdAt));
+    .orderBy(...unshownOrder(asc(buddyTeamMembers.createdAt), asc(buddyTeamMembers.id)));
   // One query per trip; the `formed` event carries the same instant stamped on the member rows.
   const formations = await db
     .select({
@@ -1060,4 +1059,33 @@ export async function listTripBuddyTeamEvents(
     .where(and(eq(buddyTeamEvents.shopId, shopId), eq(buddyTeamEvents.tripId, tripId)))
     .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
   return rows.map((row) => ({ ...row, memberNames: row.memberNames ?? [] }));
+}
+
+/** Names are replaced, never removed: the team's size is part of the record (20260802-diver-data-erasure). */
+export async function redactBuddyTeamNames(
+  tx: AppTransaction,
+  input: { shopId: string; namePattern: string; replacement: string },
+): Promise<number> {
+  const redacted = await tx
+    .update(buddyTeamEvents)
+    .set({
+      memberNames: sql`(
+        select coalesce(jsonb_agg(
+          case when name ~* ${input.namePattern} then to_jsonb(${input.replacement}::text) else to_jsonb(name) end
+          order by ord
+        ), '[]'::jsonb)
+        from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) with ordinality as t(name, ord)
+      )`,
+    })
+    .where(
+      and(
+        eq(buddyTeamEvents.shopId, input.shopId),
+        sql`exists (
+          select 1 from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) as t(name)
+          where t.name ~* ${input.namePattern}
+        )`,
+      ),
+    )
+    .returning({ id: buddyTeamEvents.id });
+  return redacted.length;
 }

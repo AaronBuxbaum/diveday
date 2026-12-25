@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
+import { LabelledGroup } from "@/components/ui/LabelledGroup";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
@@ -45,8 +46,7 @@ export function DiveParticipationControl({
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <span className="text-base font-semibold">{label}</span>
-      {/* biome-ignore lint/a11y/useSemanticElements: a pair of toggles, not a fieldset of inputs. */}
-      <div role="group" aria-label={label} className={`w-fit ${segmentedTrackClass}`}>
+      <LabelledGroup aria-label={label} className={`w-fit ${segmentedTrackClass}`}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -62,7 +62,7 @@ export function DiveParticipationControl({
             {option.label}
           </button>
         ))}
-      </div>
+      </LabelledGroup>
       {failures > 0 ? (
         <ErrorToast key={failures} message={t("manifest.participation.error")} />
       ) : null}

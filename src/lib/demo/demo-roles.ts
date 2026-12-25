@@ -1,3 +1,4 @@
+import { DEMO_CAST } from "@/content/sample-day";
 import type { DiverMessageKey } from "@/i18n/messages";
 
 /**
@@ -10,14 +11,11 @@ export const DEMO_ROLE_IDS = ["owner", "instructor", "divemaster", "captain", "d
 
 export type DemoRoleId = (typeof DEMO_ROLE_IDS)[number];
 
-/** Data (sample name), not copy — the words come from the `demo` message namespace. */
-export const DEMO_ROLE_META: { id: DemoRoleId; name: string }[] = [
-  { id: "owner", name: "Dana Reyes" }, // i18n-exempt: sample person name
-  { id: "instructor", name: "Marcus Webb" }, // i18n-exempt: sample person name
-  { id: "divemaster", name: "Keiko Tanaka" }, // i18n-exempt: sample person name
-  { id: "captain", name: "Sal Moretti" }, // i18n-exempt: sample person name
-  { id: "diver", name: "Public Guest" }, // i18n-exempt: seed placeholder, not rendered as copy
-];
+/** Each role with the name the demo seats in it; the role's own words are in the `demo` namespace. */
+export const DEMO_ROLE_META: { id: DemoRoleId; name: string }[] = DEMO_ROLE_IDS.map((id) => ({
+  id,
+  name: DEMO_CAST[id],
+}));
 
 export const DEMO_ROLE_KEYS: Record<DemoRoleId, { title: DiverMessageKey }> = {
   owner: { title: "demo.roles.owner.title" },

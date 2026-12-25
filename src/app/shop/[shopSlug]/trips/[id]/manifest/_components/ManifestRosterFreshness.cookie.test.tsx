@@ -2,16 +2,15 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { navigateTo, router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const trip = "11111111-1111-4111-8111-111111111111";
 const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
 beforeEach(() => {
   navigateTo("/manifest", "checkpoint=departure");
   window.history.replaceState(null, "", "/manifest?checkpoint=departure");
-  // biome-ignore lint/suspicious/noDocumentCookie: reset the real browser cookie for this challenge test.
-  document.cookie = `${manifestHistoryCookieName(trip)}=; Path=/; Max-Age=0`;
+  clearManifestHistoryCookie(trip);
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
 });
 afterEach(() => {

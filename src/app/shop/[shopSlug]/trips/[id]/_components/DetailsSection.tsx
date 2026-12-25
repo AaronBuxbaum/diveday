@@ -112,6 +112,7 @@ function TitleAndDescription({
         label={t("trips.details.descriptionLabel")}
         hint={t("trips.details.optionalHint")}
         description={t("trips.details.descriptionHint")}
+        below={assist ? <div className="mt-2">{assist}</div> : null}
       >
         <textarea
           name="description"
@@ -120,7 +121,6 @@ function TitleAndDescription({
           defaultValue={trip.description ?? ""}
           className={textareaClassFor(2)}
         />
-        {assist ? <div className="mt-2">{assist}</div> : null}
       </Field>
     </FieldGrid>
   );
@@ -580,58 +580,52 @@ function PayAtBookingFields({
           label={t("trips.details.cancellationWindowLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.cancellationWindowDescription")}
+          suffix={t("trips.details.hoursSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="cancellationWindowHours"
-              type="number"
-              step={1}
-              min={0}
-              max={720}
-              placeholder="48"
-              defaultValue={trip.cancellationWindowHours ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.hoursSuffix")}</span>
-          </div>
+          <input
+            name="cancellationWindowHours"
+            type="number"
+            step={1}
+            min={0}
+            max={720}
+            placeholder="48"
+            defaultValue={trip.cancellationWindowHours ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
         <Field
           label={t("trips.details.minimumBookingsLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.minimumBookingsDescription")}
+          suffix={t("trips.details.diversSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="minimumBookings"
-              type="number"
-              step={1}
-              min={1}
-              max={MAX_MINIMUM_BOOKINGS}
-              placeholder="4"
-              defaultValue={trip.minimumBookings ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.diversSuffix")}</span>
-          </div>
+          <input
+            name="minimumBookings"
+            type="number"
+            step={1}
+            min={1}
+            max={MAX_MINIMUM_BOOKINGS}
+            placeholder="4"
+            defaultValue={trip.minimumBookings ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
         <Field
           label={t("trips.details.minimumDecisionLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.minimumDecisionDescription")}
+          suffix={t("trips.details.hoursBeforeSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="minimumDecisionHours"
-              type="number"
-              step={1}
-              min={MIN_DECISION_HOURS}
-              max={MAX_DECISION_HOURS}
-              placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
-              defaultValue={trip.minimumDecisionHours ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.hoursBeforeSuffix")}</span>
-          </div>
+          <input
+            name="minimumDecisionHours"
+            type="number"
+            step={1}
+            min={MIN_DECISION_HOURS}
+            max={MAX_DECISION_HOURS}
+            placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
+            defaultValue={trip.minimumDecisionHours ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
       </FieldGrid>
     </fieldset>

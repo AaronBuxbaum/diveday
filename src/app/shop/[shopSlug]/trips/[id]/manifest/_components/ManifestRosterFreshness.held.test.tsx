@@ -4,8 +4,8 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { __resetForTests as resetManifestRereadForTests } from "@/components/manifest-stale-generation";
 import { router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const lines = {
   unconfirmedLine: "Guest list may be out of date",
@@ -42,8 +42,7 @@ const line = () => document.querySelector("[data-roster-freshness]");
 const answeredToken = () => readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
 
 beforeEach(() => {
-  // biome-ignore lint/suspicious/noDocumentCookie: exercise the real cookie-backed challenge.
-  document.cookie = `${manifestHistoryCookieName("trip-1")}=; Path=/; Max-Age=0`;
+  clearManifestHistoryCookie("trip-1");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   setOnline(true);
 });

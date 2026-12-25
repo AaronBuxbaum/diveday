@@ -44,12 +44,12 @@ type Crossing = "at" | "after";
  *   boat that left this morning.
  * - `back_grace_over`: an hour past the scheduled return; `hasReturned`.
  * - `stage_stale`: two hours past the scheduled return, strictly after which
- *   the crew's last stage word stops being repeated (two buffers: one for a
- *   late boat, one for a busy crew tying up).
- * - `recap_due`: four hours past the scheduled return, strictly after which
- *   the automatic recap is due. It waits after a boat already counted as home.
+ *   the crew's last stage word stops being repeated (a late boat, a busy crew).
+ * - `recap_due`: four hours past the return, strictly after which the recap is due.
  * - `push_closes`: twelve hours past the end, strictly after which push is
  *   shut, so a late-running day still reaches the boat.
+ * - `fly_safe_correction_closes`: a corrected no-fly time still matters until then.
+ * - `rehearsal_clears`: the days a later boat counts for a no-fly time, plus one.
  */
 const OFFSETS = {
   week_out: { anchor: "startsAt", ms: -7 * 24 * HOUR_MS, crossed: "at" },
@@ -63,6 +63,8 @@ const OFFSETS = {
   stage_stale: { anchor: "endsAt", ms: 2 * DEPARTURE_BUFFER_MS, crossed: "after" },
   recap_due: { anchor: "endsAt", ms: 4 * HOUR_MS, crossed: "after" },
   push_closes: { anchor: "endsAt", ms: 12 * HOUR_MS, crossed: "after" },
+  fly_safe_correction_closes: { anchor: "endsAt", ms: 48 * HOUR_MS, crossed: "after" },
+  rehearsal_clears: { anchor: "endsAt", ms: 72 * HOUR_MS, crossed: "at" },
 } as const satisfies Record<string, { anchor: Anchor; ms: number; crossed: Crossing }>;
 
 export type DepartureRung = keyof typeof OFFSETS;

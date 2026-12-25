@@ -6,6 +6,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/layer";
+import { RawImage } from "@/components/ui/RawImage";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { QrSigning } from "./qr-signing";
 
@@ -108,8 +109,7 @@ function CourseFormsQrDialog({
           {t(signing.loading)}
         </p>
       ) : result.ok ? (
-        // biome-ignore lint/performance/noImgElement: local data URL, never a remote image.
-        <img
+        <RawImage
           src={result.qr}
           alt={t(signing.title)}
           width={256}

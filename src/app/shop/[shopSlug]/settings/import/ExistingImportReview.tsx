@@ -6,6 +6,7 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffHas, useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -404,10 +405,8 @@ function PreviewTable({
 }) {
   const has = useStaffHas();
   return (
-    <section
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard scrolling for a wide CSV table.
-      tabIndex={0}
-      aria-label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
+    <ScrollRegion
+      label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
       className="overflow-x-auto focus-visible:focus-ring"
     >
       <Table minWidth="40rem">
@@ -444,6 +443,6 @@ function PreviewTable({
           })}
         </TBody>
       </Table>
-    </section>
+    </ScrollRegion>
   );
 }
