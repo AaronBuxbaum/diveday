@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { Page } from "@playwright/test";
 import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/features/boarding/offline";
 import {
