@@ -41,19 +41,6 @@ export type RowControls = {
 };
 
 /**
- * The copy and context every row's control needs, composed once per render on the server:
- * the controls are Client Components, so a translator never crosses the boundary.
- */
-export function rowControls(
-  base: Pick<RowControls, "shopSlug" | "shopName" | "locale" | "timeZone" | "readerPersonId" | "t">,
-): RowControls {
-  const { t } = base;
-  return {
-    ...base,
-  };
-}
-
-/**
  * **A spine row's anatomy, owned once**: the glyph, one word of kind, the one sentence at reading
  * size, the one fix.
  */
