@@ -57,3 +57,9 @@ declarative window already supported.
   exactly today's staff-run refund, so nothing changes for shops that have not opted in.
 - Money only moves on confirmed Stripe reversals; every ambiguous or non-Stripe case is surfaced to
   staff rather than silently mutated, keeping the finance path boring and auditable.
+
+## Amendment (2026-12-24)
+
+The rule is now `cancellationWindowOutcome(trip, now)` in the same file, and it answers only whether the
+window still holds. The amount is always what the seat holds, so no second function computes it. Past the
+deadline, staff removing a diver can still send the payment back (H-20261224-late-removal-refund).

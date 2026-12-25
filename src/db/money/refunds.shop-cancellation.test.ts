@@ -154,6 +154,40 @@ async function paidBookingContext(
   return { db, shop, reef, bookingId, bookingIds, capturedCents, insideWindow, pastDeadline };
 }
 
+describe("a diver the shop removes past the deadline (H-20261224-late-removal-refund)", () => {
+  it("sends the whole card payment back when staff choose to refund", async () => {
+    const { db, shop, bookingId, capturedCents, pastDeadline } = await paidBookingContext(48);
+    const outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: shop.id, bookingId, now: pastDeadline, afterDeadline: "refund" },
+      fakeCheckout({ status: "refunded", refundId: "re_late" }, [], capturedCents),
+    );
+    expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
+    expect((await getBookingPayment(db, shop.id, bookingId))?.status).toBe("refunded");
+  });
+
+  it("moves no money when staff choose to keep it", async () => {
+    const { db, shop, bookingId, capturedCents, pastDeadline } = await paidBookingContext(48);
+    const outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: shop.id, bookingId, now: pastDeadline, afterDeadline: "keep" },
+      fakeCheckout({ status: "refunded" }, [], capturedCents),
+    );
+    expect(outcome).toEqual({ status: "forfeit" });
+    expect((await getBookingPayment(db, shop.id, bookingId))?.status).toBe("paid");
+  });
+
+  it("still refunds inside the window whatever a stale form says", async () => {
+    const { db, shop, bookingId, capturedCents, insideWindow } = await paidBookingContext(48);
+    const outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: shop.id, bookingId, now: insideWindow, afterDeadline: "keep" },
+      fakeCheckout({ status: "refunded", refundId: "re_in" }, [], capturedCents),
+    );
+    expect(outcome.status).toBe("refunded");
+  });
+});
+
 /**
  * The shop-cancelled arm (ADR 20260813-shop-cancellation-refunds-itself). The
  * tests that matter are the ones whose answer differs from the sibling above:
@@ -482,7 +516,11 @@ describe("owed shop-cancellation refunds", () => {
   it("clears the stamp when a canceled departure is put back on the board", async () => {
     // A stale date on a sailing trip would tell the queue it was owed since then.
     const { db, shop, reef } = await cancelledDepartureContext();
-    const restored = await reinstateTrip(db, shop.id, reef.id);
+    const restored = await reinstateTrip(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      actorPersonId: null,
+    });
     expect(restored.ok && restored.trip.cancelledAt).toBeNull();
     expect(await listUnfinished(db, shop.id, "shop_cancellation_refund")).toEqual([]);
   });

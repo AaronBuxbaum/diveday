@@ -62,6 +62,7 @@ One row per `notificationSchema` kind (`src/lib/messages/notifications/kinds.ts`
 | `trip_recap` | diver | yes | held | pass | booking | link |
 | `trip_conditions_hold` | diver | yes | | queue | seat and published hold | |
 | `trip_going` | diver | yes | | queue | seat and cleared hold | |
+| `trip_back_on` | diver | yes | | queue | seat and return to the schedule | |
 | `trip_minimum_not_met` | diver | yes | exempt | queue | booking | |
 | `trip_blowout` | diver | yes | exempt | queue | blow-out row per diver | |
 | `booking_cancelled` | diver | | | queue | booking and cancellation | |
