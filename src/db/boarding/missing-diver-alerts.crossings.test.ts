@@ -339,6 +339,24 @@ describe("the all-clear", () => {
     expect((await stateOf(db, reportId)).allClearAt).toBeNull();
   });
 
+  it("settles once a text that was owed goes, with no email left to send", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await setPhone(db, f.owner.id, "+13055550101");
+    await writeAlertFact(db, reportId, "texted", f.owner.id);
+    await writeAlertFact(db, reportId, "allClearSent", f.owner.id);
+    const sms = fakeSms();
+    const mail = recorder();
+    expect(
+      await sendMissingDiverAllClear(db, {
+        ...target,
+        provider: mail.provider,
+        smsProvider: sms.provider,
+      }),
+    ).toBe("sent");
+    expect(mail.sent).toEqual([]);
+    expect((await stateOf(db, reportId)).allClearAt).toBeInstanceOf(Date);
+  });
+
   it("reads partial, is logged as an error and stays unsent while an email fails", async () => {
     const { db, reportId, target } = await foundAfterTheAlarm();
     expect(
