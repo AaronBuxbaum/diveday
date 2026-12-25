@@ -78,10 +78,8 @@ export async function sendJoinMail(
             delivered: true,
           });
           if (!readiness) return null;
-          // No readiness link, no Sign step: it is that link's own page.
-          const waiver = readiness
-            ? (input.leadSignStep ?? (await openJoinSignStep(tx, shop.id, primaryBookingId)))
-            : null;
+          const waiver =
+            input.leadSignStep ?? (await openJoinSignStep(tx, shop.id, primaryBookingId));
           // The eLearning code goes out with the confirmation (ADR
           // 20261120-course-elearning-codes): the lead's seat, once.
           const elearningCode = freshTrip.course
@@ -100,11 +98,8 @@ export async function sendJoinMail(
               confirmed: freshLead,
               to: freshLead.person.email,
               locale: recipientLocale(ownLocale ?? freshLead.person.locale, shop.defaultLocale),
-              readinessUrl: readiness ? emailUrl(readinessLinkPath(readiness.token)) : undefined,
-              waiverUrl:
-                readiness && waiver
-                  ? emailUrl(readinessWaiverLinkPath(readiness.token))
-                  : undefined,
+              readinessUrl: emailUrl(readinessLinkPath(readiness.token)),
+              waiverUrl: waiver ? emailUrl(readinessWaiverLinkPath(readiness.token)) : undefined,
               chargesOnline,
               otherSeatTypes: partyTypes.slice(1),
             }),

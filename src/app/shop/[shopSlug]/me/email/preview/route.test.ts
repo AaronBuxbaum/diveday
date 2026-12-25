@@ -33,6 +33,13 @@ describe("the Monday email preview", () => {
     await signInAsPerson(captainId, { claims: { roles: ["owner"] } });
   });
 
+  it("links to DiveDay's own address, never the one the request claims", async () => {
+    expect((await preview()).status).toBe(200);
+    expect(vi.mocked(previewWeeklyDigest).mock.calls.at(0)?.[1]).toMatchObject({
+      origin: "https://www.dive.day",
+    });
+  });
+
   it("is a 404 under another shop's slug", async () => {
     expect((await preview("rival-reef")).status).toBe(404);
     expect(previewWeeklyDigest).not.toHaveBeenCalled();

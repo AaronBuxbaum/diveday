@@ -161,7 +161,7 @@ describe("booking handoff", () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 
-  it("sends nothing for an address the shop does not know, and nothing with no origin", async () => {
+  it("sends nothing for an address the shop does not know", async () => {
     const { db, shop, nextTrip } = await fixture();
     expect(
       await offerBookingHandoffByEmail(db, {
