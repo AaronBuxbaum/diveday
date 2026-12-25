@@ -61,7 +61,6 @@ describe("a reminder's channel (notifications-03, -10)", () => {
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)).toHaveLength(0);
     expect(await rowsFor(db, bookingId)).toHaveLength(0);
@@ -84,7 +83,6 @@ describe("a reminder's channel (notifications-03, -10)", () => {
         now: inWeekBucket,
         emailProvider: bounced.provider,
         smsProvider: sms.provider,
-        appOrigin: null,
       });
     const summary = await pass();
     expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(1);
@@ -109,7 +107,6 @@ describe("a reminder's channel (notifications-03, -10)", () => {
       emailProvider: fakeEmail({ status: "failed", retryable: true, errorCode: "throttled" })
         .provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(0);
   });
@@ -128,7 +125,6 @@ describe("a reminder that failed once", () => {
         now: inWeekBucket,
         emailProvider,
         smsProvider: fakeSms().provider,
-        appOrigin: null,
       });
     const throttled = fakeEmail({ status: "failed", retryable: true, errorCode: "throttled" });
     await pass(throttled.provider);

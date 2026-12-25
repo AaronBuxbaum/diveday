@@ -80,7 +80,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toMatchObject([
@@ -109,7 +109,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toMatchObject([
@@ -140,7 +140,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toEqual([]);
@@ -176,7 +176,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: fakeEmail({ status: "failed", retryable: true }).provider, appOrigin: null },
+      { emailProvider: fakeEmail({ status: "failed", retryable: true }).provider },
     );
     expect(result).toMatchObject({ ok: true, flySafe: { failed: 1 } });
     const queued = await db

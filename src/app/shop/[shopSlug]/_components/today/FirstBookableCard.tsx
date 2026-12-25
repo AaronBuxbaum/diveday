@@ -13,7 +13,6 @@ export function FirstBookableCard({
   seriesCount,
   t,
 }: {
-  /** Absolute when APP_HOST is configured; falls back to the bare path. */
   scheduleUrl: string;
   /** Always the path — what the in-app "see it" link navigates to. */
   scheduleHref: string;

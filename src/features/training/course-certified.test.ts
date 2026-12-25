@@ -77,6 +77,25 @@ describe("tellCourseCertified", () => {
     }
   });
 
+  it("names no next course when the shop teaches nothing past the new level", async () => {
+    const seat = await courseSeat();
+    await seat.db
+      .update(peopleWithRemoved)
+      .set({ email: "student@example.com" })
+      .where(eq(peopleWithRemoved.id, seat.personId));
+    await seat.db
+      .update(courses)
+      .set({ minimumCertificationLevel: null })
+      .where(eq(courses.shopId, seat.shop.id));
+    const email = fakeEmail();
+    expect(await tellCourseCertified(seat.db, input(seat), { emailProvider: email.provider })).toBe(
+      "sent",
+    );
+    const [sent] = email.sent;
+    if (sent?.kind !== "course_certified") throw new Error("wrong kind");
+    expect(sent.nextCourse).toBeUndefined();
+  });
+
   it("tells a diver under 15 on the recorded date that the card is Junior", async () => {
     const seat = await courseSeat();
     await seat.db
@@ -138,7 +157,7 @@ describe("tellCourseCertified", () => {
     ).toBe("not_sent");
   });
 
-  it("names no course, agency or next step on a departure that is not a course", async () => {
+  it("names no course or agency on a departure that is not a course", async () => {
     const seat = await courseSeat();
     await seat.db
       .update(peopleWithRemoved)
@@ -149,7 +168,6 @@ describe("tellCourseCertified", () => {
     expect(
       await tellCourseCertified(seat.db, input(seat), {
         emailProvider: email.provider,
-        appOrigin: null,
       }),
     ).toBe("sent");
     const [sent] = email.sent;
@@ -157,7 +175,6 @@ describe("tellCourseCertified", () => {
     expect(sent.courseTitle).toBeUndefined();
     expect(sent.agency).toBeUndefined();
     expect(sent.junior).toBeUndefined();
-    expect(sent.nextCourse).toBeUndefined();
   });
 
   it("never reaches another shop's departure", async () => {

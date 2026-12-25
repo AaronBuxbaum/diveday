@@ -93,7 +93,7 @@ export type PackageGiftSweep = { sent: number; failed: number };
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDuePackageGifts(
   db: AppDb,
-  options: { now?: Date; emailProvider?: NotificationProvider; appOrigin?: string | null } = {},
+  options: { now?: Date; emailProvider?: NotificationProvider; appOrigin?: string } = {},
 ): Promise<PackageGiftSweep> {
   const now = options.now ?? nowDate();
   const buyer = aliasedTable(peopleWithRemoved, "buyer");
@@ -152,7 +152,7 @@ export async function sendDuePackageGifts(
     );
 
   const provider = notificationProviderForDb(options.emailProvider);
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const { appOrigin: origin = publicAppUrl() } = options;
   const summary: PackageGiftSweep = { sent: 0, failed: 0 };
   for (const row of due) {
     const { gift, shop, recipient } = row;
@@ -178,9 +178,7 @@ export async function sendDuePackageGifts(
         shopName: shop.name,
         packageName: row.packageName,
         diveCount: row.diveCount,
-        ...(origin
-          ? { bookUrl: new URL(publicSchedulePath(shop.slug), `${origin}/`).toString() }
-          : {}),
+        bookUrl: new URL(publicSchedulePath(shop.slug), `${origin}/`).toString(),
       },
       provider,
     );

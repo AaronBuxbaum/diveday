@@ -71,7 +71,6 @@ describe("the night-before brief on WhatsApp", () => {
       emailProvider: email.provider,
       smsProvider: sms.provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const [reminder] = emailsFor(email, bookingId);
@@ -107,7 +106,6 @@ describe("the night-before brief on WhatsApp", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: fakeSms().provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const [message] = whatsapp.sent.filter((m) => m.to === PHONE);

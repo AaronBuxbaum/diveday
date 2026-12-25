@@ -73,7 +73,7 @@ export async function noteCancelByText(
     });
     if (!fresh) continue;
     filed += 1;
-    if (!seat.email || !origin) continue;
+    if (!seat.email) continue;
     const issued = await issueBookingCapability(db, {
       shopId: seat.shopId,
       bookingId: seat.bookingId,

@@ -56,7 +56,7 @@ export default async function EmbedWidgetPage({
   const hostCarriesCredit = credit === "host";
   const boatName = new Map((await listBoats(db, shop.id)).map((boat) => [boat.id, boat.name]));
   const now = nowDate();
-  const origin = publicAppUrl() ?? "";
+  const origin = publicAppUrl();
   const widgetView = { db, shop, locale, t, origin, now, boatName };
   const body = await widgetBody(widget, showId, widgetView);
   if (body === null) {

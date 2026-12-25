@@ -92,16 +92,6 @@ function sending(during: (kind: string) => Promise<unknown>): NotificationProvid
 }
 
 describe("the alarm's pass", () => {
-  it("says nothing about a missing public address while no report is waiting on it", async () => {
-    expect(await sendMissingDiverAlerts(ctx.db, { origin: null })).toMatchObject({ checked: 0 });
-    expect(linesOf("incident.missing_diver_alert_no_origin")).toEqual([]);
-    await untold();
-    await sendMissingDiverAlerts(ctx.db, { origin: null });
-    expect(linesOf("incident.missing_diver_alert_no_origin")).toMatchObject([
-      { level: "error", reports: 1 },
-    ]);
-  });
-
   it("pages nobody for a diver the roll call has back aboard since", async () => {
     const { db, f, reportId } = await untold();
     await mark(db, {
@@ -311,20 +301,6 @@ describe("the all-clear", () => {
     return { ...told, target: { shopId: ctx.shop.id, reportId: told.reportId } };
   }
 
-  it("is skipped, loudly, when nothing can be linked, and stays owed", async () => {
-    const { db, reportId, target } = await foundAfterTheAlarm();
-    const mail = recorder();
-    expect(
-      await sendMissingDiverAllClear(db, { ...target, origin: null, provider: mail.provider }),
-    ).toBe("skipped");
-    expect(mail.sent).toEqual([]);
-    expect(linesOf("incident.missing_diver_all_clear_no_origin")).toMatchObject([
-      { level: "error" },
-    ]);
-    expect((await stateOf(db, reportId)).allClearAt).toBeNull();
-    expect((await alertLeasesOf(db, reportId)).allClear).toBe(false);
-  });
-
   it("is never sent for a rehearsal, by email or by text", async () => {
     const { db, f, reportId, target } = await foundAfterTheAlarm();
     await setPhone(db, f.owner.id, "+13055550101");
@@ -338,14 +314,12 @@ describe("the all-clear", () => {
     expect(
       await sendMissingDiverAllClear(db, {
         ...target,
-        origin: null,
         provider: mail.provider,
         smsProvider: sms.provider,
       }),
     ).toBe("skipped");
     expect(mail.sent).toEqual([]);
     expect(sms.sent).toEqual([]);
-    expect(linesOf("incident.missing_diver_all_clear_no_origin")).toEqual([]);
   });
 
   it("reads partial, is logged as an error and stays unsent while an email fails", async () => {

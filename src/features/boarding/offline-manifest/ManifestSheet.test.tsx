@@ -222,7 +222,12 @@ describe("OfflineManifestSheet", () => {
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
-      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
+      <OfflineManifestSheet
+        view={view}
+        controls={controls()}
+        origin="https://dive.day"
+        onBack={() => {}}
+      />,
     );
     const row = document.querySelector('[data-sheet-row="b-marcus"]')?.textContent ?? "";
     expect(row).toMatch(/not clear this person on Jul\s30/);
@@ -493,7 +498,14 @@ describe("what each row puts on paper", () => {
     const view = offlineTripView(withSavedEnvelope(savedCopy()), "departure");
     if (!view) throw new Error("the fixture carries a manifest");
     const ctx = { ...controls(), copyCaveat };
-    render(<OfflineManifestSheet view={view} controls={ctx} origin={null} onBack={() => {}} />);
+    render(
+      <OfflineManifestSheet
+        view={view}
+        controls={ctx}
+        origin="https://dive.day"
+        onBack={() => {}}
+      />,
+    );
     expect(
       screen.getByText(ctx.t(key, { when: view.savedAtZoned }).replace(/\s+/g, " ")),
     ).toBeTruthy();
@@ -527,7 +539,12 @@ describe("the crew on paper", () => {
     const view = offlineTripView(copy, "departure");
     if (!view?.crewWithKeys[0].state?.pending) throw new Error("expected a queued crew state");
     render(
-      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
+      <OfflineManifestSheet
+        view={view}
+        controls={controls()}
+        origin="https://dive.day"
+        onBack={() => {}}
+      />,
     );
     const crew = document.querySelector("[data-sheet-crew] > li");
     expect(crew?.hasAttribute("data-print-critical")).toBe(false);
@@ -683,7 +700,12 @@ describe("OfflineTripScreen's paper door", () => {
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
     if (!view) throw new Error("fixture");
     render(
-      <OfflineManifestSheet view={view} controls={controls()} origin={null} onBack={() => {}} />,
+      <OfflineManifestSheet
+        view={view}
+        controls={controls()}
+        origin="https://dive.day"
+        onBack={() => {}}
+      />,
     );
     const crew = document.querySelector("[data-sheet-crew] > li");
     expect(crew?.hasAttribute("data-print-critical")).toBe(true);

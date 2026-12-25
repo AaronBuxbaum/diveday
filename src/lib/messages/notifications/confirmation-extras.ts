@@ -22,7 +22,7 @@ type BookingConfirmation = Extract<Notification, { kind: "booking_confirmation" 
  * staffer re-sends cannot say different things.
  *
  * The calendar link is the departure's public `.ics`, a page anybody may open:
- * it carries no capability. Absent with no public origin configured.
+ * it carries no capability.
  */
 export function confirmationExtras(input: {
   shop: Parameters<typeof meetingPointOfRows>[0] & {
@@ -45,7 +45,7 @@ export function confirmationExtras(input: {
   partyTypes?: readonly ParticipantType[];
   /** Whether this booking went to a card checkout (the shop takes payment online). */
   chargesOnline: boolean;
-  origin: string | null;
+  origin: string;
   /** What the party's completed card checkout settled (`settledPartyPayment`), when it has. */
   partyPaid?: BookingConfirmation["partyPaid"] | null;
 }): Pick<
@@ -62,14 +62,7 @@ export function confirmationExtras(input: {
   const freeCancellationUntil = cancellationDeadline(trip);
   return {
     meetingPoint: meetingPointForMessage(meetingPointOfRows(shop, trip)),
-    ...(input.origin
-      ? {
-          calendarUrl: new URL(
-            publicTripCalendarPath(shop.slug, trip.id),
-            `${input.origin}/`,
-          ).toString(),
-        }
-      : {}),
+    calendarUrl: new URL(publicTripCalendarPath(shop.slug, trip.id), `${input.origin}/`).toString(),
     ...(money
       ? {
           money: {

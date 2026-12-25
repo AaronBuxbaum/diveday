@@ -75,7 +75,6 @@ export function notificationProviderFromEnvironment(
 
 export {
   APP_ORIGIN,
-  appHost,
   checkPublicHost,
   publicAppUrl,
 } from "./app-url";

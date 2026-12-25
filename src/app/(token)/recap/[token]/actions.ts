@@ -113,7 +113,6 @@ export const startTipAction = defineTokenAction({
     }
 
     const origin = publicAppUrl();
-    if (!origin) return go(`${back}?tip=error`);
 
     const t = diverTranslator(await requestLocale());
     const outcome = await recovered("tip_checkout", null, () =>

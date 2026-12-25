@@ -39,7 +39,7 @@ export type MonthEndPassSummary = {
  */
 export async function sendDueMonthEndEmails(
   db: AppDb,
-  options: { now: Date; provider?: NotificationProvider; origin?: string | null },
+  options: { now: Date; provider?: NotificationProvider; origin?: string },
 ): Promise<MonthEndPassSummary> {
   const summary: MonthEndPassSummary = {
     due: 0,
@@ -49,7 +49,7 @@ export async function sendDueMonthEndEmails(
     skipped: 0,
     setterLapsed: 0,
   };
-  const origin = options.origin === undefined ? publicAppUrl() : options.origin;
+  const { origin = publicAppUrl() } = options;
   for (const shop of await listBookkeeperShops(db)) {
     if (!shop.email || !shop.setByPersonId) continue;
     const due = bookkeeperMonthDue(options.now, shop.timezone, shop.sentMonth);
@@ -59,11 +59,6 @@ export async function sendDueMonthEndEmails(
     if (!(await canPerson(db, shop.id, shop.setByPersonId, "exportShopData"))) {
       summary.setterLapsed += 1;
       log("bookkeeper.setter_lapsed", "warn", { shopId: shop.id, month });
-      continue;
-    }
-    if (!origin) {
-      summary.failed += 1;
-      log("bookkeeper.no_origin", "warn", { shopId: shop.id, month });
       continue;
     }
     const claim = await claimBookkeeperMonth(db, {

@@ -113,7 +113,6 @@ async function sendInviteEmail(input: {
   timezone: string;
 }) {
   const origin = publicAppUrl();
-  if (!origin) return;
   const issued = await issueAccountToken(await getDb(), {
     userAccountId: input.userAccountId,
     purpose: "invite",

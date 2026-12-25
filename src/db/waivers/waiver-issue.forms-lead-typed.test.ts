@@ -135,7 +135,7 @@ describe("the course-forms link and a lead-typed minor's address (issue #4033)",
     },
   );
 
-  it("hands over the forms path when there is no address to mail or no app origin", async () => {
+  it("hands over the forms path when there is no address to mail", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.test");
     const { db, shop, bookingId, personId } = await signedCourseSeat();
     await db
@@ -150,11 +150,6 @@ describe("the course-forms link and a lead-typed minor's address (issue #4033)",
     expect(batch.links).toEqual([
       expect.objectContaining({ reason: "no_email", path: expect.stringContaining("/") }),
     ]);
-    vi.stubEnv("APP_HOST", "");
-    expect(await issueAndDeliverWaiver(db, shop.id, bookingId)).toMatchObject({
-      ok: true,
-      delivery: "no_app_origin",
-    });
   });
 
   it("sends no forms on a rehearsal, only the link for the desk", async () => {

@@ -58,7 +58,7 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
       email: bookkeeper,
       now,
     });
-    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now, origin: null });
+    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now });
     vi.mocked(tellOwnersAboutBookkeeper).mockClear();
     const erase = () =>
       anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: owner.id });

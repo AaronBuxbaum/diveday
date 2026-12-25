@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import {
   type FeedScope,
@@ -11,6 +10,7 @@ import {
 } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { FeedIssueState } from "./feed-panel-types";
 
@@ -23,20 +23,6 @@ const feedForm = z.object({
   intent: z.unknown().optional(),
   rotating: z.unknown().optional(),
 });
-
-/**
- * The origin this app is being served from, for building a subscribe URL the staff member can paste
- * into a calendar client.
- */
-async function requestOrigin(): Promise<string> {
-  const headerList = await headers();
-  const host = headerList.get("host") ?? "localhost:3000";
-  // Loopback covers `pnpm dev` and the e2e fleet, which serve plain http; a proxy in front of a
-  // real deployment sets x-forwarded-proto.
-  const loopback = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
-  const protocol = headerList.get("x-forwarded-proto") ?? (loopback ? "http" : "https");
-  return `${protocol}://${host}`;
-}
 
 /**
  * The panel's single mutation, dispatched on `intent`. The raw token comes back in the action's
@@ -73,7 +59,7 @@ export const calendarFeedAction = defineAnswer({
     });
     if (!issued) return { status: "denied" };
 
-    const origin = await requestOrigin();
+    const origin = publicAppUrl();
     ctx.revalidate(path);
     return {
       status: "issued",

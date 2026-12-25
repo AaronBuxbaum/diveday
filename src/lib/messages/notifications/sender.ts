@@ -48,7 +48,7 @@ export type ShopSenderSource = {
  * produced (`isManagedStorageUrl`, the same predicate that guards every other
  * media decision), or a root-relative path resolved against the public app
  * origin (the demo shop's logo is one). Anything else — a third-party host, a
- * `//` scheme-relative URL, a path with no configured origin to put it on — is
+ * `//` scheme-relative URL, a path on a loopback origin — is
  * dropped, because an `<img>` in an email is a request the diver's own client
  * makes to that host, and nobody but DiveDay gets to be that host.
  */
@@ -60,7 +60,7 @@ export function emailLogoUrl(
   if (!value) return null;
   if (value.startsWith("/") && !value.startsWith("//")) {
     const origin = publicAppUrl(env);
-    if (!origin?.startsWith("https://")) return null;
+    if (!origin.startsWith("https://")) return null;
     return new URL(value, `${origin}/`).toString();
   }
   return isManagedStorageUrl(value, env) ? value : null;

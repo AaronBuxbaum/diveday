@@ -127,7 +127,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       { shopId: shop.id, shopSlug: "blue-mantis", tripId: openTrip.id, discountPercent: 50 },
       provider,
     );
-    // The test environment sets neither APP_HOST nor SES_*, so no email goes out.
+    // The test environment sets no SES_*, so no email goes out.
     expect(outcome).toMatchObject({ ok: true, recipientCount: 0 });
     if (!outcome.ok) throw new Error("expected success");
     expect(outcome.code).toMatch(/^SAVE50-/);

@@ -74,7 +74,6 @@ export async function textStaffSeatingConfirmation(
     return { status: "held" };
   }
   const origin = publicAppUrl();
-  if (!origin) return { status: "not_sent" };
 
   const outcome = await withErasureCoordinatedBookingSend(
     db,

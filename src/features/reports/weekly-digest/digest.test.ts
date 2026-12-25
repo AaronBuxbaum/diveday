@@ -286,15 +286,6 @@ describe("sendDueWeeklyDigests", () => {
     expect(summary.shopsDue).toBeGreaterThanOrEqual(1);
     expect(sent.filter((n) => n.kind === "weekly_digest" && n.shopId === shop.id)).toHaveLength(1);
   });
-
-  it("sends nothing without a public origin to link to", async () => {
-    const { db, shop, monday } = await context();
-    await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-    const { sent, provider } = capturingProvider();
-    const summary = await sendDueWeeklyDigests(db, { now: monday, origin: null, provider });
-    expect(summary.shopsDue).toBe(0);
-    expect(sent).toHaveLength(0);
-  });
 });
 
 describe("previewWeeklyDigest", () => {

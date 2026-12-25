@@ -352,15 +352,11 @@ async function tellCrewMember(
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDueCrewNotices(
   db: AppDb,
-  options: { now?: Date; provider?: NotificationProvider; origin?: string | null } = {},
+  options: { now?: Date; provider?: NotificationProvider; origin?: string } = {},
 ): Promise<CrewNoticePassSummary> {
   const now = options.now ?? nowDate();
   const summary: CrewNoticePassSummary = { settled: 0, sent: 0, failed: 0, quiet: 0 };
-  const origin = options.origin === undefined ? publicAppUrl() : options.origin;
-  if (!origin) {
-    log("crew_notices.no_origin", "error", {});
-    return summary;
-  }
+  const { origin = publicAppUrl() } = options;
   const cutoff = new Date(now.getTime() - CREW_NOTICE_SETTLE_MS);
   const due = await db
     .select({ shopId: crewNotices.shopId, personId: crewNotices.personId })
@@ -391,15 +387,14 @@ export async function flushUrgentCrewNotices(
     tripIds: readonly string[];
     now?: Date;
     provider?: NotificationProvider;
-    origin?: string | null;
+    origin?: string;
   },
 ): Promise<CrewNoticePassSummary> {
   const now = input.now ?? nowDate();
   const summary: CrewNoticePassSummary = { settled: 0, sent: 0, failed: 0, quiet: 0 };
   if (input.tripIds.length === 0) return summary;
   try {
-    const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-    if (!origin) return summary;
+    const { origin = publicAppUrl() } = input;
     const urgentBy = new Date(now.getTime() + CREW_NOTICE_URGENT_MS);
     const due = await db
       .selectDistinct({ shopId: crewNotices.shopId, personId: crewNotices.personId })

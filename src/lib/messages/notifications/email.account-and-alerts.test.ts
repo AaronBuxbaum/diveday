@@ -223,12 +223,6 @@ describe("passwordChangedEmail", () => {
     expect(email.html).toContain('href="https://diveday.example/forgot-password"');
     expect(email.text).not.toContain("sign in and set a new password");
   });
-
-  it("still reads well without a link when APP_HOST is unset", () => {
-    const email = passwordChangedEmail({ locale: "en-US", ownerName: "Pat Diver" });
-    expect(email.text).not.toContain("http");
-    expect(email.text).toContain("request a new password");
-  });
 });
 
 describe("setupRequestAlertEmail (ADR 20261007-setup-request-form)", () => {

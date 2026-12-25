@@ -459,19 +459,6 @@ describe("filing a report of a missing diver", () => {
     expect(to).toContain(successorEmail);
     expect(to).not.toContain(demotedEmail);
   });
-
-  it("sends nothing when the public origin is not known, keeps the claim free and counts it overdue", async () => {
-    const { db, target } = await draft(missing);
-    await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
-    const { sent, provider } = recorder();
-    const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS + 60_000);
-    expect(await sendMissingDiverAlerts(db, { origin: null, now: later, provider })).toMatchObject({
-      checked: 1,
-      overdue: 1,
-    });
-    expect(sent).toHaveLength(0);
-    expect(await claimed(target.reportId)).toBe(false);
-  });
 });
 
 /** Owners are texted at most once per report, and the all-clear too: H-20261220-text-owners-missing-diver */
@@ -627,9 +614,7 @@ describe("texting the owners about a missing diver", () => {
     const { db, shop, owner, target } = await draft(missing);
     const second = await secondOwner(db, shop.id);
     await phones(db, shop.id, { [owner.id]: OWNER_PHONE, [second.id]: SECOND_PHONE });
-    vi.stubEnv("APP_HOST", "");
-    await fileIncidentReport(db, target);
-    vi.unstubAllEnvs();
+    await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
     const mail = recorder();
     const sms = fakeSms();
     const senders = { provider: mail.provider, smsProvider: sms.provider };

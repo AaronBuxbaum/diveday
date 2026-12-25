@@ -4715,7 +4715,6 @@
       "subject": "Se cambió tu contraseña de DiveDay",
       "body": "La contraseña de esta cuenta de DiveDay se acaba de cambiar. Si fuiste tú, no tienes que hacer nada más.",
       "recoveryWithLink": "Si no fuiste tú, solicita una contraseña nueva aquí de inmediato",
-      "recoveryNoLink": "Si no fuiste tú, solicita una contraseña nueva desde la página de inicio de sesión de inmediato.",
       "recoveryWithLinkHtml": "Si no fuiste tú, {link} de inmediato.",
       "recoveryLinkText": "solicita una contraseña nueva aquí"
     },

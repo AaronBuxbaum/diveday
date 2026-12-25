@@ -5,12 +5,12 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * Runs once per server instance before it accepts requests. APP_HOST is
- * optional (many features degrade to "not configured" without it), but a
+ * optional (blank means DiveDay's own origin), but a
  * *set* value that is malformed (wrong scheme, embedded credentials, a
  * path/query/fragment) is a deploy-config bug — fail loudly here rather than
  * silently mis-linking waiver/readiness/recap tokens or the Stripe callback.
  *
- * `checkPublicHost` is imported dynamically, not at module scope: this file
+ * `publicAppUrl` is imported dynamically, not at module scope: this file
  * is compiled for both the Node and Edge instrumentation entry points, and
  * `@/lib/messages/notifications` transitively reaches `@/lib/waivers/waivers`'s `node:crypto`
  * usage — a static import would pull that into the Edge bundle even though
@@ -59,13 +59,8 @@ export async function register() {
   // Validates the *effective* origin, not the raw variable: with the default
   // compiled in, an override is the only thing that can be malformed, and it
   // is still the thing that must fail the boot rather than mis-link.
-  const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
-  const result = checkPublicHost(appHost(), inlinedEnvironment.NODE_ENV === "production");
-  if (result.status === "invalid") {
-    throw new Error(
-      `Invalid APP_HOST configuration (${result.reason}): use a bare https:// origin with no path, query or credentials, got "${result.value}".`,
-    );
-  }
+  const { publicAppUrl } = await import("@/lib/messages/notifications");
+  publicAppUrl();
 
   if (SENTRY_DSN) await initSentry(SENTRY_DSN);
 }

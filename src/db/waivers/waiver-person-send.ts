@@ -84,7 +84,7 @@ async function copyCounterLink(
         linkId: link.id,
       })));
   if (!trailed) throw new CopyLinkNotRecorded();
-  return { token: link.token, delivery: publicAppUrl() ? "link_only" : "no_app_origin" };
+  return { token: link.token, delivery: "link_only" };
 }
 
 /** Text or email the week-long link; one that reached nobody is withdrawn, or it would block the diver's own rescue. */
@@ -95,7 +95,6 @@ async function sendReleaseLink(
 ): Promise<LinkSend> {
   const { shopId, recordId, ctx, at, options } = release;
   const origin = publicAppUrl();
-  if (!origin) return { delivery: "no_app_origin" };
   const { phone, email } = ctx.person;
   const to = channel === "sms" ? smsRecipient(phone) : email;
   if (!to) return { delivery: channel === "sms" ? "no_phone" : "no_email" };

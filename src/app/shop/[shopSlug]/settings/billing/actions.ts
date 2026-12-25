@@ -93,7 +93,7 @@ export const startBillingCheckoutAction = defineAction({
     if (context.isDemo) refuse(context.slug, "demo");
     const provider = billingProviderFromEnvironment();
     const origin = publicAppUrl();
-    if (!provider || !origin) refuse(context.slug, "not-configured");
+    if (!provider) refuse(context.slug, "not-configured");
 
     const db = ctx.db;
     const row = await getShopSubscription(db, context.shopId);
@@ -179,7 +179,7 @@ export const openBillingPortalAction = defineAction({
     if (context.isDemo) refuse(context.slug, "demo");
     const provider = billingProviderFromEnvironment();
     const origin = publicAppUrl();
-    if (!provider || !origin) refuse(context.slug, "not-configured");
+    if (!provider) refuse(context.slug, "not-configured");
 
     const db = ctx.db;
     const row = await getShopSubscription(db, context.shopId);

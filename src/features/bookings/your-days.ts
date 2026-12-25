@@ -180,7 +180,7 @@ async function planForDay(
   shopId: string,
   day: { bookingId: string; title: string },
   kind: "upcoming" | "past",
-  givenOrigin?: string,
+  origin = publicAppUrl(),
 ): Promise<YourDayLinkPlan> {
   const [context] = await db
     .select({
@@ -199,8 +199,6 @@ async function planForDay(
     .where(and(eq(bookings.id, day.bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!context?.email) return { ok: false, reason: "unavailable" };
-  const origin = givenOrigin ?? publicAppUrl();
-  if (!origin) return { ok: false, reason: "failed" };
 
   return {
     ok: true,

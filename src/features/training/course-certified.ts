@@ -45,7 +45,7 @@ export type CourseCertifiedProviders = {
   smsProvider?: SmsProvider;
   whatsAppProviders?: Map<string, CourtesyProvider>;
   /** Origin for the next-course link; defaults to the configured public app URL. */
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 /**
@@ -127,14 +127,13 @@ export async function tellCourseCertified(
     ...(issuing?.title ? { courseTitle: issuing.title } : {}),
     ...(junior ? { junior: true as const } : {}),
   };
-  const origin = providers.appOrigin === undefined ? publicAppUrl() : providers.appOrigin;
-  const nextCourse =
-    next && origin
-      ? {
-          title: next.title,
-          url: new URL(publicCoursePath(shop.slug, next.slug), `${origin}/`).toString(),
-        }
-      : undefined;
+  const { appOrigin = publicAppUrl() } = providers;
+  const nextCourse = next
+    ? {
+        title: next.title,
+        url: new URL(publicCoursePath(shop.slug, next.slug), `${appOrigin}/`).toString(),
+      }
+    : undefined;
 
   try {
     if (person.email) {

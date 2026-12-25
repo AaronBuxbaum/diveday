@@ -29,8 +29,6 @@ export type WaiverDelivery =
   | "no_email"
   /** Asked to text, but the record carries no internationally dialable number. */
   | "no_phone"
-  /** No `APP_HOST`, so there is no origin to build the link on — nothing was attempted. */
-  | "no_app_origin"
   | "unconfigured"
   | "test_recipient"
   | "failed"

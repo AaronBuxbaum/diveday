@@ -82,7 +82,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: provider,
-      appOrigin: null,
     });
     expect(recordedBeforeSend).toBe(true);
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
@@ -113,7 +112,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: provider,
-      appOrigin: null,
     });
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.flySafeRecipientSealed).toBeNull();
@@ -123,7 +121,7 @@ describe("sendDueReminders and the fly-safe hours", () => {
   it("corrects the reminder's actual recipient after the person changes their email", async () => {
     const { db, shop, reef, bookingId, personId } = await reminderContext();
     const now = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
-    await sendDueReminders(db, { now, emailProvider: fakeEmail().provider, appOrigin: null });
+    await sendDueReminders(db, { now, emailProvider: fakeEmail().provider });
     await db
       .update(peopleWithRemoved)
       .set({ email: "new-address@example.com" })
@@ -189,7 +187,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: provider,
-      appOrigin: null,
     });
     expect(seen.some((n) => n.kind === "fly_safe_correction" && n.seatId === bookingId)).toBe(true);
     expect(
@@ -226,7 +223,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: provider,
-      appOrigin: null,
     });
     const reminder = seen.find(
       (item) => item.kind === "trip_reminder_24h" && item.bookingId === bookingId,
@@ -248,14 +244,13 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: inWeekBucket,
       emailProvider: week.provider,
-      appOrigin: null,
     });
     const [nudge] = emailsFor(week, bookingId);
     expect(nudge.kind).toBe("trip_reminder_7d");
     expect("flySafeHours" in nudge).toBe(false);
 
     const day = fakeEmail();
-    await sendDueReminders(db, { now: dayNow, emailProvider: day.provider, appOrigin: null });
+    await sendDueReminders(db, { now: dayNow, emailProvider: day.provider });
     const [reminder] = emailsFor(day, bookingId);
     expect(reminder.kind).toBe("trip_reminder_24h");
     if (reminder.kind !== "trip_reminder_24h") return;
@@ -271,7 +266,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: refused.provider,
-      appOrigin: null,
     });
     const [reminder] = emailsFor(refused, bookingId);
     expect(reminder?.kind).toBe("trip_reminder_24h");
@@ -299,7 +293,6 @@ describe("sendDueReminders and the fly-safe hours", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: day.provider,
-      appOrigin: null,
     });
     const [reminder] = emailsFor(day, bookingId);
     expect(reminder.kind).toBe("trip_reminder_24h");

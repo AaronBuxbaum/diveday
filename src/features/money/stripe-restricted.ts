@@ -27,10 +27,10 @@ export async function tellOwnersPaymentsRestricted(
   input: {
     shopId: string;
     restrictedAt: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
-): Promise<{ status: "sent" | "demo" | "no_shop" | "no_origin" | "failed"; sent: number }> {
+): Promise<{ status: "sent" | "demo" | "no_shop" | "failed"; sent: number }> {
   try {
     const [shop] = await db
       .select({
@@ -46,8 +46,7 @@ export async function tellOwnersPaymentsRestricted(
     if (!shop) return { status: "no_shop", sent: 0 };
     // A demo's owner address is anybody's, and its account is test mode.
     if (shop.isDemo) return { status: "demo", sent: 0 };
-    const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-    if (!origin) return { status: "no_origin", sent: 0 };
+    const { origin = publicAppUrl() } = input;
 
     const owners = await db
       .selectDistinct({

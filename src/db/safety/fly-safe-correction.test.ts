@@ -204,7 +204,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
     });
     expect((await seat(db, bookingId)).flySafeCorrectedAt).toBeNull();
     const recovered = fakeEmail();
-    await sendDueReminders(db, { now, emailProvider: recovered.provider, appOrigin: null });
+    await sendDueReminders(db, { now, emailProvider: recovered.provider });
     expect(
       recovered.sent.some((n) => n.kind === "fly_safe_correction" && n.seatId === bookingId),
     ).toBe(true);
@@ -326,7 +326,6 @@ describe("sendFlySafeCorrections (#2927)", () => {
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - HOUR_MS),
       emailProvider: email.provider,
-      appOrigin: null,
     });
     expect(email.sent.some((n) => n.kind === "fly_safe_correction" && n.seatId === bookingId)).toBe(
       false,
@@ -438,7 +437,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
       }),
     );
     const retry = fakeEmail();
-    await sendDueReminders(db, { now, emailProvider: retry.provider, appOrigin: null });
+    await sendDueReminders(db, { now, emailProvider: retry.provider });
     expect(retry.sent.some((n) => n.kind === "fly_safe_correction" && n.seatId === bookingId)).toBe(
       true,
     );
@@ -534,7 +533,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
       vi.unstubAllEnvs();
     }
     const recovered = fakeEmail();
-    await sendDueReminders(db, { now, emailProvider: recovered.provider, appOrigin: null });
+    await sendDueReminders(db, { now, emailProvider: recovered.provider });
     expect(
       recovered.sent.some(
         (value) => value.kind === "fly_safe_correction" && value.seatId === bookingId,

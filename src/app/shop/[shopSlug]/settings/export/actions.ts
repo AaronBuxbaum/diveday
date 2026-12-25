@@ -128,9 +128,8 @@ export const testBackupAction = defineAction({
 
     const shop = await getShopById(db, shopId);
     const t = staffTranslator(toDiverLocale(shop?.defaultLocale));
-    // Server configuration, never a request header (src/lib/messages/notifications/app-url.ts);
-    // the loopback fallback only exists for local dev, where APP_HOST is unset.
-    const origin = publicAppUrl() ?? "http://localhost:3000";
+    // Server configuration, never a request header (src/lib/messages/notifications/app-url.ts).
+    const origin = publicAppUrl();
 
     const result = await runShopBackup(db, {
       shopId,

@@ -82,7 +82,6 @@ export async function TodayWork({
           <TodayFirstRun
             {...{ shop, shopSlug, t }}
             firstRun={home.firstRun}
-            // No APP_HOST (local dev, some tests): the path rather than a crash.
             scheduleUrl={moments.publicScheduleUrl}
             roles={session.user.roles}
           />

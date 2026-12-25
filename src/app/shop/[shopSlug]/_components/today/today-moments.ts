@@ -63,10 +63,7 @@ export function todayMoments({
     !showFirstRunChecklist &&
     !(Boolean(created) && firstBookableMoment) &&
     !orientationDismissed;
-  const shareOrigin = showFirstRunChecklist || firstBookableMoment ? publicAppUrl() : null;
-  const publicScheduleUrl = shareOrigin
-    ? new URL(publicSchedulePath(shopSlug), `${shareOrigin}/`).toString()
-    : publicSchedulePath(shopSlug);
+  const publicScheduleUrl = new URL(publicSchedulePath(shopSlug), `${publicAppUrl()}/`).toString();
   return {
     showFirstRunChecklist,
     firstMorning,

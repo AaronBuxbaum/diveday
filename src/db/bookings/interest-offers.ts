@@ -565,7 +565,7 @@ async function sendOffer(
   const to = person?.email ?? interest.email;
   // A record deleted since the interest was made is not somebody to sell a seat to
   // (`findCourtesyEmailRecipientByAddress` is blind to them too).
-  if (!to || !origin || person?.deletedAt) return { delivery: "fallback", queued: false };
+  if (!to || person?.deletedAt) return { delivery: "fallback", queued: false };
   const shared = {
     interestId: interest.id,
     shopId: input.shopId,

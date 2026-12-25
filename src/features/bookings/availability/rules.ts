@@ -124,7 +124,7 @@ export function availabilityDocument(
           }
         : null,
       seats_open: seatsOpen(trip),
-      booking_url: mustAbsolute(origin, publicTripPath(shop.slug, trip.id)),
+      booking_url: absoluteUrl(origin, publicTripPath(shop.slug, trip.id)),
     }));
 
   return {
@@ -135,14 +135,9 @@ export function availabilityDocument(
       slug: shop.slug,
       time_zone: tz,
       currency,
-      schedule_url: mustAbsolute(origin, publicSchedulePath(shop.slug)),
+      schedule_url: absoluteUrl(origin, publicSchedulePath(shop.slug)),
     },
     window: { from: zonedIsoString(window.from, tz), to: zonedIsoString(window.to, tz) },
     departures,
   };
-}
-
-/** The route always passes a real origin; a relative `booking_url` still beats no document. */
-function mustAbsolute(origin: string, path: string): string {
-  return absoluteUrl(origin, path) ?? path;
 }

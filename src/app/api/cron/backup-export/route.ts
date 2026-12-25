@@ -48,14 +48,13 @@ export const GET = cronRoute({
   crontab: "7 4 * * 1",
   checkinMargin: 240,
   maxRuntime: 10,
-  run: async (request) => {
+  run: async () => {
     const db = await getDb();
     const now = nowDate();
     const periodKey = backupPeriodKey(now);
     // Event links inside trips.ics come from server configuration, never a
-    // request header (see src/lib/messages/notifications/app-url.ts); the request's own
-    // origin is only the local-dev fallback.
-    const origin = publicAppUrl() ?? new URL(request.url).origin;
+    // request header (see src/lib/messages/notifications/app-url.ts).
+    const origin = publicAppUrl();
 
     const due = await listShopsDueForBackup(db, periodKey);
     const outcomes: { shop: string; status: string; errorCode?: string }[] = [];

@@ -37,12 +37,11 @@ export const GET = staffCallbackRoute({
       return land("failed");
     }
     const config = quickBooksConfigFromEnvironment();
-    const appHost = publicAppUrl();
-    if (!config || !appHost) return land("not-configured");
+    if (!config) return land("not-configured");
     const result = await exchangeQuickBooksCode({
       config,
       code,
-      redirectUri: integrationCallbackUrl(appHost, "quickbooks"),
+      redirectUri: integrationCallbackUrl(publicAppUrl(), "quickbooks"),
     });
     if (result.status !== "connected") return land("failed");
     try {
