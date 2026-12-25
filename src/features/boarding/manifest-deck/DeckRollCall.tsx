@@ -38,11 +38,11 @@ type Subject = { bookingId: string } | { crewPersonId: string };
 /** The crew's observation time rides every statement but a retraction; a refusal raises the safety toast. */
 function useDeckRecord(controls: OfflineTripControls) {
   const deck = useDeckMutation();
-  const [failure, setFailure] = useState<{ count: number; message?: ReactNode }>({ count: 0 });
+  const [failures, setFailures] = useState<{ message?: ReactNode }[]>([]);
+  const failure = failures.at(-1);
   const refuse = (message?: ReactNode) => {
     vibrate([40, 40, 40]);
-    // mutation-ok: any count above zero draws the toast; the step size is not shown
-    setFailure((value) => ({ count: value.count + 1, message }));
+    setFailures((all) => [...all, { message }]);
   };
   const record = async (
     subject: Subject,
@@ -72,14 +72,13 @@ function useDeckRecord(controls: OfflineTripControls) {
       deck?.setBusy(false);
     }
   };
-  const toast =
-    failure.count > 0 ? (
-      <ErrorToast
-        occurrenceKey={failure.count}
-        durationMs={SAFETY_TOAST_MS}
-        message={failure.message || controls.t("shared.offlineManifest.single.record.genericError")}
-      />
-    ) : null;
+  const toast = failure ? (
+    <ErrorToast
+      occurrenceKey={failures.length}
+      durationMs={SAFETY_TOAST_MS}
+      message={failure.message || controls.t("shared.offlineManifest.single.record.genericError")}
+    />
+  ) : null;
   return { deck, record, toast };
 }
 
@@ -179,7 +178,7 @@ function OfflineDeckDetails({
   const { record, toast } = useDeckRecord(controls);
   return (
     <>
-      {children({ ...controls, record: async (...args) => record(...args) })}
+      {children({ ...controls, record })}
       {toast}
     </>
   );
@@ -224,7 +223,141 @@ function deckRollCallFacts(
   };
 }
 
-// length-ok: over the limit when the rule was set
+function guestPerson(
+  diver: OfflineTripView["manifest"]["divers"][number],
+  index: number,
+  view: OfflineTripView,
+  controls: OfflineTripControls,
+): DeckPerson {
+  const { t } = controls;
+  const closed = controls.live?.closed === true;
+
+  const facts = offlineDiverRowFacts(diver, index, view, controls);
+  const subject = { bookingId: diver.bookingId };
+  const problem =
+    facts.missing ||
+    offlineCausalContext(view.envelope.snapshot, view.envelope.events, subject, view.checkpoint)
+      .conflict;
+  const live = controls.live?.people[diver.bookingId];
+  const person = deckRollCallFacts(view, controls, live, view.localStates[index], diver, problem);
+  return {
+    ...person,
+    id: diver.bookingId,
+    name: diver.fullName,
+    role: t("manifest.deck.guest"),
+    attention: person.requiresReview || (view.isDeparture && facts.blockedAtDock),
+    record: problem ? (
+      <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
+    ) : closed ? (
+      <p className="font-semibold text-muted">{t("manifest.deck.notCounted")}</p>
+    ) : facts.showBoardControl ? (
+      <SavedPersonButton
+        subject={subject}
+        statement={{ status: "boarded" }}
+        controls={controls}
+        disabled={view.expired}
+        label={t("manifest.deck.record", { name: diver.fullName })}
+      />
+    ) : (
+      <div>
+        <p className="font-semibold text-danger">{facts.statusLine}</p>
+        {live?.fix}
+      </div>
+    ),
+    undo: closed ? null : (
+      <UndoButton
+        subject={subject}
+        controls={controls}
+        disabled={view.expired}
+        label={t("manifest.deck.undo", { name: diver.fullName })}
+      />
+    ),
+    details: (
+      <>
+        {view.isDeparture &&
+        facts.blockedAtDock &&
+        !problem &&
+        !closed &&
+        !diver.notHere &&
+        !diver.turnedAway ? (
+          <div className="space-y-3">
+            <p>{t("manifest.deck.physicalHint")}</p>
+            <SavedPersonButton
+              subject={subject}
+              statement={{ status: "boarded", physicalPresenceOnly: true }}
+              controls={controls}
+              disabled={view.expired}
+              label={t("manifest.deck.physical", { name: diver.fullName })}
+            />
+          </div>
+        ) : null}
+        <OfflineDeckDetails controls={controls}>
+          {(wrapped) => (
+            <ul>
+              <DeckDiverRow diver={diver} index={index} view={view} controls={wrapped} />
+            </ul>
+          )}
+        </OfflineDeckDetails>
+      </>
+    ),
+  };
+}
+
+function crewPerson(
+  member: OfflineTripView["crewWithKeys"][number],
+  view: OfflineTripView,
+  controls: OfflineTripControls,
+): DeckPerson {
+  const { t } = controls;
+  const closed = controls.live?.closed === true;
+
+  const subject = { crewPersonId: member.id };
+  const problem =
+    isNotBackAboard(view.checkpoint, member.state) ||
+    Boolean(
+      member.id &&
+        offlineCausalContext(view.envelope.snapshot, view.envelope.events, subject, view.checkpoint)
+          .conflict,
+    );
+  const live = controls.live?.people[member.id];
+  const person = deckRollCallFacts(view, controls, live, member.state, member, problem);
+  return {
+    ...person,
+    id: member.id,
+    name: member.fullName,
+    role: t("manifest.deck.crew"),
+    attention: person.requiresReview || !member.id,
+    record: problem ? (
+      <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
+    ) : closed ? (
+      <p className="font-semibold text-muted">{t("manifest.deck.notCounted")}</p>
+    ) : (
+      <SavedPersonButton
+        subject={subject}
+        statement={{ status: "boarded" }}
+        controls={controls}
+        disabled={view.expired || !member.id}
+        label={t("manifest.deck.record", { name: member.fullName })}
+      />
+    ),
+    undo: closed ? null : (
+      <UndoButton
+        subject={subject}
+        controls={controls}
+        disabled={view.expired}
+        label={t("manifest.deck.undo", { name: member.fullName })}
+      />
+    ),
+    details: (
+      <OfflineDeckDetails controls={controls}>
+        {(wrapped) => (
+          <DeckCrewRows view={{ ...view, crewWithKeys: [member] }} controls={wrapped} />
+        )}
+      </OfflineDeckDetails>
+    ),
+  };
+}
+
 export function DeckRollCall({
   view,
   controls,
@@ -240,131 +373,11 @@ export function DeckRollCall({
   page?: { checkpoint: ReactNode; status: ReactNode; homeNotice: ReactNode; exit: ReactNode };
 }) {
   const { t } = controls;
-  const closed = controls.live?.closed === true;
-  const notCounted = <p className="font-semibold text-muted">{t("manifest.deck.notCounted")}</p>;
   const timeZone = view.envelope.snapshot.shop.timezone;
-  const guestPeople: DeckPerson[] = view.manifest.divers.map((diver, index) => {
-    const facts = offlineDiverRowFacts(diver, index, view, controls);
-    const subject = { bookingId: diver.bookingId };
-    const problem =
-      facts.missing ||
-      offlineCausalContext(view.envelope.snapshot, view.envelope.events, subject, view.checkpoint)
-        .conflict;
-    const live = controls.live?.people[diver.bookingId];
-    const person = deckRollCallFacts(view, controls, live, view.localStates[index], diver, problem);
-    return {
-      ...person,
-      id: diver.bookingId,
-      name: diver.fullName,
-      role: t("manifest.deck.guest"),
-      attention: person.requiresReview || (view.isDeparture && facts.blockedAtDock),
-      record: problem ? (
-        <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
-      ) : closed ? (
-        notCounted
-      ) : facts.showBoardControl ? (
-        <SavedPersonButton
-          subject={subject}
-          statement={{ status: "boarded" }}
-          controls={controls}
-          disabled={view.expired}
-          label={t("manifest.deck.record", { name: diver.fullName })}
-        />
-      ) : (
-        <div>
-          <p className="font-semibold text-danger">{facts.statusLine}</p>
-          {live?.fix}
-        </div>
-      ),
-      undo: closed ? null : (
-        <UndoButton
-          subject={subject}
-          controls={controls}
-          disabled={view.expired}
-          label={t("manifest.deck.undo", { name: diver.fullName })}
-        />
-      ),
-      details: (
-        <>
-          {view.isDeparture &&
-          facts.blockedAtDock &&
-          !problem &&
-          !closed &&
-          !diver.notHere &&
-          !diver.turnedAway ? (
-            <div className="space-y-3">
-              <p>{t("manifest.deck.physicalHint")}</p>
-              <SavedPersonButton
-                subject={subject}
-                statement={{ status: "boarded", physicalPresenceOnly: true }}
-                controls={controls}
-                disabled={view.expired}
-                label={t("manifest.deck.physical", { name: diver.fullName })}
-              />
-            </div>
-          ) : null}
-          <OfflineDeckDetails controls={controls}>
-            {(wrapped) => (
-              <ul>
-                <DeckDiverRow diver={diver} index={index} view={view} controls={wrapped} />
-              </ul>
-            )}
-          </OfflineDeckDetails>
-        </>
-      ),
-    };
-  });
-  const crewPeople: DeckPerson[] = view.crewWithKeys.map((member) => {
-    const subject = { crewPersonId: member.id };
-    const problem =
-      isNotBackAboard(view.checkpoint, member.state) ||
-      Boolean(
-        member.id &&
-          offlineCausalContext(
-            view.envelope.snapshot,
-            view.envelope.events,
-            subject,
-            view.checkpoint,
-          ).conflict,
-      );
-    const live = controls.live?.people[member.id];
-    const person = deckRollCallFacts(view, controls, live, member.state, member, problem);
-    return {
-      ...person,
-      id: member.id,
-      name: member.fullName,
-      role: t("manifest.deck.crew"),
-      attention: person.requiresReview || !member.id,
-      record: problem ? (
-        <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
-      ) : closed ? (
-        notCounted
-      ) : (
-        <SavedPersonButton
-          subject={subject}
-          statement={{ status: "boarded" }}
-          controls={controls}
-          disabled={view.expired || !member.id}
-          label={t("manifest.deck.record", { name: member.fullName })}
-        />
-      ),
-      undo: closed ? null : (
-        <UndoButton
-          subject={subject}
-          controls={controls}
-          disabled={view.expired}
-          label={t("manifest.deck.undo", { name: member.fullName })}
-        />
-      ),
-      details: (
-        <OfflineDeckDetails controls={controls}>
-          {(wrapped) => (
-            <DeckCrewRows view={{ ...view, crewWithKeys: [member] }} controls={wrapped} />
-          )}
-        </OfflineDeckDetails>
-      ),
-    };
-  });
+  const guestPeople = view.manifest.divers.map((diver, index) =>
+    guestPerson(diver, index, view, controls),
+  );
+  const crewPeople = view.crewWithKeys.map((member) => crewPerson(member, view, controls));
   const people = [...guestPeople, ...crewPeople];
   const totalPeople = physicalPeople(view.manifest.divers, view.crewWithKeys);
   // Every role needs its own evidence: a missing role keeps the person unresolved.

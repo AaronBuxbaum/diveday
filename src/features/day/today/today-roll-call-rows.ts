@@ -19,6 +19,17 @@ import { at } from "./today-shared";
 
 type ClockTrip = { id: string; title: string; startsAt: Date; boatId: string | null };
 
+/** Title then boat then id, as the spine orders stations; id alone moved the row each seed. */
+function inClockOrder<T extends ClockTrip>(trips: readonly T[], ctx: TodayRowsContext): T[] {
+  const boatNames: ReadonlyMap<ClockTrip["boatId"], string> = ctx.wave.boatNames;
+  return [...trips].sort(
+    departureClockOrder<ClockTrip>(
+      (trip) => trip.id,
+      (trip) => boatNames.get(trip.boatId),
+    ),
+  );
+}
+
 function pushBlockedAboardRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { boatsOut } = ctx.wave;
@@ -54,7 +65,7 @@ function pushOpenCountRows(actions: TodayAction[], ctx: TodayRowsContext): void 
   for (const gap of rollCallGaps) {
     const checkpoint = gap.diveNumber >= 1 ? `after_dive_${gap.diveNumber}` : "departure";
     // A course raises one row per meeting day; a one-day trip's id is unchanged.
-    const day = (gap.dayNumber ?? 1) > 1 ? `:day${gap.dayNumber}` : "";
+    const day = gap.dayNumber > 1 ? `:day${gap.dayNumber}` : "";
     actions.push({
       id: `roll-call:${gap.tripId}:${gap.reason}:${checkpoint}${day}`,
       kind: ROLL_CALL_GAPS[gap.reason].todayKind,
@@ -70,20 +81,18 @@ function pushOpenCountRows(actions: TodayAction[], ctx: TodayRowsContext): void 
       aboutDeparture: true,
       // Who has been alerted, and when (H-20261014-stale-roll-call-recipients).
       detail: [
-        gap.dayNumber === undefined
-          ? rollCallGapDetailText(t, gap)
-          : t("today.detail.rollCallMeetingDay", {
-              day: gap.dayNumber,
-              date: formatDateTimeTz(gap.endsAt, locale, timeZone),
-              detail: rollCallGapDetailText(t, gap),
-            }),
+        t("today.detail.rollCallMeetingDay", {
+          day: gap.dayNumber,
+          date: formatDateTimeTz(gap.endsAt, locale, timeZone),
+          detail: rollCallGapDetailText(t, gap),
+        }),
         rollCallAlertedText(t, gap, locale, timeZone),
       ]
         .filter(Boolean)
         .join(" "),
       meetingDayNumber: gap.dayNumber,
       detailWithoutMeetingDay:
-        (gap.dayNumber ?? 1) > 1
+        gap.dayNumber > 1
           ? undefined
           : [rollCallGapDetailText(t, gap), rollCallAlertedText(t, gap, locale, timeZone)]
               .filter(Boolean)
@@ -137,29 +146,20 @@ function crewClashStandings(ctx: TodayRowsContext) {
 function pushCrewClashRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { rollCallGaps, crewClashState } = ctx.wave;
-  const boatNameOf = (trip: ClockTrip) =>
-    trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
-  const latestOpenAfterDiveCount = Math.max(
-    0,
-    ...rollCallGaps
-      .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
-      .map((gap) => gap.endsAt.getTime()),
-  );
+  const openAfterDiveCounts = rollCallGaps
+    .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
+    .map((gap) => gap.endsAt.getTime());
   const standings = crewClashStandings(ctx);
   // Said once, on the earlier departure, naming the other (`sayEachClashOnce`). The later drops it only when the earlier is saying it.
-  const startOrder = new Map(
-    [...crewClashState.departures]
-      .sort(departureClockOrder<ClockTrip>((trip) => trip.id, boatNameOf))
-      .map((trip, index) => [trip.id, index]),
-  );
+  const startOrder = inClockOrder(crewClashState.departures, ctx).map((trip) => trip.id);
   const sayAheadOnce = (tripId: string, ahead: readonly ClashLeg[]): ClashLeg[] =>
     ahead.filter(({ clash }) => {
       const partner = standings.get(clash.otherTripId);
       const partnerSaysIt = partner?.ahead.some(
         (leg) => leg.clash.personId === clash.personId && leg.clash.otherTripId === tripId,
       );
-      if (!partnerSaysIt) return true;
-      return (startOrder.get(tripId) ?? 0) < (startOrder.get(clash.otherTripId) ?? 0);
+      const earlier = startOrder.slice(0, startOrder.indexOf(tripId));
+      return !partnerSaysIt || !earlier.includes(clash.otherTripId);
     });
   for (const trip of crewClashState.departures) {
     const standing = standings.get(trip.id);
@@ -185,7 +185,7 @@ function pushCrewClashRows(actions: TodayAction[], ctx: TodayRowsContext): void 
         ),
         actionLabel: openRollCallActionText(t),
         href: `/shop/${shopSlug}/trips/${trip.id}/manifest`,
-        dueAt: new Date(Math.max(returns, latestOpenAfterDiveCount)),
+        dueAt: new Date(Math.max(returns, ...openAfterDiveCounts)),
       });
     }
     if (ahead.length > 0) {
@@ -222,21 +222,15 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
 export function pushBoatClashRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { departures, boatClashes } = ctx.wave.crewClashState;
-  const boatNameOf = (trip: ClockTrip) =>
-    trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
-  // Title then id, as the spine orders stations; id alone moved the row each seed.
-  const ordered = [...departures].sort(
-    departureClockOrder<ClockTrip>((trip) => trip.id, boatNameOf),
-  );
-  const position = new Map(ordered.map((trip, index) => [trip.id, index]));
+  const ordered = inClockOrder(departures, ctx);
+  const earlier = new Set<string>();
   for (const trip of ordered) {
-    const standing: BoatClash[] = (boatClashes.get(trip.id) ?? []).filter((clash) => {
-      const partnerSaysIt =
-        position.has(clash.otherTripId) &&
-        boatClashes.get(clash.otherTripId)?.some((other) => other.otherTripId === trip.id);
-      if (!partnerSaysIt) return true;
-      return (position.get(trip.id) ?? 0) < (position.get(clash.otherTripId) ?? 0);
-    });
+    const standing: BoatClash[] = (boatClashes.get(trip.id) ?? []).filter(
+      ({ otherTripId }) =>
+        !earlier.has(otherTripId) ||
+        !boatClashes.get(otherTripId)?.some((other) => other.otherTripId === trip.id),
+    );
+    earlier.add(trip.id);
     if (standing.length === 0) continue;
     const when = at(trip.startsAt, timeZone, locale);
     actions.push({

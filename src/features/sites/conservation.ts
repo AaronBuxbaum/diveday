@@ -17,7 +17,7 @@ async function conservationDeparture(db: DbExecutor, shopId: string, tripId: str
     })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    // diveday:allow-rehearsal: staff may practise; the diver reader excludes rehearsal trips.
+    // Staff may practise; the diver reader excludes rehearsal trips.
     .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
     .limit(1);
   return row ?? null;
@@ -146,7 +146,7 @@ export async function recordTripConservation(
     const [trip] = await tx
       .select({ endsAt: tripsWithDeleted.endsAt, status: tripsWithDeleted.status })
       .from(tripsWithDeleted)
-      // diveday:allow-rehearsal: staff may practise recording without publishing the result.
+      // Staff may practise recording without publishing the result.
       .where(
         and(
           eq(tripsWithDeleted.shopId, input.shopId),

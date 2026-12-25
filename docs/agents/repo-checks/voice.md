@@ -111,4 +111,4 @@ would refuse *advise*, *promise*, *four* and *your*.
 
 A short label separator is deliberately not a hit: "Boarded — tap again to undo" and "Checked in —
 2" are not sentences, and the tell is the dash that replaced a full stop or a comma in running
-prose. A tell fails. A TypeScript file whose words are a proper noun's own spelling says `// voice-ok: <why>`; a bundle holds no comment and takes none. `--report` prints every hit.
+prose. A tell fails, and no comment excuses one. A place in the dive-site content keeps its own spelling (Harbour Island, Grey Ghost): a British word there is left alone when it is capitalized beside another capitalized word. `--report` prints every hit.

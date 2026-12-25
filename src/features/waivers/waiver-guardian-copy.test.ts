@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -9,6 +10,8 @@ import { escapeHtml } from "@/lib/platform/html";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { withRacingStatement } from "@/test/racing-statement";
+import { insertPerson } from "@/test/rows";
 import { sendGuardianReleaseCopy } from "./waiver-guardian-copy";
 
 const fileCtx = fileScopedShopContext();
@@ -252,6 +255,29 @@ describe("the guardian's copy of a signed release", () => {
         { provider: email.provider },
       ),
     ).toEqual({ sent: false, reason: "not_found" });
+    expect(email.sent).toEqual([]);
+  });
+
+  it("sends nothing about a release that left the diver, or a diver removed, before the send", async () => {
+    const ctx = await context();
+    const recordId = await signOnline(ctx, "jordan@example.com");
+    const email = fakeEmail();
+    const send = (db: AppDb) =>
+      sendGuardianReleaseCopy(db, { shopId: ctx.shop.id, recordId }, { provider: email.provider });
+    const survivor = await insertPerson(ctx.db, ctx.shop.id, { fullName: "Merge Survivor" });
+    const moved = withRacingStatement(ctx.db, /from "people"/, (executor) =>
+      executor
+        .update(waiverRecords)
+        .set({ personId: survivor.id })
+        .where(eq(waiverRecords.id, recordId)),
+    );
+    expect(await send(moved)).toEqual({ sent: false, reason: "not_found" });
+
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, survivor.id));
+    expect(await send(ctx.db)).toEqual({ sent: false, reason: "not_found" });
     expect(email.sent).toEqual([]);
   });
 });

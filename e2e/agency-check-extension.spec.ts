@@ -284,8 +284,7 @@ const test = base.extend<{
 }>({
   stagedVersion: [null, { option: true }],
   withheldHosts: [[], { option: true }],
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring pattern.
-  agencyPages: async ({}, use) => {
+  agencyPages: async ({ playwright: _ }, use) => {
     await use({
       ssiForm: "as-is",
       mySsi: "signed-out",

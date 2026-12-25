@@ -13,6 +13,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
@@ -701,7 +702,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
       ...base,
       snapshot: {
         ...base.snapshot,
-        manifests: base.snapshot.manifests.map((manifest) =>
+        manifests: mapNonEmpty(base.snapshot.manifests, (manifest) =>
           manifest.checkpoint === checkpoint
             ? {
                 ...manifest,

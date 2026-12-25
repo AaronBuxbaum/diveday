@@ -1,6 +1,8 @@
 // @vitest-environment node
+import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { ensureTripAssignment } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -29,6 +31,16 @@ it("exports a crew mark with the marks it was made in sight of, and one made wit
   });
   expect(await mark("after_dive_1", {})).toMatchObject({ ok: true });
 
+  await db
+    .update(rollCallEventsBothSubjects)
+    .set({ captureContext: null })
+    .where(
+      and(
+        eq(rollCallEventsBothSubjects.tripId, reef.id),
+        eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
+      ),
+    );
+
   const input = await loadShopExportBundleInput(db, shop.id);
   const file = input?.tables.find((table) => table.file === "roll_call_crew_events.csv");
   if (!file) throw new Error("the export has no crew roll call");
@@ -46,8 +58,10 @@ it("exports a crew mark with the marks it was made in sight of, and one made wit
   const seen = cells("departure");
   expect(seen("status")).toBe("boarded");
   expect(seen("observed_evidence_ids")).toBe("[]");
+  expect(seen("capture_context")).toContain('"meetingDay":0');
   expect(seen("person_name")).toBeTruthy();
   const unseen = cells("after_dive_1");
   expect(unseen("status")).toBe("boarded");
   expect(unseen("observed_evidence_ids")).toBeNull();
+  expect(unseen("capture_context")).toBeNull();
 });

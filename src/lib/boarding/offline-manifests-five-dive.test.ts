@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import {
   MANIFEST_TRIP_FACTS,
@@ -31,7 +32,7 @@ function snapshot(): OfflineManifestSnapshot {
       timezone: "America/New_York",
       emergencyReference: EMPTY_EMERGENCY_REFERENCE,
     },
-    manifests: checkpoints.map((checkpoint) => ({
+    manifests: mapNonEmpty(checkpoints, (checkpoint) => ({
       trip: {
         ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
@@ -91,7 +92,7 @@ describe("five-dive offline manifest", () => {
     const saved = snapshot();
     const template = saved.manifests[0];
     if (!template) throw new Error("missing manifest fixture");
-    saved.manifests = rollCallCheckpoints(5).map((checkpoint) => ({
+    saved.manifests = mapNonEmpty(rollCallCheckpoints(5), (checkpoint) => ({
       ...template,
       checkpoint,
       trip: { ...template.trip, plannedDives: 5 },

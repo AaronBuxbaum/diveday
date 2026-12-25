@@ -40,9 +40,7 @@ export const meetingDayRows = sql`(
   .mapWith(asDayWindows)
   .nullable();
 
-/** Everything `getReadyPageData` reads beside the readiness detail. Null when the booking or trip is gone. */
-// length-ok: over the limit when the rule was set
-export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
+async function readySeatRow(db: AppDb, bookingId: string) {
   const [row] = await db
     .select({
       shopId: bookings.shopId,
@@ -106,6 +104,44 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
+  return row;
+}
+
+type ReadySeatRow = NonNullable<Awaited<ReturnType<typeof readySeatRow>>>;
+
+async function seatMoney(db: AppDb, shopId: string, bookingId: string) {
+  const payment = await getBookingPayment(db, shopId, bookingId);
+  const depositPaid = payment?.status === "deposit_paid";
+  return {
+    payment,
+    depositBalance: depositPaid ? await depositBalanceOf(db, shopId, bookingId) : null,
+    deskBalanceCents:
+      depositPaid && payment.provider === "mixed"
+        ? ((await getOrderBookingContext(db, shopId, bookingId))?.balanceOwedCents ?? null)
+        : null,
+  };
+}
+
+// Asked only when this seat carries no materials mark of its own.
+async function materialsDoneOnAnotherSeat(db: AppDb, row: ReadySeatRow): Promise<boolean> {
+  if (
+    row.courseMaterialsDoneAt !== null ||
+    row.tripCourseId === null ||
+    row.identityUnconfirmedAt !== null
+  )
+    return false;
+  const done = await courseMaterialsDoneByPerson(db, {
+    shopId: row.shopId,
+    courseId: row.tripCourseId,
+    personIds: [row.personId],
+    around: row.tripStartsAt,
+  });
+  return done.has(row.personId);
+}
+
+/** Everything `getReadyPageData` reads beside the readiness detail. Null when the booking or trip is gone. */
+export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
+  const row = await readySeatRow(db, bookingId);
   if (!row) return null;
 
   // Both offer gates are answered from rows in hand; the refresher lookup runs only for the few who reach it.
@@ -119,7 +155,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     materialsDoneElsewhere,
     rentalFit,
     helpRequest,
-    [payment, depositBalance, deskBalanceCents],
+    money,
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,
@@ -132,31 +168,10 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     reEntryOffersOpen ? hasActiveRefresherCourse(db, row.shopId) : false,
     // Only while the diver's "I'm not certified yet" stands.
     noCertificationStands(row) ? firstActiveIntroCourse(db, row.shopId) : null,
-    // Asked only when this seat carries no materials mark of its own.
-    row.courseMaterialsDoneAt === null &&
-    row.tripCourseId !== null &&
-    row.identityUnconfirmedAt === null
-      ? courseMaterialsDoneByPerson(db, {
-          shopId: row.shopId,
-          courseId: row.tripCourseId,
-          personIds: [row.personId],
-          around: row.tripStartsAt,
-        }).then((done) => done.has(row.personId))
-      : false,
+    materialsDoneOnAnotherSeat(db, row),
     getRentalFit(db, row.shopId, row.personId),
     getHelpRequestForBooking(db, row.shopId, bookingId, now),
-    getBookingPayment(db, row.shopId, bookingId).then(
-      async (paid) =>
-        [
-          paid,
-          paid?.status === "deposit_paid"
-            ? await depositBalanceOf(db, row.shopId, bookingId)
-            : null,
-          paid?.status === "deposit_paid" && paid.provider === "mixed"
-            ? ((await getOrderBookingContext(db, row.shopId, bookingId))?.balanceOwedCents ?? null)
-            : null,
-        ] as const,
-    ),
+    seatMoney(db, row.shopId, bookingId),
     getShopStripeAccount(db, row.shopId),
     verifiedNitroxPersonIds(db, row.shopId),
     nitroxCardOnFilePersonIds(db, row.shopId),
@@ -187,9 +202,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     reEntryOffersOpen,
     rentalFit,
     helpRequest,
-    payment,
-    depositBalance,
-    deskBalanceCents,
+    ...money,
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,
@@ -202,3 +215,5 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     meetingDays,
   };
 }
+
+export type ReadyPageReads = NonNullable<Awaited<ReturnType<typeof readyPageReads>>>;

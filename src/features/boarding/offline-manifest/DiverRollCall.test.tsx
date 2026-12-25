@@ -443,6 +443,17 @@ describe("DeckDiverRow", () => {
     expect(row).toContain("Training dive for Open Water");
   });
 
+  it("names the fit without nitrox when the diver asked for none", () => {
+    const copy = savedCopy();
+    copy.snapshot.manifests[0].divers[0].rentalFit = { state: "own_kit" };
+    const trip = offlineTripView(copy, "departure");
+    if (!trip) throw new Error("the fixture carries a manifest");
+    const { container } = render(<OfflineDiverRollCall view={trip} controls={controls()} />);
+    const row = container.querySelector("#offline-roll-call-b-priya")?.textContent ?? "";
+    expect(row).toContain("Own kit");
+    expect(row).not.toContain("Nitrox");
+  });
+
   it("shows no medical alert on a held seat", () => {
     const copy = savedCopy();
     const [first] = copy.snapshot.manifests[0]?.divers ?? [];

@@ -71,6 +71,9 @@ describe("a scoped translator, whose call sites write a relative key", () => {
     `;
     expect(literals(source)).toContain("booking.bookAndPay");
     expect(literals(source)).toContain("booking.money.fare");
+    expect(literals('const t = useBoundaryTranslations("errorBoundary"); t("title")')).toContain(
+      "errorBoundary.title",
+    );
   });
 
   it("declines the whole namespace when a scoped file assembles its keys", () => {

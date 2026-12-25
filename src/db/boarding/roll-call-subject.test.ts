@@ -1,4 +1,4 @@
-import { and, eq, notExists } from "drizzle-orm";
+import { and, count, eq, ne, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -17,6 +17,7 @@ import { isNewerMark, newestMarkFirst, oldestMarkFirst } from "./roll-call-order
 import {
   asCrewMark,
   asSeatMark,
+  countRollCallMarks,
   crewSubject,
   markKindIs,
   markSubjectId,
@@ -217,6 +218,40 @@ describe("the two halves of one head count stay apart", () => {
     expect(both?.summary.notBoarded).toBe(before.summary.notBoarded + 1);
     expect(both?.completeness.crewCounts.crewAwaiting).toBe(
       crewOnly?.completeness.crewCounts.crewAwaiting,
+    );
+  });
+
+  it("counts one shop's marks of one half, less any it is told to leave out", async () => {
+    const { db, shop } = ctx;
+    const { tripId, bookingId, staffId } = await reefWithCrew(db, shop.id);
+    const seats = await countRollCallMarks(db, shop.id, "seat");
+    const crew = await countRollCallMarks(db, shop.id, "crew");
+    const mark = {
+      shopId: shop.id,
+      tripId,
+      recordedByPersonId: staffId,
+      status: "boarded" as const,
+    };
+    await seedRollCallEvidence(db, [
+      { ...mark, bookingId, occurredAt: nowDate() },
+      { ...mark, bookingId, checkpoint: "after_dive_1", occurredAt: nowDate() },
+      { ...mark, ...crewSubject(staffId), occurredAt: nowDate() },
+    ]);
+    expect(await countRollCallMarks(db, shop.id, "seat")).toBe(seats + 2);
+    expect(await countRollCallMarks(db, shop.id, "crew")).toBe(crew + 1);
+    expect(await countRollCallMarks(db, crypto.randomUUID(), "seat")).toBe(0);
+    const elsewhere = ne(rollCallEventsBothSubjects.tripId, tripId);
+    const [here] = await db
+      .select({ n: count() })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+        ),
+      );
+    expect(await countRollCallMarks(db, shop.id, "seat", elsewhere)).toBe(
+      seats + 2 - (here?.n ?? 0),
     );
   });
 

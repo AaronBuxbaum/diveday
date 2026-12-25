@@ -82,12 +82,11 @@ export function savedCopyReducer(state: SavedCopyState, action: SavedCopyAction)
       return {
         envelope: null,
         goneUnderTenant: action.tenant,
-        removedForOtherShop:
-          // mutation-ok: the action carries `true` or nothing, so `||` reads the same
-          action.removedForOtherShop ??
-          (state.envelope === null
+        removedForOtherShop: action.removedForOtherShop
+          ? true
+          : state.envelope === null
             ? state.removedForOtherShop
-            : state.envelope.snapshot.shop.slug !== action.tenant),
+            : state.envelope.snapshot.shop.slug !== action.tenant,
       };
   }
 }

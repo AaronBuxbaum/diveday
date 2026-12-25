@@ -1,8 +1,4 @@
-import type {
-  MedicalAlertEmergencyCopy,
-  MedicalAlertResult,
-  MedicalAlertRevealCopy,
-} from "@/features/boarding/medical-alert-reveal";
+import type { AlertSeat, MedicalAlertResult } from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** What a diver row's medical alert block needs. */
@@ -11,14 +7,12 @@ export type MedicalAlertView = {
   show?: () => Promise<MedicalAlertResult>;
   /** Said to a reader who may not read it: who can, and to ask one of them. */
   unreadable: string;
-  copy: MedicalAlertRevealCopy;
   /** Keeps the revealed words through closing and reopening the sheet. */
   keepAs: string;
   /** This seat on the device's saved copy, for the no-signal fallback. */
-  // copy-type-ok: there when the rule was set
-  savedCopy: { tripId: string; bookingId: string };
+  savedSeat: AlertSeat;
   /** "Emergency: show the alert", for a reader the crew rule refuses, until the trip's days end. */
-  emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
+  emergency?: () => Promise<MedicalAlertResult>;
 };
 
 /**
@@ -47,31 +41,8 @@ export function medicalAlertView({
   return {
     show,
     unreadable: t("manifest.medicalAlertReaders"),
-    copy: {
-      show: t("manifest.medicalAlertShow"),
-      showing: t("manifest.medicalAlertShowing"),
-      showHint: t("manifest.medicalAlertShowHint"),
-      failed: t("manifest.medicalAlertShowFailed"),
-      notReviewed: t("manifest.medicalAlertNotReviewed"),
-      noSignal: t("manifest.medicalAlertNoSignal"),
-      fromSavedCopy: t.raw("manifest.medicalAlertFromSavedCopy"),
-    },
     keepAs: `${tripId}:${bookingId}`,
-    savedCopy: { tripId, bookingId },
-    emergency:
-      !show && emergencyShow
-        ? {
-            show: emergencyShow,
-            copy: {
-              offer: t("manifest.medicalAlertEmergencyOffer"),
-              confirmBody: t("manifest.medicalAlertEmergencyConfirmBody"),
-              confirm: t("manifest.medicalAlertEmergencyConfirm"),
-              cancel: t("manifest.medicalAlertEmergencyCancel"),
-              noSignal: t("manifest.medicalAlertEmergencyNoSignal"),
-              notYet: t("manifest.medicalAlertEmergencyNotYet"),
-              closed: t("manifest.medicalAlertEmergencyClosed"),
-            },
-          }
-        : undefined,
+    savedSeat: { tripId, bookingId },
+    emergency: show ? undefined : emergencyShow,
   };
 }

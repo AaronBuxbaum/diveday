@@ -1,6 +1,8 @@
 import "@/test/harness";
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
+import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   DEPOSIT_CENTS,
@@ -55,6 +57,17 @@ it("blocks every seat the shared deposit paid for as soon as Stripe gave it all 
   expect(await world.matchRefund(ctx.db, "ana")).toBe("nothing_parked");
   await world.chargeRefunded(ctx.db, "deposit", PARTY_DEPOSIT);
   expect(await seatNow(world, "ana")).toEqual(NOTHING_HELD);
+});
+
+it("blocks them too when Stripe never named the total it settled", async () => {
+  const world = await partyThatMustPay();
+  await ctx.db
+    .update(checkoutsOfEitherPurpose)
+    .set({ settledTotalCents: null })
+    .where(eq(checkoutsOfEitherPurpose.id, world.chargeIds.deposit));
+  await world.chargeRefunded(ctx.db, "deposit", PARTY_DEPOSIT);
+  expect(await seatNow(world, "ana")).toEqual(NOTHING_HELD);
+  expect(await seatNow(world, "ben")).toEqual(NOTHING_HELD);
 });
 
 it("blocks them when the last part goes back, whatever staff had matched before it", async () => {

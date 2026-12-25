@@ -63,19 +63,3 @@ describe("what is deliberately not a bare spelling", () => {
     expect(hits(wide)).toEqual([]);
   });
 });
-
-describe("the escape hatch", () => {
-  it("honours an acknowledgement on the line", () => {
-    expect(hits('className="text-3xl font-bold" /* diveday:allow-type-ramp: satori */')).toEqual(
-      [],
-    );
-  });
-
-  it("honours one on the line above", () => {
-    expect(
-      hits(
-        '// diveday:allow-type-ramp: an ImageResponse card Tailwind never reaches\nclassName="text-3xl font-bold"',
-      ),
-    ).toEqual([]);
-  });
-});

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
@@ -309,6 +309,40 @@ describe("attempting the Stripe customer delete", () => {
       status: "owed",
       lastError: "stripe not configured",
     });
+  });
+
+  it("drains with the deployment's own Stripe, which erases nothing when it has no key", async () => {
+    const { db, shop, ownerId } = await twoShops();
+    const [obligation] = await recordProcessorErasureObligations(db, {
+      shopId: shop.id,
+      personId: ownerId,
+      targets: [CUSTOMER("cus_no_key")],
+    });
+    if (!obligation) throw new Error("obligation missing");
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    expect(await retryPendingProcessorErasures(db)).toEqual({ attempted: 1, discharged: 0 });
+    expect(await rowById(db, obligation.id)).toMatchObject({
+      status: "owed",
+      lastError: "stripe not configured",
+    });
+  });
+
+  it("asks Stripe nothing for a row already discharged", async () => {
+    const { db, shop, ownerId } = await twoShops();
+    const [obligation] = await recordProcessorErasureObligations(db, {
+      shopId: shop.id,
+      personId: ownerId,
+      targets: [CUSTOMER("cus_done")],
+    });
+    if (!obligation) throw new Error("obligation missing");
+    const provider = providerReturning({ status: "deleted" });
+    expect(
+      await attemptProcessorErasure(db, { ...obligation, status: "discharged" }, provider),
+    ).toEqual({ status: "discharged" });
+    expect(provider.deleteCustomer).not.toHaveBeenCalled();
   });
 
   // Stripe caches an idempotency key's response for 24h, errors included; deletion is idempotent anyway.

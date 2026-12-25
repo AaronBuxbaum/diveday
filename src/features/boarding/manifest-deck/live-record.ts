@@ -96,7 +96,7 @@ async function ask(tap: LiveTap): Promise<RollCallResult> {
 
 /** Kept on this phone, then sent; only silence leaves it waiting (ADR 20261222-one-local-first-deck). */
 export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Kept> {
-  const { tripId, clientEventId } = tap;
+  const { tripId, clientEventId, observedAt = nowDate().toISOString() } = tap;
   const { retractsEventId, ...statement } = tap.statement;
   const kept = retractsEventId
     ? null
@@ -104,7 +104,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         tripId,
         checkpoint: tap.checkpoint,
         subject: tap.subject,
-        statement: { ...statement, occurredAt: tap.observedAt },
+        statement: { ...statement, occurredAt: observedAt },
         note: tap.note,
         clientEventId,
         observedEvidenceIds: tap.observedEvidenceIds,
@@ -112,8 +112,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
       });
   const receipt: OfflineRecordReceipt = {
     ok: true,
-    // mutation-ok: a typed time is a full instant, never an empty string
-    observedAt: kept?.ok ? kept.event.occurredAt : (tap.observedAt ?? nowDate().toISOString()),
+    observedAt,
     eventId: clientEventId,
     pending: true,
   };

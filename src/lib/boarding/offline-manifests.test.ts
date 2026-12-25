@@ -9,6 +9,7 @@ import {
   offlineManifestAge,
   offlineManifestExpiresAt,
   offlineManifestFreshness,
+  offlineRollCallReference,
 } from "./offline-manifests";
 
 describe("offline manifest policy", () => {
@@ -752,5 +753,15 @@ describe("offline manifest policy", () => {
       "departure",
     );
     expect(latest?.implied).toBe(false);
+  });
+});
+
+describe("offlineRollCallReference", () => {
+  it.each([
+    ["the seat", { bookingId: "seat-1", crewPersonId: "crew-1" }, "seat-1"],
+    ["the crew member", { crewPersonId: "crew-1" }, "crew-1"],
+    ["the mark itself when it names nobody", {}, "mark-1"],
+  ])("quotes %s", (_case, subject, reference) => {
+    expect(offlineRollCallReference({ clientEventId: "mark-1", ...subject })).toBe(reference);
   });
 });

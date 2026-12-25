@@ -65,6 +65,7 @@ const EXPLICIT = [
   "src/db/money/refunds/cancellation.ts",
   "src/db/money/refunds/external.ts",
   "src/db/money/refunds/refund-claim.ts",
+  "src/db/money/refunds/repeated-refund.ts",
   "src/db/money/refunds/seat-refund.ts",
   "src/db/money/refunds/shop-cancellation.ts",
   "src/db/money/promo-caps.ts",

@@ -39,18 +39,7 @@ export function DeckCountPanel({
 }) {
   return (
     <section className="rounded-panel border border-border">
-      <DeckCountForm
-        action={action}
-        counted={counted}
-        max={DECK_COUNT_MAX}
-        copy={{
-          label: t("manifest.deckCount.label"),
-          save: t("manifest.deckCount.save"),
-          saving: t("words.busy.saving"),
-          invalid: t("manifest.deckCount.invalid"),
-          error: t("manifest.deckCount.error"),
-        }}
-      />
+      <DeckCountForm action={action} counted={counted} max={DECK_COUNT_MAX} />
       {comparison?.kind === "matches" ? (
         <p className="px-4 pb-3 text-sm text-muted tabular-nums">
           {t("manifest.deckCount.matches", { counted: comparison.counted })}

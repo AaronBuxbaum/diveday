@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull, ne, not, notInArray, or, sql } from "drizzle-orm";
+import { redactBuddyTeamNames } from "@/db/boarding/buddy-teams";
 import type { AppTransaction } from "@/db/client";
 import {
   activityEvents,
-  buddyTeamEvents,
   recapPulses,
   reviewModerationEvents,
   reviewReplies,
@@ -123,29 +123,12 @@ export async function scrubBuddyTrail(
   // never removed: the team's size is a safety fact about the departure.
   const buddyNameMatch = buddyMemberNameMatch(ctx.fullName);
   if (buddyNameMatch) {
-    const scrubbed = await tx
-      // biome-ignore lint/plugin/buddyTeamWrite: erasure redacts the erased person's name inside past team events and keeps every element, so the trail still counts the team
-      .update(buddyTeamEvents)
-      .set({
-        memberNames: sql`(
-          select coalesce(jsonb_agg(
-            case when name ~* ${buddyNameMatch} then to_jsonb(${REDACTED_TEXT}::text) else to_jsonb(name) end
-            order by ord
-          ), '[]'::jsonb)
-          from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) with ordinality as t(name, ord)
-        )`,
-      })
-      .where(
-        and(
-          eq(buddyTeamEvents.shopId, shopId),
-          sql`exists (
-        select 1 from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) as t(name)
-        where t.name ~* ${buddyNameMatch}
-      )`,
-        ),
-      )
-      .returning({ id: buddyTeamEvents.id });
-    logFuzzyMatch(ctx, "buddy_team_event_name", scrubbed.length);
+    const scrubbed = await redactBuddyTeamNames(tx, {
+      shopId,
+      namePattern: buddyNameMatch,
+      replacement: REDACTED_TEXT,
+    });
+    logFuzzyMatch(ctx, "buddy_team_event_name", scrubbed);
   }
   return [];
 }

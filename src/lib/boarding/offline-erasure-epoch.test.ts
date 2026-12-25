@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { signOfflineErasureEpoch, verifyOfflineErasureEpoch } from "./offline-erasure-epoch";
 
 describe("offline manifest erasure epochs", () => {
@@ -60,8 +60,35 @@ describe("offline manifest erasure epochs", () => {
     ).toBeNull();
     expect(verifyOfflineErasureEpoch({ token: "0.1.fake", shopId, tripId, snapshotId })).toBeNull();
     expect(verifyOfflineErasureEpoch({ token: "0.0.fake", shopId, tripId, snapshotId })).toBeNull();
+    for (const missing of [undefined, null, "", "0.1", `${token}.x`])
+      expect(verifyOfflineErasureEpoch({ token: missing, shopId, tripId, snapshotId })).toBeNull();
     // No timestamp enters the verifier; a client cannot turn a stale signed
     // epoch into a current one by editing snapshotSavedAt or occurredAt.
     expect(verifyOfflineErasureEpoch({ token, shopId, tripId, snapshotId })).toBe(0);
+  });
+
+  const scope = () => ({ shopId: randomUUID(), tripId: randomUUID(), snapshotId: randomUUID() });
+
+  it.each([
+    ["a negative epoch", { epoch: -1, snapshotRevision: 1 }, /erasure epoch/],
+    ["a fractional epoch", { epoch: 1.5, snapshotRevision: 1 }, /erasure epoch/],
+    ["a revision of zero", { epoch: 0, snapshotRevision: 0 }, /snapshot revision/],
+    ["a fractional revision", { epoch: 0, snapshotRevision: 1.5 }, /snapshot revision/],
+  ])("refuses to sign %s", (_what, numbers, message) => {
+    expect(() => signOfflineErasureEpoch({ ...scope(), ...numbers })).toThrow(message);
+  });
+
+  it("refuses to sign without the server's secret", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/accounts/auth-secret", () => ({ authSecret: undefined }));
+    try {
+      const unsigned = await import("./offline-erasure-epoch");
+      expect(() =>
+        unsigned.signOfflineErasureEpoch({ ...scope(), epoch: 0, snapshotRevision: 1 }),
+      ).toThrow("AUTH_SECRET is required to sign offline manifest epochs");
+    } finally {
+      vi.doUnmock("@/lib/accounts/auth-secret");
+      vi.resetModules();
+    }
   });
 });

@@ -214,6 +214,7 @@ function BrandFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (
     <FieldGrid columns={2} className="device-text-profile-grid">
       <Field
+        group
         label={t("settings.main.profile.brandColor")}
         // The shade the storefront uses, shown as a swatch rather than spelled as a hex code.
         hint={

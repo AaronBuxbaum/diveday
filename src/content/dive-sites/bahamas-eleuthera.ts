@@ -1,4 +1,3 @@
-// voice-ok: the places’ own names, spelled as the places spell them
 import type { DiveSiteTemplate } from "./types";
 
 /** Eleuthera and Harbour Island. */

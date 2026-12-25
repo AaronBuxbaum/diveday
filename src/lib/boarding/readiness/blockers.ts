@@ -36,8 +36,8 @@ const ABOARD_KIND_ORDER: readonly AboardBlockerKind[] = [
 
 export function aboardBlockerKind(blockers: readonly ReadinessBlocker[]): AboardBlockerKind | null {
   const kinds = new Set(blockers.map((blocker) => READINESS_BLOCKERS[blocker.code].aboard));
-  // mutation-ok: find gives undefined or a non-empty kind name, so ?? and || both turn undefined into null
-  return ABOARD_KIND_ORDER.find((kind) => kinds.has(kind)) ?? null;
+  const [worst = null] = ABOARD_KIND_ORDER.filter((kind) => kinds.has(kind));
+  return worst;
 }
 
 /** The two booking states; words and tone from `src/i18n/readiness-labels.ts`. */

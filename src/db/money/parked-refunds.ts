@@ -2,8 +2,8 @@ import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { countRefundToSeat } from "@/db/money/checkout-shares";
 import { drawDownCancelledSeatHold, heldUnattributedRefund } from "@/db/money/payment-operations";
-import { setSeatSource } from "@/db/money/payments";
-import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
+import { seatHeldFromCheckout } from "@/db/money/seat-checkouts";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { asInteger } from "@/db/platform/sql-values";
 import { paymentOperationIntents } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -29,22 +29,12 @@ async function takeOffSeat(
   const held = await seatHeldFromCheckout(tx, shopId, bookingId, checkout);
   if (!held || held.heldCents === 0) return null;
 
-  const { seat: payment, heldCents } = held;
-  const { manualHeldCents } = payment;
-  const takenCents = takenOf(heldCents);
-  const keptCents =
-    manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
-  await setSeatSource(tx, {
-    source: { from: { checkoutId: checkout.id }, gaveBack: takenCents },
+  const takenCents = takenOf(held.heldCents);
+  await takeRefundOffSeat(tx, {
     shopId,
     bookingId,
-    status: keptCents > 0 ? "partly_refunded" : "refunded",
-    amountCents: keptCents,
-    manualHeldCents,
-    method: payment.method,
-    currency: payment.currency,
-    provider: payment.provider,
-    providerRef: payment.providerRef,
+    from: { checkoutId: checkout.id },
+    cents: takenCents,
     operation: "stripe_dashboard_refund",
   });
   await countRefundToSeat(tx, { shopId, bookingId, checkoutId: checkout.id }, takenCents);

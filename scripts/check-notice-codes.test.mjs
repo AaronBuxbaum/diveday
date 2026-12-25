@@ -1,8 +1,3 @@
-// biome-ignore-all lint/suspicious/noTemplateCurlyInString: every string here is a
-// source-code fixture, and the `${…}` in it is the interpolation the rule under test
-// must decline to read a literal code out of. Making them real template literals would
-// substitute the very thing being asserted about.
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,17 +6,19 @@ import {
   findNoticeMapKeys,
 } from "./check-notice-codes.mjs";
 
-const codes = (source) => findNoticeCodes(source).map((found) => found.code);
-const refused = (source) => findNoticeCodeViolations(source).map((found) => found.code);
+/** `#{x}` in a source below is `${x}`, spelled so the lint does not read it as a missed template. */
+const asSource = (source) => source.replaceAll("#{", "${");
+const codes = (source) => findNoticeCodes(asSource(source)).map((found) => found.code);
+const refused = (source) => findNoticeCodeViolations(asSource(source)).map((found) => found.code);
 
 describe("the raw query string", () => {
   it("reads a code written out in a template literal", () => {
-    expect(codes("redirect(`${back}?notice=not-ready&bid=1`)")).toEqual(["not-ready"]);
+    expect(codes("redirect(`#{back}?notice=not-ready&bid=1`)")).toEqual(["not-ready"]);
   });
 
   it("refuses snake_case", () => {
-    expect(refused("redirect(`${back}?notice=not_ready`)")).toEqual(["not_ready"]);
-    expect(refused("redirect(`${settings}?notice=rental_prices_saved&saved=x`)")).toEqual([
+    expect(refused("redirect(`#{back}?notice=not_ready`)")).toEqual(["not_ready"]);
+    expect(refused("redirect(`#{settings}?notice=rental_prices_saved&saved=x`)")).toEqual([
       "rental_prices_saved",
     ]);
   });
@@ -31,8 +28,8 @@ describe("the raw query string", () => {
   });
 
   it("skips an interpolated value — `noticeCode` normalises those at the one door", () => {
-    expect(codes("redirect(`${back}?notice=${outcome.reason}`)")).toEqual([]);
-    expect(codes("`${back}?notice=${saved ? 'a' : 'b'}`")).toEqual([]);
+    expect(codes("redirect(`#{back}?notice=#{outcome.reason}`)")).toEqual([]);
+    expect(codes("`#{back}?notice=#{saved ? 'a' : 'b'}`")).toEqual([]);
   });
 
   it("skips the prose and JSX that share the spelling", () => {
@@ -65,7 +62,7 @@ describe("the reader side", () => {
 });
 
 describe("a notice map's keys", () => {
-  const mapKeys = (source) => findNoticeMapKeys(source).map((found) => found.code);
+  const mapKeys = (source) => findNoticeMapKeys(asSource(source)).map((found) => found.code);
 
   const gearImportShape = [
     "const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {",

@@ -36,6 +36,7 @@ export function CoursePitchPricingSections({
             hint={t("courses.edit.optionalHint")}
             label={t("courses.edit.subheadLabel")}
             description={t("courses.edit.subheadDescription")}
+            below={summaryAssist ? <div className="mt-2">{summaryAssist}</div> : null}
           >
             <input
               id="summary"
@@ -44,7 +45,6 @@ export function CoursePitchPricingSections({
               defaultValue={course.summary ?? ""}
               className={controlClass}
             />
-            {summaryAssist ? <div className="mt-2">{summaryAssist}</div> : null}
           </Field>
           {summaryTranslation}
           <Field

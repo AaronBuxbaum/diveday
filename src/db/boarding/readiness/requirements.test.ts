@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripRequirements, trips } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertShop, insertTrip } from "@/test/rows";
 import {
   getTripRequirements,
   getTripSiteRequirement,
@@ -62,5 +62,37 @@ describe("tripRequirementSummaries", () => {
 
     expect(site.size).toBeGreaterThan(0);
     expect(await tripRequirementSummaries(db, shop.id, tripIds)).toEqual(site);
+  });
+});
+
+describe("a level the shop never chose", () => {
+  it("stays the default through an unrelated save, until the shop says it is what they meant", async () => {
+    const { db, shop } = ctx;
+    const trip = await insertTrip(db, shop.id);
+    await db.insert(tripRequirements).values({
+      shopId: shop.id,
+      tripId: trip.id,
+      minimumCertificationLevel: "open_water",
+      minimumCertificationIsDefault: true,
+    });
+    const save = (over: { keepLevelAsChosen?: boolean; requiresPayment?: boolean }) =>
+      upsertTripRequirements(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        requiresWaiver: true,
+        minimumCertificationLevel: "open_water",
+        requiredSpecialties: [],
+        requiresNitrox: false,
+        requiresPayment: false,
+        ...over,
+      });
+    expect(await save({ requiresPayment: true })).toMatchObject({
+      requiresPayment: true,
+      minimumCertificationIsDefault: true,
+    });
+    expect(await save({ keepLevelAsChosen: true })).toMatchObject({
+      minimumCertificationLevel: "open_water",
+      minimumCertificationIsDefault: false,
+    });
   });
 });

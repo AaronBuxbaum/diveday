@@ -109,6 +109,16 @@ describe("savedCopyReducer", () => {
 });
 
 describe("savedCopyReducer's other turns", () => {
+  it("takes the store's word that the copy was another shop's, whatever was on screen", () => {
+    const gone = { type: "gone", tenant: "blue-mantis", removedForOtherShop: true } as const;
+    const shown = savedCopyReducer(EMPTY, { type: "loaded", envelope: copyOf("blue-mantis") });
+    expect(savedCopyReducer(EMPTY, gone).removedForOtherShop).toBe(true);
+    expect(savedCopyReducer(shown, gone).removedForOtherShop).toBe(true);
+    const unsaid = { type: "gone", tenant: "blue-mantis" } as const;
+    expect(savedCopyReducer(EMPTY, unsaid).removedForOtherShop).toBeNull();
+    expect(savedCopyReducer(shown, unsaid).removedForOtherShop).toBe(false);
+  });
+
   it("has no notes to mask with no copy on screen", () => {
     expect(savedCopyReducer(EMPTY, { type: "suppress-notes" })).toBe(EMPTY);
   });

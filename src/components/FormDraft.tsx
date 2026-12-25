@@ -98,7 +98,6 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
    */
   const [openingDraft] = useState(draft);
   const key = useRef("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on mount — the whole point of this effect (see above).
   useEffect(() => {
     key.current = formDraftMemoryKey(form);
     setHydrated(true);
@@ -109,7 +108,7 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
       applyFormFields(element, Object.fromEntries(remembered));
       if (openingDraft) setApplied(true);
     } else if (openingDraft && applyFormFields(element, openingDraft.fields)) setApplied(true);
-  }, []);
+  }, [form, openingDraft]);
 
   // A server refresh can replace the action references without rebinding the
   // listeners or cancelling their timer. Each queued write keeps its own copy.

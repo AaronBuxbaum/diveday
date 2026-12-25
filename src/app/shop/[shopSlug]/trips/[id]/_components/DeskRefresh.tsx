@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { CheckInQueueRefresh } from "../_arrivals/CheckInQueueRefresh";
 
 /**
@@ -7,17 +8,22 @@ import { CheckInQueueRefresh } from "../_arrivals/CheckInQueueRefresh";
  */
 export function DeskRefresh({
   open,
-  copy,
+  t,
   children,
 }: {
   open: boolean;
-  // copy-type-ok: there when the rule was set
-  copy: { pulling: string; release: string; refreshing: string };
+  t: StaffTranslator;
   children: ReactNode;
 }) {
   if (!open) return <>{children}</>;
   return (
-    <CheckInQueueRefresh copy={copy}>
+    <CheckInQueueRefresh
+      copy={{
+        pulling: t("checkIn.pullToRefresh.pulling"),
+        release: t("checkIn.pullToRefresh.release"),
+        refreshing: t("checkIn.pullToRefresh.refreshing"),
+      }}
+    >
       <div className="space-y-10">{children}</div>
     </CheckInQueueRefresh>
   );

@@ -234,6 +234,86 @@ describe("connectAndListen", () => {
   });
 });
 
+describe("a connection that drops more than once, or while it is being closed", () => {
+  let quiet: ReturnType<typeof captureLogLines>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetInstanceState();
+    quiet = captureLogLines();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    quiet.restore();
+    resetInstanceState();
+    vi.unstubAllEnvs();
+  });
+
+  async function lastViewerLeaves() {
+    subscribeManifestEvents("shop-a", "trip-1", () => {})();
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS);
+  }
+
+  it("dials nothing where no database is configured", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "");
+    await connectAndListen(2000);
+    expect(globalThis.divedayManifestListen?.running ?? false).toBe(false);
+    expect(quiet.events()).toEqual([]);
+  });
+
+  it("reconnects once when the driver reports one drop twice", async () => {
+    const clients: FakeClient[] = [];
+    const createClient = () => {
+      const client = new FakeClient();
+      vi.spyOn(client.client, "removeAllListeners").mockReturnValue(client.client);
+      clients.push(client);
+      return asNotifyClient(client);
+    };
+    await connectAndListen(2000, createClient);
+    clients[0]?.emit("error", new Error("reset"));
+    clients[0]?.emit("end", undefined);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(clients).toHaveLength(2);
+  });
+
+  it("ends a connection that opened after the last viewer had gone, and keeps no hold of it", async () => {
+    const client = new FakeClient();
+    let open = () => {};
+    vi.spyOn(client.client, "connect").mockImplementation(
+      () => new Promise<void>((resolve) => (open = resolve)),
+    );
+    const dialing = connectAndListen(2000, () => asNotifyClient(client));
+    await lastViewerLeaves();
+    expect(client.ended).toBe(false);
+    open();
+    await dialing;
+    expect(client.ended).toBe(true);
+    expect(globalThis.divedayManifestListen).toMatchObject({ client: null, running: false });
+    expect(quiet.events().map((line) => line.event)).toEqual(["manifest_events.listen_closed"]);
+  });
+
+  it("stays down when a dial fails after the last viewer had gone", async () => {
+    const client = new FakeClient();
+    let refuse = (_error: Error) => {};
+    vi.spyOn(client.client, "connect").mockImplementation(
+      () => new Promise<void>((_, reject) => (refuse = reject)),
+    );
+    let dials = 0;
+    const dialing = connectAndListen(2000, () => {
+      dials += 1;
+      return asNotifyClient(client);
+    });
+    await lastViewerLeaves();
+    refuse(new Error("connection refused"));
+    await dialing;
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS);
+    expect(client.ended).toBe(true);
+    expect(dials).toBe(1);
+  });
+});
+
 /**
  * OPS-8. 20260726-manifest-push-refresh opened this connection on the first
  * subscriber and then *never closed it*, so a warm instance that served one

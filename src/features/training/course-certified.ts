@@ -18,6 +18,7 @@ import {
   smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
+import { mustExist } from "@/lib/platform/must-exist";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { canonicalAgency } from "@/lib/training/courses";
@@ -158,12 +159,11 @@ export async function tellCourseCertified(
       );
       return delivery.status === "sent" ? "sent" : "not_sent";
     }
-    if (!phone) return "no_contact";
     const senders = providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
     const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
     const sent = await sendCourtesyMessage(
       {
-        to: phone,
+        to: mustExist(phone, "a phone to text"),
         body: courseCertifiedText({ locale, shopName: shop.name, level: input.level, ...card }),
         locale,
         shopName: shop.name,

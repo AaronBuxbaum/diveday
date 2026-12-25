@@ -43,7 +43,14 @@ import { OpenAddBand } from "./OpenAddBand";
 import { PasteListSection } from "./PasteListSection";
 import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
 import { type RosterArrival, RosterSection } from "./RosterSection";
-import type { PartyPreview, RosterActions, RosterRecord, SeatMove } from "./roster-model";
+import type {
+  PartyPreview,
+  RosterActions,
+  RosterRecord,
+  RosterRows,
+  RosterTrip,
+  SeatMove,
+} from "./roster-model";
 import { TrainingPlanWithDepth } from "./TrainingPlanWithDepth";
 import { FOOT_ROW_BODY, FOOT_ROW_SUMMARY } from "./TripAboutSection";
 import { TripNoticeBanner } from "./TripNoticeBanner";
@@ -99,6 +106,38 @@ const ROSTER_WORDS = [
   "today.helpRequest",
   "today.paymentAction",
   "shared.forgiving",
+  "trips.fixList.close",
+  "trips.roster.courseForms.showQr",
+  "trips.roster.courseForms.showQrFor",
+  "trips.roster.courseForms.qrTitle",
+  "trips.roster.courseForms.qrScan",
+  "trips.roster.courseForms.qrClose",
+  "trips.roster.courseForms.qrLoading",
+  "trips.roster.courseForms.qrFailed",
+  "trips.roster.elearningCheck",
+  "shared.undoToast.undo",
+  "shared.undoToast.dismiss",
+  "words.busy.undoing",
+] as const;
+
+const OFFER_WORDS = [
+  "trips.whoWantsIn.offerSeat",
+  "trips.whoWantsIn.sent",
+  "trips.whoWantsIn.couldntSend",
+  "trips.whoWantsIn.writeTo",
+  "trips.whoWantsIn.copyFor",
+  "trips.whoWantsIn.copyFailed",
+  "trips.whoWantsIn.emailSubject",
+  "trips.whoWantsIn.emailBody",
+  "trips.whoWantsIn.addDiscount",
+  "trips.whoWantsIn.discountHint",
+  "trips.lastMinute.discountPercentAriaLabel",
+  "trips.lastMinute.discountKindAriaLabel",
+  "trips.clock.filling.offerResult",
+  "trips.clock.filling.offerAlreadyEmailed",
+  "words.did.copied",
+  "words.busy.sending",
+  "shared.sendHold.undo",
 ] as const;
 
 type FormAction = (formData: FormData) => void | Promise<void>;
@@ -235,51 +274,136 @@ export type TripRosterContentContext = {
   soldElsewhere?: boolean;
 };
 
+function ledgerTrip(context: TripRosterContentContext): RosterTrip {
+  const { guests, shopSlug, timezone, locale, inWaterCrew } = context;
+  const { trip, requirement, tripDateIso, paymentsConnected } = guests;
+  return {
+    shopSlug,
+    rehearsal: trip.isRehearsal,
+    exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
+    divingCrew: Boolean(
+      inWaterCrew && inWaterCrew.instructorCount + inWaterCrew.assistantCount > 0,
+    ),
+    shopTimezone: timezone,
+    locale,
+    tripId: trip.id,
+    booked: trip.booked,
+    capacity: trip.sellableCapacity,
+    tripDate: tripDateIso,
+    requiresPayment: Boolean(requirement?.requiresPayment),
+    paymentsConnected,
+    cancellationDeadline: cancellationDeadline(trip),
+    mayWriteOffPayment: context.mayWriteOffPayment,
+    canManageOrders: context.canManageOrders,
+    shopRentalItems: context.shopRentalItems,
+    splitAsksDateOfBirth: guests.splitAsksDateOfBirth,
+    certifyDefaultLevel: guests.certifyDefaultLevel,
+    courseHasMaterials: guests.courseHasMaterials,
+    courseSteps: guests.courseSteps,
+    elearningCodes: guests.elearningCodes,
+    courseMaterialsOpen: guests.courseMaterialsOpen,
+  };
+}
+
+function ledgerRows(context: TripRosterContentContext): RosterRows {
+  const { guests } = context;
+  const { roster, notesByBooking, courseNextStepByBooking, byBooking } = guests;
+  return {
+    roster,
+    readinessByBooking: byBooking.readiness,
+    waiverByBooking: byBooking.waiver,
+    textableBookings: guests.textableBookings,
+    ...guests.fixListFacts,
+    rentalFitByBooking: byBooking.rentalFit,
+    nitroxByBooking: byBooking.nitrox,
+    notesByBooking,
+    courseNextStepByBooking,
+    elearningQueryByBooking: guests.elearningQueryByBooking,
+    elearningChecksOff: guests.elearningChecksOff,
+    agencyCheckCardsByPerson: guests.agencyCheckCardsByPerson,
+    issuedCardByPerson: guests.issuedCardByPerson,
+    courseMaterialsDoneByPerson: guests.courseMaterialsDoneByPerson,
+    courseProgressByPerson: guests.courseProgressByPerson,
+    sameNameHeldSeats: guests.sameNameHeldSeats,
+    aboardAtSea: guests.aboardAtSea,
+    sameNamePeople: guests.sameNamePeople,
+    dependentCharters: guests.dependentCharters,
+    trainingMarks: guests.trainingMarks,
+    heldSeatLastDiveDay: guests.heldSeatLastDiveDay,
+    packageDivesByBooking: guests.packageDivesByBooking,
+    paymentMarksByBooking: guests.paymentMarksByBooking,
+    keepOpenBookingId: context.keepOpenBookingId,
+    paymentMarkRetry: context.paymentMarkRetry,
+    partyPreview: context.partyPreview,
+    namesakeRefusedBookingId: context.namesakeRefusedBookingId,
+    participantTypeCertBookingId: context.participantTypeCertBookingId,
+  };
+}
+
+function ledgerActions(
+  context: TripRosterContentContext,
+  moveSeat: SeatMove | undefined,
+): RosterActions {
+  const { guests, actions, record, offersHotelPickup } = context;
+  const { trip } = guests;
+  return {
+    markRosterWaiverInPersonAction: actions.markRosterWaiverInPersonAction,
+    markPaymentAction: actions.markPaymentAction,
+    previewPartyPaymentAction: actions.previewPartyPaymentAction,
+    markPartyPaidAction: actions.markPartyPaidAction,
+    removeBookingAction: actions.removeBookingAction,
+    moveSeat,
+    setParticipantTypeAction: actions.setParticipantTypeAction,
+    confirmIdentityAction: actions.confirmDiverIdentityAction,
+    splitIdentityAction: actions.splitDiverIdentityAction,
+    repointIdentityAction: actions.repointDiverIdentityAction,
+    sendNewWaiverAction: actions.sendNewWaiverAction,
+    addNoteAction: actions.addInternalNoteAction,
+    deleteNoteAction: actions.deleteInternalNoteAction,
+    saveEmergencyContactAction: actions.saveRosterEmergencyContactAction,
+    certifyDiverAction: guests.certifies ? actions.certifyDiverAction : undefined,
+    saveCourseNextStepAction: actions.saveCourseNextStepAction,
+    markCardProcessedAction: actions.markCardProcessedAction,
+    setCourseMaterialsDoneAction: guests.courseHasMaterials
+      ? actions.setCourseMaterialsDoneAction
+      : undefined,
+    setCourseStepDoneAction:
+      guests.courseSteps.length > 0 ? actions.setCourseStepDoneAction : undefined,
+    setElearningCodeAction: elearningCodesOffered(guests, actions),
+    elearningCheckAction: guests.courseHasMaterials ? actions.elearningCheckAction : undefined,
+    referralStudentAction: actions.referralStudentAction,
+    // A finished departure is its record: nothing on it is checked.
+    agencyCheckAction: record ? undefined : actions.agencyCheckAction,
+    agencyListedAction: record ? undefined : actions.agencyListedAction,
+    // A course form signed on paper (ADR 20261008-course-forms).
+    recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
+    // A training dive on a charter.
+    markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
+    clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
+    updatePickupAction: offersHotelPickup ? actions.updateBookingPickupAction : undefined,
+    // Only a departure that serves lunch aboard asks for a lunch note.
+    updateDietaryNoteAction: trip.lunchAboard ? actions.updateBookingDietaryNoteAction : undefined,
+  };
+}
+
 /** The Trip ledger body, which the departure's Trip page renders. */
-// length-ok: over the limit when the rule was set
 export function TripRosterContent({ context }: { context: TripRosterContentContext }) {
   const {
     guests,
     shopSlug,
     locale,
     timezone,
-    shopRentalItems,
-    offersHotelPickup,
     pageNotice,
     noteDeleted,
     undoBookingId,
-    keepOpenBookingId,
-    paymentMarkRetry,
-    partyPreview,
-    namesakeRefusedBookingId,
-    participantTypeCertBookingId,
-    mayWriteOffPayment,
-    canManageOrders,
     afterRoster = null,
     arrival,
     record,
-    inWaterCrew,
     acceptsDivers,
     actions,
   } = context;
   const t = staffTranslator(locale);
-  const {
-    trip,
-    roster,
-    requirement,
-    notesByBooking,
-    courseNextStepByBooking,
-    paymentsConnected,
-    demand,
-    byBooking,
-    tripDateIso,
-  } = guests;
-  const {
-    rentalFit: rentalFitByBooking,
-    nitrox: nitroxByBooking,
-    readiness: readinessByBooking,
-    waiver: waiverByBooking,
-  } = byBooking;
+  const { trip, roster, demand } = guests;
 
   const moveRefusal = moveSeatRefusalFor({
     origin: pageNotice?.moveRefusalOrigin,
@@ -295,104 +419,9 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
   const rosterSection = (
     <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={ROSTER_WORDS}>
       <RosterSection
-        trip={{
-          shopSlug,
-          rehearsal: trip.isRehearsal,
-          exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
-          divingCrew: Boolean(
-            inWaterCrew && inWaterCrew.instructorCount + inWaterCrew.assistantCount > 0,
-          ),
-          shopTimezone: timezone,
-          locale,
-          tripId: trip.id,
-          booked: trip.booked,
-          capacity: trip.sellableCapacity,
-          tripDate: tripDateIso,
-          requiresPayment: Boolean(requirement?.requiresPayment),
-          paymentsConnected,
-          cancellationDeadline: cancellationDeadline(trip),
-          mayWriteOffPayment,
-          canManageOrders,
-          shopRentalItems,
-          splitAsksDateOfBirth: guests.splitAsksDateOfBirth,
-          certifyDefaultLevel: guests.certifyDefaultLevel,
-          courseHasMaterials: guests.courseHasMaterials,
-          courseSteps: guests.courseSteps,
-          elearningCodes: guests.elearningCodes,
-          courseMaterialsOpen: guests.courseMaterialsOpen,
-        }}
-        rows={{
-          roster,
-          readinessByBooking,
-          waiverByBooking,
-          textableBookings: guests.textableBookings,
-          ...guests.fixListFacts,
-          rentalFitByBooking,
-          nitroxByBooking,
-          notesByBooking,
-          courseNextStepByBooking,
-          elearningQueryByBooking: guests.elearningQueryByBooking,
-          elearningChecksOff: guests.elearningChecksOff,
-          agencyCheckCardsByPerson: guests.agencyCheckCardsByPerson,
-          issuedCardByPerson: guests.issuedCardByPerson,
-          courseMaterialsDoneByPerson: guests.courseMaterialsDoneByPerson,
-          courseProgressByPerson: guests.courseProgressByPerson,
-          sameNameHeldSeats: guests.sameNameHeldSeats,
-          aboardAtSea: guests.aboardAtSea,
-          sameNamePeople: guests.sameNamePeople,
-          dependentCharters: guests.dependentCharters,
-          trainingMarks: guests.trainingMarks,
-          heldSeatLastDiveDay: guests.heldSeatLastDiveDay,
-          packageDivesByBooking: guests.packageDivesByBooking,
-          paymentMarksByBooking: guests.paymentMarksByBooking,
-          keepOpenBookingId,
-          paymentMarkRetry,
-          partyPreview,
-          namesakeRefusedBookingId,
-          participantTypeCertBookingId,
-        }}
-        actions={{
-          markRosterWaiverInPersonAction: actions.markRosterWaiverInPersonAction,
-          markPaymentAction: actions.markPaymentAction,
-          previewPartyPaymentAction: actions.previewPartyPaymentAction,
-          markPartyPaidAction: actions.markPartyPaidAction,
-          removeBookingAction: actions.removeBookingAction,
-          moveSeat,
-          setParticipantTypeAction: actions.setParticipantTypeAction,
-          confirmIdentityAction: actions.confirmDiverIdentityAction,
-          splitIdentityAction: actions.splitDiverIdentityAction,
-          repointIdentityAction: actions.repointDiverIdentityAction,
-          sendNewWaiverAction: actions.sendNewWaiverAction,
-          addNoteAction: actions.addInternalNoteAction,
-          deleteNoteAction: actions.deleteInternalNoteAction,
-          saveEmergencyContactAction: actions.saveRosterEmergencyContactAction,
-          certifyDiverAction: guests.certifies ? actions.certifyDiverAction : undefined,
-          saveCourseNextStepAction: actions.saveCourseNextStepAction,
-          markCardProcessedAction: actions.markCardProcessedAction,
-          setCourseMaterialsDoneAction: guests.courseHasMaterials
-            ? actions.setCourseMaterialsDoneAction
-            : undefined,
-          setCourseStepDoneAction:
-            guests.courseSteps.length > 0 ? actions.setCourseStepDoneAction : undefined,
-          setElearningCodeAction: elearningCodesOffered(guests, actions),
-          elearningCheckAction: guests.courseHasMaterials
-            ? actions.elearningCheckAction
-            : undefined,
-          referralStudentAction: actions.referralStudentAction,
-          // A finished departure is its record: nothing on it is checked.
-          agencyCheckAction: record ? undefined : actions.agencyCheckAction,
-          agencyListedAction: record ? undefined : actions.agencyListedAction,
-          // A course form signed on paper (ADR 20261008-course-forms).
-          recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
-          // A training dive on a charter.
-          markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
-          clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
-          updatePickupAction: offersHotelPickup ? actions.updateBookingPickupAction : undefined,
-          // Only a departure that serves lunch aboard asks for a lunch note.
-          updateDietaryNoteAction: trip.lunchAboard
-            ? actions.updateBookingDietaryNoteAction
-            : undefined,
-        }}
+        trip={ledgerTrip(context)}
+        rows={ledgerRows(context)}
+        actions={ledgerActions(context, moveSeat)}
         slots={{
           arrival,
           record,
@@ -575,62 +604,62 @@ function FillingCard({
   // waiting and the form closed, the card would be a bare heading.
   if (elsewhere && waiting === 0 && !addHref && !carry) return null;
   return (
-    <FillSeatsCard
-      heading={
-        // Sold elsewhere, nothing is said about seats to sell: who asked for
-        // this departure, when somebody did, else the add itself.
-        elsewhere
-          ? waiting > 0
-            ? t("trips.whoWantsIn.heading", { count: waiting })
-            : t("trips.clock.filling.addGuests")
-          : spotsRemaining(seatsOnSale(trip)) > 0
-            ? t("trips.clock.filling.fillLast", { count: spotsRemaining(seatsOnSale(trip)) })
-            : t("trips.whoWantsIn.heading", { count: waiting })
-      }
-      groups={groups}
-      canOffer={acceptsDivers && mayInviteFromWaitlist}
-      bulk={
-        acceptsDivers && mayInviteFromWaitlist && !elsewhere
-          ? {
-              batch: bulkOfferBatch(offer, t, locale),
-              result: {
-                sent: t.raw("trips.clock.filling.offerResult"),
-                alreadyEmailed: t.raw("trips.clock.filling.offerAlreadyEmailed"),
-              },
-              locale,
-            }
-          : null
-      }
-      discount={mayDiscount ? offerDiscountCopy(t, currency, locale) : null}
-      pastGuests={
-        !elsewhere && acceptsDivers && guests.inviteSuggestions
-          ? {
-              count: guests.inviteSuggestions.total,
-              list: (
-                <InviteSuggestionsGroup
-                  suggestions={guests.inviteSuggestions}
-                  action={actions.invitePastDiverAction}
-                  locale={locale}
-                  timeZone={timezone}
-                />
-              ),
-            }
-          : null
-      }
-      addHref={addHref}
-      addForm={addOpen ? <AddDiverGroup context={context} /> : null}
-      addLabel={elsewhere ? t("trips.clock.filling.typeOrPaste") : undefined}
-      bookingLink={!elsewhere}
-      carry={carry}
-      trip={{
-        id: trip.id,
-        shopSlug,
-        shopName,
-        title: trip.title,
-        when: formatShortDate(trip.startsAt, locale, timezone),
-      }}
-      t={t}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={OFFER_WORDS}>
+      <FillSeatsCard
+        heading={
+          // Sold elsewhere, nothing is said about seats to sell: who asked for
+          // this departure, when somebody did, else the add itself.
+          elsewhere
+            ? waiting > 0
+              ? t("trips.whoWantsIn.heading", { count: waiting })
+              : t("trips.clock.filling.addGuests")
+            : spotsRemaining(seatsOnSale(trip)) > 0
+              ? t("trips.clock.filling.fillLast", { count: spotsRemaining(seatsOnSale(trip)) })
+              : t("trips.whoWantsIn.heading", { count: waiting })
+        }
+        groups={groups}
+        canOffer={acceptsDivers && mayInviteFromWaitlist}
+        bulk={
+          acceptsDivers && mayInviteFromWaitlist && !elsewhere
+            ? {
+                batch: bulkOfferBatch(offer, t, locale),
+                locale,
+              }
+            : null
+        }
+        discount={
+          mayDiscount ? { currencySymbol: currencySymbol(toShopCurrency(currency), locale) } : null
+        }
+        pastGuests={
+          !elsewhere && acceptsDivers && guests.inviteSuggestions
+            ? {
+                count: guests.inviteSuggestions.total,
+                list: (
+                  <InviteSuggestionsGroup
+                    suggestions={guests.inviteSuggestions}
+                    action={actions.invitePastDiverAction}
+                    locale={locale}
+                    timeZone={timezone}
+                  />
+                ),
+              }
+            : null
+        }
+        addHref={addHref}
+        addForm={addOpen ? <AddDiverGroup context={context} /> : null}
+        addLabel={elsewhere ? t("trips.clock.filling.typeOrPaste") : undefined}
+        bookingLink={!elsewhere}
+        carry={carry}
+        trip={{
+          id: trip.id,
+          shopSlug,
+          shopName,
+          title: trip.title,
+          when: formatShortDate(trip.startsAt, locale, timezone),
+        }}
+        t={t}
+      />
+    </StaffIntlProvider>
   );
 }
 
@@ -834,15 +863,4 @@ function CarryWaitlistForm({
       </div>
     </form>
   );
-}
-
-/** The words of an offer's optional discount, in the shop's currency. */
-function offerDiscountCopy(t: StaffTranslator, currency: string | null, locale: string) {
-  return {
-    toggle: t("trips.whoWantsIn.addDiscount"),
-    hint: t("trips.whoWantsIn.discountHint"),
-    amountAriaLabel: t("trips.lastMinute.discountPercentAriaLabel"),
-    kindAriaLabel: t("trips.lastMinute.discountKindAriaLabel"),
-    currencySymbol: currencySymbol(toShopCurrency(currency), locale),
-  };
 }

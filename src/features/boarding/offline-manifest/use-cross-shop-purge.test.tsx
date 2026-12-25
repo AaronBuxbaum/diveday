@@ -30,7 +30,7 @@ function setup(tripId: string, tenant: string | null) {
   const props = {
     tripId,
     tenantSlugRef: { current: "stale-shop" },
-    getTenantRound: vi.fn(() => 1),
+    getTenantRound: vi.fn<() => number | null>(() => 1),
     resolveTenant: vi.fn(async () => tenant),
     dispatchSaved: vi.fn(),
     setList: vi.fn<SetList>(),
@@ -71,6 +71,15 @@ describe("useCrossShopPurge", () => {
     expect(props.tenantSlugRef.current).toBeNull();
     await waitFor(() => expect(props.resolveTenant).toHaveBeenCalledTimes(1));
     expect(props.onTenantVerified).toHaveBeenCalledWith("blue-mantis");
+  });
+
+  it("purges nothing under a shop whose round has already closed", async () => {
+    const { props } = setup("", "blue-mantis");
+    props.getTenantRound.mockReturnValue(null);
+    await waitFor(() => expect(props.getTenantRound).toHaveBeenCalled());
+    await act(async () => {});
+    expect(props.onTenantVerified).not.toHaveBeenCalled();
+    expect(purge).not.toHaveBeenCalled();
   });
 
   it("re-verifies and purges again after a sync detects a shop switch", async () => {

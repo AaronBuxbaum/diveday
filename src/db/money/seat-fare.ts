@@ -1,6 +1,10 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { checkoutHoldsMoneyForSeat, fareTakenByCheckouts } from "@/db/money/checkout-shares";
+import {
+  checkoutHoldsMoneyForSeat,
+  fareTakenByCheckouts,
+  handedBackSince,
+} from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema";
@@ -32,7 +36,7 @@ export const fareInvoiceOpen =
 
 const fareLinesOfOrder = sql`(select coalesce(sum(${orderLineItems.quantity} * ${orderLineItems.unitAmountCents}), 0) from ${orderLineItems} where ${orderLineItems.shopId} = ${orders.shopId} and ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${FARE_OR_DEPOSIT_LINE_KINDS})`;
 
-const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${orders.refundedCents})) from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and not exists (select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${orders.shopId} and ${paymentOperationIntents.orderId} = ${orders.id} and ${undrawnSettlementHold()}))`;
+const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${orders.refundedCents})) from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and not ${handedBackSince(sql`${orders.id}`)} and not exists (select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${orders.shopId} and ${paymentOperationIntents.orderId} = ${orders.id} and ${undrawnSettlementHold()}))`;
 
 const fareFromReceiptsCents = (landingSessionId?: string | null) => {
   const checkouts = fareTakenByCheckouts(landingSessionId);
@@ -75,6 +79,26 @@ export const paidOnlyExtras =
   sql`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 then ${receiptsHoldOnlyExtras} else false end)`.mapWith(
     asBoolean,
   );
+
+export async function heldForExtrasAlone(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [seat] = await db
+    .select({
+      extrasAlone:
+        sql`${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 and ${receiptsHoldOnlyExtras}`.mapWith(
+          asBoolean,
+        ),
+    })
+    .from(bookingPayments)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, bookingPayments.shopId)),
+    )
+    .where(and(eq(bookingPayments.shopId, shopId), eq(bookingPayments.bookingId, bookingId)));
+  return seat?.extrasAlone ?? false;
+}
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "manualHeldCents">;
 

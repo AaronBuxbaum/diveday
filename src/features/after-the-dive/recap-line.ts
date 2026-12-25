@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { fillFacts, hasNumberWord, promptLanguage, VOICE_RULES } from "@/lib/ai/assists/facts";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
-import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * **recap**: from the crew's logged sightings and the sites and conditions they
@@ -135,26 +134,4 @@ export function recapLine(
     /(^|[.!?]\s+)(\p{Ll})/gu,
     (_whole, gap: string, letter: string) => `${gap}${letter.toUpperCase()}`,
   );
-}
-
-const FixtureLog = z.object({
-  sites: z
-    .array(
-      z.object({
-        placeholder: z.string(),
-        sightings: z.array(z.object({ species: z.string(), count: z.string() })).optional(),
-      }),
-    )
-    .optional(),
-});
-
-export function recapLineFixture(request: { messages: unknown }): unknown {
-  const [message]: unknown[] = Array.isArray(request.messages) ? request.messages : [];
-  const log = FixtureLog.parse(JSON.parse(String(fieldOf(message, "content") ?? "{}")));
-  const site = log.sites?.[0];
-  const sighting = site?.sightings?.[0];
-  // i18n-exempt: a canned model answer for the browser fleet (e2e-fixtures.ts), never DiveDay copy
-  if (!site || !sighting) return { text: "Back on the boat with the whole crew." };
-  // i18n-exempt: a canned model answer for the browser fleet (e2e-fixtures.ts), never DiveDay copy
-  return { text: `${sighting.count} ${sighting.species} at ${site.placeholder} today.` };
 }

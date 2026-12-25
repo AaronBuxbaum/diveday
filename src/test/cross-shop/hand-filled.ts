@@ -15,7 +15,6 @@ import {
   countRefundToSeat,
   heldForSeatByCheckout,
   shareNotReturnedToSeat,
-  sharesNotReturnedToSeats,
 } from "@/db/money/checkout-shares";
 import {
   depositBalanceOf,
@@ -32,13 +31,13 @@ import {
   releaseBookingCheckoutClaim,
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
-import {
-  seatHeldFromCheckout,
-  seatsHeldFromCheckouts,
-  stripeHeldAfterRefund,
-} from "@/db/money/seat-checkouts";
-import { seatFareCovered } from "@/db/money/seat-fare";
+import { takeOffWhatCameBack } from "@/db/money/refunds/repeated-refund";
+import { seatHeldFromCheckout, seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
+import { heldForExtrasAlone, seatFareCovered } from "@/db/money/seat-fare";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
+import { handedBackBeforeReopening } from "@/db/money/seat-sources";
 import { resolveMediaDeletion } from "@/db/platform/media-deletions";
+import { staffRemovedSeat } from "@/db/platform/operations";
 import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
 import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
 import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
@@ -267,6 +266,20 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
       },
     ],
   ],
+  [heldForExtrasAlone, (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }]],
+  [staffRemovedSeat, (p) => [{ shopId: p.shop.id, bookingId: p.values.emptiedBookingId }]],
+  [
+    takeRefundOffSeat,
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.emptiedBookingId,
+        from: { checkoutId: p.values.emptiedCheckoutId },
+        cents: 1,
+        operation: "stripe_dashboard_refund",
+      },
+    ],
+  ],
   [
     seatFareCovered,
     (p) => [{ shopId: p.shop.id, bookingId: p.values.depositBookingId, seat: null }],
@@ -292,13 +305,6 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
     ],
   ],
   [
-    sharesNotReturnedToSeats,
-    (p) => [
-      p.shop.id,
-      [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
-    ],
-  ],
-  [
     countRefundToSeat,
     (p) => [
       {
@@ -317,15 +323,6 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
       { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
       [{ bookingId: p.values.checkoutBookingId }, { bookingId: p.values.depositBookingId }],
       [],
-    ],
-  ],
-  [
-    stripeHeldAfterRefund,
-    (p) => [
-      p.shop.id,
-      { bookingId: p.values.checkoutBookingId, amountCents: 100_000, manualHeldCents: 0 },
-      "00000000-0000-4000-8000-000000000000",
-      100_000,
     ],
   ],
   [
@@ -400,6 +397,24 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
     (p) => [{ shopId: p.shop.id, bookingId: p.values.bookingId }, async () => p.shop.id],
   ],
   [settleHeldSend, (p) => [{ shopId: p.shop.id, id: p.values.claimedSendId }, "sent"]],
+  [
+    takeOffWhatCameBack,
+    (p) => [
+      {
+        id: p.values.handedBackCheckoutId,
+        shopId: p.shop.id,
+        bookingIds: [p.values.handedBackBookingId],
+      },
+      1,
+    ],
+  ],
+  [
+    handedBackBeforeReopening,
+    (p) => [
+      { shopId: p.shop.id, bookingId: p.values.handedBackBookingId },
+      { checkoutId: p.values.handedBackCheckoutId },
+    ],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
   [

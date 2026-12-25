@@ -20,6 +20,7 @@ import {
   bookings,
   incidentReports,
   includingDeleted,
+  includingRehearsals,
   interests,
   shops,
   tripReviews,
@@ -218,8 +219,8 @@ async function readEmergencyReads(
           departureStartsAt: tripsWithDeleted.startsAt,
         })
         .from(activityEvents)
-        // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingDeleted(tripsWithDeleted), departure)
+        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
+        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
         .where(
           and(
             eq(activityEvents.shopId, shopId),
@@ -239,8 +240,8 @@ async function readEmergencyReads(
       db
         .select({ reader: readerName, count: reads })
         .from(activityEvents)
-        // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingDeleted(tripsWithDeleted), departure)
+        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
+        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
         .where(
           and(
             eq(activityEvents.shopId, shopId),

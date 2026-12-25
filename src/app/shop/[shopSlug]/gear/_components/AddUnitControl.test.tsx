@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonClass } from "@/components/ui/button";
+import { scrimOf } from "@/test/scrim";
 import { AddUnitControl } from "./AddUnitControl";
 
 afterEach(() => {
@@ -63,7 +64,7 @@ describe("AddUnitControl", () => {
       if (door === "header") {
         fireEvent.keyDown(document, { key: "Escape" });
       } else {
-        fireEvent.click(screen.getByRole("presentation"));
+        fireEvent.click(scrimOf(dialog));
       }
       expect(screen.queryByRole("dialog")).toBeNull();
     }

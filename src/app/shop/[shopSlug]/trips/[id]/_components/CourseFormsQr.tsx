@@ -1,41 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/layer";
-import { fill } from "@/i18n/fill";
+import { RawImage } from "@/components/ui/RawImage";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import type { QrSigning } from "./qr-signing";
 
 type QrResult = { ok: true; qr: string } | { ok: false; guardianCheck?: true };
 type ShowOptions = { guardianPresent?: boolean };
-type Copy = {
-  // copy-type-ok: there when the rule was set
-  show: string;
-  // copy-type-ok: there when the rule was set
-  showFor: string;
-  // copy-type-ok: there when the rule was set
-  title: string;
-  // copy-type-ok: there when the rule was set
-  scan: string;
-  // copy-type-ok: there when the rule was set
-  close: string;
-  // copy-type-ok: there when the rule was set
-  loading: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-  /** A minor's code waits on the desk saying a guardian is here to co-sign. */
-  // copy-type-ok: there when the rule was set
-  guardianCheck?: string;
-  // copy-type-ok: there when the rule was set
-  guardianConfirm?: string;
-};
+
 type Selection = { bookingId: string; name: string };
 const QrContext = createContext<null | {
   show: (selection: Selection) => void;
-  label: string;
-  labelFor: string;
+  signing: QrSigning;
 }>(null);
 
 /** One dialog owns the credential, so switching or closing destroys the previous image. */
@@ -43,13 +24,13 @@ export function CourseFormsQrProvider<Seat extends object>({
   children,
   action,
   seat,
-  copy,
+  signing,
 }: {
   children: ReactNode;
   /** Asked with the page's own `seat` (its departure, its party) and the student shown. */
   action: (shown: Seat & { bookingId: string; guardianPresent?: boolean }) => Promise<QrResult>;
   seat: Seat;
-  copy: Copy;
+  signing: QrSigning;
 }) {
   const [selected, setSelected] = useState<Selection | null>(null);
   // What the desk already confirmed for the person shown, kept for a fresh code.
@@ -57,13 +38,6 @@ export function CourseFormsQrProvider<Seat extends object>({
   const [result, setResult] = useState<QrResult | null>(null);
   const [monitoring, setMonitoring] = useState(false);
   const generation = useRef(0);
-  // effect-ok: over the limit when the rule was set
-  useEffect(
-    () => () => {
-      generation.current++;
-    },
-    [],
-  );
   const close = () => {
     generation.current++;
     setResult(null);
@@ -91,14 +65,14 @@ export function CourseFormsQrProvider<Seat extends object>({
       });
   };
   return (
-    <QrContext.Provider value={{ show, label: copy.show, labelFor: copy.showFor }}>
+    <QrContext.Provider value={{ show, signing }}>
       {children}
       {monitoring ? <LiveRefresh holdAfterTapMs={5000} /> : null}
       {selected ? (
         <CourseFormsQrDialog
           selected={selected}
           result={result}
-          copy={copy}
+          signing={signing}
           onClose={close}
           onGuardianConfirmed={() => show(selected, { guardianPresent: true })}
         />
@@ -110,59 +84,59 @@ export function CourseFormsQrProvider<Seat extends object>({
 function CourseFormsQrDialog({
   selected,
   result,
-  copy,
+  signing,
   onClose,
   onGuardianConfirmed,
 }: {
   selected: Selection;
   result: QrResult | null;
-  copy: Copy;
+  signing: QrSigning;
   onClose: () => void;
   onGuardianConfirmed: () => void;
 }) {
   const router = useRouter();
+  const t = useStaffTranslations();
   const close = () => {
     onClose();
     router.refresh();
   };
   return (
-    <Dialog open onClose={close} title={copy.title}>
+    <Dialog open onClose={close} title={t(signing.title)}>
       <p className="font-semibold">{selected.name}</p>
-      <p className="mt-2">{copy.scan}</p>
+      <p className="mt-2">{t(signing.scan)}</p>
       {result === null ? (
         <p role="status" className="mt-4">
-          {copy.loading}
+          {t(signing.loading)}
         </p>
       ) : result.ok ? (
-        // biome-ignore lint/performance/noImgElement: local data URL, never a remote image.
-        <img
+        <RawImage
           src={result.qr}
-          alt={copy.title}
+          alt={t(signing.title)}
           width={256}
           height={256}
           className="mt-4 size-64 max-w-full"
         />
-      ) : result.guardianCheck && copy.guardianCheck && copy.guardianConfirm ? (
+      ) : result.guardianCheck && signing.guardian ? (
         // A minor's code waits on the desk's word that a guardian is here.
         <div className="mt-4">
-          <p role="status">{copy.guardianCheck}</p>
+          <p role="status">{t(signing.guardian.check)}</p>
           <button
             type="button"
             onClick={onGuardianConfirmed}
             className={buttonClass({ variant: "secondary", className: "mt-3" })}
           >
-            {copy.guardianConfirm}
+            {t(signing.guardian.confirm)}
           </button>
         </div>
       ) : (
-        <ErrorToast message={copy.failed} />
+        <ErrorToast message={t(signing.failed)} />
       )}
       <button
         type="button"
         onClick={close}
         className={buttonClass({ variant: "secondary", className: "mt-4" })}
       >
-        {copy.close}
+        {t(signing.close)}
       </button>
     </Dialog>
   );
@@ -177,15 +151,16 @@ export function CourseFormsQrButton({
   quiet?: boolean;
 }) {
   const context = useContext(QrContext);
+  const t = useStaffTranslations();
   if (!context) return null;
   return (
     <button
       type="button"
-      aria-label={fill(context.labelFor, { name })}
+      aria-label={t(context.signing.showFor, { name })}
       onClick={() => context.show({ bookingId, name })}
       className={buttonClass({ variant: quiet ? "ghost" : "secondary" })}
     >
-      {context.label}
+      {t(context.signing.show)}
     </button>
   );
 }

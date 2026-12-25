@@ -13,6 +13,7 @@ import { MIGRATION_GUIDES } from "../src/lib/public-site/migration-guides";
 import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
+import { staysTheSame } from "./stays-the-same";
 
 const diver = diverTranslator("en-US");
 
@@ -337,10 +338,7 @@ test("the walkthrough's bar fills as the clock, and holding the screen freezes i
   if (!box) throw new Error("no screen to hold");
   await page.mouse.move(box.x + box.width / 2, box.y + 40);
   await page.mouse.down();
-  const frozen = await filled();
-  // diveday:allow-e2e-hygiene sleep: proving that nothing moves needs a real interval to pass
-  await page.waitForTimeout(1000);
-  expect(await filled()).toBe(frozen);
+  const frozen = await staysTheSame(filled, 1000);
   await page.mouse.up();
   await expect.poll(filled).toBeGreaterThan(frozen);
 });

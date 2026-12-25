@@ -19,6 +19,7 @@ import {
   refundBookingOnShopCancellation,
   type ShopCancellationRefundOutcome,
 } from "@/db/money/refunds";
+import { staffRemovedSeat } from "@/db/platform/operations";
 import { bookings } from "@/db/schema";
 import type {
   AfterDeadline,
@@ -71,6 +72,18 @@ export async function markCancellationRefundOwed(
         isNull(bookings.cancellationRefundOwedAt),
       ),
     );
+}
+
+export async function markFailedRefundOwed(
+  db: DbExecutor,
+  seat: { shopId: string; bookingId: string },
+): Promise<void> {
+  if (!(await seatStillCancelled(db, seat))) return;
+  await markCancellationRefundOwed(db, {
+    ...seat,
+    reason: "refund_failed",
+    by: (await staffRemovedSeat(db, seat)) ? "shop" : "diver",
+  });
 }
 
 /** Clear the mark: the money went back, or the shop keeps it. */

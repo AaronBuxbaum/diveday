@@ -10,8 +10,8 @@ import type { TripRows } from "@/db/schema";
  * — carries this. Staff operations reads do not: a
  * rehearsal is meant to be seated, checked in and rolled-called like the real
  * thing. `src/db/money/rehearsal-coverage.test.ts` walks the outward modules and
- * fails any read of `trips` in them that carries neither this nor a
- * `diveday:allow-rehearsal: <why>` comment.
+ * fails any read of `trips` in them that carries neither this nor
+ * `includingRehearsals()`.
  */
 export const notRehearsal = (trip: TripRows) => eq(trip.isRehearsal, false);
 

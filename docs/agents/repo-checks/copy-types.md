@@ -13,4 +13,4 @@ A copy type is the message bundle retyped: once in the type, once where a server
 5. In tests, `renderStaff()` (`src/test/staff-intl.tsx`) replaces a fixture of made-up words.
 6. Render again, compare the HTML byte for byte, then bank the fall.
 
-A route with a budget in `scripts/perf-budget.mjs` must pass `pnpm build && pnpm perf:budget` before its conversion is kept: the first `useStaffTranslations()` on a route ships the translator to it.
+A route with a budget in `scripts/perf-budget.mjs` must pass `pnpm build && pnpm perf:budget` before its conversion is kept. The words arrive parsed (ADR 20261224-staff-words-parsed-on-the-server), so `useStaffTranslations()` itself costs under 1 KB.
