@@ -302,7 +302,8 @@ export function readShopAnswer(
   question: ShopQuestion,
   raw: string | null | undefined,
 ): ShopAnswerValue | null | "invalid" {
-  const value = normalizeShopText(raw ?? "");
+  if (typeof raw !== "string") return null;
+  const value = normalizeShopText(raw);
   if (value === "") return null;
   if (CONTROL_CHARACTER.test(value)) return "invalid";
   switch (question.kind) {
@@ -428,11 +429,11 @@ export function draftShopAnswersFrom(
   if (questions.length === 0) return null;
   const draft: DraftShopAnswers = {};
   for (const question of questions) {
-    const raw = read(question.id) ?? "";
+    const raw = read(question.id);
     const answer = readShopAnswer(question, raw);
     if (answer !== null && answer !== "invalid") draft[question.id] = answer;
     else if (answer === "invalid" && question.kind === "number") {
-      const typed = normalizeShopText(raw);
+      const typed = normalizeShopText(String(raw));
       if (isNumberAsTyped(typed)) draft[question.id] = typed;
     }
   }

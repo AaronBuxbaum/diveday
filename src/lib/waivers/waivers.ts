@@ -1037,7 +1037,7 @@ export function overriddenReferral(
  */
 function decisionOrder(record: WaiverRecord): [number, number] {
   const recorded = mustExist(
-    record.medicalClearedAt ?? record.medicalClearanceDeclinedAt,
+    [record.medicalClearedAt, record.medicalClearanceDeclinedAt].find((at) => at !== null),
     "a physician's answer",
   ).getTime();
   const day = record.medicalClearanceEvaluatedOn

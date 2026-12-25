@@ -30,6 +30,9 @@ describe("the handles an erased diver is matched by", () => {
 
   it("reads a name given family-name first as the same person", () => {
     expect(buddyMemberNameMatch("Dana Lee")).toBe("\\yDana\\s+Lee\\y|\\yLee,?\\s+Dana\\y");
+    expect(buddyMemberNameMatch("Mary Ann Lee")).toBe(
+      "\\yMary\\s+Ann\\s+Lee\\y|\\yLee,?\\s+Mary\\s+Ann\\y",
+    );
     expect(buddyMemberNameMatch("Madonna")).toBe("\\yMadonna\\y");
     expect(buddyMemberNameMatch("Al")).toBeUndefined();
     expect(buddyMemberNameMatch("Jo (Al)")).toBe("\\yJo\\s+\\(Al\\)|\\yAl,?\\s+Jo\\y");

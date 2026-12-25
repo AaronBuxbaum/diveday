@@ -214,8 +214,7 @@ export async function recordCourseFormVersion(
         .where(
           and(eq(courseFormVersions.formId, form.id), eq(courseFormVersions.shopId, input.shopId)),
         )
-        .orderBy(desc(courseFormVersions.version))
-        .limit(1),
+        .orderBy(desc(courseFormVersions.version)),
       "the course form's current version",
     );
     const next = {
@@ -242,8 +241,7 @@ export async function recordCourseFormVersion(
               eq(peopleWithRemoved.id, input.actorPersonId),
               eq(peopleWithRemoved.shopId, input.shopId),
             ),
-          )
-          .limit(1),
+          ),
         "the staffer who changed the form",
       );
       await recordActivityRow(tx, {
@@ -1489,8 +1487,7 @@ async function insertRecord(
           eq(courseFormVersions.id, input.form.versionId),
           eq(courseFormVersions.shopId, input.shopId),
         ),
-      )
-      .limit(1),
+      ),
     "the course form version being signed",
   );
   const guardianColumns = input.guardian
@@ -1551,7 +1548,6 @@ async function insertRecord(
           eq(courseFormRecords.shopId, input.shopId),
         ),
       )
-      .limit(1)
       // Locked: the seal check below and the write after it must see one row,
       // never one an erasure or a merge rewrote in between.
       .for("update"),

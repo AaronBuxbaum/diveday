@@ -244,6 +244,56 @@ describe("staff records a paper / in-person signature", () => {
     expect(rows).toHaveLength(0);
   });
 
+  it("files a seat's own paper release though the diver already holds one without a seat", async () => {
+    const { db, shop, booking } = await waiverContext();
+    const staff = await staffPerson(db, shop.id);
+    const file = (subject: { bookingId: string } | { personId: string }) =>
+      recordInPersonWaiver(db, {
+        shopId: shop.id,
+        subject,
+        recordedByPersonId: staff.id,
+        medicalAttested: true,
+        now,
+      });
+    const own = await file({ personId: booking.personId });
+    expect(own).toMatchObject({ ok: true, alreadySigned: false });
+    const seat = await file({ bookingId: booking.id });
+    expect(seat).toMatchObject({ ok: true, alreadySigned: false });
+    expect(await file({ bookingId: booking.id })).toEqual({
+      ...seat,
+      alreadySigned: true,
+      awaitsPhysician: false,
+    });
+  });
+
+  it("files a minor's guardian of the same name once the staffer says both signed", async () => {
+    const { db, shop, booking, person } = await waiverContext();
+    const staff = await staffPerson(db, shop.id);
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "2012-01-01" })
+      .where(eq(peopleWithRemoved.id, person.id));
+    const file = (namesakeAttested: boolean) =>
+      recordInPersonWaiver(db, {
+        shopId: shop.id,
+        subject: { bookingId: booking.id },
+        recordedByPersonId: staff.id,
+        medicalAttested: true,
+        guardian: { name: person.fullName, relationship: "parent", namesakeAttested },
+        now,
+      });
+    expect(await file(false)).toEqual({ ok: false, reason: "guardian_name_matches_diver" });
+    expect(await file(true)).toMatchObject({ ok: true, alreadySigned: false });
+    const [record] = await db
+      .select()
+      .from(waiverRecords)
+      .where(eq(waiverRecords.bookingId, booking.id));
+    expect(record).toMatchObject({
+      guardianName: person.fullName,
+      guardianSignatureMethod: "in_person_attested_namesake",
+    });
+  });
+
   it("refuses a seat that is not there, a departure called off, and a shop with no release", async () => {
     const { db, shop, booking, trip } = await waiverContext();
     const staff = await staffPerson(db, shop.id);

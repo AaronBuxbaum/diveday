@@ -434,6 +434,13 @@ describe("drafts", () => {
     expect(restore(20280229)).toEqual({});
   });
 
+  it("restores a choice the question still offers, and nothing else", () => {
+    const restore = (value: unknown) => restoreDraftShopAnswers([heard], { [heard.id]: value });
+    expect(restore("Our hotel")).toEqual({ [heard.id]: "Our hotel" });
+    expect(restore("A cousin")).toEqual({});
+    expect(restore(2)).toEqual({});
+  });
+
   it("reads only what the draft itself holds", () => {
     expect(restoreDraftShopAnswers([dives, insured], { [insured.id]: true })).toEqual({
       [insured.id]: true,

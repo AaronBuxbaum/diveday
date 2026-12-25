@@ -187,6 +187,60 @@ describe("refusalHoldsSend", () => {
       thatSeat: await held({ bookingIds: [ctx.booking.id] }),
     }).toEqual({ withoutASeat: false, thatSeat: true });
   });
+
+  it("still holds for a release dated the same instant as the refusal", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    const opened = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: ctx.person.id,
+      actorPersonId: ctx.owner.id,
+      now: later,
+    });
+    if (!opened.ok) throw new Error(`owner's release refused: ${opened.reason}`);
+    const heldWhenOpenedAt = async (createdAt: Date) => {
+      await ctx.db
+        .update(waiverRecords)
+        .set({ createdAt })
+        .where(eq(waiverRecords.id, opened.recordId));
+      return refusalHoldsSend(ctx.db, {
+        shopId: ctx.shop.id,
+        actorPersonId: null,
+        at: later,
+        personId: ctx.person.id,
+      });
+    };
+    expect(await heldWhenOpenedAt(answeredAt)).toBe(true);
+    expect(await heldWhenOpenedAt(new Date(answeredAt.getTime() + 1))).toBe(false);
+  });
+
+  it("holds nothing once the diver signed a clean release on the shop's current terms", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    const opened = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: await secondSeat(ctx),
+      actorPersonId: ctx.owner.id,
+      now: new Date(answeredAt.getTime() + minute),
+    });
+    if (!opened.ok) throw new Error(`owner's release refused: ${opened.reason}`);
+    const held = () =>
+      refusalHoldsSend(ctx.db, {
+        shopId: ctx.shop.id,
+        actorPersonId: null,
+        at: later,
+        personId: ctx.person.id,
+      });
+    expect(await held()).toBe(true);
+    const signed = await completeWaiver(ctx.db, opened.key, {
+      signerName: ctx.person.fullName,
+      agreed: true,
+      medicalAnswers: clearAnswers,
+      now: new Date(answeredAt.getTime() + 2 * minute),
+    });
+    expect(signed).toMatchObject({ ok: true });
+    expect(await held()).toBe(false);
+  });
 });
 
 describe("opening a release while a physician's no stands", () => {

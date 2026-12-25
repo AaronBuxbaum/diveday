@@ -59,18 +59,9 @@ export const MIN_EXTENSION_VERSION = "1.10.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {
-  const inOrder = (value: string | null) =>
-    typeof value === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(value)
-      ? Number(
-          value
-            .split(".")
-            .map((part) => part.padStart(4, "0"))
-            .join(""),
-        )
-      : null;
-  const have = inOrder(version);
-  const need = inOrder(minimum);
-  return have !== null && need !== null && have >= need;
+  const isVersion = (value: string) => /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(value);
+  if (version === null || !isVersion(version) || !isVersion(minimum)) return false;
+  return version.localeCompare(minimum, "en-US", { numeric: true }) >= 0;
 }
 
 /** Whether this browser has the extension, and whether it is a copy the app talks to. */

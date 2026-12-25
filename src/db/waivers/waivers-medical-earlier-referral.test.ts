@@ -405,6 +405,8 @@ describe("a physician's letter that predates a re-signed referral", () => {
       code: "medical_answered_by_earlier_letter",
       actorPersonId: ctx.staff.id,
       params: expect.objectContaining({
+        actor: ctx.staff.fullName,
+        diver: ctx.person.fullName,
         referral: first?.id,
         record: second?.id,
         evaluated: LETTER_BETWEEN,

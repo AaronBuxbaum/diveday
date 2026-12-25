@@ -33,6 +33,7 @@ import {
   getCurrentWaiverTemplate,
   getSignedRecordShopAnswers,
   recordWaiverTemplate,
+  shopTimezone,
   standingWaiverExposure,
 } from "./waivers-templates";
 
@@ -825,4 +826,11 @@ describe("the terms in force", () => {
       .where(eq(bookings.id, booking.id));
     expect(await read()).toMatchObject({ identityHeld: true, shopAnswers: null });
   });
+});
+
+it("reads each shop's own zone for the guardian age rule", async () => {
+  const { db, shop } = await waiverContext();
+  const elsewhere = await insertShop(db, { timezone: "Pacific/Auckland" });
+  expect(await shopTimezone(db, elsewhere.id)).toBe("Pacific/Auckland");
+  expect(await shopTimezone(db, shop.id)).toBe(shop.timezone);
 });

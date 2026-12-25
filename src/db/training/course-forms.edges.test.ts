@@ -6,6 +6,7 @@ import {
   bookings,
   courseFormRecords,
   courseFormRequirements,
+  courseForms,
   courseFormVersions,
   peopleWithRemoved,
   tripAssignments,
@@ -255,6 +256,33 @@ describe("a training mark whose enrollment moves as it is read", () => {
         .where(eq(bookings.id, course.bookingId)),
     );
     expect(await lockCourseFormSeatRows(racing, shop.id, seat.id)).toBeNull();
+  });
+});
+
+describe("a form the course changes while a student signs it", () => {
+  it.each([
+    ["the course drops it", /from "courses".* for share/, "dropped"],
+    ["it is deleted", /from "course_forms".* for share/, "deleted"],
+  ])("takes no signature once %s", async (_, lock, how) => {
+    const setup = await charterContext(fileCtx);
+    const { db, shop, course, form } = setup;
+    const racing = withRacingStatement(db, lock, (executor) =>
+      how === "dropped"
+        ? executor.delete(courseFormRequirements).where(eq(courseFormRequirements.formId, form.id))
+        : executor
+            .update(courseForms)
+            .set({ deletedAt: setup.now })
+            .where(eq(courseForms.id, form.id)),
+    );
+    const signed = await signCourseForm(racing, {
+      shopId: shop.id,
+      bookingId: course.bookingId,
+      formVersionId: form.versionId,
+      signerName: course.fullName,
+      agreed: true,
+    });
+    expect(signed).toEqual({ ok: false, reason: "version_changed" });
+    expect(await db.select().from(courseFormRecords)).toEqual([]);
   });
 });
 
