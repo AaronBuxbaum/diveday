@@ -27,6 +27,26 @@ async function canceledSeat() {
   return { db, shop, trip, seat, book };
 }
 
+async function offeredRequest(tripId: string, name: string) {
+  const { db, shop } = ctx;
+  const request = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "date",
+    interest: "reef dive",
+    name,
+    email: `${name.toLowerCase().replaceAll(" ", "-")}@example.com`,
+  });
+  const offer = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "departure",
+    tripId,
+    parentInterestId: request.id,
+    partySize: 1,
+    offeredAt: nowDate(),
+  });
+  return { request, offer };
+}
+
 it("keeps the card a new diver said they hold", async () => {
   const { db, shop } = ctx;
   const trip = await insertTrip(db, shop.id);
@@ -62,21 +82,7 @@ describe("a seat booked again after a cancel", () => {
 
   it("is refused once the offer it was booked under is gone, and taken while it stands", async () => {
     const { db, shop, trip, seat, book } = await canceledSeat();
-    const request = await insertInterest(db, {
-      shopId: shop.id,
-      scope: "date",
-      interest: "reef dive",
-      name: "Sol Marin",
-      email: "sol-marin@example.com",
-    });
-    const offer = await insertInterest(db, {
-      shopId: shop.id,
-      scope: "departure",
-      tripId: trip.id,
-      parentInterestId: request.id,
-      partySize: 1,
-      offeredAt: nowDate(),
-    });
+    const { request, offer } = await offeredRequest(trip.id, "Sol Marin");
     expect(
       await associateDateRequestOfferBooking(db, {
         shopId: shop.id,
@@ -90,5 +96,24 @@ describe("a seat booked again after a cancel", () => {
     expect(await book()).toEqual({ ok: false, reason: "date_request_offer_unavailable" });
     await db.update(interests).set({ offeredAt: nowDate() }).where(eq(interests.id, offer.id));
     expect(await book()).toMatchObject({ ok: true, bookingId: seat.bookingId });
+  });
+
+  it("is refused when it is booked again for another request's offer", async () => {
+    const { db, shop, trip, seat, book } = await canceledSeat();
+    const own = await offeredRequest(trip.id, "Sol Marin");
+    const other = await offeredRequest(trip.id, "Noor Haddad");
+    expect(
+      await associateDateRequestOfferBooking(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        requestId: own.request.id,
+        bookingId: seat.bookingId,
+      }),
+    ).toBe(true);
+    await cancelBooking(db, shop.id, seat.bookingId);
+    expect(await book({ dateRequestInterestId: other.request.id })).toEqual({
+      ok: false,
+      reason: "date_request_departure_conflict",
+    });
   });
 });
