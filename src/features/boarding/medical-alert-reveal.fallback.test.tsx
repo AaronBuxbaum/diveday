@@ -208,10 +208,12 @@ describe("MedicalAlertReveal's emergency read", () => {
     }
   });
 
-  it("shows the words once the server allows the read", async () => {
-    emergency(async () => ({ ok: true, text: "Asthma" }));
+  it("shows the words once the server allows the read, sending the action nothing extra", async () => {
+    const show = vi.fn(async () => ({ ok: true as const, text: "Asthma" }));
+    emergency(show);
     fireEvent.click(screen.getByRole("button", { name: words.confirm }));
     expect(await screen.findByText("Asthma")).toBeVisible();
+    expect(show).toHaveBeenCalledExactlyOnceWith();
     expect(screen.queryByRole("button")).toBeNull();
   });
 

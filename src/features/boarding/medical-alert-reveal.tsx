@@ -196,7 +196,7 @@ function EmergencyRead({
     void failAfter(
       EMERGENCY_READ_TIMEOUT_MS,
       () => new Error("medical_alert_read_timeout"),
-      show,
+      () => show(),
     ).then(
       (result) =>
         settle(mine, () => {
