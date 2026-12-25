@@ -11,6 +11,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { WorkOrder } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { WORK_ORDER_TEXT_LIMITS } from "@/lib/gear/work-orders";
@@ -187,7 +188,7 @@ function JobForm({
         <DateField id="promised-on" name="promisedOn" defaultValue={workOrder.promisedOn ?? ""} />
       </Field>
       <Field label={t("workOrders.form.technician")} htmlFor="work-order-technician">
-        <select
+        <Select
           id="work-order-technician"
           name="technicianPersonId"
           defaultValue={workOrder.technicianPersonId ?? ""}
@@ -202,7 +203,7 @@ function JobForm({
               {member.person.fullName}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field
         label={t("workOrders.detail.technicianNotes")}

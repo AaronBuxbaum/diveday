@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
@@ -51,7 +52,7 @@ export function ActivityToolbar({
         <label className="sr-only" htmlFor="activity-person">
           {t("activity.log.personLabel")}
         </label>
-        <select
+        <Select
           id="activity-person"
           name="personId"
           defaultValue={personId}
@@ -64,14 +65,14 @@ export function ActivityToolbar({
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className={FIELD_CLASS}>
         <label className="sr-only" htmlFor="activity-kind">
           {t("activity.log.kindLabel")}
         </label>
-        <select
+        <Select
           id="activity-kind"
           name="kind"
           defaultValue={kind}
@@ -84,7 +85,7 @@ export function ActivityToolbar({
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <details open={Boolean(from || to)} className="group/filter w-full sm:w-auto">

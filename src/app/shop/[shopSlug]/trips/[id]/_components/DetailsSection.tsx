@@ -16,6 +16,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
@@ -297,14 +298,14 @@ function NameFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
                 select renders nothing with no hulls. */}
         {lenses.length > 0 ? (
           <Field label={t("lenses.tripFieldLabel")} hint={t("trips.details.optionalHint")}>
-            <select name="lensId" defaultValue={trip.lensId ?? ""} className={controlClass}>
+            <Select name="lensId" defaultValue={trip.lensId ?? ""} className={controlClass}>
               <option value="">{t("lenses.tripFieldNone")}</option>
               {lenses.map((lens) => (
                 <option key={lens.id} value={lens.id}>
                   {lens.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ) : null}
       </FieldGrid>
@@ -442,13 +443,13 @@ function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
           // The same words the board's add panel uses, from the same keys: the two forms
           // describe one departure and must not call its modes different things.
           <Field label={t("boats.diveModeLabel")}>
-            <select name="diveMode" defaultValue={trip.diveMode ?? "boat"} className={controlClass}>
+            <Select name="diveMode" defaultValue={trip.diveMode ?? "boat"} className={controlClass}>
               {modeOptions.map((mode) => (
                 <option key={mode} value={mode}>
                   {t(MODE_KEYS[mode])}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ) : null}
         {hasBoatDiving && boats.length > 0 ? (
@@ -461,14 +462,14 @@ function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
             currentCapacity={trip.capacity}
             copy={t.raw("schedule.builder.boatCapacityWarning")}
           >
-            <select name="boatId" defaultValue={trip.boatId ?? ""} className={controlClass}>
+            <Select name="boatId" defaultValue={trip.boatId ?? ""} className={controlClass}>
               <option value="">{t("boats.unassignedBoat")}</option>
               {boats.map((boat) => (
                 <option key={boat.id} value={boat.id}>
                   {boat.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </BoatCapacityField>
         ) : null}
       </FieldGrid>

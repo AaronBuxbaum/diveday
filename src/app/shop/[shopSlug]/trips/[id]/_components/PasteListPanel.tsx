@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { SeatDiverRefusal } from "@/features/bookings/seat-diver";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PasteListState } from "../paste-list-actions";
@@ -312,7 +313,7 @@ function PreviewRow({
         ) : null}
       </div>
       {row.candidates.length > 0 ? (
-        <select
+        <Select
           name={choiceField}
           defaultValue={row.choice}
           aria-label={t("trips.pasteList.whoLabel", { name: row.fullName })}
@@ -329,7 +330,7 @@ function PreviewRow({
                 : t("trips.pasteList.onFile", { name: candidate.fullName })}
             </option>
           ))}
-        </select>
+        </Select>
       ) : (
         <>
           <input type="hidden" name={choiceField} value="new" />

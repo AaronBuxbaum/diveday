@@ -21,6 +21,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { telHref } from "@/lib/messages/contact-links";
 import {
@@ -216,14 +217,14 @@ export function DateRequestForm({
             )}
             {recoveryActivity ? null : (
               <Field label={copy.whereYouAreUpTo}>
-                <select name="experience" className={controlClass}>
+                <Select name="experience" className={controlClass}>
                   <option value="">{copy.chooseOne}</option>
                   {COURSE_INQUIRY_EXPERIENCE.map((option) => (
                     <option key={option} value={option}>
                       {t(COURSE_INQUIRY_EXPERIENCE_KEYS[option])}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
             )}
             <Field label={copy.anythingElse} hint={t("common.optional")} className="sm:col-span-2">

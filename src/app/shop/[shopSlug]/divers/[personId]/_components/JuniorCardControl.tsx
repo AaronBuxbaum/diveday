@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 import { recordJuniorStatusAction } from "../card-actions";
@@ -70,13 +71,13 @@ export function JuniorCardControl({
       <form action={recordJuniorStatusAction.bind(null, personId)} className="mt-2 space-y-2">
         <input type="hidden" name="certificationId" value={card.id} />
         <Field label={t("divers.certifications.juniorCardSelect")}>
-          <select name="juniorStatus" required defaultValue="" className={controlClass}>
+          <Select name="juniorStatus" required defaultValue="" className={controlClass}>
             <option value="" disabled>
               {t("divers.certifications.juniorCardChoose")}
             </option>
             <option value="junior">{t("divers.certifications.juniorCardOptionJunior")}</option>
             <option value="full">{t("divers.certifications.juniorCardOptionFull")}</option>
-          </select>
+          </Select>
         </Field>
         <SubmitButton
           pendingLabel={t("words.busy.recording")}

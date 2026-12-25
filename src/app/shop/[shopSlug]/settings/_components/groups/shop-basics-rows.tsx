@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
+import { Select } from "@/components/ui/Select";
 import type { stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
 import { currencyOptions } from "@/i18n/currency-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
@@ -73,7 +74,7 @@ export function timezoneRow({ shop, t, banner, activeSection }: SettingsView) {
       <SectionNotice banner={banner} section="timezone" active={activeSection} />
       <FieldGrid as="form" action={saveTimezoneAction} columns={1} className="mt-4">
         <Field label={t("settings.main.timezone.label")}>
-          <select
+          <Select
             name="timezone"
             required
             defaultValue={shop.timezone || DEFAULT_TIMEZONE}
@@ -92,7 +93,7 @@ export function timezoneRow({ shop, t, banner, activeSection }: SettingsView) {
                 t(CURATED_TIMEZONE_KEYS[zone]),
               )}
             />
-          </select>
+          </Select>
         </Field>
         <FieldActions>
           <SubmitButton
@@ -169,20 +170,20 @@ export function unitsRow(
       ) : null}
       <FieldGrid as="form" action={saveUnitsAction} columns={2} className="mt-4">
         <Field label={t("settings.main.units.depthLabel")}>
-          <select name="depthUnit" defaultValue={shop.depthUnit} className={controlClass}>
+          <Select name="depthUnit" defaultValue={shop.depthUnit} className={controlClass}>
             <option value="meters">{t("settings.main.units.meters")}</option>
             <option value="feet">{t("settings.main.units.feet")}</option>
-          </select>
+          </Select>
         </Field>
         <Field label={t("settings.main.units.temperatureLabel")}>
-          <select
+          <Select
             name="temperatureUnit"
             defaultValue={shop.temperatureUnit}
             className={controlClass}
           >
             <option value="celsius">{t("settings.main.units.celsius")}</option>
             <option value="fahrenheit">{t("settings.main.units.fahrenheit")}</option>
-          </select>
+          </Select>
         </Field>
         {/* Owner/manager only (H-20260724-staff-role-reach): this decides what a diver's card is
             charged in. Hiding it is convenience — `saveUnitsAction` re-checks
@@ -190,7 +191,7 @@ export function unitsRow(
             field anyway. */}
         {canPayments ? (
           <Field label={t("settings.main.units.currencyLabel")}>
-            <select
+            <Select
               name="currency"
               defaultValue={toShopCurrency(shop.currency)}
               className={controlClass}
@@ -200,7 +201,7 @@ export function unitsRow(
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ) : null}
         {/* **What changing it will do**, and only once there is

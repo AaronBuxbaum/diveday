@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 
 export type LostItemFormCopy = {
   // copy-type-ok: there when the rule was set
@@ -61,14 +62,14 @@ export function LostItemForm({
         />
       </Field>
       <Field label={copy.seat}>
-        <select name="bookingId" defaultValue="" className={controlClass}>
+        <Select name="bookingId" defaultValue="" className={controlClass}>
           <option value="">{copy.noSeat}</option>
           {seats.map((seat) => (
             <option key={seat.bookingId} value={seat.bookingId}>
               {seat.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <FieldActions>
         <SubmitButton pendingLabel={copy.pending} className={buttonClass({ variant: "secondary" })}>

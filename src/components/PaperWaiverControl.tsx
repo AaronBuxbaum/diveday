@@ -5,6 +5,7 @@ import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceClass, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useHydrated } from "@/components/use-hydrated";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 import {
@@ -232,11 +233,11 @@ function PaperWaiverForm({
             />
           </Field>
           <Field label={copy.guardian.relationshipLabel}>
-            <select
+            <Select
               // **Keyed, unlike the two above it.** React re-applies a changed
               // `defaultValue`/`defaultChecked` to an input, so the form reset
               // that follows an action restores the echoed value there. It does
-              // not do the same for a `<select>`: the `selected` attribute
+              // not do the same for a `<Select>`: the `selected` attribute
               // stays on whichever option had it at mount, so the reset put
               // this box back on the disabled "choose one" placeholder — and,
               // because it is `required`, the browser then refused the retry
@@ -257,7 +258,7 @@ function PaperWaiverForm({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
       ) : null}

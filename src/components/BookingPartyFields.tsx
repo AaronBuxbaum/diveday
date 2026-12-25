@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsentNote";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { suggestEmailTypo } from "@/lib/people/email-typo";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
@@ -238,7 +239,7 @@ export function BookingPartyFields({
                       className="text-base"
                       error={fieldErrors?.[`participantType-${index}`]}
                     >
-                      <select
+                      <Select
                         name={`participantType-${index}`}
                         value={types[index] ?? "diver"}
                         ref={(select) => {
@@ -253,7 +254,7 @@ export function BookingPartyFields({
                             {choice.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                   ) : null}
                   {!usesLeadEmail(index) ? (

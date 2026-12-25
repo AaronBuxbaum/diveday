@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { IncidentPersonLine } from "@/db/safety/incident-reports";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
@@ -68,7 +69,7 @@ export function IncidentPeople({
         <form action={editing.addAction} className="mt-6 space-y-4 border-t border-border pt-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("incidents.people.who")}>
-              <select name="who" required defaultValue="" className={controlClass}>
+              <Select name="who" required defaultValue="" className={controlClass}>
                 <option value="" disabled>
                   {t("incidents.people.choose")}
                 </option>
@@ -100,7 +101,7 @@ export function IncidentPeople({
                   </optgroup>
                 ) : null}
                 <option value="outsider">{t("incidents.people.someoneElse")}</option>
-              </select>
+              </Select>
             </Field>
             <Field
               label={t("incidents.people.outsiderName")}

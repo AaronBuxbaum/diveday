@@ -11,6 +11,7 @@ import { ImageFileInput } from "@/components/ImageFileInput";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -138,7 +139,7 @@ function LandmarkCard({
           label={t("diveSites.form.landmarks.kindLabel")}
           className="w-full sm:w-auto sm:min-w-40"
         >
-          <select
+          <Select
             value={landmark.kind}
             onChange={(event) => {
               const kind = event.target.value;
@@ -151,7 +152,7 @@ function LandmarkCard({
                 {t(`diveSites.form.landmarks.kinds.${kind}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <Field

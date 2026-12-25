@@ -3,6 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
@@ -58,26 +59,26 @@ export function CardSightingForm({
               : "divers.certifications.sightCardHint",
           )}
         >
-          <select name="sightedAgency" className={controlClass}>
+          <Select name="sightedAgency" className={controlClass}>
             {Object.entries(AGENCY_KEYS).map(([value, key]) => (
               <option key={value} value={value}>
                 {t(key)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {claimedLevel ? (
           <Field
             label={t("divers.certifications.sightCardLevel")}
             description={t("divers.certifications.sightCardLevelHint")}
           >
-            <select name="sightedLevel" defaultValue={claimedLevel} className={controlClass}>
+            <Select name="sightedLevel" defaultValue={claimedLevel} className={controlClass}>
               {CERTIFICATION_LEVELS.map((value) => (
                 <option key={value} value={value}>
                   {t(`shared.readiness.certificationLevels.${value}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ) : null}
         <Field

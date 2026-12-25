@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
@@ -61,16 +62,16 @@ export function AddCertificationForm({
             className="mt-4 gap-y-3"
           >
             <Field label={t("divers.certifications.agency")}>
-              <select name="agency" className={controlClass}>
+              <Select name="agency" className={controlClass}>
                 {Object.entries(AGENCY_KEYS).map(([value, key]) => (
                   <option key={value} value={value}>
                     {t(key)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.cardLabel")}>
-              <select name="card" className={controlClass} defaultValue="level:open_water">
+              <Select name="card" className={controlClass} defaultValue="level:open_water">
                 <optgroup label={t("divers.certifications.cardKindLevel")}>
                   {CERTIFICATION_LEVELS.map((value) => (
                     <option key={value} value={`level:${value}`}>
@@ -86,7 +87,7 @@ export function AddCertificationForm({
                   ))}
                   <option value="nitrox">{t("divers.specialty.nitroxOption")}</option>
                 </optgroup>
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.cardNumber")}>
               <input name="identifier" required className={controlClass} />

@@ -5,6 +5,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SeatMove } from "./roster-model";
 
@@ -56,7 +57,7 @@ export function MoveSeatControl({
         description={t("trips.roster.moveSeatNote")}
         htmlFor={`move-seat-${bookingId}`}
       >
-        <select
+        <Select
           id={`move-seat-${bookingId}`}
           name="toTripId"
           required
@@ -74,7 +75,7 @@ export function MoveSeatControl({
               ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </Field>
       {partyNote ? <p className="text-base">{partyNote}</p> : null}
       {carriedChartersNote ? (

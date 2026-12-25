@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
@@ -43,14 +44,14 @@ export function RequirementFields({
   const levelField = (
     <FieldGrid columns={1}>
       <Field label={labels.level}>
-        <select name="minimumCertificationLevel" defaultValue={level} className={controlClass}>
+        <Select name="minimumCertificationLevel" defaultValue={level} className={controlClass}>
           <option value="">{labels.noLevel}</option>
           {REQUIRABLE_CERTIFICATION_LEVEL_KEYS.map(([value, key]) => (
             <option key={value} value={value}>
               {t(key)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </FieldGrid>
   );

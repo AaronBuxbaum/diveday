@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { choiceClass, controlClass, DateField } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
@@ -25,17 +26,18 @@ export function PersonExtras({
   const t = useStaffTranslations();
   const [minor, setMinor] = useState(false);
   const dobId = useId();
+  const typeId = useId();
   return (
     <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
-      <label className="grid gap-1 text-sm">
+      <label htmlFor={typeId} className="grid gap-1 text-sm">
         <span className="font-medium">{t("participants.roster.typeLabel")}</span>
-        <select name={typeField} defaultValue="diver" className={controlClass}>
+        <Select id={typeId} name={typeField} defaultValue="diver" className={controlClass}>
           {PARTICIPANT_TYPES.map((type) => (
             <option key={type} value={type}>
               {staffParticipantTypeLabel(t, type)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input

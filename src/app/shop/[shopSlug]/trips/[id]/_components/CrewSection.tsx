@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { TripCrewChange } from "@/db/trips/trips";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { mayCrew } from "@/lib/accounts/authz";
@@ -109,7 +110,7 @@ function TripCrewSection({
           {assignable.length > 0 ? (
             // The placeholder is visible text; aria-label supplies the accessible name.
             <div className="sm:w-fit">
-              <select
+              <Select
                 aria-label={t("trips.crew.assignLabel")}
                 defaultValue=""
                 data-hydrated={hydrated ? "true" : "false"}
@@ -127,7 +128,7 @@ function TripCrewSection({
                     {away.has(entry.id) ? ` — ${t("trips.crew.awayWarning")}` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           ) : null}
 

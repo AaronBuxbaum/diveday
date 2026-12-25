@@ -1,5 +1,6 @@
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PurchaseRow } from "./purchase-rows";
 
@@ -45,7 +46,7 @@ export function PurchaseLineFields({
           />
         </Field>
         <Field label={t("orders.new.lineItemKindLabel")}>
-          <select
+          <Select
             name={`kind-${index}`}
             className={controlClass}
             value={row.kind}
@@ -56,7 +57,7 @@ export function PurchaseLineFields({
                 {t(`orders.new.kind.${value}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("orders.new.quantityLabel")}>
           <input
