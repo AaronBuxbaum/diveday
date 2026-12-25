@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PaymentStatus } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import { EMPTY_DB as db } from "@/test/sentinel-db";
 import { elementsOf } from "@/test/server-tree";
@@ -18,7 +19,7 @@ const t = diverTranslator("en-US");
 
 afterEach(cleanup);
 
-function input(paymentStatus: string | null, shopName = "Blue Mantis Divers") {
+function input(paymentStatus: PaymentStatus | null, shopName = "Blue Mantis Divers") {
   return {
     paymentStatus,
     trip: { id: "trip-1", title: "Two-Tank Reef" },
@@ -50,6 +51,11 @@ describe("cancelledNotice", () => {
     expect(container.textContent).not.toContain(
       t("ready.cancelledSeatReleased", { trip: "Two-Tank Reef", shop: "Shop" }),
     );
+  });
+
+  it("tells a part-refunded diver to ask the shop for the rest", async () => {
+    render(await cancelledNotice(db, input("partly_refunded")));
+    expect(screen.getByText(t("ready.refundManual"))).toBeTruthy();
   });
 
   /**
