@@ -32,9 +32,9 @@ describe("a clash between two departures that read alike", () => {
     otherTitle: "Reef",
     boatName: "Hull",
   });
-  const rows = (state: Partial<TodayWave["crewClashState"]>) => {
+  const rows = (state: Partial<TodayWave["crewClashState"]>, names = boatNames) => {
     const quiet = rowsContext().wave.crewClashState;
-    const context = rowsContext({ boatNames, crewClashState: { ...quiet, ...state } });
+    const context = rowsContext({ boatNames: names, crewClashState: { ...quiet, ...state } });
     const actions: TodayAction[] = [];
     pushRollCallRows(actions, context);
     pushBoatClashRows(actions, context);
@@ -74,6 +74,22 @@ describe("a clash between two departures that read alike", () => {
         ]),
       }),
     ).toEqual([`crew-clash:${boatless.id}`]);
+  });
+
+  it("says each pair once when three departures share one hull", () => {
+    const pelican = twin("trip-c", "boat-p");
+    const three = [zephyr, pelican, aurora];
+    const boatClashes = new Map(
+      three.map((trip) => [
+        trip.id,
+        three.filter((other) => other !== trip).map((other) => boatClash(other.id)),
+      ]),
+    );
+    const names = new Map([...boatNames, ["boat-p", "Pelican"]]);
+    expect(rows({ departures: three, boatClashes }, names)).toEqual([
+      `boat-clash:${aurora.id}`,
+      `boat-clash:${pelican.id}`,
+    ]);
   });
 
   it("says it on the later departure when the earlier one says nothing", () => {

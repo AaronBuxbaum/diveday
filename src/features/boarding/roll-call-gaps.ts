@@ -618,11 +618,10 @@ function dayGaps(input: {
   ): OpenRollCall | undefined => {
     // A stated missing person outranks every other gap, so they are searched for across all dives first.
     const missing = count.dives.find((tally) => tally.notBackAboard > 0);
-    const at =
-      missing ??
-      count.dives.find(
-        (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
-      );
+    const open = count.dives.find(
+      (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
+    );
+    const at = missing ? missing : open;
     if (!at) return undefined;
     const notCountedAfterDive = new Map<string, number>();
     for (const [subject, dives] of count.awaitingAt) {

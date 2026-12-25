@@ -99,6 +99,19 @@ describe("listRollCallGaps", () => {
     });
   });
 
+  it("lists a missing diver as also not counted after the later dive nobody marked them at", async () => {
+    const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
+    const [lost = "", ...others] = bookingIds;
+    await say(lost, "after_dive_1", "not_boarded");
+    for (const id of others) {
+      await say(id, "after_dive_1", "boarded");
+      await say(id, "after_dive_2", "boarded");
+    }
+    const [found] = await gaps();
+    expect(found).toMatchObject({ reason: "missing_diver", diveNumber: 1, uncounted: 1 });
+    expect([...(found?.notCountedAfterDive ?? [])]).toEqual([[lost, 2]]);
+  });
+
   it("raises an unfinished after-dive count when a diver who boarded has no result", async () => {
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
     await say(bookingIds[0], "after_dive_1", "boarded");

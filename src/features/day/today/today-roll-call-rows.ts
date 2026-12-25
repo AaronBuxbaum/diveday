@@ -21,10 +21,11 @@ type ClockTrip = { id: string; title: string; startsAt: Date; boatId: string | n
 
 /** Title then boat then id, as the spine orders stations; id alone moved the row each seed. */
 function inClockOrder<T extends ClockTrip>(trips: readonly T[], ctx: TodayRowsContext): T[] {
+  const boatNames: ReadonlyMap<ClockTrip["boatId"], string> = ctx.wave.boatNames;
   return [...trips].sort(
     departureClockOrder<ClockTrip>(
       (trip) => trip.id,
-      (trip) => (trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null),
+      (trip) => boatNames.get(trip.boatId),
     ),
   );
 }
@@ -147,8 +148,8 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
       const partnerSaysIt = partner?.ahead.some(
         (leg) => leg.clash.personId === clash.personId && leg.clash.otherTripId === tripId,
       );
-      if (!partnerSaysIt) return true;
-      return startOrder.indexOf(tripId) < startOrder.indexOf(clash.otherTripId);
+      const earlier = startOrder.slice(0, startOrder.indexOf(tripId));
+      return !partnerSaysIt || !earlier.includes(clash.otherTripId);
     });
   for (const trip of crewClashState.departures) {
     const standing = standings.get(trip.id);
