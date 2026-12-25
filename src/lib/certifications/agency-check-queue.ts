@@ -170,7 +170,7 @@ export async function runAgencyCheckQueue<
 >(input: {
   cards: readonly Card[];
   check: (card: Card) => Promise<AgencyCheckOutcome>;
-  pause: (ms: number) => Promise<void>;
+  pause?: (ms: number) => Promise<void>;
   pauseMs?: number;
   /** Called as each card starts, with how many have finished before it. */
   onStart?: (card: Card, done: number) => void;
@@ -179,6 +179,8 @@ export async function runAgencyCheckQueue<
   cancelled: () => boolean;
 }): Promise<AgencyCheckQueueSummary<Card>> {
   const cards = agencyCheckQueueCards(input.cards);
+  const pause =
+    input.pause ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const pauseMs = input.pauseMs ?? AGENCY_CHECK_QUEUE_PAUSE_MS;
   let checked = 0;
   let certified = 0;
@@ -200,7 +202,7 @@ export async function runAgencyCheckQueue<
       continue;
     }
     if (sent > 0) {
-      await input.pause(pauseMs);
+      await pause(pauseMs);
       if (input.cancelled()) return summary(null, true);
     }
     sent += 1;

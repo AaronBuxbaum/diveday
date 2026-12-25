@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgencyCheckCopy } from "./agency-check-copy";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   agencyCheckAnswered,
   agencyCheckEvidence,
@@ -14,57 +14,12 @@ import {
   PADI_SIGN_IN_URL,
 } from "./agency-check-outcome";
 
-const COPY = {
-  check: "Check with SSI",
-  link: "Check with SSI",
-  checkKind: {
-    nitrox: "Check Nitrox with SSI",
-    deep: "Check Deep with SSI",
-    wreck: "Check Wreck with SSI",
-    night: "Check Night with SSI",
-    drysuit: "Check Drysuit with SSI",
-    cavern: "Check Cavern with SSI",
-  },
-  checking: "Checking with SSI…",
-  matched: "matched",
-  matchedConfirmed: "matchedConfirmed",
-  levelUnconfirmed: "levelUnconfirmed",
-  cardUnconfirmed: "cardUnconfirmed",
-  limitedCard: "limitedCard",
-  juniorUnder15: "juniorUnder15",
-  namesake: "namesake",
-  noRecord: "noRecord",
-  severalRecords: "severalRecords",
-  unreadable: "unreadable",
-  captcha: "captcha",
-  pageChanged: "pageChanged",
-  manualOpened: "manualOpened",
-  unsupported: "unsupported",
-  notFoundOnPage: "notFoundOnPage {name}",
-  noAnswer: "noAnswer",
-  signedOut: "signedOut",
-  signIn: "signIn",
-  noAccess: "noAccess",
-  extensionReloaded: "extensionReloaded",
-  missing: { birth_date: "missingBirthDate", card_number: "missingCardNumber" },
-  anotherSpelling: "anotherSpelling",
-  givenName: "givenName",
-  familyName: "familyName",
-  checkAgain: "checkAgain",
-  lastChecked: "lastChecked {when} {name}",
-  lastCheckedNoName: "lastChecked {when}",
-  invalid: "invalid",
-  undo: "Undo",
-  undoPending: "Undoing…",
-  dismiss: "Dismiss",
-  undoFailed: "undoFailed",
-  listedLead: "listedLead",
-  listedLeadFor: "listedLeadFor {name}",
-  listedAdd: "Add",
-  listedAdding: "Adding…",
-  listedAdded: "listedAdded",
-  listedFailed: "listedFailed",
-} satisfies AgencyCheckCopy;
+const t = staffTranslator("en-US");
+
+const say = (
+  result: Parameters<typeof agencyCheckOutcomeText>[2],
+  failure: Parameters<typeof agencyCheckOutcomeText>[3] = null,
+) => agencyCheckOutcomeText(t, "ssi", result, failure, "Lena Ortiz");
 
 describe("agencyCheckOutcome", () => {
   /**
@@ -76,16 +31,12 @@ describe("agencyCheckOutcome", () => {
       expect(agencyCheckFailure(reason)).toBe("page");
     }
     expect(agencyCheckOutcome(null, "page")).toBe("unreadable");
-    expect(agencyCheckOutcomeText(null, "page", COPY, "Lena Ortiz")).toBe("unreadable");
+    expect(say(null, "page")).toBe("Couldn’t read SSI’s page.");
     expect(agencyCheckOutcome({ ok: true, verdict: "match", effect: "certified" }, "page")).toBe(
       "unreadable",
     );
   });
 
-  /**
-   * DiveDay's own server did not answer: the card may or may not have been written, so the staffer
-   * is told to reload, never that the agency's page could not be read.
-   */
   /**
    * A captcha, a changed page and an agency this copy of the extension does not check each have
    * their own sentence and send the staffer to the agency's own page, and to a "Check all" each
@@ -97,46 +48,58 @@ describe("agencyCheckOutcome", () => {
       expect(agencyCheckOutcome(null, reason)).toBe(reason);
       expect(agencyCheckSendsToAgency(null, reason)).toBe(true);
     }
-    expect(agencyCheckOutcomeText(null, "captcha", COPY, "Lena Ortiz")).toBe("captcha");
-    expect(agencyCheckOutcomeText(null, "page_changed", COPY, "Lena Ortiz")).toBe("pageChanged");
-    expect(agencyCheckOutcomeText(null, "unsupported", COPY, "Lena Ortiz")).toBe("unsupported");
+    expect(say(null, "captcha")).toBe("SSI is asking if you’re human. Check on its page.");
+    expect(say(null, "page_changed")).toBe("SSI’s page has changed. Check on its page.");
+    expect(say(null, "unsupported")).toBe(
+      "This copy of the extension doesn’t check SSI. Update it.",
+    );
     expect(agencyCheckSendsToAgency(null, "page")).toBe(false);
     expect(agencyCheckSendsToAgency(null, "signed_out")).toBe(false);
   });
 
+  /**
+   * DiveDay's own server did not answer: the card may or may not have been written, so the staffer
+   * is told to reload, never that the agency's page could not be read.
+   */
   it("tells the staffer to reload when DiveDay itself did not answer", () => {
     expect(agencyCheckOutcome(null, "transport")).toBe("transport");
-    expect(agencyCheckOutcomeText(null, "transport", COPY, "Lena Ortiz")).toBe("noAnswer");
+    expect(say(null, "transport")).toBe(
+      "DiveDay didn’t answer. Reload to see where this certification stands.",
+    );
   });
 
   it("tells a signed-out staffer to sign in, never that the page could not be read", () => {
     expect(agencyCheckFailure("signed_out")).toBe("signed_out");
     expect(agencyCheckOutcome(null, "signed_out")).toBe("signed_out");
-    expect(agencyCheckOutcomeText(null, "signed_out", COPY, "Lena Ortiz")).toBe("signedOut");
+    expect(say(null, "signed_out")).toBe("Sign in to the PADI Pros’ Site first, then check again.");
   });
 
   /** One diver the page does not show cleanly is that diver's: named, with the page to open. */
   it("names the diver when the agency's page came back but did not show them", () => {
-    expect(
-      agencyCheckOutcomeText({ ok: true, verdict: "unreadable" }, null, COPY, "Lena Ortiz"),
-    ).toBe("notFoundOnPage Lena Ortiz");
+    expect(say({ ok: true, verdict: "unreadable" })).toBe(
+      "Couldn’t find Lena Ortiz on SSI’s page. Open it and look.",
+    );
   });
 
   it("leaves a page listing several divers for the staffer, in its own words", () => {
     expect(agencyCheckOutcome({ ok: true, verdict: "several_records" }, null)).toBe(
       "several_records",
     );
-    expect(
-      agencyCheckOutcomeText({ ok: true, verdict: "several_records" }, null, COPY, "Lena Ortiz"),
-    ).toBe("severalRecords");
+    expect(say({ ok: true, verdict: "several_records" })).toBe(
+      "SSI lists more than one diver by this name.",
+    );
   });
 
   it("says a namesake, a limited card and a junior under 15 in their own words", () => {
-    const say = (result: Parameters<typeof agencyCheckOutcomeText>[0]) =>
-      agencyCheckOutcomeText(result, null, COPY, "Lena Ortiz");
-    expect(say({ ok: true, verdict: "namesake" })).toBe("namesake");
-    expect(say({ ok: true, verdict: "limited_card", evidence: "x" })).toBe("limitedCard");
-    expect(say({ ok: true, verdict: "junior_under_15", evidence: "x" })).toBe("juniorUnder15");
+    expect(say({ ok: true, verdict: "namesake" })).toBe(
+      "SSI shows a diver by this name, but not with this birth date or card number.",
+    );
+    expect(say({ ok: true, verdict: "limited_card", evidence: "x" })).toBe(
+      "SSI shows a Junior or limited card.",
+    );
+    expect(say({ ok: true, verdict: "junior_under_15", evidence: "x" })).toBe(
+      "SSI shows a Junior card. Under 15, record it by hand.",
+    );
     expect(agencyCheckOutcome({ ok: true, verdict: "namesake" }, null)).toBe("namesake");
   });
 
@@ -171,21 +134,19 @@ describe("agencyCheckOutcome", () => {
   });
 
   it("says nothing beside a match or an undo: the card says it", () => {
-    const say = (result: Parameters<typeof agencyCheckOutcomeText>[0]) =>
-      agencyCheckOutcomeText(result, null, COPY, "Lena Ortiz");
     expect(say({ ok: true, verdict: "match", effect: "certified" })).toBeNull();
     expect(say({ ok: true, verdict: "undone" })).toBeNull();
-    expect(say({ ok: false, reason: "not-undoable" })).toBe("undoFailed");
-    expect(say({ ok: false, reason: "invalid" })).toBe("invalid");
+    expect(say({ ok: false, reason: "not-undoable" })).toBe(t("divers.notices.cardUndoFailed"));
+    expect(say({ ok: false, reason: "invalid" })).toBe(t("divers.notices.invalid"));
   });
 
   it("words a match by what it did: certified a pending card, or confirmed an imported one", () => {
-    expect(agencyCheckMatchedText({ ok: true, verdict: "match", effect: "certified" }, COPY)).toBe(
-      "matched",
-    );
-    expect(agencyCheckMatchedText({ ok: true, verdict: "match", effect: "confirmed" }, COPY)).toBe(
-      "matchedConfirmed",
-    );
+    expect(
+      agencyCheckMatchedText({ ok: true, verdict: "match", effect: "certified" }, t, "ssi"),
+    ).toBe("SSI shows this certification. Marked certified.");
+    expect(
+      agencyCheckMatchedText({ ok: true, verdict: "match", effect: "confirmed" }, t, "ssi"),
+    ).toBe("SSI shows this certification. Confirmed.");
   });
 });
 
@@ -212,9 +173,9 @@ describe("a nitrox or specialty card's check", () => {
       evidence: "Lena Ortiz",
       listedCard: true,
     } as const;
-    expect(agencyCheckOutcomeText(result, null, COPY, "Lena Ortiz")).toBe("cardUnconfirmed");
-    expect(agencyCheckOutcomeText({ ...result, listedCard: undefined }, null, COPY, "Lena")).toBe(
-      "levelUnconfirmed",
+    expect(say(result)).toBe("SSI found this diver, but not this certification.");
+    expect(say({ ...result, listedCard: undefined })).toBe(
+      "SSI found this diver, but not at this level.",
     );
   });
 
@@ -231,10 +192,10 @@ describe("a check the browser stopped", () => {
   it("says Chrome keeps the extension off the site, and that it was updated", () => {
     expect(agencyCheckFailure("no_access")).toBe("no_access");
     expect(agencyCheckFailure("extension_reloaded")).toBe("extension_reloaded");
-    expect(agencyCheckOutcomeText(null, "no_access", COPY, "Lena Ortiz")).toBe("noAccess");
-    expect(agencyCheckOutcomeText(null, "extension_reloaded", COPY, "Lena Ortiz")).toBe(
-      "extensionReloaded",
+    expect(say(null, "no_access")).toBe(
+      "Chrome keeps the extension off SSI’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
     );
+    expect(say(null, "extension_reloaded")).toBe("The extension was updated. Reload this page.");
     expect(agencyCheckOutcome(null, "extension_reloaded")).toBe("extension_reloaded");
     expect(agencyCheckOutcome(null, "no_access")).toBe("no_access");
   });
@@ -242,12 +203,12 @@ describe("a check the browser stopped", () => {
   /** extension-certs-08: "Sign in to PADI" goes where PADI signs a staffer in. */
   it("links a signed-out check to PADI's sign-in, and every other one to the agency", () => {
     const agency = { href: "https://www.naui.org/x", label: "Check with NAUI" };
-    expect(agencyCheckLink("signed_out", agency, COPY)).toEqual({
+    expect(agencyCheckLink("signed_out", agency, t)).toEqual({
       href: PADI_SIGN_IN_URL,
-      label: "signIn",
+      label: "Sign in to PADI",
     });
-    expect(agencyCheckLink("page", agency, COPY)).toEqual(agency);
-    expect(agencyCheckLink(null, agency, COPY)).toEqual(agency);
+    expect(agencyCheckLink("page", agency, t)).toEqual(agency);
+    expect(agencyCheckLink(null, agency, t)).toEqual(agency);
   });
 
   it("offers another spelling only when the page did not find this name", () => {

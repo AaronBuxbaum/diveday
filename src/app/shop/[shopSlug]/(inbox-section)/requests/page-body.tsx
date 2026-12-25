@@ -2,29 +2,21 @@ import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/EmptyState";
 import { Pager, staffPagerWords } from "@/components/Pager";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
-import { forgivingCopy } from "@/components/ui/forgiving-copy";
-import { INTEREST_REPLY_DAILY_CAP, interestReplyRoute } from "@/features/bookings/interest-reply";
-import { adviseRequests, departureShapeFor } from "@/features/bookings/request-advisor";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
+import { departureShapeFor } from "@/features/bookings/request-advisor";
 import { getRequestsPage } from "@/features/bookings/requests-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { can } from "@/lib/accounts/authz";
-import { addDepartureHref } from "@/lib/bookings/date-requests";
-import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
-import { keysOf } from "@/lib/platform/typed-record";
-import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
-import { RequestDayGroup, requestAdviceLines } from "../../requests/_components/RequestDayGroup";
-import { RequestDayPlan } from "../../requests/_components/RequestDayPlan";
+import { RequestDayGroup } from "../../requests/_components/RequestDayGroup";
+import { RequestDaySection } from "../../requests/_components/RequestDaySection";
 import { RequestDoneRow } from "../../requests/_components/RequestDoneRow";
 import { RequestLedgerRow } from "../../requests/_components/RequestLedgerRow";
-import { RequestReferenceRow } from "../../requests/_components/RequestReferenceRow";
-import {
-  type RequestReplyNotice,
-  replyToRequestAction,
-  setRequestOutcomeAction,
-} from "../../requests/actions";
+import { adviseRequestDays } from "../../requests/_components/request-day-advice";
+import { requestReply, requestReplyNotice } from "../../requests/_components/request-reply";
+import { setRequestOutcomeAction } from "../../requests/actions";
 
 /**
  * **Every date a diver asked for that the board has nothing on** (ADR
@@ -63,7 +55,6 @@ import {
  * exist. Never the wait list, which answers "tell me when a seat frees", and
  * never the last-minute deal list.
  */
-// length-ok: over the limit when the rule was set
 export async function RequestsPageBody({
   surface: { session, db, shop },
   params: { shopSlug },
@@ -106,66 +97,23 @@ export async function RequestsPageBody({
     shopBoats.map((b) => ({ id: b.id, name: b.name, capacity: b.capacity })),
   );
   const base = shopPath(shopSlug, "requests");
+  const reading = { shopSlug, locale, timezone, t };
   // The one notice this page answers, and it is genuinely about the page rather
   // than about a form on it: the staffer wrote a caller down on "Took a call"
   // and arrived here, where the interest now lives (`?notice=` via `noticeFromParam`,
   // never a bare index — the param is attacker-supplied).
   const logged = noticeFromParam(notice, { "call-logged": true as const });
-  // A reply's outcome.
-  const replyNotice = noticeFromParam<{ tone: "success" | "danger"; row: boolean }>(notice, {
-    "reply-sent": { tone: "success", row: false },
-    "reply-closed": { tone: "danger", row: false },
-    "reply-failed": { tone: "danger", row: true },
-    "reply-refused": { tone: "danger", row: true },
-    "reply-capped": { tone: "danger", row: true },
-    "reply-bad-quote": { tone: "danger", row: true },
-    "reply-quote-not-allowed": { tone: "danger", row: true },
-    "reply-send-limit": { tone: "danger", row: true },
-  } satisfies Record<RequestReplyNotice, { tone: "success" | "danger"; row: boolean }>);
-  const replyWords: Record<RequestReplyNotice, string> = {
-    "reply-sent": t("requests.replyNotice.sent"),
-    "reply-closed": t("requests.replyNotice.closed"),
-    "reply-failed": t("requests.replyNotice.failed"),
-    "reply-refused": t("requests.replyNotice.refused"),
-    "reply-capped": t("requests.replyNotice.capped", { count: INTEREST_REPLY_DAILY_CAP }),
-    "reply-bad-quote": t("requests.replyNotice.badQuote"),
-    "reply-quote-not-allowed": t("requests.replyNotice.quoteNotAllowed"),
-    "reply-send-limit": t("shared.limits.sendLimit", { thing: "replies" }),
-  };
-  const replyCode = keysOf(replyWords).find((code) => code === notice);
-  const replyAction = replyToRequestAction;
-  // The form, for a request a reply can reach (`interestReplyRoute`); the
-  // address it names is the request's own.
-  const replyFor = (request: (typeof undated)[number]) => {
-    const route = interestReplyRoute(request, shop.addressCountry);
-    if (!route) return undefined;
-    return {
-      action: replyAction,
-      destination:
-        route.channel === "email"
-          ? t("requests.replyForm.toEmail", { to: route.to })
-          : t("requests.replyForm.toText", { to: displayStoredPhone(route.to) }),
-      // A private charter is answered with a price for the whole boat.
-      quote:
-        request.charter && can(session.user.roles, "quoteCharter")
-          ? {
-              label: t("requests.replyForm.quoteLabel"),
-              hint: t("requests.replyForm.quoteHint"),
-              currency: shop.currency,
-              locale,
-              copy: forgivingCopy(t),
-            }
-          : undefined,
-      error:
-        replyNotice?.row && noticeRequest === request.id && replyCode
-          ? replyWords[replyCode]
-          : undefined,
-    };
-  };
-  // The advice the group above printed, so a day that would say the same thing says nothing.
-  let previousAdvice = "";
+  const replyNotice = requestReplyNotice(notice, t);
+  const replyFor = (request: DateInterestRow) =>
+    requestReply(request, {
+      shop,
+      mayQuote: can(session.user.roles, "quoteCharter"),
+      error: replyNotice?.row && noticeRequest === request.id ? replyNotice.text : undefined,
+      locale,
+      t,
+    });
+  const advisedDays = adviseRequestDays(groups, shop, departureShape, t);
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  const outcomeAction = setRequestOutcomeAction;
   const done = handled.flatMap((request) =>
     request.closedAt && request.closedAs
       ? [{ ...request, closedAt: request.closedAt, closedAs: request.closedAs }]
@@ -186,9 +134,9 @@ export async function RequestsPageBody({
           {t("calls.notice.logged")}
         </StaffNoticeBanner>
       ) : null}
-      {replyNotice && !replyNotice.row && replyCode ? (
+      {replyNotice && !replyNotice.row ? (
         <StaffNoticeBanner tone={replyNotice.tone} className="mt-6">
-          {replyWords[replyCode]}
+          {replyNotice.text}
         </StaffNoticeBanner>
       ) : null}
 
@@ -204,92 +152,21 @@ export async function RequestsPageBody({
               <p>{t("requests.plan.dateOverlap")}</p>
             </div>
           ) : null}
-          {groups.map((group) => {
-            const advice = adviseRequests(
-              group.entries.map(({ request }) => ({
-                id: request.id,
-                divers: request.partySize,
-                experienceLevel: request.experienceLevel,
-                courseId: request.courseId,
-              })),
-              departureShape,
-            );
-            const lines = requestAdviceLines(
-              // No divemaster count for a shop that keeps no crew schedule.
-              shop.crewScheduleEnabled ? advice : { ...advice, suggestedDivemasters: 0 },
-              shop.diversPerDivemaster,
-              t,
-            );
-            // Repeated hull/crew advice adds nothing; capacity warnings stay on each date.
-            const joined = lines.map((line) => line.text).join("§");
-            const repeats = joined === previousAdvice && !lines.some((l) => l.tone === "warning");
-            previousAdvice = joined;
-            // Offered on every day, "On the board" or not: a busy day can still want a second boat
-            // for the people who asked.
-            const openDeparture = canAddDeparture
-              ? {
-                  href: addDepartureHref(
-                    shopSlug,
-                    group.date,
-                    group.entries.map(({ request }) => request.id),
-                  ),
-                  label: t("requests.openDeparture"),
-                }
-              : undefined;
-            return (
-              <RequestDayGroup
-                key={group.date}
-                id={`date-${group.date}`}
-                label={t("requests.group.day", {
-                  date: formatCalendarDate(group.date, locale),
-                  groups: group.groupCount,
-                  divers: advice.estimatedDivers,
-                })}
-                advice={repeats ? [] : lines}
-                planning={
-                  <RequestDayPlan
-                    date={group.date}
-                    entries={group.entries}
-                    departures={boardByDate.get(group.date) ?? []}
-                    shopSlug={shopSlug}
-                    locale={locale}
-                    timezone={timezone}
-                    crewEnabled={shop.crewScheduleEnabled}
-                    crewAwayCountByTrip={requests.crewAwayCountByTrip}
-                    t={t}
-                  />
-                }
-              >
-                {group.entries.map((entry) =>
-                  // The full record belongs to one group — the first date this request named.
-                  entry.match === "preferred" || entry.homeDate === group.date ? (
-                    <RequestLedgerRow
-                      key={`${group.date}-${entry.request.id}`}
-                      request={entry.request}
-                      locale={locale}
-                      timezone={timezone}
-                      shopSlug={shopSlug}
-                      shopName={shop.name}
-                      markDoneAction={outcomeAction}
-                      openDeparture={openDeparture}
-                      reply={replyFor(entry.request)}
-                      t={t}
-                    />
-                  ) : (
-                    <RequestReferenceRow
-                      key={`${group.date}-${entry.request.id}`}
-                      request={entry.request}
-                      match={entry.match}
-                      homeDate={entry.homeDate}
-                      locale={locale}
-                      openDeparture={openDeparture}
-                      t={t}
-                    />
-                  ),
-                )}
-              </RequestDayGroup>
-            );
-          })}
+          {advisedDays.map(({ group, advice, estimatedDivers }) => (
+            <RequestDaySection
+              key={group.date}
+              group={group}
+              advice={advice}
+              estimatedDivers={estimatedDivers}
+              openDepartureLabel={canAddDeparture ? t("requests.openDeparture") : undefined}
+              departures={boardByDate.get(group.date) ?? []}
+              crewAwayCountByTrip={requests.crewAwayCountByTrip}
+              crewEnabled={shop.crewScheduleEnabled}
+              replyFor={replyFor}
+              shopName={shop.name}
+              {...reading}
+            />
+          ))}
 
           {undated.length > 0 ? (
             <RequestDayGroup
@@ -300,13 +177,10 @@ export async function RequestsPageBody({
                 <RequestLedgerRow
                   key={request.id}
                   request={request}
-                  locale={locale}
-                  timezone={timezone}
-                  shopSlug={shopSlug}
                   shopName={shop.name}
-                  markDoneAction={outcomeAction}
+                  markDoneAction={setRequestOutcomeAction}
                   reply={replyFor(request)}
-                  t={t}
+                  {...reading}
                 />
               ))}
             </RequestDayGroup>
@@ -323,7 +197,7 @@ export async function RequestsPageBody({
                 request={request}
                 locale={locale}
                 timezone={timezone}
-                reopenAction={outcomeAction}
+                reopenAction={setRequestOutcomeAction}
                 t={t}
               />
             ))}

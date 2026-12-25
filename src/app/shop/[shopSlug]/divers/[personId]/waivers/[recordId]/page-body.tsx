@@ -6,14 +6,25 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { getSignedWaiverPage } from "@/features/waivers/signed-waiver-page";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { StaffPageBodyProps } from "../../../../_components/declare-staff-page";
 import { MedicalAlertCard } from "./_components/MedicalAlertCard";
 import { MedicalAnswers } from "./_components/MedicalAnswers";
+import { MedicalStanding } from "./_components/MedicalStanding";
 import { ShopAnswersCard } from "./_components/ShopAnswersCard";
 import { signedWaiverView } from "./_components/signed-waiver-view";
 import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./actions";
+
+const ANSWER_WORDS = [
+  "waiversStaff.record.answerYes",
+  "waiversStaff.record.answerNo",
+  "waiversStaff.record.showAnswers",
+  "waiversStaff.record.showingAnswers",
+  "waiversStaff.record.showAnswersHint",
+  "waiversStaff.record.showAnswersFailed",
+] as const;
 
 /**
  * **The signed release itself**, what "View signed record" opens: the one place a staffer
@@ -32,7 +43,6 @@ import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./acti
  * its own door (`can(…, "readMedicalClearanceDocument")`), which this page only links
  * to. A seat still held over who is in it (H-20260724-one-person-per-email) shows no answers at all.
  */
-// length-ok: over the limit when the rule was set
 export async function SignedWaiverPageBody({
   surface: { session, db, shop },
   params: { shopSlug, personId, recordId },
@@ -115,61 +125,26 @@ export async function SignedWaiverPageBody({
         </SectionCard>
 
         <SectionCard title={t("waiversStaff.record.medicalHeading")}>
-          {medicalLine ? (
-            <div className={`mb-4 text-sm font-medium ${medicalLine.tone}`}>
-              <p>{medicalLine.text}</p>
-              {waiver.medicalClearancePhysicianName ? (
-                <p className="mt-1 font-normal text-muted">
-                  {t("waiversStaff.record.physician", {
-                    name: waiver.medicalClearancePhysicianName,
-                  })}
-                </p>
-              ) : null}
-              {canOpenEvaluation && waiver.medicalClearanceDocumentOnFile ? (
-                <a
-                  href={`/api/medical-clearances/${waiver.id}`}
-                  // An attachment: a new tab keeps this page where it is.
-                  target="_blank"
-                  rel="noreferrer"
-                  // A door, never a fact: the document behind it is not on
-                  // this paper, and its words would read as one.
-                  className={buttonClass({
-                    variant: "link",
-                    size: "sm",
-                    flush: true,
-                  })}
-                >
-                  {t("divers.waiver.openClearanceDocument")}
-                </a>
-              ) : null}
-              {/* Never read as staff-sourced evidence. */}
-              {waiver.medicalClearanceDocumentOnFile && waiver.medicalClearanceDocumentFromDiver ? (
-                <p className="mt-1 font-normal text-muted">
-                  {t("divers.waiver.evaluationFromDiver")}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          <MedicalAnswers
-            flagged={flagged}
-            show={
-              showsAnswers
-                ? showMedicalAnswersAction.bind(null, {
-                    personId: waiver.personId,
-                    recordId: waiver.id,
-                  })
-                : undefined
-            }
-            emptyText={noAnswersText}
-            copy={{
-              yes: t("waiversStaff.record.answerYes"),
-              no: t("waiversStaff.record.answerNo"),
-              show: t("waiversStaff.record.showAnswers"),
-              showing: t("waiversStaff.record.showingAnswers"),
-              showHint: t("waiversStaff.record.showAnswersHint"),
-              failed: t("waiversStaff.record.showAnswersFailed"),
-            }}
+          <MedicalStanding
+            line={medicalLine}
+            waiver={waiver}
+            canOpenEvaluation={canOpenEvaluation}
+            t={t}
           />
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={ANSWER_WORDS}>
+            <MedicalAnswers
+              flagged={flagged}
+              show={
+                showsAnswers
+                  ? showMedicalAnswersAction.bind(null, {
+                      personId: waiver.personId,
+                      recordId: waiver.id,
+                    })
+                  : undefined
+              }
+              emptyText={noAnswersText}
+            />
+          </StaffIntlProvider>
         </SectionCard>
 
         {shopAnswers ? (

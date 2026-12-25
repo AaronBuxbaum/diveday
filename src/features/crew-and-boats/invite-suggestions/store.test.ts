@@ -533,7 +533,7 @@ describe("admittedToTrip", () => {
       (
         await tripAdmissionFor(db, {
           shopId: shop.id,
-          trip: { id: target.id, courseId: null },
+          trip: target,
           person: { id: personId },
           identityUnconfirmed: false,
         })
@@ -555,7 +555,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
   async function parity(
     db: Awaited<ReturnType<typeof fixture>>["db"],
     shopId: string,
-    tripId: string,
+    trip: Parameters<typeof tripAdmissionFor>[1]["trip"],
     people: readonly { id: string }[],
   ) {
     const candidates = people.map((p) => ({ personId: p.id }));
@@ -565,7 +565,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
         (
           await tripAdmissionFor(db, {
             shopId,
-            trip: { id: tripId, courseId: null },
+            trip,
             person: { id: c.personId },
             identityUnconfirmed: false,
           })
@@ -574,7 +574,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
         expected.push(c);
       }
     }
-    const got = await admittedToTrip(db, shopId, tripId, candidates);
+    const got = await admittedToTrip(db, shopId, trip.id, candidates);
     expect(got).toEqual(expected);
     return got.map((c) => c.personId);
   }
@@ -612,7 +612,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     });
     // Admission is the weaker gate (the fill is checked at the dock), so the
     // pin is parity, whatever the gate decides for each.
-    const admitted = await parity(db, shop.id, target.id, [verified, pending, none]);
+    const admitted = await parity(db, shop.id, target, [verified, pending, none]);
     expect(admitted).toContain(verified.id);
   });
 
@@ -650,7 +650,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
         identifier: "C-PENDING-SITE",
       },
     );
-    const admitted = await parity(db, shop.id, siteTrip.id, [aow, ow, pendingAow]);
+    const admitted = await parity(db, shop.id, siteTrip, [aow, ow, pendingAow]);
     expect(admitted).toContain(aow.id);
     expect(admitted).not.toContain(ow.id);
   });
@@ -700,7 +700,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
       tripId: target.id,
       minimumCertificationLevel: "advanced_open_water",
     });
-    const admitted = await parity(db, shop.id, target.id, [pending, lateTrainee, pastTrainee]);
+    const admitted = await parity(db, shop.id, target, [pending, lateTrainee, pastTrainee]);
     expect(admitted).not.toContain(lateTrainee.id);
     expect(admitted).not.toContain(pastTrainee.id);
   });

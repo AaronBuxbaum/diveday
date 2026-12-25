@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Shop } from "@/db/schema";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { mustExist } from "@/lib/platform/must-exist";
 import { aShop } from "@/test/shop";
-import { firstRunChecklistCopy } from "./first-run-copy";
+import { firstRunSteps } from "./first-run-steps";
 
 const shop = (units: Partial<Shop>) =>
   aShop({
@@ -21,22 +23,28 @@ const shop = (units: Partial<Shop>) =>
  * is, by country when it gave one and by timezone otherwise.
  */
 describe("the first-run units step", () => {
-  const counts = { diveSiteCount: 0, doneCount: 0 };
+  const unitsBody = (t: StaffTranslator, on: Shop) =>
+    mustExist(
+      firstRunSteps(t, on, "blue-mantis", {
+        contactDone: false,
+        profileDone: false,
+        unitsDone: false,
+        diveSiteCount: 0,
+        releaseDone: false,
+        emergencyDone: false,
+      }).beforeSchedule.find((step) => step.id === "units"),
+      "the units step",
+    ).body;
 
   it("names the currency, the depth unit and the temperature unit", () => {
-    const copy = firstRunChecklistCopy(staffTranslator("en-US"), shop({}), counts);
-    expect(copy.unitsBody).toBe(
+    expect(unitsBody(staffTranslator("en-US"), shop({}))).toBe(
       "We picked USD, feet and Fahrenheit for where you are. Prices and depths are hard to change later.",
     );
   });
 
   it("follows a metric shop's units, in Spanish too", () => {
     const metric = shop({ currency: "eur", depthUnit: "meters", temperatureUnit: "celsius" });
-    expect(firstRunChecklistCopy(staffTranslator("en-US"), metric, counts).unitsBody).toContain(
-      "EUR, meters and Celsius",
-    );
-    expect(firstRunChecklistCopy(staffTranslator("es-ES"), metric, counts).unitsBody).toContain(
-      "EUR, metros y grados Celsius",
-    );
+    expect(unitsBody(staffTranslator("en-US"), metric)).toContain("EUR, meters and Celsius");
+    expect(unitsBody(staffTranslator("es-ES"), metric)).toContain("EUR, metros y grados Celsius");
   });
 });
