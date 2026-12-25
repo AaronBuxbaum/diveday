@@ -195,7 +195,7 @@ const seatNoticeScene = scene(
     return { trip, ...(await insertReachableDiver(db, a, trip.id)) };
   },
   ({ shopId, shop, now }, { trip, booking, person }) => [
-    read(seatChannels, [shopId, { appOrigin: null }], (channels) => channels.whatsApp !== null),
+    read(seatChannels, [shopId, {}], (channels) => channels.whatsApp !== null),
     call(tellSeat, {
       shop,
       trip,
