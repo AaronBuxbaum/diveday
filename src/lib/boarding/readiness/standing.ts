@@ -33,10 +33,9 @@ function withEndedCourse(
   coursesEnded: readonly (CertificationInTraining & { tripId: string })[] | undefined,
 ): ReadinessBlocker {
   if (!ENDED_COURSE_CODES.has(blocker.code)) return blocker;
-  const ended = (coursesEnded ?? [])
+  const [ended] = (coursesEnded ?? [])
     .filter((course) => certificationRank(course.level) >= certificationRank(minimumLevel))
-    .sort((a, b) => a.finishesAt.getTime() - b.finishesAt.getTime())
-    .at(-1);
+    .sort((a, b) => b.finishesAt.getTime() - a.finishesAt.getTime());
   return ended
     ? { ...blocker, params: { ...blocker.params, endedCourseTripId: ended.tripId } }
     : blocker;

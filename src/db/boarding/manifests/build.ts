@@ -107,8 +107,8 @@ export async function getTripManifests(
   const readinessByBooking = new Map(
     readinessRows.map((row) => [row.booking.id, row.readiness] as const),
   );
-  const trainingAttributionByBooking = new Map(
-    readinessRows.map((row) => [row.booking.id, row.trainingSiteAttributionUnknown] as const),
+  const trainingSiteKnown = new Set(
+    readinessRows.filter((row) => !row.trainingSiteAttributionUnknown).map((row) => row.booking.id),
   );
   const advisoriesByBooking = new Map(
     readinessRows.map((row) => [row.booking.id, row.advisories] as const),
@@ -319,7 +319,7 @@ export async function getTripManifests(
       trainingDive: trainingDiveOf(
         trainingMarks.get(booking.id),
         booking.identityUnconfirmedAt !== null,
-        trainingAttributionByBooking.get(booking.id) !== false,
+        !trainingSiteKnown.has(booking.id),
       ),
       trainingMarkCleared: booking.trainingClearedReason
         ? {

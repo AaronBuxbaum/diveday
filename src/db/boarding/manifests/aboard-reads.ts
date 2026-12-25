@@ -55,22 +55,23 @@ export async function listCountedAboardBlockedByTrip(
     .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
     .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])))
     .orderBy(...newestMarkFirst(seatMarks));
-  const seen = new Set<string>();
-  const blocked = rows.filter((row) => {
-    const key = `${row.bookingId}\u0000${row.checkpoint}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return row.status === "boarded" && row.readinessStatus === "blocked";
-  });
+  const newestAtCheckpoint = new Map(
+    rows.toReversed().map((row) => [`${row.bookingId}\u0000${row.checkpoint}`, row] as const),
+  );
   const ordinalOf = (row: (typeof rows)[number]) => rollCallCheckpointOrdinal(row.checkpoint);
-  const lastCheckpointFirst = blocked.toSorted((a, b) => ordinalOf(b) - ordinalOf(a));
-  for (const row of lastCheckpointFirst) {
-    const seats = byTrip.get(row.tripId) ?? new Map<string, CountedAboardBlocked>();
-    seats.set(row.bookingId, {
-      checkpoint: row.checkpoint,
-      blockers: row.readinessBlockers ?? [],
-    });
-    byTrip.set(row.tripId, seats);
+  const lastCheckpointFirst = [...newestAtCheckpoint.values()]
+    .filter((row) => row.status === "boarded" && row.readinessStatus === "blocked")
+    .toSorted((a, b) => ordinalOf(b) - ordinalOf(a));
+  for (const [tripId, blocked] of Map.groupBy(lastCheckpointFirst, (row) => row.tripId)) {
+    byTrip.set(
+      tripId,
+      new Map(
+        blocked.map(({ bookingId, checkpoint, readinessBlockers }) => [
+          bookingId,
+          { checkpoint, blockers: readinessBlockers ?? [] },
+        ]),
+      ),
+    );
   }
   return byTrip;
 }

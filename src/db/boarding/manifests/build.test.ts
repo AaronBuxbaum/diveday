@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings } from "@/db/schema";
+import { bookings, tripDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson, insertTrip } from "@/test/rows";
+import { insertBooking, insertCard, insertDiveSite, insertPerson, insertTrip } from "@/test/rows";
+import { charterContext, markSeat } from "@/test/training-mark-context";
 import { getTripManifest } from "./build";
 
 const ctx = fileScopedShopContext();
@@ -57,4 +58,25 @@ it("shows who to call for a diver not yet confirmed, when the desk took a contac
     bookedAs: "Sam Desk",
     heldEmergencyContact: { name: "Kim Desk", phone: "+13055550111" },
   });
+});
+
+it("says a training dive's site is unknown until the trip has one dive at one site", async () => {
+  const marked = await charterContext(ctx);
+  const { db, shop, charter, seat } = marked;
+  await markSeat(marked);
+  const trainingDive = async () =>
+    (await getTripManifest(db, shop.id, charter.id))?.divers.find(
+      (diver) => diver.bookingId === seat.id,
+    )?.trainingDive;
+  expect(await trainingDive()).toMatchObject({ siteAttributionUnknown: true });
+  const site = await insertDiveSite(db, { shopId: shop.id });
+  await db.delete(tripDives).where(eq(tripDives.tripId, charter.id));
+  await db.insert(tripDives).values({ tripId: charter.id, diveNumber: 1, diveSiteId: site.id });
+  await db
+    .update(tripsWithDeleted)
+    .set({ plannedDives: 1 })
+    .where(eq(tripsWithDeleted.id, charter.id));
+  const known = await trainingDive();
+  expect(known).toMatchObject({ courseTitle: expect.any(String) });
+  expect(known).not.toHaveProperty("siteAttributionUnknown");
 });
