@@ -1,5 +1,6 @@
+import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { tripScheduleDays } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
@@ -40,7 +41,7 @@ async function departure(days: (typeof FIRST)[]) {
   const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
   const mark = async (
     subject: { bookingId: string } | { subjectKind: "crew"; crewPersonId: string },
-    status: "boarded" | "not_boarded",
+    status: "boarded" | "not_boarded" | "cleared",
     meetingDay: number | null,
   ) => {
     const [row] = await seedRollCallEvidence(db, {
@@ -50,11 +51,15 @@ async function departure(days: (typeof FIRST)[]) {
       recordedByPersonId: staff.person.id,
       status,
       checkpoint: "after_dive_1",
-      meetingDay,
+      meetingDay: meetingDay ?? 0,
       occurredAt: new Date("2026-08-01T15:00:00Z"),
     });
     if (!row) throw new Error("mark not written");
-    return row.id;
+    if (meetingDay === null)
+      await db
+        .update(rollCallEventsBothSubjects)
+        .set({ meetingDay: null })
+        .where(eq(rollCallEventsBothSubjects.id, row.id));
   };
   const read = (now: string) => {
     vi.stubEnv("DIVEDAY_CLOCK", now);
@@ -105,18 +110,47 @@ it("carries a diver and a crew member not back aboard into the second day, from 
   });
 });
 
-it("reads a mark that names no day as day one of a one-day trip, and as unknown on a course", async () => {
-  const single = await departure([FIRST]);
-  await single.mark(single.diver, "boarded", null);
-  expect((await single.read(ON_THE_FIRST)).causal.contexts.get(single.diverKey)).toMatchObject({
+it("reads a mark that names no day as day one of a one-day trip", async () => {
+  const { diver, crew, diverKey, crewKey, mark, read } = await departure([FIRST]);
+  await mark(diver, "boarded", null);
+  await mark(crew, "boarded", null);
+  const { causal, crewRollCalls } = await read(ON_THE_FIRST);
+  expect(causal.contexts.get(diverKey)).toMatchObject({
     unknownMeetingDay: false,
-    evidence: [{ meetingDay: 0 }],
+    evidence: [{ status: "boarded", meetingDay: 0 }],
   });
+  expect(crewRollCalls.get(crewKey)).toMatchObject({ state: "boarded" });
+  expect(crewRollCalls.get(crewKey)).not.toHaveProperty("fromEarlierDay");
+});
 
-  const course = await departure([FIRST, SECOND]);
-  await course.mark(course.diver, "not_boarded", null);
-  expect((await course.read(ON_THE_FIRST)).causal.contexts.get(course.diverKey)).toMatchObject({
+it("carries a missing mark that names no day on a course, as one whose day is not known", async () => {
+  const { diver, crew, diverKey, crewKey, mark, read } = await departure([FIRST, SECOND]);
+  await mark(diver, "not_boarded", null);
+  await mark(crew, "not_boarded", null);
+  const { causal, crewRollCalls } = await read(ON_THE_FIRST);
+  expect(causal.contexts.get(diverKey)).toMatchObject({
     unknownMeetingDay: true,
-    evidence: [{ meetingDay: -1 }],
+    evidence: [{ status: "not_boarded", meetingDay: -1 }],
   });
+  expect(crewRollCalls.get(crewKey)).toMatchObject({ state: "not_boarded", fromEarlierDay: true });
+});
+
+it("shows a taken-back mark from a day nobody knows, but not one from a known earlier day", async () => {
+  const unknown = await departure([FIRST, SECOND]);
+  await unknown.mark(unknown.diver, "cleared", null);
+  await unknown.mark(unknown.crew, "boarded", null);
+  const { causal } = await unknown.read(ON_THE_FIRST);
+  expect([...causal.contexts.keys()]).toEqual([unknown.diverKey]);
+
+  const known = await departure([FIRST, SECOND]);
+  await known.mark(known.diver, "cleared", 0);
+  expect((await known.read(ON_THE_SECOND)).causal.contexts.size).toBe(0);
+});
+
+it("keeps a first-day mark apart from one that names no day", async () => {
+  const { diver, diverKey, mark, read } = await departure([FIRST, SECOND]);
+  await mark(diver, "boarded", 0);
+  await mark(diver, "boarded", null);
+  const { causal } = await read(ON_THE_FIRST);
+  expect(causal.contexts.get(diverKey)).toMatchObject({ unknownMeetingDay: false });
 });
