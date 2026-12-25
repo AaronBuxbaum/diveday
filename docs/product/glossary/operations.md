@@ -385,9 +385,9 @@
   (`moveTurnarounds` in `src/features/bookings/move-preflight/store.ts`). Advice, never a refusal; nose to tail stays no
   clash under H-20260916-may-one-hull-carry's predicate, and a crew hand-off on the same dock stays quiet.
 - **Crew news** — what a crew member is told when their boats change: put on a departure, taken off
-  one, given a different role on one, the departure called off, or an answer to their own request.
+  one, given a different role on one, the departure called off or back on, or an answer to their own request.
   Recorded as `crew_notices` rows by the crew write path, never for the staffer who made the change,
-  then netted per departure and sent as one email per person. A call-off, or a change on a departure
+  then netted per departure and sent as one email per person. A call-off, a reinstatement, or a change on a departure
   leaving within a day, goes at once. Anything else waits until their crew has been still for two
   minutes, on the hourly pass. On then off before it settles is no news, and every row is settled
   with an outcome, never in silence (ADR
@@ -2111,6 +2111,9 @@
   Features page. Stripe Tax works the tax out of the price instead of adding it, and divers read
   "incl. VAT" (or GST, or tax). It says nothing until Stripe Tax is on
   (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
+- **Back on** — a called-off departure staff reinstated. Its crew are told at once; its divers are told
+  when a staffer taps the trip page's offer, which stands until then (`trips.back_on_untold_at`). A diver
+  already refunded is not told ([H-20261224-back-on-notices](../human-decisions/H-20261224-back-on-notices.md)).
 - **Cancellation window** — an optional count of hours before departure (`trips.cancellation_window_hours`)
   during which a diver may cancel for a refund. Shown to divers at booking and on the confirmation
   ("Free cancellation until …") and to staff as a "refund-eligible until" cue on paid seats. Off by
@@ -2121,6 +2124,8 @@
   account and the booking settles to `refunded`. Money moves only on a confirmed Stripe reversal; a
   counter/cash payment, a disconnected account, a past-deadline (forfeit) cancel, or a Stripe failure
   degrade to a staff-run refund surfaced in the trip notice. No stated window means no automation.
+  When *the shop* removes the diver past the deadline, whoever may refund is asked, and the payment goes
+  back unless they keep it ([H-20261224-late-removal-refund](../human-decisions/H-20261224-late-removal-refund.md)).
   See [20260721-automated-cancellation-refund](../../architecture/decisions/20260721-automated-cancellation-refund.md).
 - **Reminder cadence** — a scheduled pre-trip nudge sent once per booking at a fixed lead time: a
   7-day and a 24-hour reminder, each its own `notification_kind` so it is deduped like any other

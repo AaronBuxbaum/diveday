@@ -326,6 +326,7 @@ const SENDERS: Record<string, string> = {
   "src/db/trips/blowouts/call.ts": HELD_AT_CHOKEPOINT,
   "src/db/trips/departure-call-texts.ts":
     "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
+  "src/db/trips/back-on-notices.ts": "refuses a rehearsal departure (`notRehearsal`)",
   "src/db/trips/conditions-notices.ts":
     "emails through the chokepoint; texts through the departure-call texter, which holds a rehearsal",
   "src/features/platform/shop-tick/minimum-seats.ts":

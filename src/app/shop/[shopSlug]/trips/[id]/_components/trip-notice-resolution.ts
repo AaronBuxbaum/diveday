@@ -55,6 +55,18 @@ export const TRIP_NOTICE_KEYS: Record<
   // Refused: the boat may be on the water (`cancelDeparture`). Nothing changed.
   "cancel-underway": { form: "lifecycle", tone: "danger", key: "trips.notices.cancelUnderway" },
   reinstated: { form: "lifecycle", tone: "success", key: "trips.notices.reinstated" },
+  "back-on-told": {
+    form: "lifecycle",
+    tone: "success",
+    key: "trips.notices.backOnTold",
+    countKey: "trips.notices.backOnToldCount",
+  },
+  "back-on-missed": {
+    form: "lifecycle",
+    tone: "warning",
+    key: "trips.notices.backOnMissed",
+    countKey: "trips.notices.backOnMissedCount",
+  },
   // Refused: its hull went to the yard meanwhile. Nothing changed.
   "reinstate-boat-out-of-service": {
     form: "lifecycle",

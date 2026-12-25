@@ -448,7 +448,7 @@ describe("restoreBooking (undo of a roster removal)", () => {
     // ...and back on, so it does. This is the whole reason the refusal is
     // allowed to be a refusal: the notice tells the crew to reinstate the trip
     // first, and that instruction has to actually work.
-    await reinstateTrip(db, shop.id, open.id);
+    await reinstateTrip(db, { shopId: shop.id, tripId: open.id, actorPersonId: null });
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("restored");
     const roster = await getTripRoster(db, shop.id, open.id);
     expect(roster.map((r) => r.person.fullName)).toContain(visitor.fullName);

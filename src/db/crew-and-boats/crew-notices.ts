@@ -412,7 +412,7 @@ export async function flushUrgentCrewNotices(
           isNull(crewNotices.settledAt),
           inArray(crewNotices.tripId, [...input.tripIds]),
           or(
-            eq(crewNotices.change, "called_off"),
+            inArray(crewNotices.change, ["called_off", "back_on"]),
             lte(tripsWithDeleted.startsAt, urgentBy),
             // A departure moved *away* from the next day is as late a piece
             // of news as one moved into it: the crew would still turn up at
@@ -484,13 +484,19 @@ async function tellEach(
 }
 
 /**
- * Record a call-off for everyone on the crew of these departures, inside the
- * transaction that cancels them (`setTripStatus`). The caller tells them once
- * it commits (`flushUrgentCrewNotices`).
+ * Record a call-off, or its reversal, for everyone on the crew of these departures, inside the
+ * transaction that writes it (`setTripStatus`, `reinstateTrip`). The caller tells them once it
+ * commits (`flushUrgentCrewNotices`).
  */
-export async function recordCrewCalledOff(
+export async function recordCrewRunningChange(
   tx: DbExecutor,
-  input: { shopId: string; tripIds: readonly string[]; actorPersonId: string | null; now: Date },
+  input: {
+    shopId: string;
+    tripIds: readonly string[];
+    change: "called_off" | "back_on";
+    actorPersonId: string | null;
+    now: Date;
+  },
 ): Promise<void> {
   if (input.tripIds.length === 0) return;
   const crew = await tx
@@ -510,7 +516,7 @@ export async function recordCrewCalledOff(
       shopId: input.shopId,
       tripId: row.tripId,
       personId: row.personId,
-      change: "called_off" as const,
+      change: input.change,
       actorPersonId: input.actorPersonId,
     })),
     input.now,

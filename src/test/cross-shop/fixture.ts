@@ -15,6 +15,7 @@ import {
   courseElearningCodes,
   paymentOperationIntents,
   tripAssignments,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -580,6 +581,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   return {
     ...(await parkRefundOnEmptiedCheckout(db, a, picked)),
+    backOnTripId: await putTripBackOn(db, a),
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
     sendId: held.id,
@@ -587,6 +589,23 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     holdId,
     targetOwnerId: owner.person_id,
   };
+}
+
+async function putTripBackOn(db: AppDb, a: Shop): Promise<string> {
+  const tripId = await first(
+    db,
+    sql`select t.id::text as v from trips t
+         where t.shop_id = ${a.id} and t.status = 'scheduled' and t.deleted_at is null
+           and not t.conditions_hold and not t.is_rehearsal and t.starts_at > ${nowDate()}
+           and exists (select 1 from bookings b where b.trip_id = t.id and b.status = 'booked')
+         order by t.starts_at, t.title limit 1`,
+  );
+  if (!tripId) throw new Error("cross-shop fixture: no booked departure to put back on");
+  await db
+    .update(tripsWithDeleted)
+    .set({ backOnUntoldAt: nowDate() })
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, a.id)));
+  return tripId;
 }
 
 async function holdReceiptsOnCancelledSeat(

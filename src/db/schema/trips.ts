@@ -255,6 +255,7 @@ export const tripsWithDeleted = pgTable(
      * `divers_told_starts_at`.
      */
     diversToldMeetingPoint: boolean("divers_told_meeting_point").notNull().default(false),
+    backOnUntoldAt: timestamp("back_on_untold_at", { withTimezone: true }),
     /**
      * Soft delete of an empty departure (ADR 20260820-every-delete-is-soft); children stay attached
      * so restore is one write. Every board read goes through {@link liveTrips}.

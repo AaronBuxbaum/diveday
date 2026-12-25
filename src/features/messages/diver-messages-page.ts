@@ -39,6 +39,7 @@ export const GALLERY_MESSAGE_IDS = [
   "trip_reminder_24h",
   "trip_conditions_hold",
   "trip_going",
+  "trip_back_on",
   "trip_blowout",
   "trip_minimum_not_met",
   "trip_recap",
@@ -162,6 +163,17 @@ function diverMessageGallery(
           clearedAt: now,
         },
         text: call("going"),
+      },
+      {
+        id: "trip_back_on",
+        notification: {
+          kind: "trip_back_on",
+          ...seat,
+          seatId: SAMPLE_ID,
+          tripUrl: SAMPLE_URL,
+          backOnAt: now,
+        },
+        text: call("backOn"),
       },
       {
         id: "trip_blowout",

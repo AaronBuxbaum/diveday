@@ -94,13 +94,25 @@ export async function dispatchQueuedRetry(
             const tripId = claimed.recipientTripId;
             const [current] = tripId
               ? await tx
-                  .select({ startsAt: trips.startsAt })
+                  .select({
+                    startsAt: trips.startsAt,
+                    status: trips.status,
+                    conditionsHold: trips.conditionsHold,
+                  })
                   .from(trips)
                   .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
                   .limit(1)
               : [];
             if (current && hasSailed(current.startsAt, now)) {
               return { status: "failed", retryable: false, errorCode: "departed" };
+            }
+            if (
+              notification.kind === "trip_back_on" &&
+              (current?.status !== "scheduled" ||
+                current.conditionsHold ||
+                current.startsAt.getTime() !== notification.startsAt.getTime())
+            ) {
+              return { status: "failed", retryable: false, errorCode: "stale_back_on" };
             }
           }
           if (notification.kind === "trip_rescheduled") {
