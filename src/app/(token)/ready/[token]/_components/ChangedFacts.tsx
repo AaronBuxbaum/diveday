@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { DiverRentalFit, RentalFitItem } from "@/db/gear/rental-fit";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { SIZED_RENTAL_KINDS, sizeForRentalItem } from "@/lib/gear/rentals";
@@ -163,7 +164,7 @@ function TanksForm({
   return (
     <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <Field label={t("ready.tanksLegend")} htmlFor="changed-tanks" className="flex-1">
-        <select
+        <Select
           id="changed-tanks"
           name="nitrox"
           defaultValue={wantsNitrox ? "on" : "air"}
@@ -171,7 +172,7 @@ function TanksForm({
         >
           <option value="air">{t("ready.tanksAir")}</option>
           <option value="on">{t("ready.tanksNitrox")}</option>
-        </select>
+        </Select>
       </Field>
       <div>
         <SaveChange t={t} />

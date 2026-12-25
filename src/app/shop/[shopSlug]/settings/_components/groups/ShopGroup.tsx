@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
+import { Select } from "@/components/ui/Select";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { AddressSearch } from "../../AddressSearch";
 import { saveJuniorBuddyPolicyAction } from "../../shop-actions";
@@ -41,14 +42,14 @@ export function ShopGroup({
           <SectionNotice banner={banner} section="juniorBuddy" active={activeSection} />
           <FieldGrid as="form" action={saveJuniorBuddyPolicyAction} columns={1} className="mt-4">
             <Field label={t("settings.main.juniorBuddy.label")}>
-              <select
+              <Select
                 name="juniorBuddy"
                 defaultValue={shop.requireAdultBuddyForTeens ? "required" : "optional"}
                 className={controlClass}
               >
                 <option value="optional">{t("settings.main.juniorBuddy.optional")}</option>
                 <option value="required">{t("settings.main.juniorBuddy.required")}</option>
-              </select>
+              </Select>
             </Field>
             <FieldActions>
               <SubmitButton

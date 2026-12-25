@@ -10,6 +10,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 
@@ -131,7 +132,7 @@ function DiveSiteField({
       hint={t("shared.tripDiveFields.optionalHint")}
       description={description}
     >
-      <select
+      <Select
         name={`dive-${number}-siteId`}
         defaultValue={initial?.diveSiteId ?? ""}
         onChange={onChange && ((event) => onChange(event.target.value))}
@@ -143,7 +144,7 @@ function DiveSiteField({
             {site.name}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

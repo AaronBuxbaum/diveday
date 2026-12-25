@@ -112,6 +112,9 @@ export const crewFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportWithout: {
+      deletedAt: "a deleted row stays out of the file, so it would be blank on every row",
+    },
     erasure: "swept",
     people: {
       personId: {
@@ -166,6 +169,9 @@ export const crewFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportWithout: {
+      deletedAt: "a deleted row stays out of the file, so it would be blank on every row",
+    },
     erasure: { kept: "a crew member asking for a departure, and the answer" },
     people: {
       personId: {

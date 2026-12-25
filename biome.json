@@ -970,6 +970,10 @@
       "plugins": ["./scripts/lint-rules/emptyStateActionGap.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/Select.tsx"],
+      "plugins": ["./scripts/lint-rules/rawSelect.grit"]
+    },
+    {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/StatusMark.tsx"],
       "plugins": ["./scripts/lint-rules/statusMarkColumn.grit"]
     },

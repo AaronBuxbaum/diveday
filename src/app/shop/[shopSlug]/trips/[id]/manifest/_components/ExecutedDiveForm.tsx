@@ -4,6 +4,7 @@ import { useActionState, useReducer, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { ExecutedDive } from "@/db/schema";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -66,7 +67,7 @@ function PlanChangeFields({
             : undefined
         }
       >
-        <select
+        <Select
           name="planChangeReason"
           value={actual.reason}
           onChange={(event) => {
@@ -82,7 +83,7 @@ function PlanChangeFields({
               {t(`manifest.planChange.reason.${reason}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field
         label={t("manifest.planChange.noteLabel")}

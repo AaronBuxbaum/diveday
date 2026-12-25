@@ -1,4 +1,5 @@
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { getDb } from "@/db/client";
 import { pickChoices } from "@/features/public-site/shop-pick";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -24,7 +25,7 @@ export async function PickField({
       : "";
   return (
     <Field label={t("settings.main.profile.pick")} hint={t("settings.main.profile.pickHint")}>
-      <select name="pick" defaultValue={value} className={controlClass}>
+      <Select name="pick" defaultValue={value} className={controlClass}>
         <option value="">{t("settings.main.profile.pickNone")}</option>
         {choices.trips.length > 0 ? (
           <optgroup label={t("settings.main.profile.pickTrips")}>
@@ -44,7 +45,7 @@ export async function PickField({
             ))}
           </optgroup>
         ) : null}
-      </select>
+      </Select>
     </Field>
   );
 }

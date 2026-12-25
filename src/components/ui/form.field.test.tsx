@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ForgivingInput } from "./ForgivingInput";
@@ -12,6 +13,7 @@ import {
   FormStatus,
   StickyFormActions,
 } from "./form";
+import { Select } from "./Select";
 
 afterEach(cleanup);
 
@@ -542,7 +544,7 @@ describe("Field's required marker", () => {
     // only meaningful warning colour is the dissolve control.
     render(
       <Field label="Add to this team" markRequired={false}>
-        <select name="member" required />
+        <Select name="member" required />
       </Field>,
     );
     expect(screen.queryByText("*")).not.toBeInTheDocument();
@@ -551,7 +553,7 @@ describe("Field's required marker", () => {
   it("opting out never relaxes the control itself — the server refusal is real", () => {
     render(
       <Field label="Add to this team" markRequired={false}>
-        <select name="member" required data-testid="member" />
+        <Select name="member" required data-testid="member" />
       </Field>,
     );
     expect(screen.getByTestId("member")).toBeRequired();

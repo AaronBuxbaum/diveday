@@ -71,7 +71,9 @@ export const gearFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportFiles: ["rental_fit.csv"],
     exportWithout: {
+      id: "a surrogate id; a person has one row",
       fitStatedAt:
         "separates a stated fit from a row holding only a note; the import works it out again from the sizes",
     },

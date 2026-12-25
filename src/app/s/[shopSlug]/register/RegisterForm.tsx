@@ -4,10 +4,10 @@ import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { AssistPhotoButton } from "@/components/assists/AssistPhotoButton";
 import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsentNote";
-
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { useHydrated } from "@/components/use-hydrated";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
@@ -90,7 +90,7 @@ function CertificationFields({ readCardPhoto }: { readCardPhoto?: ReadCardPhoto 
       <p className="mt-1 mb-4 text-sm text-muted">{t("register.certHint")}</p>
       <FieldGrid columns={2}>
         <Field label={t("register.agencyLabel")} htmlFor="agency">
-          <select
+          <Select
             id="agency"
             name="agency"
             value={agency}
@@ -103,14 +103,14 @@ function CertificationFields({ readCardPhoto }: { readCardPhoto?: ReadCardPhoto 
                 {t(`common.certification.agencies.${agencyOption}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label={t("register.levelLabel")}
           htmlFor="level"
           className={styles.certificationDetails}
         >
-          <select
+          <Select
             id="level"
             name="level"
             value={level}
@@ -123,7 +123,7 @@ function CertificationFields({ readCardPhoto }: { readCardPhoto?: ReadCardPhoto 
                 {t(`course.certificationLevels.${levelOption}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           hint={t("common.optional")}

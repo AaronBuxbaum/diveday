@@ -10,6 +10,7 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { OrderableCustomer } from "@/db/money/orders";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
@@ -196,13 +197,13 @@ function PaymentFields({ hidden, step }: { hidden: boolean; step: string }) {
       disabled={hidden}
     >
       <Field label={t("orders.purchase.method")}>
-        <select name="collection" className={controlClass}>
+        <Select name="collection" className={controlClass}>
           {METHODS.map((value) => (
             <option key={value} value={value}>
               {t(`orders.collection.${value}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <FieldGrid columns={2}>
         <Field

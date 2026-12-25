@@ -6,6 +6,7 @@ export const diveSitesFacts = {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
     exportWithout: {
+      slug: "the address of its page here; the import makes a new one from the name",
       sourceTemplateId: "provenance in DiveDay's catalog, not the shop's",
       sourceTemplateVersion: "provenance in DiveDay's catalog, not the shop's",
       templateUpdateUndo: "a one-time undo for applying a template, not part of the briefing",

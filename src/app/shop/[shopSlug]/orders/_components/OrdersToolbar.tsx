@@ -5,6 +5,7 @@ import { type InputEvent, useRef } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { Select } from "@/components/ui/Select";
 import { SearchField } from "@/components/ui/search-field";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import { useHydrated } from "@/components/use-hydrated";
@@ -113,7 +114,7 @@ export function OrdersToolbar({
         <label className="sr-only" htmlFor="orders-status">
           {t("orders.index.filters.statusLabel")}
         </label>
-        <select
+        <Select
           id="orders-status"
           name="status"
           defaultValue={status}
@@ -126,14 +127,14 @@ export function OrdersToolbar({
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className={FIELD_CLASS}>
         <label className="sr-only" htmlFor="orders-range">
           {t("orders.index.filters.rangeLabel")}
         </label>
-        <select
+        <Select
           id="orders-range"
           name="range"
           defaultValue={range}
@@ -145,7 +146,7 @@ export function OrdersToolbar({
           </option>
           <option value="all">{t("orders.index.filters.rangeAll")}</option>
           <option value="custom">{t("orders.index.filters.rangeCustom")}</option>
-        </select>
+        </Select>
       </div>
 
       {range === "custom" ? (

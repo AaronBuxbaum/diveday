@@ -1,0 +1,9 @@
+// @rule surfaces
+language js
+
+or {
+  JsxOpeningElement() as $tag where { $tag <: r"(?s)<select\b.*" },
+  JsxSelfClosingElement() as $tag where { $tag <: r"(?s)<select\b.*" }
+} where {
+  register_diagnostic(span=$tag, message="rawSelect: draw a dropdown with Select from @/components/ui/Select. React resets a form when its action ends, and a raw select then shows its first option or the value from before the save, so the next save writes the old answer back.", severity="error")
+}

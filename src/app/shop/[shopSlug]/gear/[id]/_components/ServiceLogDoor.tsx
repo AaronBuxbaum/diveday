@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { GearItemDetail } from "@/db/gear/gear";
 import { gearServiceKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -49,13 +50,13 @@ export function ServiceLogDoor({
       <FieldGrid as="form" action={recordGearServiceAction} columns={2} className="mt-4">
         <input type="hidden" name="gearItemId" value={item.id} />
         <Field label={t("gear.unit.service.kind")}>
-          <select name="kind" className={controlClass}>
+          <Select name="kind" className={controlClass}>
             {GEAR_SERVICE_KINDS_FOR[item.kind].map((option) => (
               <option key={option} value={option}>
                 {gearServiceKindLabel(t, option)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("gear.unit.service.servicedOn")}>
           <DateField name="servicedOn" required defaultValue={todayLocal} />

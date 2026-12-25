@@ -16,6 +16,7 @@ import {
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
+import { Select } from "@/components/ui/Select";
 import type { AppDb } from "@/db/client";
 import { listDivePackages } from "@/db/money/dive-packages";
 import { packageDivesOwedAt } from "@/features/reports/report-lines";
@@ -211,10 +212,10 @@ export async function DivePackagesSection({
             <DateField name="validUntil" className="tabular-nums" />
           </Field>
           <Field label={t("settings.main.divePackages.scopeLabel")}>
-            <select name="scope" defaultValue="fun_dives" className={controlClass}>
+            <Select name="scope" defaultValue="fun_dives" className={controlClass}>
               <option value="all">{t("settings.main.divePackages.scopeAll")}</option>
               <option value="fun_dives">{t("settings.main.divePackages.scopeFunDives")}</option>
-            </select>
+            </Select>
           </Field>
           <FieldActions>
             <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>

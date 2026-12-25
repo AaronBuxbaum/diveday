@@ -5,7 +5,9 @@ export const coreFacts = {
   shops: {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
+    exportFiles: ["shop.csv"],
     exportWithout: {
+      id: "names the shop every file in the bundle already belongs to",
       jurisdiction: "DiveDay-side configuration, not a shop record",
       isDemo: "DiveDay-side configuration, not a shop record",
       demoStartsDismissedAt: "demo-only banner state; a demo is never a real shop's backup",

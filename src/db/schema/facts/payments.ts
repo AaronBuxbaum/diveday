@@ -10,6 +10,7 @@ export const paymentsFacts = {
   deals: {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
+    exportFiles: ["shop_promo_codes.csv", "trip_last_minute_promos.csv"],
     exportWithout: {
       stripeCouponId: "provider linkage, useless outside this Stripe account",
       stripePromotionCodeId: "provider linkage, useless outside this Stripe account",
@@ -166,6 +167,9 @@ export const paymentsFacts = {
   orderLineItems: {
     retention: { outside: "the shop's own books; the payment trail beside them holds the window" },
     export: "file",
+    exportWithout: {
+      id: "a surrogate id that says nothing its other columns do not",
+    },
     erasure: "swept",
   },
   paymentOperationIntents: {

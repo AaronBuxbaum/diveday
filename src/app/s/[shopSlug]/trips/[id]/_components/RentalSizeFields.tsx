@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { RENTAL_FIT_TEXT_LIMITS, type RentableItemKind, type SuitChoice } from "@/lib/gear/rentals";
 import type { RentalFit } from "./types";
 
@@ -87,7 +88,7 @@ export function RentalSizeFields({
         <FieldGrid columns={2}>
           {offers.has("bcd") ? (
             <Field label={t("rental.bcdSize")}>
-              <select
+              <Select
                 name="bcdSize"
                 value={bcdSize}
                 onChange={(e) => setBcdSize(e.target.value)}
@@ -99,12 +100,12 @@ export function RentalSizeFields({
                     {isStoredOffGrid(SIZES, size) ? t("rental.sizeOnFile", { size }) : size}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
           {offers.has("wetsuit") ? (
             <Field label={t("rental.wetsuitSize")}>
-              <select
+              <Select
                 name="wetsuitSize"
                 value={wetsuitSize}
                 onChange={(e) => setWetsuitSize(e.target.value)}
@@ -116,12 +117,12 @@ export function RentalSizeFields({
                     {isStoredOffGrid(SIZES, size) ? t("rental.sizeOnFile", { size }) : size}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
           {offers.has("drysuit") ? (
             <Field label={t("rental.drysuitSize")}>
-              <select
+              <Select
                 name="drysuitSize"
                 value={drysuitSize}
                 onChange={(e) => setDrysuitSize(e.target.value)}
@@ -133,7 +134,7 @@ export function RentalSizeFields({
                     {isStoredOffGrid(DRYSUIT_SIZES, size) ? t("rental.sizeOnFile", { size }) : size}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
           {/* Free text, like the staff side's drysuit box (H-20261007-hood-glove-sizes): a hood racks

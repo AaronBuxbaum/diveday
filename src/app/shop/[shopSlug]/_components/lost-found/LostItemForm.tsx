@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { lostItemRefusalText } from "./lost-item-refusals";
 
@@ -45,14 +46,14 @@ export function LostItemForm({
         />
       </Field>
       <Field label={t("desk.lostFound.seat")}>
-        <select name="bookingId" defaultValue="" className={controlClass}>
+        <Select name="bookingId" defaultValue="" className={controlClass}>
           <option value="">{t("desk.lostFound.noSeat")}</option>
           {seats.map((seat) => (
             <option key={seat.bookingId} value={seat.bookingId}>
               {seat.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <FieldActions>
         <SubmitButton

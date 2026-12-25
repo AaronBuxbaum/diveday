@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { Select } from "@/components/ui/Select";
 import { certificationAgency, certificationLevel, type DiveSpecialty } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
@@ -292,7 +293,7 @@ function CertificationIdentityFields({ t }: { t: DiverTranslator }) {
   return (
     <>
       <Field label={t("ready.certAgency")}>
-        <select name="agency" required defaultValue="" className={controlClass}>
+        <Select name="agency" required defaultValue="" className={controlClass}>
           <option value="" disabled>
             {t("ready.certChoose")}
           </option>
@@ -301,10 +302,10 @@ function CertificationIdentityFields({ t }: { t: DiverTranslator }) {
               {t(`common.certification.agencies.${agency}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label={t("ready.certLevel")}>
-        <select name="level" required defaultValue="" className={controlClass}>
+        <Select name="level" required defaultValue="" className={controlClass}>
           <option value="" disabled>
             {t("ready.certChoose")}
           </option>
@@ -313,7 +314,7 @@ function CertificationIdentityFields({ t }: { t: DiverTranslator }) {
               {t(`course.certificationLevels.${level}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </>
   );
@@ -420,7 +421,7 @@ function SpecialtyEntry({
         <input type="hidden" name="specialty" value={specialty} />
         <FieldGrid columns={2}>
           <Field label={t("ready.certAgency")}>
-            <select name="agency" required defaultValue="" className={controlClass}>
+            <Select name="agency" required defaultValue="" className={controlClass}>
               <option value="" disabled>
                 {t("ready.certChoose")}
               </option>
@@ -429,7 +430,7 @@ function SpecialtyEntry({
                   {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={t("ready.certNumber")}>
             <input
@@ -494,7 +495,7 @@ function NitroxEntry({
         <p className="text-sm text-muted">{t("rental.jargonHints.nitrox")}</p>
         <FieldGrid columns={2}>
           <Field label={t("ready.certAgency")}>
-            <select name="agency" required defaultValue="" className={controlClass}>
+            <Select name="agency" required defaultValue="" className={controlClass}>
               <option value="" disabled>
                 {t("ready.certChoose")}
               </option>
@@ -503,7 +504,7 @@ function NitroxEntry({
                   {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={t("ready.certNumber")}>
             <input

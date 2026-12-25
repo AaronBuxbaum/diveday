@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_COURSE_DIVES, MAX_TRIP_DIVES } from "@/lib/trips/trip-dive-limits";
 import { type DiveOption, type InitialDive, TripDiveFieldset } from "./TripDiveFieldset";
@@ -91,7 +92,7 @@ export function TripDiveFields({
         </div>
         <FieldGrid columns={1} className="shrink-0 sm:w-36">
           <Field label={t("shared.tripDiveFields.numberOfDivesLabel")}>
-            <select
+            <Select
               name="plannedDives"
               value={count}
               disabled={disabled}
@@ -107,7 +108,7 @@ export function TripDiveFields({
                   {t("shared.tripDiveFields.diveOption", { count: value })}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
       </div>

@@ -39,7 +39,7 @@ function innermostOpen(source, index, open, close) {
   return stack.at(-1);
 }
 
-const CONTROL = /<(?:input|select|textarea|ForgivingInput|DateField)\b/;
+const CONTROL = /<(?:input|[sS]elect|textarea|ForgivingInput|DateField)\b/;
 const NAMED = /\saria-label(?:ledby)?=|\sid=|\{\.\.\./;
 
 /** `<input>` and `<textarea>` elements whose only name is their `placeholder`, by line. */

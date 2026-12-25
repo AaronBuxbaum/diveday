@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDate, groupByLocalDay } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
@@ -66,7 +67,7 @@ export function BookActivity({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <FieldGrid columns={1} className="flex-1">
               <Field label={t("divers.bookActivity.courseOrDiveLabel")}>
-                <select key={page} name="tripId" required defaultValue="" className={controlClass}>
+                <Select key={page} name="tripId" required defaultValue="" className={controlClass}>
                   <option value="" disabled>
                     {t("divers.bookActivity.chooseActivity")}
                   </option>
@@ -83,7 +84,7 @@ export function BookActivity({
                       </optgroup>
                     ),
                   )}
-                </select>
+                </Select>
               </Field>
             </FieldGrid>
             <SubmitButton

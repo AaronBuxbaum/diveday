@@ -7,6 +7,7 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
@@ -192,7 +193,7 @@ function ManualColumns({
       <div className="grid gap-3 sm:grid-cols-2">
         {columns.map((header) => (
           <Field key={header} label={header}>
-            <select
+            <Select
               className={controlClass}
               value={manual[header] ?? ""}
               onChange={(event) =>
@@ -211,7 +212,7 @@ function ManualColumns({
                   {t(`settings.import.wizard.fieldLabels.${field}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ))}
       </div>

@@ -22,6 +22,7 @@ import {
   FormStatus,
   StickyFormActions,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -271,7 +272,7 @@ function TankFillField({
       label={t("counterRentals.new.fillLabel")}
       error={error ? <span className="text-base">{error}</span> : undefined}
     >
-      <select
+      <Select
         name={`${FILL_FIELD_PREFIX}${unit.id}`}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
@@ -287,7 +288,7 @@ function TankFillField({
               {option.label}
             </option>
           ))}
-      </select>
+      </Select>
     </Field>
   );
   return (

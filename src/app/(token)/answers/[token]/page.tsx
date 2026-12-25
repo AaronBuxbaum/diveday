@@ -13,6 +13,7 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { getDb } from "@/db/client";
 import { GROUP_RENTABLE_KINDS } from "@/features/groups/diver-status";
 import { GROUP_TEXT_MAX } from "@/features/groups/group-forms";
@@ -49,7 +50,7 @@ function CardFields({ diver, t }: FieldsProps) {
       <ChoiceFieldset legend={t("groupList.answers.cardTitle")} bodyClassName="flex flex-col gap-3">
         <FieldGrid columns={2}>
           <Field label={t("groupList.answers.cardAgency")}>
-            <select
+            <Select
               name="cardAgency"
               defaultValue={diver.cardAgency ?? ""}
               className={controlClass}
@@ -60,17 +61,17 @@ function CardFields({ diver, t }: FieldsProps) {
                   {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={t("groupList.answers.cardLevel")}>
-            <select name="cardLevel" defaultValue={diver.cardLevel ?? ""} className={controlClass}>
+            <Select name="cardLevel" defaultValue={diver.cardLevel ?? ""} className={controlClass}>
               <option value="">{t("groupList.answers.choose")}</option>
               {CERTIFICATION_LEVELS.map((level) => (
                 <option key={level} value={level}>
                   {t(`course.certificationLevels.${level}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
         <Field label={t("groupList.answers.cardNumber")} hint={t("common.optional")}>
@@ -121,14 +122,14 @@ function SizeField({
 }) {
   return (
     <Field label={label}>
-      <select name={name} defaultValue={size ?? ""} className={controlClass}>
+      <Select name={name} defaultValue={size ?? ""} className={controlClass}>
         <option value="">{t("groupList.answers.choose")}</option>
         {SIZES.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

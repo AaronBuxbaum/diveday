@@ -4,6 +4,7 @@ import { byPlace } from "@/components/ui/by-place";
 import { cardSummaryClass, SectionCard } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { loadShopExportCounts } from "@/db/export";
 import { requestLocale } from "@/i18n/request";
@@ -138,13 +139,13 @@ export async function DataOutSettingsPageBody({
             className="mt-4 flex flex-wrap items-end gap-3"
           >
             <Field label={t("settings.crewSheet.monthLabel")} className="w-56">
-              <select name="month" defaultValue={monthKey(thisMonth)} className={controlClass}>
+              <Select name="month" defaultValue={monthKey(thisMonth)} className={controlClass}>
                 {crewSheetMonths.map((month) => (
                   <option key={monthKey(month)} value={monthKey(month)}>
                     {monthLabel(month, locale)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <button type="submit" className={buttonClass({ variant: "secondary" })}>
               {t("settings.crewSheet.download")}
