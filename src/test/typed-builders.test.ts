@@ -8,7 +8,8 @@ import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
 import { inboundMessages, staffReplies } from "@/db/schema/notifications";
-import { bookingPayments, orders } from "@/db/schema/payments";
+import { orders } from "@/db/schema/orders";
+import { bookingPayments } from "@/db/schema/payments";
 import { executedDives, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
 import {
