@@ -3,9 +3,14 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { tripDives, tripsWithDeleted } from "@/db/schema";
+import { diveSites, tripDives, tripsWithDeleted } from "@/db/schema";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getDiveSiteTemplateUpdate } from "@/db/sites/dive-site-template-updates";
-import { countGlobalDiveSiteTemplates } from "@/db/sites/dive-site-templates";
+import {
+  countGlobalDiveSiteTemplates,
+  getGlobalDiveSiteTemplate,
+  listGlobalDiveSiteTemplates,
+} from "@/db/sites/dive-site-templates";
 import { availableSiteSlug } from "@/db/sites/dive-sites";
 import { mustExist } from "@/lib/platform/must-exist";
 import { appDb } from "@/test/app-db";
@@ -20,6 +25,7 @@ import {
 } from "@/test/cross-shop/discover";
 import { buildTwoShops, FILLABLE_NAMES, type TwoShops } from "@/test/cross-shop/fixture";
 import { HAND_FILLED } from "@/test/cross-shop/hand-filled";
+import { findShopAValues } from "@/test/cross-shop/oracle";
 import { argumentsFor } from "@/test/cross-shop/plan";
 import { call, refused, type Scene, scene, signedForCaller } from "@/test/cross-shop/scene";
 import { SCENES } from "@/test/cross-shop/scenes/all";
@@ -180,6 +186,47 @@ describe("the cross-shop sweep", () => {
     expect(leaked(safe), "a scoped read passes").toBe(false);
   });
 
+  it("hands shop B what shop A signed, and sees a function that trusts it", async () => {
+    quiet();
+    const trusting = functions.filter(({ name }) => name === "getShopBySlug");
+    const report = (signs: boolean) =>
+      sweepArea(ctx.db, {
+        root: ROOT,
+        functions: trusting,
+        fixture: builtShops(),
+        scenes: [
+          scene(
+            async () => {},
+            ({ shop }) => {
+              const asked = call(getShopBySlug, shop.slug);
+              return [signs ? signedForCaller(shop.slug, asked) : asked];
+            },
+          ),
+        ],
+        handFills: new Map(),
+      });
+    expect((await report(false)).leaks).toEqual([]);
+    expect((await report(true)).leaks).toEqual([expect.stringContaining("getShopBySlug")]);
+  });
+
+  it("finds nothing of another shop's in the shared site catalog", async () => {
+    quiet();
+    const fixture = builtShops();
+    const list = await listGlobalDiveSiteTemplates(ctx.db, { limit: 1000, reader: fixture.b });
+    expect(list.templates.length).toBeGreaterThan(0);
+    const slug = mustExist(list.templates[0], "a catalog site").template.slug;
+    const siteOfA = mustExist(
+      (await ctx.db.select().from(diveSites).where(eq(diveSites.id, fixture.shopA.siteId)))[0],
+      "shop A's site",
+    );
+    const found = mustExist(
+      await getGlobalDiveSiteTemplate(ctx.db, slug, fixture.b),
+      "that catalog site by its slug",
+    );
+    const answers = [list, found, await getGlobalDiveSiteTemplate(ctx.db, siteOfA.name, fixture.b)];
+    expect(findShopAValues(answers, fixture.fingerprint)).toEqual([]);
+  });
+
   it("names a function nobody calls, one whose call proves nothing or hides an id from shop B, and one with no tag", async () => {
     quiet();
     const plan = (names: string[], scenes: readonly Scene[]) =>
@@ -227,7 +274,7 @@ describe("the cross-shop sweep", () => {
           ({ shopId }, _, a) => {
             const siteId = shopId === a.shopId ? a.siteId : crypto.randomUUID();
             const asked = call(getDiveSiteTemplateUpdate, shopId, siteId);
-            return [asked, signedForCaller(siteId, asked)];
+            return [asked, signedForCaller("not in the call", asked)];
           },
         ),
       ],

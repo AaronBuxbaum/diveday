@@ -31,6 +31,7 @@ export function takesNamedLock<F extends TakesDb>(fn: F, ...args: ArgumentsOf<F>
 }
 
 export function signedForCaller(signed: string, asked: SceneCall): SceneCall {
+  if (asked.run) throw new Error("a call that runs itself cannot be handed the other shop's token");
   return { ...asked, signed };
 }
 

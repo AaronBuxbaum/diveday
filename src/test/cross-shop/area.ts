@@ -36,10 +36,26 @@ const takesIdOfA = (fn: DbFunction, fixture: TwoShops) =>
     .flatMap((param) => param.fields ?? [param])
     .some(({ name }) => holdsIdOfA(fixture.asB.values[name], fixture));
 
-function hidesFromB(shopB: Asked, shopA: Asked, { callerA, fingerprint }: TwoShops) {
-  const given = stringsIn([shopB.args, callerA]);
-  const signed = fingerprint.ids.has(shopA.signed ?? "") ? undefined : shopA.signed;
-  return [...stringsIn(shopA.args)].some((text) => !given.has(text) && text !== signed);
+function withText(node: unknown, from: string, to: string): unknown {
+  if (node === from) return to;
+  if (Array.isArray(node)) return node.map((entry) => withText(entry, from, to));
+  if (typeof node !== "object" || node === null) return node;
+  if (Object.getPrototypeOf(node) !== Object.prototype) return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([key, entry]) => [key, withText(entry, from, to)]),
+  );
+}
+
+function handedTokenOfA(shopB: Asked, shopA: Asked): Asked[] {
+  const { signed } = shopB;
+  const token = shopA.signed;
+  if (signed === undefined || token === undefined) return [];
+  return [{ ...shopB, args: shopB.args.map((arg) => withText(arg, signed, token)) }];
+}
+
+function hidesFromB(asked: readonly Asked[], shopA: Asked, { callerA }: TwoShops) {
+  const given = stringsIn([asked.map(({ args }) => args), callerA]);
+  return [...stringsIn(shopA.args)].some((text) => !given.has(text));
 }
 
 export const areaOf = (fn: Pick<DbFunction, "file">) => fn.file.split("/")[0] ?? "";
@@ -155,8 +171,22 @@ export async function sweepArea(
           staged.add(fn);
           if (takesIdOfA(fn, fixture)) (holdsIdOfA(callB.args, here) ? aimed : aimless).add(fn);
           const callA = mustExist(asA[at], "the same call as shop A");
-          if (hidesFromB(callB, callA, here)) report.withheld.push(functionKey(fn));
-          keep(await judge(tx, here, fn, callableOf(callB.fn, functionKey(fn)), callB, callA));
+          const withTokenOfA = handedTokenOfA(callB, callA);
+          if (hidesFromB([callB, ...withTokenOfA], callA, here))
+            report.withheld.push(functionKey(fn));
+          const callable = callableOf(callB.fn, functionKey(fn));
+          keep(await judge(tx, here, fn, callable, callB, callA));
+          for (const { args } of withTokenOfA) {
+            const outcome = await sweepCall(tx, {
+              fixture: here,
+              fn,
+              call: callable,
+              perspective: here.asB,
+              args,
+              watchLocks: true,
+            });
+            if (leaked(outcome)) report.leaks.push(describeLeak(outcome));
+          }
         }
         throw new SceneOver();
       });
