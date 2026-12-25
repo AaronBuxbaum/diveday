@@ -39,6 +39,12 @@ export function signOfflineErasureEpoch(input: {
   )}`;
 }
 
+/** The number `text` spells exactly as this file would write it, or null. */
+function wholeNumber(text: string, least: number): number | null {
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value >= least && String(value) === text ? value : null;
+}
+
 /** Returns the authenticated epoch, or null for any malformed or forged token. */
 export function verifyOfflineErasureEpoch(input: {
   token: string | null | undefined;
@@ -50,28 +56,10 @@ export function verifyOfflineErasureEpoch(input: {
   if (!input.token || !snapshotId || !uuidShape.test(snapshotId)) return null;
   const parts = input.token.split(".");
   if (parts.length !== 3) return null;
-  const [epochBody, revisionBody, supplied] = parts;
-  if (
-    !epochBody ||
-    !/^\d{1,16}$/.test(epochBody) ||
-    !revisionBody ||
-    !/^\d{1,16}$/.test(revisionBody) ||
-    !supplied
-  ) {
-    return null;
-  }
-  const epoch = Number(epochBody);
-  const snapshotRevision = Number(revisionBody);
-  if (
-    !Number.isSafeInteger(epoch) ||
-    epoch < 0 ||
-    String(epoch) !== epochBody ||
-    !Number.isSafeInteger(snapshotRevision) ||
-    snapshotRevision < 1 ||
-    String(snapshotRevision) !== revisionBody
-  ) {
-    return null;
-  }
+  const [epochBody = "", revisionBody = "", supplied = ""] = parts;
+  const epoch = wholeNumber(epochBody, 0);
+  const snapshotRevision = wholeNumber(revisionBody, 1);
+  if (epoch === null || snapshotRevision === null) return null;
   if (
     !tagMatches(supplied, () =>
       signature(input.shopId, input.tripId, snapshotId, epoch, snapshotRevision),

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { deriveLabelKey, signPayload } from "@/lib/platform/signed-token";
 import { signOfflineErasureEpoch, verifyOfflineErasureEpoch } from "./offline-erasure-epoch";
 
 describe("offline manifest erasure epochs", () => {
@@ -85,6 +87,27 @@ describe("offline manifest erasure epochs", () => {
       expect(verifyOfflineErasureEpoch({ ...named, token: forNamed })).toBeNull();
     }
     expect(verifyOfflineErasureEpoch({ ...ids, snapshotId: null, token })).toBeNull();
+  });
+
+  it("refuses a signature over numbers no copy is ever issued with", () => {
+    if (!authSecret) throw new Error("the test environment signs with a secret");
+    const key = deriveLabelKey(authSecret, "diveday-offline-manifest-erasure-epoch-v1");
+    const ids = scope();
+    const signed = (epoch: number, revision: number | null) =>
+      `${epoch}.${revision}.${signPayload(
+        key,
+        JSON.stringify([ids.shopId, ids.tripId, ids.snapshotId, epoch, revision]),
+      )}`;
+    expect(verifyOfflineErasureEpoch({ ...ids, token: signed(0, 1) })).toBe(0);
+    const past = Number.MAX_SAFE_INTEGER + 1;
+    for (const token of [
+      signed(0, 0),
+      signed(-1, 1),
+      signed(past, 1),
+      signed(0, past),
+      signed(0, null),
+    ])
+      expect(verifyOfflineErasureEpoch({ ...ids, token })).toBeNull();
   });
 
   it("carries the largest whole numbers there are", () => {
