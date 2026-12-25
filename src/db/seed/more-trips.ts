@@ -33,12 +33,7 @@ import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, nextCreatedAt } from "./clock";
 import { shopCrew } from "./crew-rows";
-import {
-  DEMO_COMPLETED_TRIP_TITLE,
-  type ExtraTripDef,
-  laterTripDefs,
-  nearTripDefs,
-} from "./more-trip-defs";
+import { DEMO_COMPLETED_TRIP_TITLE, type ExtraTripDef, extraTripDefs } from "./more-trip-defs";
 import { paperRelease, signingNames } from "./paper-release";
 
 /** The roster's "Party of 2" line: a pair waiting on a full charter. */
@@ -187,7 +182,7 @@ export async function seedMoreTrips(
   // reads "3 spots left" (the reef trip's exact, asserted text), "Full" (the
   // wreck charter's alone), or "6 spots left" (reserved for a spec's own
   // throwaway trip) — see the comment above `laterRosters`.
-  const tripDefs: ExtraTripDef[] = [...nearTripDefs(draw, drawBoarded), ...laterTripDefs(draw)];
+  const tripDefs = extraTripDefs(draw, drawBoarded);
 
   const insertedTrips = await db
     .insert(tripsWithDeleted)

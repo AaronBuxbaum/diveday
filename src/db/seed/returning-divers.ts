@@ -23,7 +23,6 @@ import { paperRelease } from "./paper-release";
 import { seedRollCallEvidence } from "./roll-call-evidence";
 
 /** Current, already-cleared divers who also sailed with the shop before. */
-// length-ok: over the limit when the rule was set
 export async function seedReturningDivers(
   db: DbExecutor,
   shopId: string,
@@ -38,46 +37,11 @@ export async function seedReturningDivers(
   if (regulars.length !== 3) throw new Error("seed: returning divers missing");
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seed: waiver template missing");
-  const history = await db
-    .select()
-    .from(includingDeleted(tripsWithDeleted))
-    .where(
-      and(
-        eq(tripsWithDeleted.shopId, shopId),
-        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
-      ),
-    )
-    .orderBy(
-      desc(tripsWithDeleted.startsAt),
-      asc(tripsWithDeleted.title),
-      asc(tripsWithDeleted.id),
-    );
-  const tripIds = history.map((trip) => trip.id);
-  const existing = await db
-    .select({ tripId: bookings.tripId })
-    .from(bookings)
-    .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled));
-  const seats = new Map<string, number>();
-  for (const row of existing) seats.set(row.tripId, (seats.get(row.tripId) ?? 0) + 1);
-  const candidates = history.filter(
-    (trip) =>
-      !trip.title.startsWith("Night Dive") &&
-      trip.priceCents !== null &&
-      (seats.get(trip.id) ?? 0) < trip.capacity,
-  );
+  const candidates = await sailedTripsWithRoom(db, shopId);
   if (candidates.length < regulars.length * 2)
     throw new Error("seed: not enough room for returning divers");
 
-  // Their profiles and reviewed cards were on file before these departures.
-  const ids = regulars.map((person) => person.id);
-  await db
-    .update(peopleWithRemoved)
-    .set({ createdAt: at(-500, 9) })
-    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids)));
-  await db
-    .update(cards)
-    .set({ createdAt: at(-450, 15) })
-    .where(and(eq(cards.shopId, shopId), eq(cards.kind, "level"), inArray(cards.personId, ids)));
+  await backdateRegulars(db, shopId, regulars);
 
   const plans = candidates.slice(0, regulars.length * 2).map((trip, index) => {
     const person = regulars[index % regulars.length];
@@ -102,6 +66,72 @@ export async function seedReturningDivers(
       })),
     )
     .returning();
+  await signReleases(db, shopId, actorId, template, plans, seatsWritten);
+  await invoiceAndPay(db, shopId, actorId, plans, seatsWritten);
+  await arriveAndCount(db, shopId, actorId, plans, seatsWritten);
+}
+
+type Person = typeof peopleWithRemoved.$inferSelect;
+type Trip = typeof tripsWithDeleted.$inferSelect;
+type Seat = typeof bookings.$inferSelect;
+type ReturnVisit = { trip: Trip; person: Person; bookedAt: Date; paidAt: Date };
+type Template = NonNullable<Awaited<ReturnType<typeof getCurrentWaiverTemplate>>>;
+
+async function sailedTripsWithRoom(db: DbExecutor, shopId: string): Promise<Trip[]> {
+  const history = await db
+    .select()
+    .from(includingDeleted(tripsWithDeleted))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+      ),
+    )
+    .orderBy(
+      desc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
+      asc(tripsWithDeleted.id),
+    );
+  const tripIds = history.map((trip) => trip.id);
+  const existing = await db
+    .select({ tripId: bookings.tripId })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled));
+  const seats = new Map<string, number>();
+  for (const row of existing) seats.set(row.tripId, (seats.get(row.tripId) ?? 0) + 1);
+  return history.filter(
+    (trip) =>
+      !trip.title.startsWith("Night Dive") &&
+      trip.priceCents !== null &&
+      (seats.get(trip.id) ?? 0) < trip.capacity,
+  );
+}
+
+async function backdateRegulars(
+  db: DbExecutor,
+  shopId: string,
+  regulars: readonly Person[],
+): Promise<void> {
+  // Their profiles and reviewed cards were on file before these departures.
+  const ids = regulars.map((person) => person.id);
+  await db
+    .update(peopleWithRemoved)
+    .set({ createdAt: at(-500, 9) })
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids)));
+  await db
+    .update(cards)
+    .set({ createdAt: at(-450, 15) })
+    .where(and(eq(cards.shopId, shopId), eq(cards.kind, "level"), inArray(cards.personId, ids)));
+}
+
+async function signReleases(
+  db: DbExecutor,
+  shopId: string,
+  actorId: string,
+  template: Template,
+  plans: readonly ReturnVisit[],
+  seatsWritten: readonly Seat[],
+): Promise<void> {
   await db.insert(waiverRecords).values(
     plans.map(({ trip, person }, index) => {
       const booking = seatsWritten[index];
@@ -121,6 +151,15 @@ export async function seedReturningDivers(
       };
     }),
   );
+}
+
+async function invoiceAndPay(
+  db: DbExecutor,
+  shopId: string,
+  actorId: string,
+  plans: readonly ReturnVisit[],
+  seatsWritten: readonly Seat[],
+): Promise<void> {
   const invoices = await db
     .insert(orders)
     .values(
@@ -179,6 +218,15 @@ export async function seedReturningDivers(
       }),
     ),
   );
+}
+
+async function arriveAndCount(
+  db: DbExecutor,
+  shopId: string,
+  actorId: string,
+  plans: readonly ReturnVisit[],
+  seatsWritten: readonly Seat[],
+): Promise<void> {
   await seedArrivals(
     db,
     seatsWritten.map((seat, index) => {
