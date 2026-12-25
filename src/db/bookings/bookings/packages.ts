@@ -126,7 +126,6 @@ async function callOffReturnedDives(
   seat: { shopId: string; bookingId: string; calledOffAt?: Date | null },
 ): Promise<boolean> {
   const { shopId, bookingId, calledOffAt } = seat;
-  if (!calledOffAt) return false;
   const [newest] = await tx
     .select({
       operation: bookingPaymentEvents.operation,
@@ -141,8 +140,11 @@ async function callOffReturnedDives(
       ),
     )
     .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
-  if (!newest) return false;
-  return newest.operation === "package_consumed" || newest.occurredAt >= calledOffAt;
+  return (
+    calledOffAt != null &&
+    newest !== undefined &&
+    (newest.operation === "package_consumed" || newest.occurredAt >= calledOffAt)
+  );
 }
 
 /**

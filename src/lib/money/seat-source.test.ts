@@ -209,6 +209,59 @@ describe("statusAfterFailedRefund", () => {
       [returnedByHand, checkout("partly_refunded", 5_000), checkout("paid", 7_000)],
       2_000,
     ],
+    [
+      "goes back to paid once all of it returned",
+      "paid",
+      [checkout("refunded", 0), checkout("paid", 7_000)],
+      7_000,
+    ],
+    [
+      "adds up to what the receipt still held",
+      "paid",
+      [checkout("partly_refunded", 4_000), checkout("paid", 7_000)],
+      3_000,
+    ],
+    [
+      "stays partly refunded one cent short",
+      "partly_refunded",
+      [checkout("partly_refunded", 4_000), checkout("paid", 7_000)],
+      2_999,
+    ],
+    [
+      "stays partly refunded while one cent of another payment is away",
+      "partly_refunded",
+      [
+        checkout("refunded", 0),
+        order("partly_refunded", 0),
+        checkout("deposit_paid", 3_000),
+        order("paid", 1),
+      ],
+      3_000,
+    ],
+    [
+      "leaves a paid seat paid though another payment is away",
+      "paid",
+      [order("paid", 3_000), checkout("refunded", 0), checkout("deposit_paid", 7_000)],
+      100,
+    ],
+    [
+      "leaves a deposit a deposit though another payment is away",
+      "deposit_paid",
+      [order("deposit_paid", 3_000), checkout("refunded", 0), checkout("paid", 7_000)],
+      100,
+    ],
+    [
+      "asks only about payments since the last decision",
+      "deposit_paid",
+      [
+        checkout("refunded", 0),
+        checkout("deposit_paid", 3_000),
+        returnedByHand,
+        order("paid", 7_000),
+      ],
+      3_000,
+    ],
+    ["is partly refunded where nothing was ever paid", "partly_refunded", [], 500],
   ])("%s", (_why, status, newestFirst, tookBack) => {
     expect(statusAfterFailedRefund(newestFirst, { from: CHECKOUT, tookBack })).toBe(status);
   });

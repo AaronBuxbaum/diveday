@@ -57,6 +57,21 @@ describe("a dashboard refund after an earlier one failed", () => {
     });
   });
 
+  it("waits for staff at another amount beside a canceled seat's payment", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana", "ben"] });
+    await world.cancel(ctx.db, "ben", () => "refused");
+    await world.payOnline(ctx.db, "deposit", WHOLE);
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    await world.refundFailed(ctx.db, "deposit", { id: "re_ben", cents: 1_000 });
+    await world.chargeRefunded(ctx.db, "deposit", 500);
+    expect(await world.books(ctx.db)).toMatchObject({
+      seats: { ana: KEEPS_HERS },
+      waitingForDesk: { deposit: DEPOSIT_CENTS - 1_000 },
+      parkedRefundCents: 500,
+      returnedWithNoSeatCents: 1_000,
+    });
+  });
+
   it("leaves nothing listed once the whole charge has gone back", async () => {
     const world = await bensRefundFailed();
     await world.chargeRefunded(ctx.db, "deposit", WHOLE);

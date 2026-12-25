@@ -36,7 +36,13 @@ async function callOffByCrew() {
 
 async function reinstate() {
   advanceClock();
-  expect(await reinstateTrip(ctx.db, world.shopId, world.tripId)).toMatchObject({ ok: true });
+  expect(
+    await reinstateTrip(ctx.db, {
+      shopId: world.shopId,
+      tripId: world.tripId,
+      actorPersonId: null,
+    }),
+  ).toMatchObject({ ok: true });
 }
 
 describe("a package seat on a departure called off and reinstated", () => {

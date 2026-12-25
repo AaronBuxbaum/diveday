@@ -1,8 +1,8 @@
 import "@/test/harness";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
-import { paymentOperationIntents } from "@/db/schema";
+import { checkoutBookingsOfEitherPurpose, paymentOperationIntents } from "@/db/schema";
 import { listUnattributedRefunds } from "@/features/money/unattributed-refunds";
 import { fileScopedShopContext } from "@/test/db";
 import { FARE_CENTS, openMoneyWorld } from "@/test/seat-money-world";
@@ -165,5 +165,87 @@ describe("one diver's refund from a shared deposit, made again after it failed",
     ]);
     expect(await world.matchToFailedRefund(ctx.db)).toBe("nothing_held");
     expect((await world.books(ctx.db)).parkedRefundCents).toBe(SHARE);
+  });
+});
+
+describe("what a refund takes from the money that came back", () => {
+  const countedToSeats = async (world: World) => {
+    const seats = await ctx.db
+      .select()
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, world.chargeIds.deposit));
+    const of = (bookingId: string) =>
+      seats.find((seat) => seat.bookingId === bookingId)?.refundedToSeatCents;
+    return { ana: of(world.seatIds.ana), ben: of(world.seatIds.ben) };
+  };
+  const waitingFailures = async (world: World) =>
+    (
+      await ctx.db
+        .select()
+        .from(paymentOperationIntents)
+        .where(
+          and(
+            eq(paymentOperationIntents.checkoutId, world.chargeIds.deposit),
+            eq(paymentOperationIntents.status, "started"),
+          ),
+        )
+    ).map(({ stripeObjectId, amountCents }) => [stripeObjectId, amountCents]);
+
+  async function bothRefundsFail(world: World, first: number, second: number) {
+    await world.payOnline(ctx.db, "deposit", WHOLE);
+    await world.chargeRefunded(ctx.db, "deposit", WHOLE);
+    await world.refundFailed(ctx.db, "deposit", { id: "re_first", cents: first });
+    await world.refundFailed(ctx.db, "deposit", { id: "re_second", cents: second });
+  }
+
+  it("takes the refund of the same amount, not the oldest", async () => {
+    const world = await open();
+    await bothRefundsFail(world, 2_000, SHARE);
+    await world.chargeRefunded(ctx.db, "deposit", WHOLE - 2_000);
+    expect(await waitingFailures(world)).toEqual([["re_first", 2_000]]);
+  });
+
+  it("counts it to one seat, not to each", async () => {
+    const world = await open();
+    await bothRefundsFail(world, SHARE, SHARE);
+    expect(await countedToSeats(world)).toEqual({ ana: 0, ben: 0 });
+    await world.chargeRefunded(ctx.db, "deposit", SHARE);
+    const { ana = 0, ben = 0 } = await countedToSeats(world);
+    expect([ana, ben].toSorted((a, b) => a - b)).toEqual([0, SHARE]);
+  });
+
+  it("counts nothing to a seat that still holds its own money", async () => {
+    const world = await open();
+    await bensRefundFails(world);
+    await world.chargeRefunded(ctx.db, "deposit", SHARE);
+    expect(await countedToSeats(world)).toEqual({ ana: 0, ben: SHARE });
+  });
+
+  it("counts nothing to a seat canceled before the payment landed", async () => {
+    const world = await open();
+    await world.cancel(ctx.db, "ben", () => "refused");
+    await world.payOnline(ctx.db, "deposit", WHOLE);
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    await world.refundFailed(ctx.db, "deposit", { id: "re_ben", cents: 1_000 });
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    expect((await world.books(ctx.db)).returnedWithNoSeatCents).toBe(0);
+    expect(await countedToSeats(world)).toEqual({ ana: 0, ben: 0 });
+  });
+
+  it("stops at the refund's own amount", async () => {
+    const world = await open();
+    await bothRefundsFail(world, 2_000, SHARE);
+    await world.chargeRefunded(ctx.db, "deposit", WHOLE - 5_000 + 2_500);
+    expect(await waitingFailures(world)).toEqual([["re_second", 2_500]]);
+  });
+
+  it("leaves an ordinary refund to the one seat that paid", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.payOnline(ctx.db, "deposit", SHARE);
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    expect(await world.books(ctx.db)).toMatchObject({
+      seats: { ana: { status: "partly_refunded", heldCents: SHARE - 1_000 } },
+      parkedRefundCents: 0,
+    });
   });
 });

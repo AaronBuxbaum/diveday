@@ -4,6 +4,7 @@ import { getBookingPayment } from "@/db/money/payments";
 import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { bookingPaymentEvents, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import type { RefundCheckoutResult } from "@/lib/money/payments/checkout";
+import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import {
@@ -13,6 +14,7 @@ import {
   type SeatPaidTwice,
   seatPaidByTwoCheckouts,
 } from "@/test/seat-paid-by-two-checkouts";
+import { nextSourceToRefund } from "./seat-refund";
 
 const ctx = fileScopedShopContext();
 const CAPTURED: Record<CheckoutName, number> = { deposit: DEPOSIT_CENTS, balance: BALANCE_CENTS };
@@ -265,5 +267,38 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
 
     expect(await two.seat()).toMatchObject({ status: "refunded", amountCents: 0 });
     expect(await two.refundedOn("balance")).toBe(BALANCE_CENTS);
+  });
+});
+
+it("leaves a seat to a person when only one of its two payments can go back", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+  await two.pay("deposit");
+  await two.pay("balance");
+  const seat = mustExist(await two.seat(), "the seat's payment");
+  const providerRef = two.sessionIds.deposit;
+  expect(
+    await ctx.db.transaction((tx) =>
+      nextSourceToRefund(tx, { ...seat, providerRef, amountCents: DEPOSIT_CENTS }),
+    ),
+  ).toBeNull();
+});
+
+it("gives a one-cent remainder back on the charge that still holds it", async () => {
+  const two = await paidInFull();
+  await two.refunded("deposit", DEPOSIT_CENTS - 1);
+  const seat = mustExist(await two.seat(), "the seat's payment");
+  expect(
+    await ctx.db.transaction((tx) =>
+      nextSourceToRefund(tx, {
+        ...seat,
+        providerRef: two.sessionIds.balance,
+        amountCents: BALANCE_CENTS + 1,
+      }),
+    ),
+  ).toEqual({
+    refundCents: BALANCE_CENTS,
+    providerRef: two.sessionIds.balance,
+    checkoutId: two.checkoutIds.balance,
+    pointsNextAt: two.sessionIds.deposit,
   });
 });

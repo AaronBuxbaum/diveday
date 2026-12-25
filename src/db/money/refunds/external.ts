@@ -286,9 +286,12 @@ async function seatsHoldingMoneyFrom(
   return holding;
 }
 
-function nothingLeftOnCharge(checkout: BookingCheckout, reversedTotal: number): boolean {
-  const asked = checkout.settledTotalCents ?? checkout.totalCents;
-  return reversedTotal >= Math.min(asked, capturedTotalCents(checkout));
+function nothingLeftOnCharge(
+  checkout: BookingCheckout,
+  mostRefundableCents: number,
+  reversedTotal: number,
+): boolean {
+  return reversedTotal >= Math.min(mostRefundableCents, capturedTotalCents(checkout));
 }
 
 // length-ok: over the limit when the rule was set
@@ -395,7 +398,7 @@ async function applyStripeChargeRefund(
     const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
     const [onlySeat, ...others] = holding;
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    const emptied = nothingLeftOnCharge(current, reversedTotal);
+    const emptied = nothingLeftOnCharge(current, captured, reversedTotal);
     const heldForSomeone = holding.length + cancelledSeatHolds.length > 0;
     const repeated = await takeRepeatedRefund(
       tx,

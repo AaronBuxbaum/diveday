@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
@@ -8,15 +9,19 @@ import { bookingPaymentEvents, tripsWithDeleted } from "@/db/schema";
 import { editTrip, getTripRoster, setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { grantTripCredit, redeemTripCredit } from "@/features/money/trip-credit";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { openMoneyWorld } from "@/test/seat-money-world";
 import { setBookingPayment } from "@/test/seat-payment";
+import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { getBookingPayment, listBookingPaymentEvents } from "./payments";
 import {
+  queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   refundBookingsForShopCancelledTrip,
@@ -528,5 +533,31 @@ describe("owed shop-cancellation refunds", () => {
   it("is bounded, so one bad weekend cannot render an unbounded list", async () => {
     const { db, shop } = await cancelledDepartureContext();
     expect(await owedIds(db, shop.id, { limit: 1 })).toHaveLength(1);
+  });
+});
+
+describe("queueBookingRefundOnShopCancellation", () => {
+  it("gives a package seat its dives back", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"], package: "covers the seat" });
+    const seat = { shopId: world.shopId, bookingId: world.seatIds.ana };
+    await setTripStatus(ctx.db, { ...world, status: "cancelled" });
+    expect(await queueBookingRefundOnShopCancellation(ctx.db, seat)).toEqual({
+      status: "dive_returned",
+    });
+    expect((await world.books(ctx.db)).seats.ana).toMatchObject({
+      divesSpent: 0,
+      status: "unpaid",
+    });
+  });
+
+  it("leaves the trip credit on a seat nobody called off", async () => {
+    const { shop, booking, grant, redeem } = await tripCreditTestFixture(ctx.db);
+    await grantTripCredit(ctx.db, grant);
+    await redeemTripCredit(ctx.db, redeem);
+    await queueBookingRefundOnShopCancellation(ctx.db, { shopId: shop.id, bookingId: booking.id });
+    expect(await getBookingPayment(ctx.db, shop.id, booking.id)).toMatchObject({
+      status: "paid",
+      provider: "trip_credit",
+    });
   });
 });

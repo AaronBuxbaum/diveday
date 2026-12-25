@@ -204,7 +204,9 @@ export async function listUnattributedRefunds(
       cancelledSeats: holdRows
         .filter((hold) => hold.checkoutId === row.checkoutId)
         .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
-      cameBackCents: cameBack.find((back) => back.checkoutId === row.checkoutId)?.cents ?? 0,
+      cameBackCents: cameBack
+        .filter((back) => back.checkoutId === row.checkoutId)
+        .reduce((sum, back) => sum + back.cents, 0),
     });
   return refunds;
 }

@@ -22,14 +22,12 @@ import {
   lockCheckout,
 } from "./refund-claim";
 
-type StillHeld = { amountCents: number; providerRef: string };
-
 export type SeatRefundSource = {
   refundCents: number;
   providerRef: string;
   checkoutId: string | null;
-  /** What the seat's other checkout still holds once this one is given back. */
-  stillHeld: StillHeld | null;
+  /** The other checkout's session, which the seat names once this one is given back. */
+  pointsNextAt: string | null;
 };
 
 /**
@@ -48,7 +46,7 @@ export async function nextSourceToRefund(
     shopId,
     held.map(([source]) => source),
   );
-  const holding: (StillHeld & { checkoutId: string })[] = [];
+  const holding: { checkoutId: string; providerRef: string; amountCents: number }[] = [];
   for (const [checkoutId, onSeatCents] of held) {
     const stripeSessionId = sessions.get(checkoutId);
     if (!stripeSessionId) continue;
@@ -59,16 +57,17 @@ export async function nextSourceToRefund(
       amountCents: Math.min(onSeatCents, onChargeCents),
     });
   }
-  const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0];
+  const named = holding.filter((source) => source.providerRef === providerRef);
+  const [next] = [...named, ...holding];
   if (held.length < 2)
     return next
       ? {
           refundCents: amountCents,
           providerRef: next.providerRef,
           checkoutId: next.checkoutId,
-          stillHeld: null,
+          pointsNextAt: null,
         }
-      : { refundCents: amountCents, providerRef, checkoutId: null, stillHeld: null };
+      : { refundCents: amountCents, providerRef, checkoutId: null, pointsNextAt: null };
   const addsUp = holding.reduce((sum, source) => sum + source.amountCents, 0) === amountCents;
   const other = holding.find((source) => source !== next);
   if (!next || !other || !addsUp) return null;
@@ -76,7 +75,7 @@ export async function nextSourceToRefund(
     refundCents: next.amountCents,
     providerRef: next.providerRef,
     checkoutId: next.checkoutId,
-    stillHeld: { amountCents: amountCents - next.amountCents, providerRef: other.providerRef },
+    pointsNextAt: other.providerRef,
   };
 }
 
@@ -150,7 +149,7 @@ export async function refundSeat<Outcome extends { status: string }>(
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
       const seat = { shopId: input.shopId, bookingId: input.bookingId, ...entry };
-      const providerRef = plan.stillHeld?.providerRef ?? result.refundId ?? plan.providerRef;
+      const providerRef = plan.pointsNextAt ?? result.refundId ?? plan.providerRef;
       if (plan.checkoutId) {
         await takeRefundOffSeat(tx, {
           ...seat,
@@ -173,6 +172,6 @@ export async function refundSeat<Outcome extends { status: string }>(
     });
     await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
     refundedCents += plan.refundCents;
-    if (!plan.stillHeld) return { status: "refunded", amountCents: refundedCents };
+    if (!plan.pointsNextAt) return { status: "refunded", amountCents: refundedCents };
   }
 }

@@ -95,7 +95,7 @@ export function handedBackAt(
 ): Date | null {
   const source = receiptId(from);
   for (const { checkoutId, orderId, sourceKind, status, occurredAt } of newestFirst) {
-    if ((checkoutId ?? orderId) === source) return null;
+    if (checkoutId === source || orderId === source) return null;
     if (sourceKind === "decision" && status === "refunded") return occurredAt;
   }
   return null;
@@ -103,23 +103,32 @@ export function handedBackAt(
 
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
 
+function sinceLastDecision(newestFirst: readonly SeatEntry[]): SeatEntry[] {
+  const since: SeatEntry[] = [];
+  for (const entry of newestFirst) {
+    if (entry.sourceKind === "decision") break;
+    since.push(entry);
+  }
+  return since;
+}
+
+function heldFrom(held: ReadonlyMap<string, number>, source: string): number {
+  return totalCents(new Map([...held].filter(([each]) => each === source)));
+}
+
 export function statusAfterFailedRefund(
   newestFirst: readonly SeatEntry[],
   back: { from: ReceiptSource; tookBack: number },
 ): PaymentStatusValue {
   const [current] = newestFirst;
   if (current?.status === "paid" || current?.status === "deposit_paid") return current.status;
-  const decidedAt = newestFirst.findIndex((entry) => entry.sourceKind === "decision");
-  const sinceDecision = decidedAt === -1 ? newestFirst : newestFirst.slice(0, decidedAt);
   const held = heldBySeatSource(newestFirst);
   const returnedTo = receiptId(back.from);
-  held.set(returnedTo, (held.get(returnedTo) ?? 0) + back.tookBack);
-  const somethingStillReturned = sinceDecision.some(
-    ({ checkoutId, orderId, sourceHeldCents }) =>
-      (sourceHeldCents ?? 0) > (held.get(checkoutId ?? orderId ?? "hand") ?? 0),
-  );
-  const receipt = sinceDecision.find(
-    ({ status }) => status === "paid" || status === "deposit_paid",
-  );
-  return receipt && !somethingStillReturned ? receipt.status : "partly_refunded";
+  held.set(returnedTo, heldFrom(held, returnedTo) + back.tookBack);
+  const since = sinceLastDecision(newestFirst);
+  for (const entry of since)
+    for (const [source, onceHeldCents] of heldBySeatSource([entry]))
+      if (onceHeldCents > heldFrom(held, source)) return "partly_refunded";
+  const receipt = since.find(({ status }) => status === "paid" || status === "deposit_paid");
+  return receipt ? receipt.status : "partly_refunded";
 }
