@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";

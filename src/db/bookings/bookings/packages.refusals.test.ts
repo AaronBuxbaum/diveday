@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
