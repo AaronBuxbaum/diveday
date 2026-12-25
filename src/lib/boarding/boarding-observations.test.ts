@@ -84,6 +84,16 @@ describe("observationPrecheck", () => {
       { kind: "conflict", code: "turned_away_departed" },
     ],
     [
+      "a diver turned away, at the very start time",
+      facts({ seat: { turnedAwayAt: before }, now: startsAt }),
+      { kind: "conflict", code: "turned_away_departed" },
+    ],
+    [
+      "a seat moved and then cancelled is cancelled",
+      facts({ seat: { tripId: "trip-b", status: "cancelled" } }),
+      { kind: "conflict", code: "seat_cancelled" },
+    ],
+    [
       "a diver turned away before the boat left is counted",
       facts({ seat: { turnedAwayAt: before }, now: before }),
       { kind: "count" },

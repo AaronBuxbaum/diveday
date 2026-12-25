@@ -16,6 +16,7 @@ import {
   rollCallCheckpointOrdinal,
   rollCallCheckpoints,
   rollCallNoteAllowed,
+  standingResultMeansSailed,
 } from "./roll-call";
 
 const standing = (
@@ -332,13 +333,70 @@ describe("medicalHoldAfterDive", () => {
   });
 });
 
+describe("rollCallCheckpoints outside the plannable range", () => {
+  it.each([
+    [0, 1],
+    [6, 5],
+    [9, 5],
+  ])("reads %i planned dives as %i", (planned, counted) => {
+    expect(rollCallCheckpoints(planned)).toEqual(rollCallCheckpoints(counted));
+    expect(rollCallCheckpoints(planned)).toHaveLength(counted + 1);
+  });
+});
+
 describe("rollCallCheckpointOrdinal", () => {
+  it("puts the dock at 0, dive N at N and an unreadable dive after every real one", () => {
+    expect(rollCallCheckpoints(5).map(rollCallCheckpointOrdinal)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(rollCallCheckpointOrdinal(`after_dive_${Number.NaN}`)).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it("orders the dock before every dive, and dives by number", () => {
     expect(
       (["after_dive_2", "departure", "after_dive_1"] as const)
         .slice()
         .sort((a, b) => rollCallCheckpointOrdinal(a) - rollCallCheckpointOrdinal(b)),
     ).toEqual(["departure", "after_dive_1", "after_dive_2"]);
+  });
+});
+
+describe("standingResultMeansSailed", () => {
+  it.each([
+    ["departure", "boarded", true],
+    ["after_dive_1", "boarded", true],
+    ["after_dive_1", "not_boarded", true],
+    ["departure", "not_boarded", false],
+    ["departure", "cleared", false],
+    ["after_dive_1", "cleared", false],
+  ] as const)("reads %s %s as sailed: %s", (checkpoint, status, sailed) => {
+    expect(standingResultMeansSailed(checkpoint, status)).toBe(sailed);
+  });
+});
+
+describe("carryForwardNotBoarded", () => {
+  const ashore = standing("not_boarded");
+  const uncounted = undefined;
+
+  it("carries somebody left ashore at the dock until a later count names them", () => {
+    const carried = { ...ashore, implied: true };
+    expect(carryForwardNotBoarded([ashore, uncounted, uncounted])).toEqual([
+      ashore,
+      carried,
+      carried,
+    ]);
+    const aboard = standing("boarded");
+    expect(carryForwardNotBoarded([ashore, aboard, uncounted])).toEqual([
+      ashore,
+      aboard,
+      uncounted,
+    ]);
+  });
+
+  it.each([
+    ["aboard at the dock", [standing("boarded"), uncounted]],
+    ["missing after a dive", [uncounted, ashore, uncounted]],
+    ["ashore on conflicting evidence", [{ ...ashore, evidenceConflict: true }, uncounted]],
+  ])("never fills in a later count for somebody %s", (_, results) => {
+    expect(carryForwardNotBoarded(results)).toEqual(results);
   });
 });
 
