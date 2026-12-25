@@ -16,7 +16,7 @@ import {
   latestOfflineRollCall,
   offlineCounterIsOver,
   refusedOfflineArrival,
-} from "@/lib/boarding/offline-latest-records";
+} from "@/lib/boarding/offline-manifest-latest-records";
 import {
   isOfflineManifestExpired,
   type OfflineManifestEnvelope,

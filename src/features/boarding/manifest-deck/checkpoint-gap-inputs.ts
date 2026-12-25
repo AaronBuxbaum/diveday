@@ -3,7 +3,7 @@ import { isNotBackAboard, type RollCallCheckpoint } from "@/lib/boarding/manifes
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-} from "@/lib/boarding/offline-latest-records";
+} from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
 /**

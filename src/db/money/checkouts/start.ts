@@ -132,8 +132,9 @@ type TripAsk = { cents: number; isDeposit: boolean };
 async function tripAsks(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
-  seats: { rows: CheckoutSeat[]; charges: SeatCharges; plannedDives: number },
+  seats: { rows: CheckoutSeat[]; seatCharges: SeatCharges; plannedDives: number },
 ): Promise<Map<string, TripAsk>> {
+  const { seatCharges } = seats;
   const consumedByBooking = await countConsumedEntitlementsForBookings(
     db,
     input.shopId,
@@ -141,7 +142,7 @@ async function tripAsks(
   );
   return new Map(
     seats.rows.map((row) => {
-      const seatCharge = seats.charges.get(row.id) ?? NO_CHARGE;
+      const seatCharge = seatCharges.get(row.id) ?? NO_CHARGE;
       // Only a diver's seat ever consumes a prepaid dive (`settlePackageCoverage`).
       const consumed = consumedByBooking.get(row.id) ?? 0;
       const uncovered = Math.max(0, seats.plannedDives - consumed);
@@ -245,17 +246,12 @@ async function holdPromoUse(
       reason: reservation === "used_up" ? "promo_used_up" : "checkout_unavailable",
     };
   }
+  if (reservation !== "reserved") return { ok: true, expiresAt: holdExpiresAt };
   // An abandoned page holds a capped code's use until it expires, so it
   // expires in minutes rather than Stripe's default day.
-  const expiresAt =
-    reservation === "reserved"
-      ? new Date(
-          Math.min(
-            holdExpiresAt?.getTime() ?? Infinity,
-            now.getTime() + CAPPED_SESSION_LIFETIME_MS,
-          ),
-        )
-      : holdExpiresAt;
+  const expiresAt = new Date(
+    Math.min(holdExpiresAt?.getTime() ?? Infinity, now.getTime() + CAPPED_SESSION_LIFETIME_MS),
+  );
   return { ok: true, expiresAt };
 }
 
@@ -408,7 +404,7 @@ export async function startBookingCheckout(
 
   const tripAskOf = await tripAsks(db, input, {
     rows: bookingRows,
-    charges: seatCharges,
+    seatCharges,
     plannedDives: tripRow.trip.plannedDives,
   });
 
