@@ -2,6 +2,7 @@
 
 import { type ReactNode, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useLandedFragment, usePressedFragmentLink } from "@/components/use-landed-fragment";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { cachedListFormat } from "@/lib/time/intl-cache";
@@ -121,8 +122,7 @@ export function BulkOffer({
         onDone={setAnswered}
       />
       {another ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => {
             setBatch(latest);
             setAnswered(null);
@@ -130,7 +130,7 @@ export function BulkOffer({
           className={buttonClass({ variant: "link", size: "sm" })}
         >
           {latest.next}
-        </button>
+        </TapButton>
       ) : null}
     </div>
   );

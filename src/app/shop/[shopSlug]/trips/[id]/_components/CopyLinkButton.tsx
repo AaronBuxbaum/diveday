@@ -5,6 +5,7 @@ import { copyToClipboard } from "@/components/Copyable";
 import { focusOnMount } from "@/components/focus-on-mount";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /**
@@ -42,13 +43,9 @@ export function CopyLinkButton({
 
   return (
     <span className="inline-flex flex-col items-start gap-2">
-      <button
-        type="button"
-        onClick={copy}
-        className={buttonClass({ variant: "ghost", size: "sm", flush })}
-      >
+      <TapButton onClick={copy} className={buttonClass({ variant: "ghost", size: "sm", flush })}>
         <span aria-live="polite">{status === "copied" ? copiedLabel : label}</span>
-      </button>
+      </TapButton>
       {status === "failed" ? (
         <input
           ref={focusOnMount}

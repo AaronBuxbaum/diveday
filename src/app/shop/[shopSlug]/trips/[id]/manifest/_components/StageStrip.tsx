@@ -6,6 +6,7 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isHomewardStage } from "@/lib/boarding/checkpoint-gaps";
 import { STAGE_WORD_KEYS, TRIP_STAGES, type TripStage } from "@/lib/trips/trip-stages";
@@ -103,7 +104,7 @@ export function StageStrip({
         {TRIP_STAGES.map((stage, index) => (
           <form action={formAction} key={stage} className="relative flex">
             <input type="hidden" name="stage" value={stage} />
-            <button
+            <TapButton
               type={stage === "home" && homeAsksFirst ? "button" : "submit"}
               onClick={
                 stage === "home" && homeAsksFirst ? () => setConfirmingHome(true) : undefined
@@ -118,7 +119,7 @@ export function StageStrip({
                 {t(STAGE_SHORT_WORD_KEYS[stage])}
               </span>
               <span className="max-sm:sr-only">{t(STAGE_WORD_KEYS[stage])}</span>
-            </button>
+            </TapButton>
             {index < TRIP_STAGES.length - 1 ? (
               <span
                 aria-hidden="true"
@@ -145,13 +146,12 @@ export function StageStrip({
               {t("manifest.stage.homeConfirm")}
             </button>
           </form>
-          <button
-            type="button"
+          <TapButton
             onClick={() => setConfirmingHome(false)}
             className={buttonClass({ variant: "secondary", size: "boat" })}
           >
             {t("manifest.stage.homeConfirmBack")}
-          </button>
+          </TapButton>
         </div>
       ) : null}
       {homeNotCounted && current === "home" ? (

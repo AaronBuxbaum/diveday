@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { GuestMenuSlot } from "./guest-actions";
 import { CARD_INSET, REMEDY_ACTION, TONE_INK, type Tone } from "./trip-ink";
@@ -82,8 +83,7 @@ export function GuestFixRow({
       <div
         className={`flex items-center gap-3 py-2 ${CARD_INSET} ${row.arrivalControl && !open ? "flex-wrap sm:flex-nowrap" : ""}`}
       >
-        <button
-          type="button"
+        <TapButton
           data-guest-open={id}
           aria-expanded={open}
           aria-controls={`guest-panel-${id}`}
@@ -103,7 +103,7 @@ export function GuestFixRow({
               </span>
             ) : null}
           </span>
-        </button>
+        </TapButton>
         <div
           className={`flex shrink-0 items-center gap-2 ${row.arrivalControl && !open ? "basis-full justify-end sm:basis-auto" : ""}`}
         >
@@ -112,20 +112,19 @@ export function GuestFixRow({
             <>
               {/* The opened guest's More menu draws itself here (`GuestMoreMenu`). */}
               <span ref={setMenuSlot} />
-              <button
-                type="button"
+              <TapButton
                 onClick={() => toggle(id)}
                 className={buttonClass({ variant: "ghost", size: "sm" })}
               >
                 {t("trips.fixList.close")}
-              </button>
+              </TapButton>
             </>
           ) : (
             (row.control ??
             (row.openLabel ? (
-              <button type="button" onClick={() => toggle(id)} className={REMEDY_ACTION}>
+              <TapButton onClick={() => toggle(id)} className={REMEDY_ACTION}>
                 {row.openLabel}
-              </button>
+              </TapButton>
             ) : null))
           )}
         </div>

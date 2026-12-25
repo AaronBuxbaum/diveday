@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFocusWhenShown } from "@/components/use-focus-when-shown";
 import { useLandedFragment } from "@/components/use-landed-fragment";
 
@@ -72,8 +73,7 @@ export function GuestMenuAction({
 }) {
   const { active, show } = useContext(GuestActionsContext);
   return (
-    <button
-      type="button"
+    <TapButton
       data-menu-close=""
       data-guest-action={action}
       aria-expanded={active === action}
@@ -81,7 +81,7 @@ export function GuestMenuAction({
       className={menuRowClass(tone, { gutter: false })}
     >
       {children}
-    </button>
+    </TapButton>
   );
 }
 
@@ -122,12 +122,8 @@ export function GuestActionSheet({
 export function GuestActionDismiss({ children }: { children: ReactNode }) {
   const { show } = useContext(GuestActionsContext);
   return (
-    <button
-      type="button"
-      onClick={() => show(null)}
-      className={buttonClass({ variant: "ghost", size: "sm" })}
-    >
+    <TapButton onClick={() => show(null)} className={buttonClass({ variant: "ghost", size: "sm" })}>
       {children}
-    </button>
+    </TapButton>
   );
 }

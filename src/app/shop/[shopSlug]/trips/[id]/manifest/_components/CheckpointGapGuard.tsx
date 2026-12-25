@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * **Opening the next after-dive roll call asks first while the one before it
@@ -81,13 +82,12 @@ export function CheckpointGapGuard({
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {prompt.backKey === current ? (
-              <button
-                type="button"
+              <TapButton
                 onClick={() => setArmed(null)}
                 className={buttonClass({ variant: "primary", size: "boat" })}
               >
                 {prompt.back}
-              </button>
+              </TapButton>
             ) : (
               <Link
                 href={prompt.backHref}

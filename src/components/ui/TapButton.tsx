@@ -9,7 +9,8 @@ export function TapButton({
   className,
   ...button
 }: Omit<ComponentProps<"button">, "type"> & { type?: "button" | "submit" }) {
-  const live = useHydrated();
+  const hydrated = useHydrated();
+  const live = hydrated || type === "submit";
   return (
     <button
       {...button}

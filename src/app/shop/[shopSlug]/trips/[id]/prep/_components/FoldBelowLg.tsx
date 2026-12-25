@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** Fold settled rows below `lg`; unsettled rows stay open, and print keeps the body visible. */
 export function FoldBelowLg({
@@ -17,8 +18,7 @@ export function FoldBelowLg({
   if (summary === null) return <>{children}</>;
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((was) => !was)}
@@ -26,7 +26,7 @@ export function FoldBelowLg({
       >
         <DisclosureCaret className={open ? "rotate-90" : ""} />
         <span>{summary}</span>
-      </button>
+      </TapButton>
       <div id={bodyId} className={`${open ? "" : "hidden"} lg:block`}>
         {children}
       </div>

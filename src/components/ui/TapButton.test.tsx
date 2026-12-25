@@ -38,6 +38,14 @@ describe("TapButton", () => {
     expect(button).toHaveAttribute("class", "px-2");
   });
 
+  it("leaves a submit button live, because its form posts without the page's code", async () => {
+    function Asks({ asks }: { asks: boolean }) {
+      return <TapButton type={asks ? "button" : "submit"}>Go</TapButton>;
+    }
+    expect(within(serverMarkup(<Asks asks={false} />)).getByRole("button")).toBeEnabled();
+    expect(within(serverMarkup(<Asks asks />)).getByRole("button")).toBeDisabled();
+  });
+
   it("keeps the caller's disabled after the page is live", async () => {
     const ui = <TapButton disabled>Go</TapButton>;
     const page = serverMarkup(ui);

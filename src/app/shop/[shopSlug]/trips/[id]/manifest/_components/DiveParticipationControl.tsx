@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { LabelledGroup } from "@/components/ui/LabelledGroup";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
 
@@ -48,9 +49,8 @@ export function DiveParticipationControl({
       <span className="text-base font-semibold">{label}</span>
       <LabelledGroup aria-label={label} className={`w-fit ${segmentedTrackClass}`}>
         {options.map((option) => (
-          <button
+          <TapButton
             key={option.value}
-            type="button"
             aria-pressed={shown === option.value}
             aria-busy={pending || undefined}
             disabled={pending}
@@ -60,7 +60,7 @@ export function DiveParticipationControl({
             )}`}
           >
             {option.label}
-          </button>
+          </TapButton>
         ))}
       </LabelledGroup>
       {failures > 0 ? (

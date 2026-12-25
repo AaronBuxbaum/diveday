@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** **One way to draw each thing on the Trip page**, so every part is clean and consistent. */
 
@@ -175,15 +176,14 @@ export function NamesLine({
       {...data}
     >
       {toggle ? (
-        <button
-          type="button"
+        <TapButton
           aria-expanded={toggle.expanded}
           onClick={toggle.onToggle}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start focus-visible:focus-ring-inset"
           {...toggle.data}
         >
           {words}
-        </button>
+        </TapButton>
       ) : (
         <p className="flex min-w-0 flex-1 items-center gap-3">{words}</p>
       )}
