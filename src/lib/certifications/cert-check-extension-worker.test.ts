@@ -192,7 +192,7 @@ describe("the extension's service worker, asked about itself", () => {
     expect(await dryRun("ssi")).toMatchObject({ ok: true, filled: true, hostAccess: true });
     expect(await dryRun("naui")).toMatchObject({ ok: true, filled: true, hostAccess: false });
     expect(asked).toEqual([["https://my.divessi.com/*"], ["https://www.naui.org/*"]]);
-    expect(dryRunPassed(parseExtensionDryRun(await dryRun("naui")))).toBe(false);
-    expect(dryRunPassed(parseExtensionDryRun(await dryRun("ssi")))).toBe(true);
+    expect(dryRunPassed(await parseExtensionDryRun(await dryRun("naui")))).toBe(false);
+    expect(dryRunPassed(await parseExtensionDryRun(await dryRun("ssi")))).toBe(true);
   });
 });

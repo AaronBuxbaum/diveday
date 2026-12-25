@@ -2,15 +2,10 @@ import type { ReactNode } from "react";
 import { AgencyCheckAll } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckAll";
 import { AgencyCheckHost } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
 import {
-  agencyCheckAllCopy,
-  agencyCheckCopies,
-} from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
-import {
   addAgencyListedCardsAction,
   agencyCheckAction,
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import type { DaySpine as DaySpineData } from "@/features/day/today";
-import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 
 /**
@@ -18,13 +13,11 @@ import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queu
  * diver record's own action, bound to the shop.
  */
 export function TodayAgencyCheck({
-  t,
   locale,
   timeZone,
   cards,
   children,
 }: {
-  t: StaffTranslator;
   locale: string;
   timeZone: string;
   /** The pending cards of the next three days, for a "Check all" above the rows (extension-certs-18). */
@@ -36,13 +29,10 @@ export function TodayAgencyCheck({
       action={agencyCheckAction}
       addListedAction={addAgencyListedCardsAction}
       offersAt="slot"
-      copies={agencyCheckCopies(t)}
       locale={locale}
       timeZone={timeZone}
     >
-      {cards.length > 0 ? (
-        <AgencyCheckAll cards={cards} copy={agencyCheckAllCopy(t, cards.length, "days")} />
-      ) : null}
+      {cards.length > 0 ? <AgencyCheckAll cards={cards} scope="days" /> : null}
       {children}
     </AgencyCheckHost>
   );

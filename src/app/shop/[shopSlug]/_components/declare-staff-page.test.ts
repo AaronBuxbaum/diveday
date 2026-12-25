@@ -1,21 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NotFound } from "@/test/harness";
+import { getDb } from "@/db/client";
+import { requireShopSurface } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
+import { NotFound, redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { staffPage } from "./declare-staff-page";
-
-const calls = vi.hoisted((): { order: string[] } => ({ order: [] }));
-
-// harness-mock-ok: there when the rule was set
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(async (shopSlug: string, options: unknown) => {
-    calls.order.push(`gate:${shopSlug}:${JSON.stringify(options)}`);
-    return { shop: { slug: shopSlug } };
-  }),
-}));
 
 const ROW = "0b6a3f0e-2d1c-4c3b-9a8e-7f6d5c4b3a21";
 
 beforeEach(() => {
-  calls.order.length = 0;
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
+  signInAtFakeGate("captain", { shop: { slug: "reef" } });
 });
 
 describe("staffPage", () => {
@@ -36,14 +31,27 @@ describe("staffPage", () => {
       searchParams: Promise.resolve({ notice: "saved" }),
     });
     expect(rendered).toBe("reef|reef|saved");
-    expect(calls.order).toEqual(["gate:reef:{}"]);
+    expect(requireShopSurface).toHaveBeenCalledExactlyOnceWith("reef", {});
   });
 
-  it("hands the gate and its refusal to requireShopSurface", async () => {
-    const allow = async () => true;
+  it("renders nothing at another shop's address", async () => {
+    const body = vi.fn(() => "body");
+    const Page = staffPage(body);
+    await expect(Page({ params: Promise.resolve({ shopSlug: "atoll" }) })).rejects.toBeInstanceOf(
+      NotFound,
+    );
+    expect(body).not.toHaveBeenCalled();
+  });
+
+  it("holds the page behind its gate, and sends a refused reader to its refusal", async () => {
+    const allow = vi.fn(async () => true);
     const Page = staffPage(() => "body", { allow, refusal: { notice: "settings-not-authorized" } });
-    await Page({ params: Promise.resolve({ shopSlug: "reef" }) });
-    expect(calls.order).toEqual(['gate:reef:{"refusal":{"notice":"settings-not-authorized"}}']);
+    const params = Promise.resolve({ shopSlug: "reef" });
+    await expect(Page({ params })).resolves.toBe("body");
+    allow.mockResolvedValueOnce(false);
+    expect(await redirectedTo(() => Page({ params }))).toBe(
+      "/shop/reef?notice=settings-not-authorized",
+    );
   });
 
   it("answers an unparseable row id with notFound before the gate runs", async () => {
@@ -56,18 +64,17 @@ describe("staffPage", () => {
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", id: "not-a-uuid" }) }),
     ).rejects.toBeInstanceOf(NotFound);
-    expect(calls.order).toEqual([]);
+    expect(requireShopSurface).not.toHaveBeenCalled();
     await expect(Page({ params: Promise.resolve({ shopSlug: "reef", id: ROW }) })).resolves.toBe(
       ROW,
     );
   });
 
   it("builds a refusal from the route's own segments", async () => {
-    const allow = async () => true;
     const Page = staffPage(
       ({ params }: { params: { shopSlug: string; personId: string } }) => params.personId,
       {
-        allow,
+        allow: async () => false,
         refusal: ({ personId }) => ({
           notice: "not-authorized-merge",
           landing: ["divers", personId],
@@ -75,10 +82,8 @@ describe("staffPage", () => {
         uuids: ["personId"],
       },
     );
-    await Page({ params: Promise.resolve({ shopSlug: "reef", personId: ROW }) });
-    expect(calls.order).toEqual([
-      `gate:reef:{"refusal":{"notice":"not-authorized-merge","landing":["divers","${ROW}"]}}`,
-    ]);
+    const page = () => Page({ params: Promise.resolve({ shopSlug: "reef", personId: ROW }) });
+    expect(await redirectedTo(page)).toBe(`/shop/reef/divers/${ROW}?notice=not-authorized-merge`);
   });
 
   it("answers a segment its check refuses with notFound before the gate runs", async () => {
@@ -89,7 +94,7 @@ describe("staffPage", () => {
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", date: "yesterday" }) }),
     ).rejects.toBeInstanceOf(NotFound);
-    expect(calls.order).toEqual([]);
+    expect(requireShopSurface).not.toHaveBeenCalled();
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", date: "2026-12-12" }) }),
     ).resolves.toBe("2026-12-12");
