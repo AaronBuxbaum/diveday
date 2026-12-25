@@ -66,6 +66,7 @@ describe("the counts over a boat's three queues", () => {
       reviewResolution: "confirmed",
       note: "  ",
     }),
+    anOfflineRollCallEvent({ clientEventId: "held-too", reviewRequired: true }),
     anOfflineRollCallEvent({ clientEventId: "after-held", retractsClientEventId: "held" }),
   ];
   const ticks = [
@@ -74,6 +75,7 @@ describe("the counts over a boat's three queues", () => {
     anOfflineChecklistEvent({ clientEventId: "t3", syncStatus: "rejected" }),
     anOfflineChecklistEvent({ clientEventId: "t4", syncStatus: "applied", reviewRequired: true }),
     anOfflineChecklistEvent({ clientEventId: "t5", reviewRequired: true }),
+    anOfflineChecklistEvent({ clientEventId: "t6", reviewRequired: true }),
   ];
   const envelope = anOfflineManifestEnvelope({
     events: marks,
@@ -99,10 +101,10 @@ describe("the counts over a boat's three queues", () => {
   });
 
   it("counts every tap that never reached the shop, held ones included", () => {
-    expect(pendingOfflineEventCount(envelope)).toBe(4 + 3 + 3);
+    expect(pendingOfflineEventCount(envelope)).toBe(5 + 4 + 3);
   });
 
   it("counts refusals and unanswered reviews as waiting to be read", () => {
-    expect(rejectedOfflineEventCount(envelope)).toBe(1 + 1 + 1 + 1 + 1);
+    expect(rejectedOfflineEventCount(envelope)).toBe(3 + 2 + 2);
   });
 });

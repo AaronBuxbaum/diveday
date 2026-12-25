@@ -22,6 +22,17 @@ describe("offline manifest policy", () => {
     expect(offlineManifestFreshness(saved, new Date("2026-07-20T20:00:00.000Z"))).toBe("stale");
   });
 
+  it("turns from current to aging after 15 minutes, and stale after four hours", () => {
+    const saved = new Date("2026-07-20T11:00:00.000Z");
+    const minute = 60_000;
+    const at = (ms: number) => offlineManifestFreshness(saved, new Date(saved.getTime() + ms));
+    expect(at(15 * minute)).toBe("current");
+    expect(at(15 * minute + 1)).toBe("aging");
+    expect(at(240 * minute)).toBe("aging");
+    expect(at(240 * minute + 1)).toBe("stale");
+    expect(at(-minute)).toBe("current");
+  });
+
   it("reports an age as a unit and a magnitude, floored the way an '… ago' reads", () => {
     const saved = new Date("2026-07-20T11:00:00.000Z");
     const at = (iso: string) => offlineManifestAge(saved, new Date(iso));
@@ -42,6 +53,9 @@ describe("offline manifest policy", () => {
     const saved = new Date("2026-07-20T11:00:00.000Z");
     expect(offlineManifestExpiresAt(saved, new Date("2026-07-20T16:00:00.000Z"))).toEqual(
       new Date("2026-07-27T16:00:00.000Z"),
+    );
+    expect(offlineManifestExpiresAt(saved, new Date("2026-09-20T16:00:00.000Z"))).toEqual(
+      new Date("2026-08-03T11:00:00.000Z"),
     );
   });
 
