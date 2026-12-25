@@ -239,6 +239,7 @@ describe("filing a report of a missing diver", () => {
     const retry = recorder();
     expect(await sendMissingDiverAlerts(db, { provider: retry.provider })).toMatchObject({
       alerted: 1,
+      pushes: 1,
     });
     expect(retry.sent.length).toBeGreaterThan(0);
   });
