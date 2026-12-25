@@ -63,7 +63,6 @@ interface DemoBannerProps {
   dismissStarts: (shopSlug: string) => Promise<void>;
 }
 
-// length-ok: over the limit when the rule was set
 export function DemoBanner({
   currentRole,
   currentName,
@@ -83,37 +82,14 @@ export function DemoBanner({
   // focus handed back to "Switch role" (useMenuDismissal).
   const close = useCallback(() => setIsExpanded(false), []);
   useMenuDismissal({ open: isExpanded, close, inside: [rootRef], returnFocus: triggerRef });
-  const [isPending, startTransition] = useTransition();
-  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
-  const [switchFailed, setSwitchFailed] = useState(false);
+  const { isPending, switchingTo, switchFailed, handleRoleSwitch } = useRoleSwitch({
+    currentRole,
+    shopSlug,
+    switchRole,
+    onSwitching: close,
+  });
 
   const activeInfo = roles.find((r) => r.id === currentRole);
-
-  const handleRoleSwitch = (roleId: string, start?: string) => {
-    if (roleId === currentRole && !start) return;
-    setSwitchingTo(roleId);
-    setSwitchFailed(false);
-    startTransition(async () => {
-      try {
-        await switchRole(roleId, shopSlug, start);
-      } catch (err) {
-        // The action ends every path — success included — in `redirect()`,
-        // whose sentinel reaches this catch on the client too. Without the
-        // rethrow a switch that worked still painted "didn't go through" under
-        // the new role's page.
-        unstable_rethrow(err);
-        log("demo.role_switch_failed", "warn", {
-          errorCode: err instanceof Error ? err.name : "unknown_error",
-        });
-        // The panel has already closed by now — say so in the banner itself,
-        // not only in a console nobody on a demo is watching.
-        setSwitchFailed(true);
-      } finally {
-        setSwitchingTo(null);
-      }
-    });
-    setIsExpanded(false);
-  };
 
   return (
     <div className="border-b border-accent/40 bg-accent/5 transition-all">
@@ -148,20 +124,11 @@ export function DemoBanner({
                 line: "Viewing as" and the person's name are the desktop's
                 spelling of what the badge and the role already say, and on a
                 phone they pushed the switch onto a second row above every page. */}
-            <p className="text-sm text-foreground">
-              <span className="max-sm:sr-only">{copy.viewingAs} </span>
-              <span className="font-semibold text-primary">{activeInfo?.title}</span>
-              {/* One unit: the name wraps whole, never leaving "Reyes)" alone on a
-                  line, so the space before it sits outside the unbreakable span. */}
-              {currentName && currentRole !== "diver" ? (
-                <>
-                  {" "}
-                  <span className="whitespace-nowrap text-muted text-xs max-sm:hidden">
-                    ({currentName})
-                  </span>
-                </>
-              ) : null}
-            </p>
+            <ViewingAs
+              title={activeInfo?.title}
+              name={currentRole === "diver" ? null : currentName}
+              copy={copy}
+            />
           </div>
 
           {/* **A popover, anchored to its button**: the picker floats over the page rather than opening a band
@@ -188,45 +155,14 @@ export function DemoBanner({
                 id="demo-role-picker"
                 className={`absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] animate-scale-in ${MENU_PANEL}`}
               >
-                <ul className="divide-y divide-border">
-                  {roles.map((role) => {
-                    const isActive = role.id === currentRole;
-                    return (
-                      <li
-                        key={role.id}
-                        className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-foreground">
-                            {role.title}
-                          </span>
-                          {role.id === "diver" ? null : (
-                            <span className="block text-xs text-muted">{role.name}</span>
-                          )}
-                        </span>
-                        {isActive ? (
-                          <span className="shrink-0 text-sm text-muted">{copy.current}</span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            aria-label={role.switchAriaLabel}
-                            aria-busy={switchingTo === role.id || undefined}
-                            onClick={() => handleRoleSwitch(role.id)}
-                            className={buttonClass({
-                              variant: "ghost",
-                              size: "sm",
-                              flush: true,
-                              className: "shrink-0",
-                            })}
-                          >
-                            {copy.switchAction}
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                <RoleList
+                  roles={roles}
+                  currentRole={currentRole}
+                  copy={copy}
+                  disabled={isPending}
+                  switchingTo={switchingTo}
+                  onSwitch={handleRoleSwitch}
+                />
               </div>
             ) : null}
           </div>
@@ -254,5 +190,121 @@ export function DemoBanner({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function useRoleSwitch({
+  currentRole,
+  shopSlug,
+  switchRole,
+  onSwitching,
+}: Pick<DemoBannerProps, "currentRole" | "shopSlug" | "switchRole"> & { onSwitching: () => void }) {
+  const [isPending, startTransition] = useTransition();
+  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
+  const [switchFailed, setSwitchFailed] = useState(false);
+
+  const handleRoleSwitch = (roleId: string, start?: string) => {
+    if (roleId === currentRole && !start) return;
+    setSwitchingTo(roleId);
+    setSwitchFailed(false);
+    startTransition(async () => {
+      try {
+        await switchRole(roleId, shopSlug, start);
+      } catch (err) {
+        // The action ends every path — success included — in `redirect()`,
+        // whose sentinel reaches this catch on the client too. Without the
+        // rethrow a switch that worked still painted "didn't go through" under
+        // the new role's page.
+        unstable_rethrow(err);
+        log("demo.role_switch_failed", "warn", {
+          errorCode: err instanceof Error ? err.name : "unknown_error",
+        });
+        // The panel has already closed by now — say so in the banner itself,
+        // not only in a console nobody on a demo is watching.
+        setSwitchFailed(true);
+      } finally {
+        setSwitchingTo(null);
+      }
+    });
+    onSwitching();
+  };
+  return { isPending, switchingTo, switchFailed, handleRoleSwitch };
+}
+
+function ViewingAs({
+  title,
+  name,
+  copy,
+}: {
+  title: string | undefined;
+  name: string | null | undefined;
+  copy: DemoBannerCopy;
+}) {
+  return (
+    <p className="text-sm text-foreground">
+      <span className="max-sm:sr-only">{copy.viewingAs} </span>
+      <span className="font-semibold text-primary">{title}</span>
+      {/* One unit: the name wraps whole, never leaving "Reyes)" alone on a
+                  line, so the space before it sits outside the unbreakable span. */}
+      {name ? (
+        <>
+          {" "}
+          <span className="whitespace-nowrap text-muted text-xs max-sm:hidden">({name})</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function RoleList({
+  roles,
+  currentRole,
+  copy,
+  disabled,
+  switchingTo,
+  onSwitch,
+}: Pick<DemoBannerProps, "roles" | "currentRole" | "copy"> & {
+  disabled: boolean;
+  switchingTo: string | null;
+  onSwitch: (roleId: string) => void;
+}) {
+  return (
+    <ul className="divide-y divide-border">
+      {roles.map((role) => {
+        const isActive = role.id === currentRole;
+        return (
+          <li
+            key={role.id}
+            className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">{role.title}</span>
+              {role.id === "diver" ? null : (
+                <span className="block text-xs text-muted">{role.name}</span>
+              )}
+            </span>
+            {isActive ? (
+              <span className="shrink-0 text-sm text-muted">{copy.current}</span>
+            ) : (
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={role.switchAriaLabel}
+                aria-busy={switchingTo === role.id || undefined}
+                onClick={() => onSwitch(role.id)}
+                className={buttonClass({
+                  variant: "ghost",
+                  size: "sm",
+                  flush: true,
+                  className: "shrink-0",
+                })}
+              >
+                {copy.switchAction}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
