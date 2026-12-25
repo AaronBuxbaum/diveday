@@ -170,6 +170,7 @@ describe("buildThreadSteps", () => {
     // The engine's own sentence, not the generic one: H-20260724-minimum-age-gate-fail's minimum-age
     // wording says something a diver can act on.
     expect(built.setupItem).toBe(setup);
+    expect(built.done).toBe(0);
   });
 });
 
