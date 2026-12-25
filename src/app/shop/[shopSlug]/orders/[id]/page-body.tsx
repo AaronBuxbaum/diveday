@@ -126,7 +126,7 @@ export async function OrderDetailPageBody({
               shopSlug={shopSlug}
               orderId={order.order.id}
               canDisputeSheet={canDisputeSheet}
-              canVoid={page.can.voidInvoice}
+              canVoid={page.can.manageOrders}
               stripeOpen={stripeOpen}
               demo={demo}
             />
@@ -213,7 +213,7 @@ export async function OrderDetailPageBody({
         />
 
         <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={LOCAL_RECEIPT_WORDS}>
-          <LocalOrderControls order={order.order} canManage={page.can.localManage} t={t} />
+          <LocalOrderControls order={order.order} canManage={page.can.manageOrders} t={t} />
         </StaffIntlProvider>
         <RecordedPurchaseRefund
           order={order.order}

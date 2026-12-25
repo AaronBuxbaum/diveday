@@ -61,11 +61,11 @@ describe("getOrderDetailPage — what the order page offers", () => {
     expect(page?.can).toMatchObject({ disputeSheet: false, voidCounter: true });
   });
 
-  it("offers an open invoice's void to the front desk and an owner, never to a captain", async () => {
+  it("lets the front desk and an owner manage an order, never a captain", async () => {
     const { db, shop, owner, captain, bookedInvoice } = await fixtures();
     const mayVoid = async (personId: string) =>
       (await getOrderDetailPage(db, { shopId: shop.id, orderId: bookedInvoice.id, personId }))?.can
-        .voidInvoice;
+        .manageOrders;
     expect(await mayVoid(owner)).toBe(true);
     expect(await mayVoid(captain)).toBe(false);
     await db.update(personRoles).set({ role: "desk" }).where(eq(personRoles.personId, captain));
