@@ -4,7 +4,7 @@ import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-} from "@/lib/boarding/offline-latest-records";
+} from "@/lib/boarding/offline-manifest-latest-records";
 import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,

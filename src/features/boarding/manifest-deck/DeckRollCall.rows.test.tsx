@@ -11,7 +11,7 @@ import {
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { rollCallLabel } from "@/lib/boarding/manifests";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,

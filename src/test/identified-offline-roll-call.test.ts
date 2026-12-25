@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { latestOfflineRollCall } from "@/lib/boarding/offline-latest-records";
+import { latestOfflineRollCall } from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "./identified-offline-roll-call";
 import { snapshot } from "./substrate-fixtures/lib/offline-manifests-fixtures";

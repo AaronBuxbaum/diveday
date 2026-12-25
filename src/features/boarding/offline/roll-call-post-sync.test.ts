@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-} from "@/lib/boarding/offline-latest-records";
+} from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineManifestSnapshot } from "@/lib/boarding/offline-manifests";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";

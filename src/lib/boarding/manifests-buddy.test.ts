@@ -15,7 +15,7 @@ import {
   type RollCallRecord,
   splitBuddyTeamIds,
 } from "./manifests";
-import { latestOfflineRollCall } from "./offline-latest-records";
+import { latestOfflineRollCall } from "./offline-manifest-latest-records";
 import { serializeManifests } from "./offline-manifest-serialize";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,

@@ -4,7 +4,7 @@ import {
   latestOfflineArrival,
   offlineCounterIsOver,
   refusedOfflineArrival,
-} from "./offline-latest-records";
+} from "./offline-manifest-latest-records";
 import {
   canRecordOfflineArrival,
   type OfflineArrivalEvent,

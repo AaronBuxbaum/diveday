@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { crewSnapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import { latestOfflineCrewRollCall, latestOfflineRollCall } from "./offline-latest-records";
+import {
+  latestOfflineCrewRollCall,
+  latestOfflineRollCall,
+} from "./offline-manifest-latest-records";
 import type { OfflineRollCallEvent } from "./offline-manifests";
 import { offlineCausalContext } from "./roll-call-offline-causality";
 
