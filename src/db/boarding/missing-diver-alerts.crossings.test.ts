@@ -387,6 +387,22 @@ describe("the all-clear", () => {
     expect(sms.sent.map((message) => message.to)).toEqual(["+13055550102"]);
   });
 
+  it("finishes when an owner texted the alarm no longer has a phone to text", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await writeAlertFact(db, reportId, "texted", f.owner.id);
+    const mail = recorder();
+    const sms = fakeSms();
+    expect(
+      await sendMissingDiverAllClear(db, {
+        ...target,
+        provider: mail.provider,
+        smsProvider: sms.provider,
+      }),
+    ).toBe("sent");
+    expect(mail.kinds(CLEAR)).toBe(1);
+    expect(sms.sent).toEqual([]);
+  });
+
   it("leaves out an owner whose login the shop has turned off, and says so", async () => {
     const { db, f, reportId, target } = await foundAfterTheAlarm();
     await writeAlertFact(db, reportId, "reached", f.crew.id);
