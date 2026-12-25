@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type LocalReceiptState, recordLocalReceiptAction } from "../../local-order-actions";
 
@@ -35,7 +36,7 @@ export function LocalReceiptForm({
       <input type="hidden" name="currency" value={currency} />
       <fieldset disabled={pending} className="space-y-4">
         <Field label={t("orders.localDue.method")}>
-          <select
+          <Select
             name="collection"
             className={controlClass}
             value={method}
@@ -46,7 +47,7 @@ export function LocalReceiptForm({
                 {t(`orders.collection.${value}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <p className="text-sm text-muted">{t("orders.localDue.taxHint")}</p>
         <FieldGrid columns={2}>

@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoicePill, controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { minorToMajor } from "@/lib/money/money";
 import {
@@ -189,7 +190,7 @@ export function PaymentStatusControl({
         {/* `w-fit` overrides controlClass's `w-full` on the wrapper. Keep the
             shared 16px control type, padding, and visible focus border. */}
         <span className="w-fit">
-          <select
+          <Select
             name={isHandMarkStatus(picked) ? "status" : undefined}
             aria-label={t("trips.roster.paymentStatusLabel")}
             value={picked}
@@ -212,7 +213,7 @@ export function PaymentStatusControl({
                 {t(PAYMENT_STATUS_WORDS[value])}
               </option>
             ))}
-          </select>
+          </Select>
         </span>
         <SubmitButton
           pendingLabel={t("trips.roster.paymentUpdating")}

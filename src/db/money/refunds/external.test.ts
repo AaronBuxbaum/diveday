@@ -242,6 +242,11 @@ describe("a dashboard refund of a single-seat checkout", () => {
       { checkoutId: f.checkout.id, orderId: null, note: "unrecorded_refund:4000" },
     ]);
     expect(await f.refundedCents()).toBe(0);
+
+    expect(await recordStripeChargeRefund(f.db, { ...input, now: hours(49) })).toEqual({
+      status: "parked",
+    });
+    expect(await parked()).toHaveLength(1);
   });
 
   it("answers not_found for a charge DiveDay never raised", async () => {

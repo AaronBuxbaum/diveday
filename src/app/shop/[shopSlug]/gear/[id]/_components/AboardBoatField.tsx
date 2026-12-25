@@ -1,4 +1,5 @@
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { AppDb } from "@/db/client";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -39,14 +40,14 @@ export function AboardBoatField({ hull, t }: { hull: GearUnitHull; t: StaffTrans
   if (!hull.offered) return null;
   return (
     <Field label={t("gear.form.aboard")}>
-      <select name="aboardBoatId" className={controlClass} defaultValue={hull.aboard?.id ?? ""}>
+      <Select name="aboardBoatId" className={controlClass} defaultValue={hull.aboard?.id ?? ""}>
         <option value="">{t("gear.form.ashore")}</option>
         {hull.fleet.map((boat) => (
           <option key={boat.id} value={boat.id}>
             {boat.name}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

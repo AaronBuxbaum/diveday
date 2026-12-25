@@ -39,6 +39,26 @@ describe("BookingPartyFields", () => {
     );
   });
 
+  it("keeps the party size after a booking the shop could not take", async () => {
+    const sent: FormDataEntryValue[] = [];
+    renderDiver(
+      <form
+        noValidate
+        action={async (form) => {
+          sent.push(...form.getAll("partySize"));
+        }}
+      >
+        <BookingPartyFields maxPartySize={3} />
+        <button type="submit">Book</button>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "3 people" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Book" })));
+    expect(screen.getByRole("radio", { name: "3 people" })).toBeChecked();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Book" })));
+    expect(sent).toEqual(["3", "3"]);
+  });
+
   it("scopes name/email autofill per diver rather than turning it off (task 22)", () => {
     renderDiver(<BookingPartyFields maxPartySize={2} />);
 

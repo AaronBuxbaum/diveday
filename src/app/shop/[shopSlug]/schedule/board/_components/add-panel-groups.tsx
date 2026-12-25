@@ -14,6 +14,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
@@ -180,7 +181,7 @@ export function CourseSelect({
           : undefined
       }
     >
-      <select
+      <Select
         name="courseId"
         value={courseId}
         onChange={(event) => setCourseId(event.target.value)}
@@ -212,7 +213,7 @@ export function CourseSelect({
             </optgroup>
           ))
         )}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -423,7 +424,7 @@ export function DayKindSelects({
     <FieldGrid columns={2} className="gap-y-4">
       {offeredModes.length > 1 ? (
         <Field label={t("boats.diveModeLabel")}>
-          <select
+          <Select
             name="diveMode"
             value={diveMode}
             onChange={(event) => {
@@ -441,7 +442,7 @@ export function DayKindSelects({
             {offeredModes.includes("pool") ? (
               <option value="pool">{t("boats.modePool")}</option>
             ) : null}
-          </select>
+          </Select>
         </Field>
       ) : (
         // One mode on offer is not a choice — it is submitted, not asked.
@@ -449,7 +450,7 @@ export function DayKindSelects({
       )}
       {diveMode === "boat" && options?.boats && options.boats.length > 0 ? (
         <Field label={t("boats.boatSelectLabel")} hint={t("schedule.builder.optional")}>
-          <select
+          <Select
             name="boatId"
             value={selectedBoatId}
             onChange={(event) => {
@@ -466,7 +467,7 @@ export function DayKindSelects({
                 {boat.name} ({t("schedule.builder.boatCapacity", { capacity: boat.capacity })})
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       ) : null}
       {/* The shop's own word for this kind of day (ADR
@@ -475,14 +476,14 @@ export function DayKindSelects({
           select keeps with no boats. */}
       {options?.lenses && options.lenses.length > 0 ? (
         <Field label={t("lenses.tripFieldLabel")} hint={t("schedule.builder.optional")}>
-          <select name="lensId" defaultValue={defaultLensId ?? ""} className={controlClass}>
+          <Select name="lensId" defaultValue={defaultLensId ?? ""} className={controlClass}>
             <option value="">{t("lenses.tripFieldNone")}</option>
             {options.lenses.map((lens) => (
               <option key={lens.id} value={lens.id}>
                 {lens.title}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       ) : null}
     </FieldGrid>

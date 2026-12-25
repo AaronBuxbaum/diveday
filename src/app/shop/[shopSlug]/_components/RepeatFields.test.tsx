@@ -75,4 +75,20 @@ describe("RepeatFields", () => {
       /(^|\s)-?m[tby]?-/,
     );
   });
+
+  it("keeps the picked weekdays after the form's action ends", async () => {
+    const user = userEvent.setup();
+    renderStaff(
+      <form action={async () => {}}>
+        <RepeatFields startDate="2026-08-21" weekdayNames={WEEKDAYS} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "1");
+    await user.click(screen.getByRole("checkbox", { name: "Monday" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByLabelText(staff("schedule.builder.howOftenLabel"))).toHaveValue("1");
+    expect(screen.getByRole("checkbox", { name: "Monday" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Friday" })).toBeChecked();
+  });
 });

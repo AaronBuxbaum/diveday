@@ -8,6 +8,7 @@ import { ThreadShell } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capability-stale";
@@ -128,7 +129,7 @@ function GuardianCard({
           />
         </Field>
         <Field label={t("waiver.guardianRelationship", { name: fullName })}>
-          <select
+          <Select
             id="guardianRelationship"
             name="guardianRelationship"
             required
@@ -143,7 +144,7 @@ function GuardianCard({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
       <ChoiceRow

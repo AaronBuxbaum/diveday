@@ -149,3 +149,7 @@ Refuses a call to `displayStoredPhone` anywhere inside an array literal or a com
 ## iconLeaf
 
 Scoped to `src/components/DiveDayIcon.tsx`. Refuses an import, re-export or dynamic `import()` whose path ends in `StaffDestinationIcon` or `staff-destinations`. `DiveDayIcon` draws the shared marks the language picker, the info hint and the diver pages use, so it is in every route's first load; the destination artwork and its record stay in `StaffDestinationIcon`.
+
+## rawSelect
+
+Refuses a `<select>` in production `src` `.tsx` (tests and `src/components/ui/Select.tsx` excluded); draw `Select` from `@/components/ui/Select`. React resets a form when its action ends, and a raw select then shows its first option, or the value from before the save, so the next save writes the old answer back. A held radio or checkbox takes `ref={heldChoice(checked)}` from `src/components/ui/held-choice.ts`; no rule checks that one.

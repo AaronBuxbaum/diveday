@@ -442,9 +442,6 @@
         "!src/db/boarding/manifests/roll-call-write.ts",
         "!src/db/boarding/missing-subject.ts",
         "!src/db/boarding/offline-roll-call-frontier.ts",
-        "!src/db/boarding/roll-call-causal-evidence.ts",
-        "!src/db/boarding/roll-call-manifest-reads.ts",
-        "!src/db/boarding/roll-call-recount.ts",
         "!src/db/boarding/roll-call-causal-store.ts",
         "!src/db/boarding/roll-call-subject.ts",
         "!src/db/bookings/bookings/fare-checkouts.ts",
@@ -968,6 +965,10 @@
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/emptyStateActionGap.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/Select.tsx"],
+      "plugins": ["./scripts/lint-rules/rawSelect.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/StatusMark.tsx"],

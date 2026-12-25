@@ -310,6 +310,7 @@ export const SHOP_PROFILE_FILES: ExportFileSpec<ShopExportContext>[] = [
       "out_of_service_from",
       "out_of_service_until",
       "out_of_service_reason",
+      "deleted_at",
       "created_at",
     ],
     rows: ({ boatRows }) =>
@@ -331,6 +332,7 @@ export const SHOP_PROFILE_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.outOfServiceFrom,
         row.outOfServiceUntil,
         row.outOfServiceReason,
+        row.deletedAt,
         row.createdAt,
       ]),
     note: EXPORT_FILE_NOTES["boats.csv"],

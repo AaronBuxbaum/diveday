@@ -9,6 +9,7 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
 import type { ShopCurrency } from "@/lib/money/money";
@@ -59,13 +60,13 @@ export function NewCodeForm({
         />
       </Field>
       <Field label={t("promos.fields.goodFor")}>
-        <select name="scope" defaultValue="all" className={controlClass}>
+        <Select name="scope" defaultValue="all" className={controlClass}>
           {Object.entries(SCOPE_KEYS).map(([value, key]) => (
             <option key={value} value={value}>
               {t(key)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <PromoDiscountFields
         t={t}

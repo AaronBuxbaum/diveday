@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { formatMoneyCents } from "@/lib/time/format";
 import { tripCreditAction } from "../trip-credit-actions";
@@ -107,10 +108,10 @@ export function TripCreditForms({
                   copy={forgivingCopy(t)}
                 />
                 <Field label={t("divers.tripCredit.reason")}>
-                  <select name="reason" className={controlClass}>
+                  <Select name="reason" className={controlClass}>
                     <option value="goodwill">{t("divers.tripCredit.goodwill")}</option>
                     <option value="promotion">{t("divers.tripCredit.promotion")}</option>
-                  </select>
+                  </Select>
                 </Field>
               </div>
             </ChoiceFieldset>

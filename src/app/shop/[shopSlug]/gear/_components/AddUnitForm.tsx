@@ -10,6 +10,7 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { NoticeTone } from "@/components/ui/tone";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -46,13 +47,13 @@ export function AddUnitForm({
       <FieldGrid as="form" action={createGearItemAction} columns={2}>
         <KeepTypedOnRefusal form="gear-add-unit" scope={keptScope} restore={refused} />
         <Field label={t("gear.form.kind")}>
-          <select name="kind" className={controlClass} defaultValue="bcd">
+          <Select name="kind" className={controlClass} defaultValue="bcd">
             {GEAR_KIND_ORDER.map((option) => (
               <option key={option} value={option}>
                 {gearItemKindLabel(t, option)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("gear.form.label")} hint={t("gear.form.labelHint")} error={labelError}>
           <input

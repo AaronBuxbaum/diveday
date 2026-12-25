@@ -5,6 +5,7 @@ import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { SnagResult } from "../actions";
@@ -106,7 +107,7 @@ export function SnagNoteForm({
         <label htmlFor={itemFieldId} className="text-sm font-medium">
           {t("trips.preDepartureCheck.noteItemLabel")}
         </label>
-        <select
+        <Select
           id={itemFieldId}
           name="checklistItemId"
           required
@@ -125,7 +126,7 @@ export function SnagNoteForm({
               {item.label}
             </option>
           ))}
-        </select>
+        </Select>
         <label htmlFor={fieldId} className="text-sm font-medium">
           {t("trips.preDepartureCheck.noteLabel")}
         </label>

@@ -70,4 +70,24 @@ describe("TipAmountPicker focus", () => {
     expect(custom).toHaveClass("focus:outline-none");
     expect(custom.closest("label")).toHaveClass("has-[:focus-visible]:focus-ring", "border");
   });
+
+  it("still holds the picked amount after the form's action ends", async () => {
+    const user = userEvent.setup();
+    const sent: FormDataEntryValue[] = [];
+    render(
+      <form
+        action={async (form) => {
+          sent.push(...form.getAll("amount"));
+        }}
+      >
+        <TipAmountPicker presets={[5, 10, 20]} defaultPreset={10} currencySymbol="$" {...copy} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.click(screen.getByRole("radio", { name: "$20" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByRole("radio", { name: "$20" })).toBeChecked();
+    expect(sent).toEqual(["20", "20"]);
+  });
 });

@@ -313,3 +313,28 @@ describe("submitting the payment mark", () => {
     expect(screen.getByText(/^Payment:/)).toHaveTextContent("Payment: Unpaid");
   });
 });
+
+describe("PaymentStatusControl after Update", () => {
+  it("still holds the picked status when the seat did not change, and sends it again", async () => {
+    const sent: (FormDataEntryValue | null)[] = [];
+    renderStaff(
+      <PaymentStatusControl
+        bookingId="booking-1"
+        status="unpaid"
+        allowedStatuses={["unpaid", "waived"]}
+        action={(form) => {
+          sent.push(form.get("status"));
+        }}
+        sourceNote={null}
+        refundNote={null}
+        mark={MARK}
+      />,
+    );
+    const update = screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "waived" } });
+    await act(async () => fireEvent.click(update));
+    expect(screen.getByRole("combobox")).toHaveValue("waived");
+    await act(async () => fireEvent.click(update));
+    expect(sent).toEqual(["waived", "waived"]);
+  });
+});

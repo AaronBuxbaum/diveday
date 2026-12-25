@@ -10,6 +10,7 @@ import { sectionCardClass, TONE_PANEL_CLASS } from "@/components/ui/card";
 import { DisclosureRowList, SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import { activityLine } from "@/i18n/activity-labels";
@@ -851,13 +852,13 @@ function CarryWaitlistForm({
     <form action={action} className="mt-4 flex flex-col gap-3">
       <FieldGrid columns={1}>
         <Field label={t("trips.guests.carryWaitlistTo")} htmlFor="carry-waitlist-to">
-          <select id="carry-waitlist-to" name="toTripId" required className={controlClass}>
+          <Select id="carry-waitlist-to" name="toTripId" required className={controlClass}>
             {targets.map((target) => (
               <option key={target.id} value={target.id}>
                 {carryTargetLabel(target, t)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
       <div>

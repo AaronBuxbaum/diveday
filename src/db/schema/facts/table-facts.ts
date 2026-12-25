@@ -47,13 +47,20 @@ type PeopleFacts<Columns extends PgTable["_"]["columns"]> = [PersonColumnKey<Col
   ? { people?: never }
   : { people: Record<PersonColumnKey<Columns>, PersonFate<keyof Columns & string>> };
 
+type CsvName = `${string}.csv`;
+
 type ExportFacts<Column extends string> =
-  | { export: "file"; exportWithout?: { [C in Exclude<Column, "shopId">]?: string } }
-  | { export: Exclude<ExportFate, "file">; exportWithout?: never };
+  | {
+      export: "file";
+      exportFiles?: readonly [CsvName, ...CsvName[]];
+      exportWithout?: { [C in Exclude<Column, "shopId">]?: string };
+    }
+  | { export: Exclude<ExportFate, "file">; exportFiles?: never; exportWithout?: never };
 
 export type TableFacts = {
   retention: RetentionFate;
   export: ExportFate;
+  exportFiles?: readonly CsvName[];
   exportWithout?: Record<string, string>;
   erasure: ErasureFate;
 };

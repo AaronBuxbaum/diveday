@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -298,7 +299,7 @@ function QuestionRow({
           />
         </Field>
         <Field label={t("waiversStaff.questions.kindLabel")}>
-          <select
+          <Select
             value={row.kind}
             onChange={(event) => {
               const kind = event.target.value;
@@ -311,7 +312,7 @@ function QuestionRow({
                 {t(KIND_WORDS[kind])}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {row.kind === "choice" ? (
           <Field

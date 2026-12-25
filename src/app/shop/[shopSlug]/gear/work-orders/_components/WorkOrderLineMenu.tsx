@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { menuRowClass } from "@/components/ui/menu";
+import { Select } from "@/components/ui/Select";
 import { useFormAnswered } from "@/components/use-form-answered";
 import { useForgetOnLanding } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -73,7 +74,7 @@ export function WorkOrderLineMenu({
             <input type="hidden" name="workOrderLineId" value={line.id} />
             <WorkOrderLineFields label={label} className="flex flex-col gap-3">
               <Field label={t("workOrders.form.kind")} htmlFor={id("kind")}>
-                <select
+                <Select
                   id={id("kind")}
                   name="kind"
                   defaultValue={line.kind}
@@ -81,7 +82,7 @@ export function WorkOrderLineMenu({
                 >
                   <option value="part">{t("workOrders.lineKinds.part")}</option>
                   <option value="labor">{t("workOrders.lineKinds.labor")}</option>
-                </select>
+                </Select>
               </Field>
               <Field
                 label={t("workOrders.form.description")}

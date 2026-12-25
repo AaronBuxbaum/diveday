@@ -5,6 +5,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { Select } from "@/components/ui/Select";
 import { useHydrated } from "@/components/use-hydrated";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { SchedulePartySize } from "./SchedulePartySize";
@@ -97,7 +98,7 @@ export function ScheduleFilters({
         <div className="mt-3 flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">
           <FieldGrid columns={1} className="min-w-40">
             <Field label={t("tripType")}>
-              <select
+              <Select
                 name="tripType"
                 defaultValue={tripTypeFilter ?? ""}
                 onChange={submit}
@@ -109,12 +110,12 @@ export function ScheduleFilters({
                 <option value="">{t("allTrips")}</option>
                 <option value="fun_dive">{t("funDive")}</option>
                 <option value="course">{t("course")}</option>
-              </select>
+              </Select>
             </Field>
           </FieldGrid>
           <FieldGrid columns={1} className="min-w-44">
             <Field label={t("canDive")}>
-              <select
+              <Select
                 name="canDive"
                 defaultValue={canDiveFilter ?? ""}
                 onChange={submit}
@@ -126,7 +127,7 @@ export function ScheduleFilters({
                     {levelName(level)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </FieldGrid>
           <SchedulePartySize value={partySize} submit={submit} />

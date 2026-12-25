@@ -340,8 +340,7 @@ export async function voidLocalOrder(
         .where(and(eq(orders.id, input.orderId), eq(orders.shopId, input.shopId)))
         .for("update");
       if (
-        !locked ||
-        locked.collection !== "local_invoice" ||
+        locked?.collection !== "local_invoice" ||
         locked.status === "void" ||
         !orderTransitionAllowed(locked.status, "void", "counter") ||
         !(await canPerson(tx, input.shopId, input.actorPersonId, "manageOrders"))
