@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
@@ -13,16 +14,9 @@ import { exportPostcard } from "./SavePostcard";
  * link: this page's URL can cancel the booking, so what a diver sends a buddy
  * is an image (src/lib/after-the-dive/postcard-image.ts).
  */
-export function SaveTicket({
-  postcard,
-  fileName,
-  copy,
-}: {
-  postcard: PostcardImage;
-  fileName: string;
-  // copy-type-ok: there when the rule was set
-  copy: { save: string; saving: string; failed: string };
-}) {
+export function SaveTicket({ postcard, fileName }: { postcard: PostcardImage; fileName: string }) {
+  const t = useTranslations("recap.saveImage");
+  const words = useTranslations("words");
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
 
   async function save() {
@@ -37,7 +31,7 @@ export function SaveTicket({
 
   return (
     <>
-      {state === "failed" ? <ErrorToast message={copy.failed} /> : null}
+      {state === "failed" ? <ErrorToast message={t("failed")} /> : null}
       <button
         type="button"
         onClick={save}
@@ -45,7 +39,7 @@ export function SaveTicket({
         aria-busy={state === "saving"}
         className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
       >
-        {state === "saving" ? copy.saving : copy.save}
+        {state === "saving" ? words("busy.saving") : t("save")}
       </button>
     </>
   );

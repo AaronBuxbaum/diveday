@@ -123,7 +123,7 @@ export async function waitForSiteLibrary(page: Page) {
 /** The saved-copy line appears only after the ready worker confirms its snapshot. */
 export async function waitForReadyPageSaved(page: Page) {
   await expect(
-    page.getByRole("button", { name: diverCopy("ready.offlineRemove"), exact: true }),
+    page.getByRole("button", { name: diverCopy("ready.keptCopy.remove"), exact: true }),
   ).toBeVisible();
 }
 

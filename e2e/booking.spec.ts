@@ -400,7 +400,7 @@ test("the booked ticket rises once and saves as a picture", async ({ page }) => 
   await expect(mark).toHaveAttribute("data-ticket-mark", "rise");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: diver("recap.saveAsImage") }).click(),
+    page.getByRole("button", { name: diver("recap.saveImage.save") }).click(),
   ]);
   expect(download.suggestedFilename()).toBe(`${diver("booking.ticketFileName")}.png`);
 

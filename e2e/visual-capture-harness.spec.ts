@@ -91,7 +91,7 @@ test.describe("capture harness", () => {
         const paid = page.getByText(diverCopy("seatClaim.paidSummary", { paid: 1, total: 3 }));
         await expect(paid).toBeVisible();
         await expect.poll(() => workerRequested).toBe(true);
-        const remove = page.getByRole("button", { name: diverCopy("ready.offlineRemove") });
+        const remove = page.getByRole("button", { name: diverCopy("ready.keptCopy.remove") });
         await expect(remove).toHaveCount(0);
         let ready = false;
         readiness = waitForReadyPageSaved(page).then(() => {

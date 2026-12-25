@@ -147,6 +147,13 @@ describe("messagesForNamespaces", () => {
     expect(picked.length).toBeLessThan(full.length / 4);
   });
 
+  it("carries a section at its own path, and nothing beside it", () => {
+    const { marketing } = DIVER_MESSAGES["es-ES"];
+    expect(messagesForNamespaces("es-ES", ["marketing.home.walk"])).toEqual({
+      marketing: { home: { walk: marketing.home.walk } },
+    });
+  });
+
   it("returns an empty object for an empty namespace list, rather than the whole bundle", () => {
     expect(messagesForNamespaces("en-US", [])).toEqual({});
   });
@@ -186,9 +193,9 @@ describe("the namespaces only a server reads", () => {
   });
 
   it("are refused by type as a client provider's namespace", () => {
-    // @ts-expect-error marketing never reaches DiverIntlProvider
+    // @ts-expect-error marketing never reaches DiverIntlProvider whole
     const marketing: ClientDiverMessageNamespace = "marketing";
-    const fallback: ClientDiverMessageNamespace = "fallback";
-    expect([marketing, fallback]).toEqual(["marketing", "fallback"]);
+    const section: ClientDiverMessageNamespace = "marketing.home.walk";
+    expect([marketing, section]).toEqual(["marketing", "marketing.home.walk"]);
   });
 });

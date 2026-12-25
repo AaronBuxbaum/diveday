@@ -107,6 +107,7 @@ export function fetchOverNode(
           lookup,
           agent: false,
           signal: init.signal ?? undefined,
+          timeout: idleTimeoutMs,
         },
         (response) => {
           const status = response.statusCode ?? 0;
@@ -126,8 +127,7 @@ export function fetchOverNode(
           }
         },
       );
-      // effect-ok: over the limit when the rule was set
-      request.setTimeout(idleTimeoutMs, () => {
+      request.on("timeout", () => {
         request.destroy(new Error("The connection went idle"));
       });
       request.on("error", reject);

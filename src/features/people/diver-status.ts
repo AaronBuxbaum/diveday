@@ -307,6 +307,78 @@ function blockerCoded(
   return readiness.blockers.find((blocker) => blocker.code === code) ?? null;
 }
 
+function waiverStatusRow(
+  diver: DiverProfile,
+  readiness: ReadinessResult | null,
+  tripContext: DiverStatusRow["tripContext"],
+): DiverStatusRow | null {
+  const waiverBlocker = firstBlockerIn(readiness, "waiver");
+  if (waiverBlocker) {
+    return {
+      kind: "waiver",
+      tone: "danger",
+      sentence: { blocker: waiverBlocker },
+      // A held medical is the one waiver state nobody here can move; see the
+      // `action` docstring above.
+      action:
+        waiverBlocker.code === "medical_review" || waiverBlocker.code === "medical_not_cleared"
+          ? undefined
+          : { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
+      tripContext,
+    };
+  } else if (diver.waiver.state === "medical_review") {
+    return { kind: "waiver", tone: "danger", sentence: { key: "divers.status.waiverHeld" } };
+  } else if (diver.waiver.state === "medical_not_cleared") {
+    // Its own branch above the generic one, and with no act, for the same
+    // reason the hold has none: "Send the waiver" is the one offer that is
+    // actively wrong here. Another link lets a diver whose physician said no
+    // answer the questionnaire again and board on a fresh clean signature
+    // which is the last thing this row should invite.
+    return {
+      kind: "waiver",
+      tone: "danger",
+      sentence: { key: "divers.status.waiverNotCleared" },
+    };
+  } else if (diver.waiver.state !== "signed") {
+    return {
+      kind: "waiver",
+      tone: "warning",
+      sentence: {
+        // Its own word for a minor's solo signature: it stands,
+        // and it is not enough, so "No signed release on file" would be untrue.
+        key:
+          diver.waiver.state === "lapsed"
+            ? "divers.status.waiverExpired"
+            : diver.waiver.state === "guardian_missing"
+              ? "divers.status.waiverGuardianMissing"
+              : "divers.status.waiverMissing",
+      },
+      action: { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
+    };
+  } else if (diver.waiver.medical?.overriddenRefusal) {
+    // A current release signed after a physician's "no". Allowed
+    // without a second physician, so a warning, with the refused record linked
+    // from the waiver group.
+    return {
+      kind: "waiver",
+      tone: "warning",
+      sentence: { key: "divers.status.waiverEarlierRefusal" },
+    };
+  } else if (diver.waiver.medical?.overriddenReferralAt) {
+    // A current release that *ended* a physician referral rather than
+    // answering it. Sign-once is symmetric, so a diver who was
+    // referred can be sent a fresh link and answer "no" to everything; nothing
+    // is blocked, which is why this is a warning and not danger, and there is
+    // no act because the fix is a conversation and then a recorded clearance.
+    return {
+      kind: "waiver",
+      tone: "warning",
+      sentence: { key: "divers.status.waiverReferralOpen" },
+    };
+  }
+  return null;
+}
+
 /**
  * **The open items on a diver's record, worst first.**
  *
@@ -321,7 +393,6 @@ function blockerCoded(
  * diver is on no departure at all — in which case every row here is
  * record-level and none of them is danger, because nothing is being blocked.
  */
-// length-ok: over the limit when the rule was set
 export function buildDiverStatus(
   diver: DiverProfile,
   readiness: ReadinessResult | null,
@@ -345,71 +416,8 @@ export function buildDiverStatus(
   const tripContext = next ? contextOf(next) : undefined;
   const rows: DiverStatusRow[] = [];
 
-  // --- Waiver.
-  const waiverBlocker = firstBlockerIn(readiness, "waiver");
-  if (waiverBlocker) {
-    rows.push({
-      kind: "waiver",
-      tone: "danger",
-      sentence: { blocker: waiverBlocker },
-      // A held medical is the one waiver state nobody here can move; see the
-      // `action` docstring above.
-      action:
-        waiverBlocker.code === "medical_review" || waiverBlocker.code === "medical_not_cleared"
-          ? undefined
-          : { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
-      tripContext,
-    });
-  } else if (diver.waiver.state === "medical_review") {
-    rows.push({ kind: "waiver", tone: "danger", sentence: { key: "divers.status.waiverHeld" } });
-  } else if (diver.waiver.state === "medical_not_cleared") {
-    // Its own branch above the generic one, and with no act, for the same
-    // reason the hold has none: "Send the waiver" is the one offer that is
-    // actively wrong here. Another link lets a diver whose physician said no
-    // answer the questionnaire again and board on a fresh clean signature
-    // which is the last thing this row should invite.
-    rows.push({
-      kind: "waiver",
-      tone: "danger",
-      sentence: { key: "divers.status.waiverNotCleared" },
-    });
-  } else if (diver.waiver.state !== "signed") {
-    rows.push({
-      kind: "waiver",
-      tone: "warning",
-      sentence: {
-        // Its own word for a minor's solo signature: it stands,
-        // and it is not enough, so "No signed release on file" would be untrue.
-        key:
-          diver.waiver.state === "lapsed"
-            ? "divers.status.waiverExpired"
-            : diver.waiver.state === "guardian_missing"
-              ? "divers.status.waiverGuardianMissing"
-              : "divers.status.waiverMissing",
-      },
-      action: { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
-    });
-  } else if (diver.waiver.medical?.overriddenRefusal) {
-    // A current release signed after a physician's "no". Allowed
-    // without a second physician, so a warning, with the refused record linked
-    // from the waiver group.
-    rows.push({
-      kind: "waiver",
-      tone: "warning",
-      sentence: { key: "divers.status.waiverEarlierRefusal" },
-    });
-  } else if (diver.waiver.medical?.overriddenReferralAt) {
-    // A current release that *ended* a physician referral rather than
-    // answering it. Sign-once is symmetric, so a diver who was
-    // referred can be sent a fresh link and answer "no" to everything; nothing
-    // is blocked, which is why this is a warning and not danger, and there is
-    // no act because the fix is a conversation and then a recorded clearance.
-    rows.push({
-      kind: "waiver",
-      tone: "warning",
-      sentence: { key: "divers.status.waiverReferralOpen" },
-    });
-  }
+  const waiverRow = waiverStatusRow(diver, readiness, tripContext);
+  if (waiverRow) rows.push(waiverRow);
 
   // --- Certifications.
   const certSource = options.certification;

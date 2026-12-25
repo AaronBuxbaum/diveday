@@ -1,3 +1,12 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import {
+  WAIVER_RAIL_ORDER,
+  type WaiverRailProgress,
+  type WaiverRailSegmentId,
+} from "./waiver-rail";
+
 /**
  * **The waiver's step rail** — ADR 20260827-the-divers-thread, decision 5
  * (slice 7e): "the three steps stand under a quiet step rail (Release ·
@@ -31,172 +40,27 @@
  *   aggregate in words beside it. The radio-style rings read as controls on
  *   a page full of real radios.
  *
- * Presentational and framework-free apart from the mark: {@link WaiverPacing}
- * computes the live state from the questionnaire's own radios and hands it
- * over, and the completed state renders this directly from the server — at 3 of
- * 3, or at 2 with Medical still open when the record is on a hold. That split
- * is what lets `WaiverStepRail.test.tsx` pin the counting rule without a
- * database, a token or a browser.
+ * It only draws: {@link WaiverPacing} computes the live state from the questionnaire's own radios
+ * and hands it over, and the completed state hands over its own, at 3 of 3, or at 2 with Medical
+ * still open when the record is on a hold. The counting rule is `waiver-rail.ts`.
  */
 
 /** The rail's own hook, named here so a spec and a test cannot drift from it. */
 export const WAIVER_RAIL_TEST_ID = "waiver-step-rail";
 
-export type WaiverRailSegmentId = "release" | "medical" | "questions" | "sign";
-
-/**
- * **The rail becomes a navigator only after a refusal**, and only for the one
- * segment that owns the refused field. A refused submit lands the reader back
- * at the top of a page whose problem is several hundred pixels down, and the
- * rail is the thing already sitting there. Nothing ever links *forward*: a
- * diver cannot tap "Sign" to skip the release. The medical alert for the crew
- * sits beside the questionnaire, so its refusal points at Medical, the step it
- * is not part of.
- */
-export function refusalRailAnchors({
-  refusedAnchor,
-  shopQuestionAnchor,
-  medicalAlertAnchor,
-}: {
-  /** The refused field's anchor, or none when nothing was refused. */
-  refusedAnchor: string | undefined;
-  /** A shop question's own anchor when the refusal is one, else none. */
-  shopQuestionAnchor: string | undefined;
-  medicalAlertAnchor: string;
-}): Partial<Record<WaiverRailSegmentId, string>> {
-  if (refusedAnchor === undefined) return {};
-  if (refusedAnchor === "medical-questionnaire" || refusedAnchor === medicalAlertAnchor) {
-    return { medical: refusedAnchor };
-  }
-  if (shopQuestionAnchor !== undefined) return { questions: shopQuestionAnchor };
-  return { sign: refusedAnchor };
-}
-
-/** The segments in the order a diver walks them. Never re-ordered. */
-const WAIVER_RAIL_ORDER = ["release", "medical", "questions", "sign"] as const;
-
-/** The rail's names: the three every release has, and Questions when the shop asks any. */
-export type WaiverRailLabels = Record<Exclude<WaiverRailSegmentId, "questions">, string> & {
-  // copy-type-ok: there when the rule was set
-  questions?: string;
-  /**
-   * Each step's state in words, read after its name ("Release, done"), so a
-   * step's state never rests on ink alone (dive-domain review, B56).
-   */
-  // copy-type-ok: there when the rule was set
-  states?: { done: string; open: string };
-};
-
-export type WaiverRailProgress = {
-  release: boolean;
-  medical: boolean;
-  /** Null when the release asks no shop questions, and the rail draws no such step. */
-  questions: boolean | null;
-  sign: boolean;
-  /** How many steps have settled — always 0…total, always reachable. */
-  done: number;
-  /** 3, or 4 with the shop's questions. */
-  total: number;
-};
-
-/**
- * **The counting rule**, written once so the rail, the tests and the completed
- * state cannot each invent their own.
- *
- * - **Release** settles once any medical answer exists in the draft. There is
- *   no "I have read this" control on the release — presenting the full text is
- *   what typed consent means here, and a checkbox claiming otherwise would be
- *   a legal posture change rather than a design one — so the honest evidence
- *   that a diver has moved past it is that they have started answering the
- *   questions underneath it.
- * - **Medical** settles when nothing the diver was handed is left blank — and
- *   the questions their own answers put on the page count. `medicalTotal`
- *   deliberately stays the page-one list, because a *denominator* that grows
- *   when you answer honestly is a rail that punishes honesty; the **settle
- *   mark** is not that ratio. Ticking Medical over an open Box would have the
- *   rail contradicting the outcome line under the questions ("answer those and
- *   you're done") and the submit that is about to be refused, three inches
- *   apart on one form.
- * - **Sign** settles only on the completed state. A typed name and a ticked
- *   box are not a signature until `completeWaiver` has accepted them, and
- *   nothing on this page may say otherwise.
- *
- * `medicalTotal <= 0` cannot settle Medical on its own — an empty
- * questionnaire is a bug, and a rail cheerfully reporting "2 of 3 done"
- * against zero questions would hide it.
- */
-export function waiverRailProgress(input: {
-  /** Page-one questions answered so far, from the draft or the live form. */
-  medicalAnswered: number;
-  /** How many page-one questions this jurisdiction's form asks. */
-  medicalTotal: number;
-  /**
-   * Questions that are on the page only because of an answer the diver gave, and are still blank.
-   */
-  medicalFollowUpsRemaining?: number;
-  /**
-   * The caller knows this step has not closed, whatever the answers add up to.
-   * Only the completed state passes it, reading the record's own status: the
-   * rail declines to settle the segment and says nothing whatever about why,
-   * which is the job of the page above it. A settled check beside a step the
-   * shop is still holding open is the product ticking its own blocking state.
-   */
-  medicalStillOpen?: boolean;
-  /** The waiver is signed and on file. */
-  signed: boolean;
-  /**
-   * The shop's own questions, when the release asks any: how many required
-   * ones are still blank, and whether the diver has reached the section
-   * (scrolled to it, focused one of its controls, or answered one). Absent,
-   * the rail has its three steps. The step settles once Medical has, the
-   * section has been reached and nothing required is blank, never on which
-   * answer was given: shop questions inform and never gate. Without
-   * `reached`, a release whose questions are all optional ticked the step
-   * while it was still below the fold (dive-domain review 2, S7).
-   */
-  shopQuestions?: { requiredRemaining: number; reached: boolean };
-}): WaiverRailProgress {
-  const release = input.signed || input.medicalAnswered > 0;
-  const medical =
-    !input.medicalStillOpen &&
-    (input.signed ||
-      (input.medicalTotal > 0 &&
-        input.medicalAnswered >= input.medicalTotal &&
-        (input.medicalFollowUpsRemaining ?? 0) === 0));
-  const questions = input.shopQuestions
-    ? input.signed ||
-      (medical && input.shopQuestions.reached && input.shopQuestions.requiredRemaining === 0)
-    : null;
-  const sign = input.signed;
-  const steps = questions === null ? [release, medical, sign] : [release, medical, questions, sign];
-  return {
-    release,
-    medical,
-    questions,
-    sign,
-    done: steps.filter(Boolean).length,
-    total: steps.length,
-  };
-}
-
 export function WaiverStepRail({
   progress,
-  labels,
-  doneLabel,
   anchors,
   className = "",
 }: {
   progress: WaiverRailProgress;
-  /** The segment names in the diver's own language, already resolved. */
-  labels: WaiverRailLabels;
-  /** "2 of 3 done", already filled and pluralised by the caller. */
-  doneLabel: string;
   /** Same-page anchors, populated **only** for a segment a refusal has just named. */
   anchors?: Partial<Record<WaiverRailSegmentId, string>>;
   className?: string;
 }) {
+  const t = useTranslations("waiver.rail");
   // Questions is a step only on a release that asks the shop's own.
-  const steps = WAIVER_RAIL_ORDER.filter((id) => progress[id] !== null && labels[id] !== undefined);
+  const steps = WAIVER_RAIL_ORDER.filter((id) => progress[id] !== null);
   // The step the diver is on: the first one still open, and none once the
   // waiver is signed (a held Medical on a signed record is open, not current).
   const current = progress.sign ? undefined : steps.find((id) => !progress[id]);
@@ -223,7 +87,7 @@ export function WaiverStepRail({
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         {steps.map((id, index) => {
           const settled = progress[id] === true;
-          const label = labels[id];
+          const label = t(id);
           const anchor = anchors?.[id];
           const isCurrent = id === current;
           const tone = isCurrent
@@ -271,16 +135,15 @@ export function WaiverStepRail({
               ) : (
                 <span>{label}</span>
               )}
-              {labels.states ? (
-                <span className="sr-only">
-                  {`, ${settled ? labels.states.done : labels.states.open}`}
-                </span>
-              ) : null}
+              {/* Never by ink alone (dive-domain review, B56). */}
+              <span className="sr-only">{`, ${settled ? t("done") : t("open")}`}</span>
             </li>
           );
         })}
       </ol>
-      <span className="text-sm text-muted tabular-nums">{doneLabel}</span>
+      <span className="text-sm text-muted tabular-nums">
+        {t("progress", { done: progress.done, total: progress.total })}
+      </span>
     </div>
   );
 }

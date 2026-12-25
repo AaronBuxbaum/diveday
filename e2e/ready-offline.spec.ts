@@ -79,7 +79,7 @@ self.addEventListener("message", (event) => {
 
   // Online, the page asks its worker to keep a copy; wait for the phone to hold it.
   await expect.poll(() => keptCopies(page), { timeout: 30_000 }).toBeGreaterThan(0);
-  await expect(page.getByRole("button", { name: diver("ready.offlineRemove") })).toBeVisible();
+  await expect(page.getByRole("button", { name: diver("ready.keptCopy.remove") })).toBeVisible();
   return readyPath;
 }
 
@@ -135,7 +135,7 @@ test("the saved /ready copy shows with no signal, and a cancel landing forgets i
   // Read-only: the snapshot is inert, so nothing on it posts, and nothing
   // deletes the diver's only copy.
   await expect(page.getByRole("button")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: diver("ready.offlineRemove") })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: diver("ready.keptCopy.remove") })).toHaveCount(0);
 
   // Back online, the diver cancels with the page's own button. Its redirect
   // reaches the hydrated page without a navigation the worker sees, so the
@@ -210,9 +210,9 @@ test("a detected clock rollback replaces the offline copy with a warning", async
  */
 test("Remove saved copy takes the page off this device", async ({ page, context }) => {
   const readyPath = await openKeptReadyPage(page, context, "Remy Remove");
-  await page.getByRole("button", { name: diver("ready.offlineRemove") }).click();
+  await page.getByRole("button", { name: diver("ready.keptCopy.remove") }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: diver("ready.offlineRemoved") }),
+    page.getByRole("status").filter({ hasText: diver("ready.keptCopy.removed") }),
   ).toBeVisible();
   await expect.poll(() => keptCopies(page), { timeout: 30_000 }).toBe(0);
   expect(
@@ -236,6 +236,6 @@ test("Remove saved copy takes the page off this device", async ({ page, context 
   await context.setOffline(false);
   await page.goto(readyPath, { waitUntil: "domcontentloaded" });
   await expect.poll(() => keptCopies(page), { timeout: 30_000 }).toBeGreaterThan(0);
-  await expect(page.getByRole("button", { name: diver("ready.offlineRemove") })).toBeVisible();
-  await expect(page.getByText(diver("ready.offlineRemoved"))).toHaveCount(0);
+  await expect(page.getByRole("button", { name: diver("ready.keptCopy.remove") })).toBeVisible();
+  await expect(page.getByText(diver("ready.keptCopy.removed"))).toHaveCount(0);
 });

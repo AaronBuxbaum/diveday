@@ -273,8 +273,7 @@ const MAX_INVOICE_ITEM_PAGES = 5;
 /** Each configured price's product, read once per process: it never changes under a price id. */
 const productOfPrice = new Map<string, string>();
 
-// length-ok: over the limit when the rule was set
-export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): BillingProvider {
+function billingCalls(config: BillingConfig, fetchImpl: Fetch) {
   async function call(
     method: "GET" | "POST",
     path: string,
@@ -294,21 +293,33 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
   }
   const post = (path: string, body: URLSearchParams, idempotencyKey?: string) =>
     call("POST", path, body, idempotencyKey);
+  return { call, post };
+}
 
-  /** The product behind the configured flat price: what a `price_data` line sells. */
-  async function productOf(priceId: string): Promise<string | null> {
-    const known = productOfPrice.get(priceId);
-    if (known) return known;
-    const parsed = priceProductResponse.safeParse(
-      await call("GET", `prices/${encodeURIComponent(priceId)}`),
-    );
-    if (!parsed.success) return null;
-    const product =
-      typeof parsed.data.product === "string" ? parsed.data.product : parsed.data.product.id;
-    productOfPrice.set(priceId, product);
-    return product;
-  }
+type BillingCalls = ReturnType<typeof billingCalls>;
 
+/** The product behind the configured flat price: what a `price_data` line sells. */
+async function productOf(calls: BillingCalls, priceId: string): Promise<string | null> {
+  const known = productOfPrice.get(priceId);
+  if (known) return known;
+  const parsed = priceProductResponse.safeParse(
+    await calls.call("GET", `prices/${encodeURIComponent(priceId)}`),
+  );
+  if (!parsed.success) return null;
+  const product =
+    typeof parsed.data.product === "string" ? parsed.data.product : parsed.data.product.id;
+  productOfPrice.set(priceId, product);
+  return product;
+}
+
+function subscriptionCalls(
+  config: BillingConfig,
+  calls: BillingCalls,
+): Pick<
+  BillingProvider,
+  "createCustomer" | "createCheckoutSession" | "settleCheckoutSession" | "createPortalSession"
+> {
+  const { call, post } = calls;
   return {
     async createCustomer({ shopId, shopName, email }) {
       const body = new URLSearchParams({ name: shopName, "metadata[shop_id]": shopId });
@@ -350,7 +361,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
           if (!line.metered) body.set(`${at}[quantity]`, "1");
           continue;
         }
-        const product = await productOf(config.priceId);
+        const product = await productOf(calls, config.priceId);
         if (!product) return { status: "failed" };
         body.set(`${at}[price_data][currency]`, currency);
         body.set(`${at}[price_data][product]`, product);
@@ -411,7 +422,15 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       const parsed = urlResponse.safeParse(await post("billing_portal/sessions", body));
       return parsed.success ? { status: "ok", value: parsed.data.url } : { status: "failed" };
     },
+  };
+}
 
+function usageCalls(
+  config: BillingConfig,
+  fetchImpl: Fetch,
+  { call, post }: BillingCalls,
+): Pick<BillingProvider, "reportMeterEvent" | "meterValueReported" | "invoiceFinalMonth"> {
+  return {
     async reportMeterEvent({ eventName, customerId, valueCents, currency, identifier, timestamp }) {
       if (!Number.isSafeInteger(valueCents) || valueCents < 0) return { status: "failed" };
       const body = new URLSearchParams({
@@ -508,6 +527,11 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       return invoice.success ? { status: "ok", value: "invoiced" } : { status: "failed" };
     },
   };
+}
+
+export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): BillingProvider {
+  const calls = billingCalls(config, fetchImpl);
+  return { ...subscriptionCalls(config, calls), ...usageCalls(config, fetchImpl, calls) };
 }
 
 /** The configured provider, or null when billing is not turned on. */

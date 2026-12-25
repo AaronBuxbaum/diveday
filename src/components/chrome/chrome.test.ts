@@ -192,7 +192,7 @@ describe("the chrome bar", () => {
       "src/app/shop/[shopSlug]/schedule/board/_components/add-panel-groups.tsx",
     );
     expect(board).toContain("sticky top-(--chrome-h)");
-    const publicSchedule = await read("src/app/s/[shopSlug]/page.tsx");
+    const publicSchedule = await read("src/app/s/[shopSlug]/_components/UpcomingDepartures.tsx");
     expect(publicSchedule).toContain('"top-(--chrome-h)"');
   });
 });

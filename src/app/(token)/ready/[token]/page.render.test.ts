@@ -30,11 +30,12 @@ import { AfterState } from "./_components/AfterState";
 import { ChangedFacts } from "./_components/ChangedFacts";
 import { DiverReadinessPage } from "./_components/DiverReadinessPage";
 import { UnavailableReadyLink } from "./_components/ExpiredLink";
-import { OwnPhotoAndDays } from "./_components/OwnPhoto";
+import { OwnPhotoAndDays } from "./_components/OwnPhotoAndDays";
 import { PartyClaimPanel } from "./_components/PartyClaimPanel";
 import { PartySection, partyClaimSeats } from "./_components/PartySection";
+import { ReadyBookedPage } from "./_components/ReadyBookedPage";
 import { ReadyBookedShell } from "./_components/ReadyBookedShell";
-import { ReadyBookedPage, ReadyThreadPage } from "./_components/ReadyMasthead";
+import { ReadyThreadPage } from "./_components/ReadyMasthead";
 import { SignStepActions } from "./_components/SignStepActions";
 import { ThreadSections } from "./_components/ThreadSections";
 import { ThreadSpine, type ThreadSpineStep, ThreadStatus } from "./_components/ThreadSpine";
@@ -107,8 +108,25 @@ vi.mock("./day-of-actions", async (original) => ({
   saveDayOfDetailsFromReady: vi.fn(),
 }));
 
+vi.mock("@/app/(token)/recap/[token]/actions", async (original) => ({
+  ...(await original<typeof import("@/app/(token)/recap/[token]/actions")>()),
+  startTipAction: vi.fn(),
+  submitRecapPulseAction: vi.fn(),
+  submitReviewAction: vi.fn(),
+  unshareRecapPhotoAction: vi.fn(),
+}));
+vi.mock("./recap-photo-actions", () => ({ uploadRecapPhotoFromReadyAction: vi.fn() }));
+vi.mock("@/features/boarding/wallet-pass", async (original) => ({
+  ...(await original<typeof import("@/features/boarding/wallet-pass")>()),
+  walletUrlForToken: vi.fn((token: string, enabled: boolean) =>
+    enabled ? `/pass/${token}` : undefined,
+  ),
+}));
+
 const ctx = fileScopedShopContext({ history: true });
 
+import * as recapActions from "@/app/(token)/recap/[token]/actions";
+import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import * as courseForms from "@/db/training/course-forms-enrollment";
 import * as recap from "@/features/after-the-dive/recap";
 import * as ready from "@/features/boarding/ready";
@@ -117,6 +135,7 @@ import * as bookingActions from "./booking-actions";
 import * as dayOfActions from "./day-of-actions";
 import * as gearActions from "./gear-actions";
 import * as paperworkActions from "./paperwork-actions";
+import * as recapPhotoActions from "./recap-photo-actions";
 
 const realReady = await vi.importActual<typeof import("@/features/boarding/ready")>(
   "@/features/boarding/ready",
@@ -341,6 +360,27 @@ describe("after the dive", () => {
     expect(elementsOf(uncounted, ReadyThreadPage)).toHaveLength(1);
   });
 
+  it("hands the recap's doors a recap token, and this page's own only to the photo upload", async () => {
+    const { token, bookingId } = await seatAfterTheDive();
+    const afterglow = onlyDrawn(await drawn(readyPage(token)), AfterState);
+    const recapToken = await recapTokenFor(ctx.db, { shopId: ctx.shop.id, bookingId });
+    expect(recapToken).not.toBe(token);
+    const doors = afterglow.props.context.actions;
+    const form = new FormData();
+    for (const door of Object.values(doors)) await door(form);
+    for (const recapDoor of [
+      recapActions.submitReviewAction,
+      recapActions.unshareRecapPhotoAction,
+      recapActions.startTipAction,
+      recapActions.submitRecapPulseAction,
+    ]) {
+      expect(vi.mocked(recapDoor).mock.calls.map(([bound]) => bound)).toEqual([recapToken]);
+    }
+    expect(vi.mocked(recapPhotoActions.uploadRecapPhotoFromReadyAction).mock.calls).toEqual([
+      [token, form],
+    ]);
+  });
+
   it("answers a canceled departure on the branch a canceled departure reaches", async () => {
     for (const seat of [await seatBeforeTheDive(), await seatAfterTheDive()]) {
       await setTripStatus(ctx.db, {
@@ -542,6 +582,7 @@ describe("anything changed", () => {
       paperworkActions.saveEmergencyContactFromReady,
     ]) {
       expect(opened).toHaveBeenCalledTimes(1);
+      expect(opened).toHaveBeenCalledWith(token, form);
     }
     expect(dayOfActions.saveDayOfDetailsFromReady).not.toHaveBeenCalled();
   });
@@ -635,6 +676,21 @@ describe("adding a seat from the diver's page", () => {
       expect(bookingActions.addSeatFromReady).toHaveBeenCalledTimes(1);
       expect(bookingActions.addSeatFromReady).toHaveBeenCalledWith(token, form);
       expect(ofType(party, AddSeat).map((seat) => seat.props.action)).toEqual([action]);
+    }
+  });
+});
+
+describe("the native departure pass", () => {
+  it("is offered under either opening only while the shop turns passes on", async () => {
+    const { token } = await seatBeforeTheDive();
+    for (const walletPassesEnabled of [true, false]) {
+      const walletUrl = walletPassesEnabled ? `/pass/${token}` : undefined;
+      readyDataWith((data) => ({ ...data, shop: { ...data.shop, walletPassesEnabled } }));
+      const thread = onlyDrawn(await drawn(readyPage(token)), ReadyThreadPage);
+      expect(thread.props.data.walletUrl).toBe(walletUrl);
+      bookedCardWith((card) => ({ shop: { ...card.shop, walletPassesEnabled } }));
+      const booked = elementOf(await readyPage(token, { booked: "1" }), ReadyBookedShell);
+      expect(booked.props.card).toMatchObject({ walletUrl });
     }
   });
 });

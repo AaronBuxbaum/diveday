@@ -5,12 +5,14 @@ import { ErrorToast } from "@/components/Toast";
 import { THREAD_MEASURE_CLASS } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
 import type { TripSitePeek } from "@/db/trips/trips";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
+import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import type { CompletedMedicalState } from "./completed-medical-state";
 import { MedicalReviewContact } from "./MedicalReviewContact";
-import { type WaiverRailProgress, WaiverStepRail, waiverRailProgress } from "./WaiverStepRail";
-import { railDoneLabel, railLabels } from "./waiver-rail-copy";
+import { WaiverStepRail } from "./WaiverStepRail";
+import { type WaiverRailProgress, waiverRailProgress } from "./waiver-rail";
 
 /**
  * **Paperwork done**: the release this link carried is signed. What the page
@@ -111,12 +113,9 @@ export function WaiverCompleted({
         ticked box are not a signature until `completeWaiver` has taken
         them. Medical settles here too, *unless* the record is on a hold, in
         which case this closes at two with an open ring beside it. */}
-      <WaiverStepRail
-        className="mt-8"
-        progress={signedRail}
-        labels={railLabels(t, signedRail.questions !== null)}
-        doneLabel={railDoneLabel(t, locale, signedRail.done, signedRail.total)}
-      />
+      <DiverIntlProvider locale={locale} timeZone={DEFAULT_TIMEZONE} namespaces={["waiver.rail"]}>
+        <WaiverStepRail className="mt-8" progress={signedRail} />
+      </DiverIntlProvider>
 
       <DiveSitesPeek
         sites={diveSitesList}

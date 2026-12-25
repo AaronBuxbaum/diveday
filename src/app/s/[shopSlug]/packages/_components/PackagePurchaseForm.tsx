@@ -24,8 +24,148 @@ export type PackageOffer = {
 
 const INITIAL_STATE: PackagePurchaseState = {};
 
+function OfferChoice({
+  offers,
+  selectedId,
+  onSelect,
+  scopeDescriptionId,
+}: {
+  offers: readonly PackageOffer[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+  scopeDescriptionId?: string;
+}) {
+  const t = useTranslations();
+  const tankNoteId = useId();
+  const sharedTankNote =
+    offers.length > 0 && offers.every((offer) => offer.tankNote === offers[0]?.tankNote)
+      ? offers[0]?.tankNote
+      : undefined;
+  return (
+    <fieldset
+      aria-describedby={
+        [scopeDescriptionId, sharedTankNote ? tankNoteId : undefined].filter(Boolean).join(" ") ||
+        undefined
+      }
+    >
+      <legend className="sr-only">{t("packages.title")}</legend>
+      <div className="flex flex-col gap-2">
+        {offers.map((offer) => (
+          <ChoicePill
+            key={offer.id}
+            type="radio"
+            size="md"
+            name="packageId"
+            value={offer.id}
+            checked={offer.id === selectedId}
+            onChange={() => onSelect(offer.id)}
+            aside={<span className="font-semibold tabular-nums">{offer.priceText}</span>}
+          >
+            <span className="block font-semibold">{offer.name}</span>
+            <span className="mt-1 block text-base text-muted">
+              {offer.facts.map((fact) => (
+                <span key={fact} className="block">
+                  {fact}
+                </span>
+              ))}
+            </span>
+            {sharedTankNote ? null : (
+              <span className="mt-1 block text-sm text-muted">{offer.tankNote}</span>
+            )}
+          </ChoicePill>
+        ))}
+      </div>
+      {sharedTankNote ? (
+        <p id={tankNoteId} className="mt-3 text-sm text-muted">
+          {sharedTankNote}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
+function BuyerFields({
+  giving,
+  onGivingChange,
+  state,
+  today,
+}: {
+  giving: boolean;
+  onGivingChange: (giving: boolean) => void;
+  state: PackagePurchaseState;
+  today: string;
+}) {
+  const t = useTranslations();
+  return (
+    <div className="flex flex-col gap-4">
+      <ChoicePill
+        type="checkbox"
+        size="md"
+        name="gift"
+        value="yes"
+        checked={giving}
+        onChange={(event) => onGivingChange(event.target.checked)}
+      >
+        {t("packages.gift.toggle")}
+      </ChoicePill>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={giving ? t("packages.gift.yourName") : t("common.name")}>
+          <input
+            name="name"
+            required
+            maxLength={120}
+            autoComplete="name"
+            defaultValue={state.name}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={giving ? t("packages.gift.yourEmail") : t("common.email")}>
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={200}
+            inputMode="email"
+            autoComplete="email"
+            defaultValue={state.email}
+            className={controlClass}
+          />
+        </Field>
+      </div>
+      {giving ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("packages.gift.recipientName")}>
+            <input
+              name="recipientName"
+              required
+              maxLength={120}
+              autoComplete="off"
+              defaultValue={state.recipientName}
+              className={controlClass}
+            />
+          </Field>
+          <Field label={t("packages.gift.recipientEmail")}>
+            <input
+              name="recipientEmail"
+              type="email"
+              required
+              maxLength={200}
+              inputMode="email"
+              autoComplete="off"
+              defaultValue={state.recipientEmail}
+              className={controlClass}
+            />
+          </Field>
+          <Field label={t("packages.gift.sendOn")}>
+            <DateField name="sendOn" required min={today} defaultValue={state.sendOn ?? today} />
+          </Field>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Pick a package, say who it is for, and go to Stripe's payment page. */
-// length-ok: over the limit when the rule was set
 export function PackagePurchaseForm({
   shopSlug,
   offers,
@@ -41,11 +181,6 @@ export function PackagePurchaseForm({
   testModeHint?: string;
 }) {
   const t = useTranslations();
-  const tankNoteId = useId();
-  const sharedTankNote =
-    offers.length > 0 && offers.every((offer) => offer.tankNote === offers[0]?.tankNote)
-      ? offers[0]?.tankNote
-      : undefined;
   const [state, formAction] = useActionState(buyPackageAction.bind(null, shopSlug), INITIAL_STATE);
   const [selectedId, setSelectedId] = useState(offers[0]?.id ?? "");
   // After a refusal React resets the form; the pick follows what was posted.
@@ -72,111 +207,14 @@ export function PackagePurchaseForm({
       className="flex flex-col gap-6"
       data-hydrated={hydrated ? "true" : "false"}
     >
-      <fieldset
-        aria-describedby={
-          [scopeDescriptionId, sharedTankNote ? tankNoteId : undefined].filter(Boolean).join(" ") ||
-          undefined
-        }
-      >
-        <legend className="sr-only">{t("packages.title")}</legend>
-        <div className="flex flex-col gap-2">
-          {offers.map((offer) => (
-            <ChoicePill
-              key={offer.id}
-              type="radio"
-              size="md"
-              name="packageId"
-              value={offer.id}
-              checked={offer.id === selected.id}
-              onChange={() => setSelectedId(offer.id)}
-              aside={<span className="font-semibold tabular-nums">{offer.priceText}</span>}
-            >
-              <span className="block font-semibold">{offer.name}</span>
-              <span className="mt-1 block text-base text-muted">
-                {offer.facts.map((fact) => (
-                  <span key={fact} className="block">
-                    {fact}
-                  </span>
-                ))}
-              </span>
-              {sharedTankNote ? null : (
-                <span className="mt-1 block text-sm text-muted">{offer.tankNote}</span>
-              )}
-            </ChoicePill>
-          ))}
-        </div>
-        {sharedTankNote ? (
-          <p id={tankNoteId} className="mt-3 text-sm text-muted">
-            {sharedTankNote}
-          </p>
-        ) : null}
-      </fieldset>
+      <OfferChoice
+        offers={offers}
+        selectedId={selected.id}
+        onSelect={setSelectedId}
+        scopeDescriptionId={scopeDescriptionId}
+      />
 
-      <div className="flex flex-col gap-4">
-        <ChoicePill
-          type="checkbox"
-          size="md"
-          name="gift"
-          value="yes"
-          checked={giving}
-          onChange={(event) => setGiving(event.target.checked)}
-        >
-          {t("packages.gift.toggle")}
-        </ChoicePill>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={giving ? t("packages.gift.yourName") : t("common.name")}>
-            <input
-              name="name"
-              required
-              maxLength={120}
-              autoComplete="name"
-              defaultValue={state.name}
-              className={controlClass}
-            />
-          </Field>
-          <Field label={giving ? t("packages.gift.yourEmail") : t("common.email")}>
-            <input
-              name="email"
-              type="email"
-              required
-              maxLength={200}
-              inputMode="email"
-              autoComplete="email"
-              defaultValue={state.email}
-              className={controlClass}
-            />
-          </Field>
-        </div>
-        {giving ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("packages.gift.recipientName")}>
-              <input
-                name="recipientName"
-                required
-                maxLength={120}
-                autoComplete="off"
-                defaultValue={state.recipientName}
-                className={controlClass}
-              />
-            </Field>
-            <Field label={t("packages.gift.recipientEmail")}>
-              <input
-                name="recipientEmail"
-                type="email"
-                required
-                maxLength={200}
-                inputMode="email"
-                autoComplete="off"
-                defaultValue={state.recipientEmail}
-                className={controlClass}
-              />
-            </Field>
-            <Field label={t("packages.gift.sendOn")}>
-              <DateField name="sendOn" required min={today} defaultValue={state.sendOn ?? today} />
-            </Field>
-          </div>
-        ) : null}
-      </div>
+      <BuyerFields giving={giving} onGivingChange={setGiving} state={state} today={today} />
 
       <FormStatus>{state.error}</FormStatus>
 

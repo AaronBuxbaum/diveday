@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALE_COOKIE } from "@/i18n/locale-cookie";
 import { requestWith } from "@/test/harness";
+import { postForged } from "@/test/post-forged";
 import { setLocaleAction } from "./set-locale";
 
 beforeEach(() => vi.mocked(revalidatePath).mockClear());
@@ -17,8 +18,7 @@ describe("setLocaleAction", () => {
 
   it.each(["xx-XX", "", 7])("stores nothing for %s", async (locale) => {
     const jar = requestWith({});
-    // @ts-expect-error a posted value is not always a string, so one row here is a number
-    await setLocaleAction(locale);
+    await postForged(setLocaleAction, locale);
     expect(jar.get(LOCALE_COOKIE)).toBeUndefined();
     expect(revalidatePath).not.toHaveBeenCalled();
   });

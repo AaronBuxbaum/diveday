@@ -2,26 +2,23 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { yearCardPalette } from "@/features/reports/year-card";
+import { diverTranslator } from "@/i18n/messages";
 import { contrastRatio } from "@/lib/shop-setup/brand";
 import { YEAR_CARD_SIZE, YearCard, type YearCardYear } from "./year-card";
 
 const year: YearCardYear = {
+  divers: 2907,
+  boatsOut: 262,
+  siteCount: 48,
+  daysAtSea: 180,
+  boats: [],
+  sites: [],
+  busiestDay: null,
   strip: [
     { day: null, fill: 0 },
     { day: "2026-01-01", fill: 1 },
     { day: "2026-01-02", fill: 2 },
     { day: "2026-01-03", fill: 3 },
-  ],
-};
-
-const copy = {
-  shopName: "Bright Water Dive Co.",
-  range: "2026 · to Aug 27",
-  sentence: "A bright year on the water.",
-  facts: [
-    { key: "divers", value: "2,907", label: "divers" },
-    { key: "boats", value: "262", label: "boats out" },
-    { key: "sites", value: "48", label: "reefs and wrecks" },
   ],
 };
 
@@ -37,7 +34,14 @@ describe("YearCard image rendering", () => {
   ] as const)("rasterizes a readable %s card", async (_name, rgb) => {
     const brandColor = rgbHex(rgb);
     const response = new ImageResponse(
-      <YearCard year={year} copy={copy} brandColor={brandColor} />,
+      <YearCard
+        year={year}
+        shopName="Bright Water Dive Co."
+        range="2026 · to Aug 27"
+        brandColor={brandColor}
+        t={diverTranslator("en-US")}
+        locale="en-US"
+      />,
       YEAR_CARD_SIZE,
     );
     const palette = yearCardPalette(brandColor);
