@@ -132,11 +132,14 @@ describe("which statements a day's count reads", () => {
     expect(ids(earlier.context("after_dive_1"))).toEqual([]);
   });
 
-  it("does not carry a diver left ashore at the dock to the next day", () => {
-    const { saves, context } = copyOn(1, 1);
-    saves("departure", [statement("ashore", "not_boarded", 0)]);
-    expect(ids(context("departure"))).toEqual([]);
-  });
+  it.each([0, -1])(
+    "does not carry a diver left ashore at the dock on day %s to the next",
+    (day) => {
+      const { saves, context } = copyOn(1, 1);
+      saves("departure", [statement("ashore", "not_boarded", day)]);
+      expect(ids(context("departure"))).toEqual([]);
+    },
+  );
 
   it("does not let a return settle a missing diver while another day's word is unknown", () => {
     const missing = statement("missing", "not_boarded", 0);
