@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
@@ -23,6 +23,7 @@ import {
   peopleWithRemoved,
   tripsWithDeleted,
 } from "@/db/schema/index";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 
 /**
@@ -73,7 +74,6 @@ export async function listUnattributedRefunds(
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
       currency: fareCheckouts.currency,
-      stripeSessionId: fareCheckouts.stripeSessionId,
       tripId: fareCheckouts.tripId,
       tripTitle: tripsWithDeleted.title,
       tripStartsAt: tripsWithDeleted.startsAt,
@@ -171,19 +171,16 @@ export async function listUnattributedRefunds(
 
   const cameBack = await cameBackPerCheckout(db, shopId, checkoutIds);
 
-  const sessionOf = new Map(held.map((row) => [row.checkoutId, row.stripeSessionId]));
   const seatsHeld = await seatsHeldFromCheckouts(
     db,
     shopId,
-    seatRows.map(({ bookingId, checkoutId }) => ({
-      bookingId,
-      // mutation-ok: the ids came from `held`, so each has its session
-      checkout: { id: checkoutId, stripeSessionId: sessionOf.get(checkoutId) ?? "" },
-    })),
+    seatRows.map(({ bookingId, checkoutId }) => ({ bookingId, checkout: { id: checkoutId } })),
   );
   const holdingSeats = seatRows.flatMap(({ bookingId, diverName, checkoutId }, index) => {
-    const heldCents = seatsHeld[index]?.heldCents ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-    return heldCents > 0 ? [{ checkoutId, seat: { bookingId, diverName, heldCents } }] : [];
+    const onSeat = seatsHeld[index];
+    return onSeat && onSeat.heldCents > 0
+      ? [{ checkoutId, seat: { bookingId, diverName, heldCents: onSeat.heldCents } }]
+      : [];
   });
 
   const refunds: UnattributedRefund[] = [];
@@ -191,7 +188,7 @@ export async function listUnattributedRefunds(
     refunds.push({
       intentId: row.intentId,
       checkoutId: row.checkoutId,
-      amountCents: row.amountCents ?? 0,
+      amountCents: mustExist(row.amountCents, "what the parked refund still holds"),
       currency: row.currency,
       chargeId: row.chargeId,
       refundedAt: row.refundedAt,
@@ -263,28 +260,29 @@ export async function attributeUnattributedRefund(
       gt(paymentOperationIntents.amountCents, 0),
     );
     const [parked] = await tx
-      .select({ checkoutId: paymentOperationIntents.checkoutId })
+      .select({ checkout: getViewSelectedFields(fareCheckouts) })
       .from(paymentOperationIntents)
-      .where(heldNow)
-      .limit(1);
-    if (!parked?.checkoutId) return { status: "not_found" };
-
-    const [checkout] = await tx
-      .select()
-      .from(fareCheckouts)
-      .where(and(eq(fareCheckouts.id, parked.checkoutId), eq(fareCheckouts.shopId, shopId)))
-      .limit(1);
-    if (!checkout) return { status: "not_found" };
+      .innerJoin(
+        fareCheckouts,
+        and(
+          eq(fareCheckouts.id, paymentOperationIntents.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
+        ),
+      )
+      .where(heldNow);
+    if (!parked) return { status: "not_found" };
+    const { checkout } = parked;
     const bookingIds = await seatsAnswering(tx, shopId, checkout.id, target);
     const [bookingId] = bookingIds;
     if (!bookingId) return { status: "not_on_checkout" };
 
     await lockSeatsInOrder(tx, bookingIds);
     const [intent] = await tx.select().from(paymentOperationIntents).where(heldNow).for("update");
-    if (!intent || intent.amountCents === null || intent.checkoutId !== checkout.id) {
-      return { status: "not_found" };
-    }
-    const refund: HeldRefund = { ...intent, amountCents: intent.amountCents };
+    if (!intent) return { status: "not_found" };
+    const refund: HeldRefund = {
+      ...intent,
+      amountCents: mustExist(intent.amountCents, "what the parked refund still holds"),
+    };
     if (target === "failed_refund") {
       const covered = { id: checkout.id, shopId, bookingIds };
       const takenCents = await takeOffWhatCameBack(tx, covered, refund.amountCents);

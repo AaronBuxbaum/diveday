@@ -56,6 +56,8 @@ describe("the proof of what a roster showed for one person", () => {
     const witness = rosterWitness(scope, seat, seen({ observedEvidenceIds }));
     if (!witness) throw new Error("no witness");
     expect(verifyRollCallWitness(witness, { ...scope, ...seat })).toEqual({
+      snapshotId: copy.snapshotId,
+      meetingDay: copy.meetingDay,
       meetingGeneration: 4,
       assignmentGeneration: 2,
       frontier: observedEvidenceIds,

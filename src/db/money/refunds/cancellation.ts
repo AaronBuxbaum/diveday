@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookings, includingDeleted, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
@@ -10,7 +9,7 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { nextSourceToRefund, refundSeat } from "./seat-refund";
+import { refundSeat, sendBackToCard } from "./seat-refund";
 
 /**
  * The result of attempting an automated refund when a paid seat is cancelled.
@@ -107,8 +106,7 @@ export async function parkStripeReversal(
         eq(paymentOperationIntents.errorMessage, note),
         targetMatch,
       ),
-    )
-    .limit(1);
+    );
   if (already) return;
   await db.insert(paymentOperationIntents).values({
     shopId: input.shopId,
@@ -116,7 +114,7 @@ export async function parkStripeReversal(
     ...input.target,
     stripeObjectId: input.chargeId,
     errorMessage: note,
-    amountCents: input.unattributedCents ?? null,
+    amountCents: input.unattributedCents,
   });
   log("stripe_refund.parked", "warn", {
     shopId: input.shopId,
@@ -146,14 +144,13 @@ export async function refundBookingOnCancellation(
   input: RefundOnCancellationInput,
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
 ): Promise<CancellationRefundOutcome> {
-  const now = input.now ?? nowDate();
+  const { now = nowDate() } = input;
 
   const [row] = await db
     .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-    .limit(1);
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
   if (!row) return { status: "failed" };
 
   return refundSeat<CancellationRefundOutcome>(
@@ -161,10 +158,7 @@ export async function refundBookingOnCancellation(
     { shopId: input.shopId, bookingId: input.bookingId, staleBefore: input.staleBefore },
     async (tx, payment) => {
       const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
-      if (
-        credit.currentCreditReturned &&
-        (payment?.provider === "trip_credit" || !isCapturedPaymentStatus(payment?.status))
-      ) {
+      if (credit.currentCreditReturned) {
         return { proceed: false, outcome: { status: "credit_returned" } };
       }
       if (!isCapturedPaymentStatus(payment?.status)) {
@@ -192,30 +186,7 @@ export async function refundBookingOnCancellation(
       // here; a counter/cash mark (provider not "stripe", commonly with no
       // recorded amount) is owed a refund too but staff must issue it — never
       // silently drop it as "unpaid" just because the amount wasn't recorded.
-      if (payment.provider !== "stripe" || !payment.providerRef) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
-      }
-      if (!payment.amountCents) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
-      }
-
-      const account = await getShopStripeAccount(tx, input.shopId);
-      if (!account || !canAcceptPayments(account)) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
-      }
-      const { stripeAccountId } = account;
-      const source = await nextSourceToRefund(tx, {
-        ...payment,
-        providerRef: payment.providerRef,
-        amountCents: payment.amountCents,
-      });
-      if (!source) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
-      }
-      return {
-        proceed: true,
-        plan: { ...source, stripeAccountId, currency: payment.currency },
-      };
+      return sendBackToCard(tx, payment);
     },
     {
       note: "Auto-refunded on cancellation",

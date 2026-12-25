@@ -33,4 +33,18 @@ for (const locale of ["en-US", "es-ES"] as const) {
     render(<OfflineEmergencyReference t={t} reference={EMPTY_EMERGENCY_REFERENCE} />);
     expect(screen.getByText(t("manifest.emergency.empty"))).toBeVisible();
   });
+
+  it(`leaves out a working channel the boat never recorded (${locale})`, () => {
+    render(
+      <OfflineEmergencyReference
+        t={t}
+        reference={{
+          ...EMPTY_EMERGENCY_REFERENCE,
+          boat: { name: "Mantis I", callSign: "WDM2201", mmsi: null, workingChannel: null },
+        }}
+      />,
+    );
+    expect(document.body).toHaveTextContent("WDM2201");
+    expect(screen.queryByText(t("manifest.emergency.workingChannelNotRecorded"))).toBeNull();
+  });
 }

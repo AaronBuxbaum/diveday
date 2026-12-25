@@ -155,6 +155,7 @@ const MODULE_STATE =
  */
 const WORKER_STATE =
   /\bvi\b|\bvitest\s*[.[]|\bimport\s*\*\s*as\s+\w+\s+from\s*["']vitest["']|\bprocess\s*(?:\.\s*env\b|\[)|\bglobalThis\b/;
+const IMPORTS_AN_OPEN_FILE_CONTEXT = /from\s+["'][^"']*\/manifests-test-fixtures["']/;
 /** Reads a file off disk. */
 const READS_FILES = /\breadFileSync\s*\(|\breadFile\s*\(|\breaddirSync\s*\(/;
 /**
@@ -193,7 +194,11 @@ export function classifyTestFile(file: string, source: string): ProjectName {
   const posix = originalTestPath(file.split(path.sep).join("/"));
   if (posix.startsWith("scripts/")) return "scripts";
   if (DB_IMPORT.test(source) || DB_FACTORY.test(source)) {
-    return WORKER_STATE.test(source) || ownsModuleFakes(source) ? "db" : "dbShared";
+    const needsOwnModules =
+      WORKER_STATE.test(source) ||
+      ownsModuleFakes(source) ||
+      IMPORTS_AN_OPEN_FILE_CONTEXT.test(source);
+    return needsOwnModules ? "db" : "dbShared";
   }
   if (JSDOM_DOCBLOCK.test(source)) return "ui";
   if (posix.startsWith("src/") && isSourceGuard(source)) return "guards";

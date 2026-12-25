@@ -55,6 +55,7 @@ describe("usePageAnswering", () => {
     const { result } = renderHook(() => usePageAnswering(LIVE));
 
     await advance(LIVE_RETRY_MS);
+    expect(result.current).toBe(false);
     await advance(LIVE_RETRY_MS);
     expect(result.current).toBe(false);
     await advance(LIVE_RETRY_MS);

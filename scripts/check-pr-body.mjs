@@ -114,6 +114,8 @@ export const REVIEWS = [
       /^src\/(db|lib)\/course-certified[^/]*\.ts$/,
       /^src\/(db|lib)\/pre-departure[^/]*\.ts$/,
       /(^|\/)staff-gates[^/]*\.ts$/,
+      /^src\/features\/(?:boarding\/)?on-this-phone\//,
+      /^src\/components\/use-page-answering\.ts$/,
       /^src\/lib\/signatures[^/]*\.ts$/,
       /^src\/lib\/depth-ceiling[^/]*\.ts$/,
       /^src\/lib\/requirement[^/]*\.ts$/,

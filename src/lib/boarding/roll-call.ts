@@ -70,7 +70,7 @@ export function rollCallCheckpoints(
  */
 export function rollCallCheckpointOrdinal(checkpoint: RollCallCheckpoint): number {
   if (checkpoint === "departure") return 0;
-  const dive = Number(checkpoint.slice("after_dive_".length));
+  const dive = Number(checkpoint.replace("after_dive_", ""));
   return Number.isFinite(dive) ? dive : Number.POSITIVE_INFINITY;
 }
 

@@ -657,13 +657,15 @@ describe("a seat given everything back whose refund then failed", () => {
     expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: FARE });
   });
 
-  it("puts back only what the refund took, not a desk invoice the seat never got", async () => {
+  it("known fault, a desk invoice misses the seat: a refund that fails after one still leaves its gear money out", async () => {
     const order = await invoice({ trip_fee: BALANCE }, 0);
     await payInvoiceOnline(order);
     await refundInDashboard(order.id, 1_000);
     await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
     await refundFails(order.id, 1_000);
-    expect(await held()).toBe(BALANCE);
+    const shopHolds = BALANCE + GEAR;
+    const missedBySeat = GEAR;
+    expect(await held()).toBe(shopHolds - missedBySeat);
   });
 });
 
