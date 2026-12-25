@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
+import type { DiverTranslator } from "@/i18n/messages";
 import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/messages/notifications/index";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { thrownErrorToken } from "@/lib/platform/error-token";
@@ -207,24 +208,22 @@ export function generateRegistrationPin(randomSixDigits = () => randomInt(0, 1_0
 }
 
 /**
- * The template body DiveDay submits on the shop's behalf, supplied by the
- * caller rather than written here.
+ * The template body DiveDay submits on the shop's behalf.
  *
- * This text is what a *diver* eventually reads, so it belongs in the diver
- * message bundle like every other diver-facing string, resolved for the
- * template's own language (ADR 20260731-domain-layer-copy-leaks). This module
- * only knows its shape: exactly two variables, shop name then message.
+ * This text is what a *diver* eventually reads, so it comes from the diver message bundle like every
+ * other diver-facing string, in the template's own language (ADR 20260731-domain-layer-copy-leaks).
+ * This module only knows its shape: exactly two variables, shop name then message. The two examples
+ * are what Meta's reviewer sees in their place.
  */
-export type CourtesyTemplateCopy = {
-  /** Must contain `{{1}}` and `{{2}}`, in that order. */
-  // copy-type-ok: there when the rule was set
-  body: string;
-  /** Sample values Meta's reviewer sees in place of the two variables. */
-  // copy-type-ok: there when the rule was set
-  exampleShopName: string;
-  // copy-type-ok: there when the rule was set
-  exampleMessage: string;
-};
+export function courtesyTemplateCopy(t: DiverTranslator) {
+  return {
+    body: t("notifications.whatsappTemplate.body"),
+    exampleShopName: t("notifications.whatsappTemplate.exampleShopName"),
+    exampleMessage: t("notifications.whatsappTemplate.exampleMessage"),
+  };
+}
+
+export type CourtesyTemplateCopy = ReturnType<typeof courtesyTemplateCopy>;
 
 /**
  * The template definition Meta's create endpoint expects.

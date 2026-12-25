@@ -3,7 +3,10 @@ import type { TableFactsOf } from "./table-facts";
 
 export const diveDayFacts = {
   rollCallEventsBothSubjects: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Roll-call marks are evidence for reconstructing a departure. The requested-erasure sweep handles person references and matching denormalized names.",
+    },
     export: "file",
     people: {
       crewPersonId: {
@@ -26,21 +29,30 @@ export const diveDayFacts = {
     },
   },
   preDepartureCheckEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Records who confirmed the shop's safety checklist before departure, evidence an incident review may need later (ADR 20260824-pre-departure-safety-check).",
+    },
     export: "file",
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who ticked the check" },
     },
   },
   rollCallDeckCounts: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "What the crew counted on deck at each checkpoint, beside the per-person roll call it was compared with; an incident review reads the two together.",
+    },
     export: "file",
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who entered the count on deck" },
     },
   },
   diveParticipationNotes: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The newest note per seat and dive is what stops a diver's recap and log entry file naming a dive they sat out; pruning the trail would put that dive back on an old record. Its person reference is the staffer who said it.",
+    },
     export: "file",
     people: {
       recordedByPersonId: {
@@ -67,7 +79,10 @@ export const diveDayFacts = {
     },
   },
   bookingArrivalEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Desk arrivals are evidence for reconstructing a departure. The requested-erasure sweep handles person references and matching denormalized names.",
+    },
     export: "file",
     people: {
       recordedByPersonId: {
@@ -92,7 +107,10 @@ export const diveDayFacts = {
     },
   },
   buddyTeamEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Buddy pairings are evidence for reconstructing a departure. The requested-erasure sweep handles person references and matching denormalized names (ADR 20260804-buddy-teams).",
+    },
     export: {
       excluded:
         "how the standing teams got that way; the teams themselves are buddy_teams.csv (ADR 20260804-buddy-teams)",

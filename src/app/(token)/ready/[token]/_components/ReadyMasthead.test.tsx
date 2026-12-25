@@ -5,17 +5,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { aLiveReadyPage } from "@/test/ready-page";
+import { ReadyBookedHeader, ticketPostcard, ticketSightingLine } from "./ReadyBookedHeader";
 import {
   MastheadDays,
   type MastheadFacts,
   MastheadWhen,
   mastheadArrivalLine,
   mastheadWhenParts,
-  ReadyBookedHeader,
   ReadyMastheadMeta,
   ReadyThreadPage,
-  ticketPostcard,
-  ticketSightingLine,
 } from "./ReadyMasthead";
 
 afterEach(cleanup);

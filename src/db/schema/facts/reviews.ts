@@ -59,7 +59,10 @@ export const reviewsFacts = {
     },
   },
   reviewModerationEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The shop activity log reads it as the record of moderation; a note on the diver's own review is redacted on erasure, a mention is not, and staff identities resolve live. Chosen over the activity window (ADR 20260813-review-moderation-has-a-floor).",
+    },
     export: "file",
     people: {
       recordedByPersonId: {

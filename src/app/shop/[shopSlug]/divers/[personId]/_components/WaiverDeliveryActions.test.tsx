@@ -2,7 +2,6 @@
 import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
@@ -24,7 +23,7 @@ const held = vi.hoisted(() => ({
 }));
 vi.mock("@/app/actions/held-sends", () => held);
 
-const sendCopy = waiverSendCopy(staffTranslator("en-US"));
+const staff = staffTranslator("en-US");
 
 function actions(children = "Paper") {
   return (
@@ -33,7 +32,6 @@ function actions(children = "Paper") {
       hasEmail
       hasPhone
       channelStates={{ email: "failed", sms: "unknown", link: "unknown" }}
-      sendCopy={sendCopy}
     >
       {children}
     </WaiverDeliveryActions>
@@ -56,7 +54,7 @@ describe("WaiverDeliveryActions", () => {
     renderStaff(actions());
     expect(
       screen.getByRole("button", {
-        name: new RegExp(staffTranslator("en-US")("divers.stats.waiverChannelFailed")),
+        name: new RegExp(staff("divers.stats.waiverChannelFailed")),
       }),
     ).toBeVisible();
   });
@@ -78,7 +76,7 @@ describe("WaiverDeliveryActions", () => {
       links: [{ name: "Priya Sharma", token: "tok-1", reason: "link_only" }],
     });
     expect(write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("/waivers/tok-1"));
-    expect(screen.getByText(sendCopy.copied)).toBeVisible();
+    expect(screen.getByText(staff("words.did.copied"))).toBeVisible();
     rerender(actions("Paper again"));
     expect(write).toHaveBeenCalledTimes(1);
   });
@@ -104,7 +102,7 @@ describe("WaiverDeliveryActions", () => {
       channel: "link",
       links: [{ name: "Leo", token: null, reason: "guardian_check" }],
     });
-    expect(screen.getByText(sendCopy.guardianCheck)).toBeVisible();
+    expect(screen.getByText(staff("shared.waiverSend.guardianCheck"))).toBeVisible();
     expect(container.querySelector('[name="guardianPresent"]')).toHaveValue("yes");
     expect(write).not.toHaveBeenCalled();
   });

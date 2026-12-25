@@ -44,11 +44,16 @@ const TODAY_WORDS = [
   "shared.certificationSummary.nitrox",
   "shared.readiness.specialties",
   "shared.undoToast",
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "trips.partyWaiverQueue.counter",
   "shared.limits.sendLimit",
   "words.busy.undoing",
   "words.busy.adding",
   "words.busy.saving",
   "words.busy.restoring",
+  "words.busy.sending",
+  "words.did.copied",
 ] as const;
 
 export async function TodayBody({
