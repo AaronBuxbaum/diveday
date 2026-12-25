@@ -19,6 +19,7 @@ import {
 } from "@/lib/bookings/participant-types";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
+import { orNull } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
@@ -211,7 +212,7 @@ export async function getBookingReadinessDetail(
     siteRequirement: match?.siteRequirement ?? null,
     statedFree: match?.statedFree ?? false,
     trainingNoCardAsked: match?.trainingNoCardAsked ?? false,
-    paidOnlyExtras: match?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+    paidOnlyExtras: match?.paidOnlyExtras === true,
     readiness,
   };
 }
@@ -334,11 +335,10 @@ function courseFormsGate(
 
 function coursesBeside(
   row: SeatRow,
-  courseRow: { startsAt: Date } | undefined,
+  courseRow: { startsAt: Date },
   { courseSeatsByPerson }: SeatEvidence,
   now: Date,
 ) {
-  if (!courseRow) return { certificationsInTraining: [], coursesEnded: [] };
   const seats = courseSeatsByPerson.get(row.person.id) ?? [];
   const departure = { id: row.booking.tripId, startsAt: courseRow.startsAt };
   return {
@@ -483,9 +483,9 @@ function seatReadiness(
     certifications: evidence.certificationsByPerson.get(row.person.id) ?? [],
     specialtyCertifications: evidence.specialtiesByPerson.get(row.person.id) ?? [],
     nitroxCertifications: evidence.nitroxByPerson.get(row.person.id) ?? [],
-    paymentStatus: payment?.status ?? null,
-    paymentProvider: payment?.provider ?? null,
-    paidOnlyExtras: payment?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+    paymentStatus: orNull(payment?.status),
+    paymentProvider: orNull(payment?.provider),
+    paidOnlyExtras: payment?.paidOnlyExtras === true,
     readiness: calculateReadiness({
       requirement,
       siteRequirement,
@@ -493,14 +493,14 @@ function seatReadiness(
       waiverSealFailed: row.personSealFailed,
       releaseLapse,
       certifications: evidence.certificationsByPerson.get(row.person.id) ?? [],
-      ...coursesBeside(row, courseRow, evidence, now),
+      ...(courseRow && coursesBeside(row, courseRow, evidence, now)),
       // The diver's own "I'm not certified yet", said on their link or a
       // public form: it names why the gate is unmet, and clears nothing.
       noCertificationDeclared: noCertificationStands(row.person),
       specialtyCertifications: evidence.specialtiesByPerson.get(row.person.id) ?? [],
       nitroxCertifications: evidence.nitroxByPerson.get(row.person.id) ?? [],
-      paymentStatus: payment?.status ?? null,
-      paidOnlyExtras: payment?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+      paymentStatus: orNull(payment?.status),
+      paidOnlyExtras: payment?.paidOnlyExtras === true,
       identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
       courseMinimumAge,
       courseDate,

@@ -393,6 +393,10 @@ async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
   }
 }
 
+function listedSms(db: AppDb, provider: SmsProvider = smsProviderFromEnvironment()) {
+  return stopListedSmsProvider(db, provider);
+}
+
 export async function sendMissingDiverAlerts(
   db: AppDb,
   input: {
@@ -431,7 +435,7 @@ export async function sendMissingDiverAlerts(
     origin,
     provider: input.provider,
     smsProvider: input.smsProvider,
-    sms: stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment()),
+    sms: listedSms(db, input.smsProvider),
     summary,
     failure: undefined,
   };

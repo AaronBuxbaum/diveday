@@ -1647,7 +1647,7 @@
   "src/db/boarding/offline-roll-call-frontier.test.ts": 436,
   "src/db/boarding/participant-types-at-sea.test.ts": 1448,
   "src/db/boarding/participant-types.test.ts": 4370,
-  "src/db/boarding/participant-types.type-change.test.ts": 1940,
+  "src/db/bookings/bookings/participant-type.change.test.ts": 1940,
   "src/db/boarding/person-waiver-erasure.postgres.test.ts": 1377,
   "src/db/boarding/pre-departure-check-erasure.test.ts": 2055,
   "src/db/boarding/pre-departure-check-instant-defaults.test.ts": 2409,
