@@ -86,4 +86,24 @@ describe("textOwnersOnce", () => {
     expect(claims).toBe(0);
     expect([...off.sent, ...stopped.sent]).toEqual([]);
   });
+
+  it("goes on to the next owner when one owner's reads or claim throw", async () => {
+    const inner = fakeSms();
+    const dropped = async () => {
+      throw new Error("connection terminated");
+    };
+    const door = openDoor(inner.provider);
+    const sms = {
+      ...door,
+      isStopListed: async (phone: string) => (phone === "+13055550101" ? dropped() : false),
+    };
+    const result = await textOwnersOnce({
+      owners: [owner("a", "+13055550101"), owner("b", "+13055550102"), owner("c", "+13055550103")],
+      sms,
+      claim: async (personId) => (personId === "b" ? dropped() : true),
+      body,
+    });
+    expect(inner.sent.map((message) => message.to)).toEqual(["+13055550103"]);
+    expect(result).toEqual({ sent: 1, failed: 2 });
+  });
 });
