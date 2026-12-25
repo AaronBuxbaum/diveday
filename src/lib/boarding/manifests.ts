@@ -185,7 +185,6 @@ function buddyMissingNamesIn(
   byBooking: ReadonlyMap<string, MaybeRollCall>,
   byCrewId: ReadonlyMap<string, MaybeRollCall>,
 ): string[] {
-  if (self?.state !== "boarded") return [];
   const alert = buddyAlertFor(checkpoint, self, teammateRollCallsIn(teams, byBooking, byCrewId));
   if (!alert) return [];
   return teams.flatMap((team) =>
