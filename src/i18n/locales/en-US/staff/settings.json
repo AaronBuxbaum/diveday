@@ -1599,6 +1599,7 @@
       "trip_reminder_24h": "The night before",
       "trip_conditions_hold": "Conditions hold",
       "trip_going": "Hold lifted",
+      "trip_back_on": "Trip back on",
       "trip_blowout": "Weather cancellation",
       "trip_minimum_not_met": "Canceled: minimum not met",
       "trip_recap": "After the dive"

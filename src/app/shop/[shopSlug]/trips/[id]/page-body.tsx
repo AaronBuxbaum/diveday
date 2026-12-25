@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { finalHomeSaid, tripPhaseOf } from "@/lib/trips/trip-phase";
 import { acceptsNewDivers } from "@/lib/trips/trips";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
+import { BackOnOffer } from "./_components/BackOnOffer";
 import { callOffShown } from "./_components/call-off-shown";
 import { departureConditionReads } from "./_components/departure-conditions";
 import { departureStateOf } from "./_components/departure-states";
@@ -274,6 +275,9 @@ export async function ManageTripPageBody({
           {...{ cancelledAt: trip.cancelledAt, scheduledFor: frame.sentence.sub, locale }}
           timeZone={shop.timezone}
         />
+        {canConfigure && trip.backOnUntoldAt ? (
+          <BackOnOffer {...{ db, tripId, locale, t }} shopId={shop.id} timeZone={shop.timezone} />
+        ) : null}
 
         {details ? (
           <EditTrip

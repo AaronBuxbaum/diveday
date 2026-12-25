@@ -20,7 +20,11 @@ import {
   type ShopCancellationRefundOutcome,
 } from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
-import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
+import type {
+  AfterDeadline,
+  CancelledBy,
+  OwedAfterCancelReason,
+} from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
@@ -93,7 +97,13 @@ export async function clearCancellationRefundOwed(
  */
 export async function refundCancelledSeat(
   db: AppDb,
-  input: { shopId: string; bookingId: string; by: CancelledBy; now?: Date },
+  input: {
+    shopId: string;
+    bookingId: string;
+    by: CancelledBy;
+    afterDeadline?: AfterDeadline;
+    now?: Date;
+  },
   checkout?: CheckoutProvider,
 ): Promise<CancellationRefundOutcome> {
   const seat = { shopId: input.shopId, bookingId: input.bookingId, by: input.by };
@@ -101,7 +111,12 @@ export async function refundCancelledSeat(
   try {
     outcome = await refundBookingOnCancellation(
       db,
-      { shopId: input.shopId, bookingId: input.bookingId, now: input.now },
+      {
+        shopId: input.shopId,
+        bookingId: input.bookingId,
+        afterDeadline: input.afterDeadline,
+        now: input.now,
+      },
       checkout,
     );
   } catch (error) {

@@ -41,6 +41,26 @@ describe("netCrewNotices", () => {
     ]);
   });
 
+  it("tells the crew a departure they heard was called off is back on", () => {
+    expect(netCrewNotices(rows([A, "back_on"]))).toEqual([{ tripId: A, change: "back_on" }]);
+  });
+
+  it("says nothing about a call-off reversed before anybody was told", () => {
+    expect(netCrewNotices(rows([A, "called_off"], [A, "back_on"]))).toEqual([]);
+  });
+
+  it("says the assignment, not the call-off around it, to somebody who never heard of the boat", () => {
+    expect(netCrewNotices(rows([A, "assigned"], [A, "called_off"], [A, "back_on"]))).toEqual([
+      { tripId: A, change: "assigned" },
+    ]);
+  });
+
+  it("says called off when the departure went back on and was called off again", () => {
+    expect(netCrewNotices(rows([A, "back_on"], [A, "called_off"]))).toEqual([
+      { tripId: A, change: "called_off" },
+    ]);
+  });
+
   it("says an approved ask that put them on the boat as an approval, once", () => {
     expect(netCrewNotices(rows([A, "request_approved"], [A, "assigned"]))).toEqual([
       { tripId: A, change: "request_approved" },

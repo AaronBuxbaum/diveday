@@ -22,6 +22,7 @@ const HELD_SEND_KINDS = [
   "departure_note",
   "counter_payment",
   "conditions_notice",
+  "back_on_notice",
 ] as const;
 export type HeldSendKind = (typeof HELD_SEND_KINDS)[number];
 
@@ -97,6 +98,12 @@ const conditionsNoticePayload = z.object({
   calledAt: z.iso.datetime({ offset: true }),
 });
 
+const backOnNoticePayload = z.object({
+  kind: z.literal("back_on_notice"),
+  tripId: z.uuid(),
+  backOnAt: z.iso.datetime({ offset: true }),
+});
+
 const counterPaymentPayload = z.object({
   kind: z.literal("counter_payment"),
   orderId: z.uuid(),
@@ -112,11 +119,13 @@ export const heldSendPayloadSchema = z.discriminatedUnion("kind", [
   departureNotePayload,
   counterPaymentPayload,
   conditionsNoticePayload,
+  backOnNoticePayload,
 ]);
 
 export type HeldSendPayload = z.infer<typeof heldSendPayloadSchema>;
 export type TripRescheduledPayload = z.infer<typeof tripRescheduledPayload>;
 export type CounterPaymentPayload = z.infer<typeof counterPaymentPayload>;
+export type BackOnNoticePayload = z.infer<typeof backOnNoticePayload>;
 export type ConditionsNoticePayload = z.infer<typeof conditionsNoticePayload>;
 
 /**
