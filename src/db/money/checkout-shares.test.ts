@@ -7,6 +7,7 @@ import {
   heldForSeatByCheckout,
   seatShare,
   shareNotReturnedToSeat,
+  sharesNotReturnedToSeats,
 } from "@/db/money/checkout-shares";
 import { checkoutContextFor } from "@/db/money/checkouts.test-support";
 import {
@@ -18,7 +19,8 @@ import {
   checkoutsOfEitherPurpose,
   fareCheckouts,
 } from "@/db/schema";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { countQueries } from "@/test/query-count";
 import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
 
 const ctx = fileScopedShopContext();
@@ -103,4 +105,10 @@ it("keeps a seat's returned share apart from what the shared checkout still hold
 
   expect(await capRefundsToSeats(ctx.db, { shopId, id: checkoutId }, 1_000)).toBe(2);
   expect(await share(sam)).toBe(4_000);
+});
+
+it("asks nothing of the database when no seat is asked about", async () => {
+  const log = countQueries(await unseededTestDb());
+  expect(await sharesNotReturnedToSeats(log.db, NOBODY, [])).toEqual([]);
+  expect(log.count()).toBe(0);
 });

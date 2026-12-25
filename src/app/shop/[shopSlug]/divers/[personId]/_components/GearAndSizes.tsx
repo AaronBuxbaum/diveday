@@ -144,7 +144,6 @@ function sizeBoxes(
   ].filter((size) => size !== false);
 }
 
-// length-ok: over the limit when the rule was set
 export function GearAndSizes({
   diver,
   shopSlug,
@@ -177,7 +176,6 @@ export function GearAndSizes({
 }) {
   const profile = diver.rentalFit;
   const mayEdit = canOverride || !profile;
-  const offered = offeredRentableItems(rentalItems);
   // The same catalog the size list below is built from: the summary at the top
   // of this group must not read a piece the shop dropped as one to hand over
   // while the form under it offers no size for it.
@@ -188,19 +186,6 @@ export function GearAndSizes({
       : rentalFitLineText(t, locale, line);
   const list = cachedListFormat(locale, { style: "long", type: "unit" });
 
-  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the
-  // wetsuit and drysuit leave the ticks.
-  const storedSuit = defaultSuitChoice(profile, rentalItems);
-  const suit: RentalFitSuit = {
-    legend: t("divers.rentalFit.suitLegend"),
-    defaultValue: storedSuit,
-    options: offeredSuitChoices(rentalItems, storedSuit).map((value) => ({
-      value,
-      label: suitChoiceLabel(t, value),
-    })),
-  };
-
-  const sized = line.state === "rents" ? line.items.filter((item) => item.size) : [];
   const gearSummary = gearDoorSummary(t, line.state, statusText);
   const flagged = Boolean(profile?.needsStaffFitAt);
   // **Only an outcome this form produced.** All four fit notices carry `form: "fit"` — the two flag
@@ -232,80 +217,12 @@ export function GearAndSizes({
             t={t}
           />
         ) : null}
-        {line.state === "needs_staff_fit" ? null : (
-          <FactRow label={t("divers.file.rentsFromUs")}>
-            {line.state === "rents"
-              ? list.format(line.items.map((item) => rentalItemLabel(t, item.kind)))
-              : statusText}
-          </FactRow>
-        )}
-        {line.state === "rents" ? (
-          <FactRow label={t("divers.file.sizes")}>
-            {sized.length > 0
-              ? sized.map((item) => `${rentalItemLabel(t, item.kind)} ${item.size}`).join(" · ")
-              : t("divers.file.noSizes")}
-          </FactRow>
-        ) : null}
-        <RentalNoteFact profile={profile} flagged={flagged} t={t} />
+        <FitFacts {...{ profile, line, statusText, flagged, list, t }} />
         {mayEdit ? (
-          <details
-            className="group px-5 py-3 sm:px-6"
-            // Open when *this form* has an outcome to show. `undefined` rather than `false` for
-            // every other render: a `<details>` React drives to `open={false}` cannot be opened by
-            // the reader's own tap.
-            open={editorOutcome || undefined}
-          >
-            <summary
-              className={buttonClass({
-                variant: "link",
-                size: "sm",
-                flush: true,
-                className: FIT_SUMMARY_CLASS,
-              })}
-            >
-              {t("divers.file.editSizes")}
-              <DisclosureCaret direction="down" className="group-open:rotate-180" />
-            </summary>
-            <FieldGrid
-              as="form"
-              action={saveProfileAction.bind(null, personId)}
-              columns={2}
-              className="mt-4 gap-y-3"
-            >
-              <RentalFitFields
-                legend={t("divers.rentalFit.rentsFromShop")}
-                suit={suit}
-                toggles={offered
-                  .filter(({ kind }) => !SUIT_KINDS.has(kind))
-                  .map(({ kind, name, field, defaultRented }) => ({
-                    name,
-                    label: rentableItemLabel(t, kind),
-                    defaultChecked: profile?.[field] ?? defaultRented,
-                  }))}
-                /* The shop's catalog decides which sizes exist at all; the
-                   ticks above decide which of them are asked for. */
-                sizes={sizeBoxes(t, profile, new Set(offered.map((item) => item.kind)))}
-                optional={t("divers.rentalFit.optionalHint")}
-              />
-              <FieldActions>
-                {canAssist && profile?.note?.trim() ? (
-                  <AssistFillButton
-                    draft={readGearNoteAction.bind(null, personId)}
-                    label={t("deskAssists.gearNote")}
-                    pendingLabel={t("deskAssists.gearNotePending")}
-                    emptyLabel={t("deskAssists.nothing")}
-                  />
-                ) : null}
-                <SubmitButton
-                  pendingLabel={t("words.busy.saving")}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  {t("divers.rentalFit.recordRentalFit")}
-                </SubmitButton>
-                <DiverFormStatus status={editorOutcome ? status : undefined} />
-              </FieldActions>
-            </FieldGrid>
-          </details>
+          <FitEditor
+            {...{ profile, personId, rentalItems, canAssist, t }}
+            status={editorOutcome ? status : undefined}
+          />
         ) : (
           <div className="px-5 py-4 sm:px-6">
             <p className="text-sm text-muted">{t("divers.rentalFit.changeRestricted")}</p>
@@ -346,6 +263,133 @@ export function GearAndSizes({
         ) : null}
       </InsetGroup>
     </DiverFileGroupDisclosure>
+  );
+}
+
+function FitFacts({
+  profile,
+  line,
+  statusText,
+  flagged,
+  list,
+  t,
+}: {
+  profile: DiverProfile["rentalFit"];
+  line: ReturnType<typeof rentalFitLine>;
+  statusText: string;
+  flagged: boolean;
+  list: Intl.ListFormat;
+  t: StaffTranslator;
+}) {
+  const sized = line.state === "rents" ? line.items.filter((item) => item.size) : [];
+  return (
+    <>
+      {line.state === "needs_staff_fit" ? null : (
+        <FactRow label={t("divers.file.rentsFromUs")}>
+          {line.state === "rents"
+            ? list.format(line.items.map((item) => rentalItemLabel(t, item.kind)))
+            : statusText}
+        </FactRow>
+      )}
+      {line.state === "rents" ? (
+        <FactRow label={t("divers.file.sizes")}>
+          {sized.length > 0
+            ? sized.map((item) => `${rentalItemLabel(t, item.kind)} ${item.size}`).join(" · ")
+            : t("divers.file.noSizes")}
+        </FactRow>
+      ) : null}
+      <RentalNoteFact profile={profile} flagged={flagged} t={t} />
+    </>
+  );
+}
+
+function FitEditor({
+  profile,
+  personId,
+  rentalItems,
+  canAssist,
+  status,
+  t,
+}: {
+  profile: DiverProfile["rentalFit"];
+  personId: string;
+  rentalItems: string[];
+  canAssist: boolean;
+  status: DiverNotice | undefined;
+  t: StaffTranslator;
+}) {
+  const offered = offeredRentableItems(rentalItems);
+  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the
+  // wetsuit and drysuit leave the ticks.
+  const storedSuit = defaultSuitChoice(profile, rentalItems);
+  const suit: RentalFitSuit = {
+    legend: t("divers.rentalFit.suitLegend"),
+    defaultValue: storedSuit,
+    options: offeredSuitChoices(rentalItems, storedSuit).map((value) => ({
+      value,
+      label: suitChoiceLabel(t, value),
+    })),
+  };
+
+  return (
+    <details
+      className="group px-5 py-3 sm:px-6"
+      // Open when *this form* has an outcome to show. `undefined` rather than `false` for
+      // every other render: a `<details>` React drives to `open={false}` cannot be opened by
+      // the reader's own tap.
+      open={status ? true : undefined}
+    >
+      <summary
+        className={buttonClass({
+          variant: "link",
+          size: "sm",
+          flush: true,
+          className: FIT_SUMMARY_CLASS,
+        })}
+      >
+        {t("divers.file.editSizes")}
+        <DisclosureCaret direction="down" className="group-open:rotate-180" />
+      </summary>
+      <FieldGrid
+        as="form"
+        action={saveProfileAction.bind(null, personId)}
+        columns={2}
+        className="mt-4 gap-y-3"
+      >
+        <RentalFitFields
+          legend={t("divers.rentalFit.rentsFromShop")}
+          suit={suit}
+          toggles={offered
+            .filter(({ kind }) => !SUIT_KINDS.has(kind))
+            .map(({ kind, name, field, defaultRented }) => ({
+              name,
+              label: rentableItemLabel(t, kind),
+              defaultChecked: profile?.[field] ?? defaultRented,
+            }))}
+          /* The shop's catalog decides which sizes exist at all; the
+             ticks above decide which of them are asked for. */
+          sizes={sizeBoxes(t, profile, new Set(offered.map((item) => item.kind)))}
+          optional={t("divers.rentalFit.optionalHint")}
+        />
+        <FieldActions>
+          {canAssist && profile?.note?.trim() ? (
+            <AssistFillButton
+              draft={readGearNoteAction.bind(null, personId)}
+              label={t("deskAssists.gearNote")}
+              pendingLabel={t("deskAssists.gearNotePending")}
+              emptyLabel={t("deskAssists.nothing")}
+            />
+          ) : null}
+          <SubmitButton
+            pendingLabel={t("words.busy.saving")}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {t("divers.rentalFit.recordRentalFit")}
+          </SubmitButton>
+          <DiverFormStatus status={status} />
+        </FieldActions>
+      </FieldGrid>
+    </details>
   );
 }
 

@@ -1,15 +1,12 @@
 "use client";
 
 import { buttonClass } from "@/components/ui/button";
-import { fill } from "@/i18n/fill";
-import type { CheckableAgency } from "@/lib/certifications/agency-check";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
-import {
-  type AgencyCheckQueueState,
-  agencyCheckCardsToRun,
-  useAgencyCheckHost,
-} from "./AgencyCheckHost";
-import type { AgencyCheckAllCopy } from "./agency-check-copy";
+import { useAgencyCheckHost } from "./AgencyCheckHost";
+import { type AgencyCheckQueueState, agencyCheckCardsToRun } from "./agency-check-state";
 
 /** Fewer than this and the rows' own buttons are the whole job. */
 const CHECK_ALL_FROM = 2;
@@ -21,12 +18,13 @@ const CHECK_ALL_FROM = 2;
  */
 export function AgencyCheckAll({
   cards,
-  copy,
+  scope = "departure",
 }: {
   /** The departure's checkable cards, in roster order (`listAgencyCheckableCards`). */
   cards: readonly AgencyCheckableCard[];
-  copy: AgencyCheckAllCopy;
+  scope?: "departure" | "days";
 }) {
+  const t = useStaffTranslations();
   const host = useAgencyCheckHost();
   if (!host?.hasExtension) return null;
   const { queue } = host;
@@ -35,11 +33,16 @@ export function AgencyCheckAll({
 
   const status =
     queue.phase === "running"
-      ? fill(copy.progress, { done: queue.done, total: queue.total })
+      ? t("trips.roster.agencyCheckAll.progress", { done: queue.done, total: queue.total })
       : queue.phase === "ended"
-        ? endedText(queue, copy, (agency) => host.copies[agency]?.agency ?? "")
+        ? endedText(t, queue)
         : null;
-  const startLabel = copy.start[toRun.length] ?? copy.start.at(-1) ?? "";
+  const startLabel = t(
+    scope === "days"
+      ? "trips.roster.agencyCheckAll.startDays"
+      : "trips.roster.agencyCheckAll.start",
+    { count: toRun.length },
+  );
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -49,7 +52,7 @@ export function AgencyCheckAll({
           onClick={host.stopAll}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.stop}
+          {t("trips.roster.agencyCheckAll.stop")}
         </button>
       ) : toRun.length >= CHECK_ALL_FROM ? (
         <button
@@ -72,44 +75,41 @@ export function AgencyCheckAll({
   );
 }
 
+type EndedRun = Extract<AgencyCheckQueueState, { phase: "ended" }>;
+
 /** What an ended run says: where it stopped and why, or what it came to, and which agencies' cards it left. */
-function endedText(
-  ended: Extract<AgencyCheckQueueState, { phase: "ended" }>,
-  copy: AgencyCheckAllCopy,
-  agencyName: (agency: CheckableAgency) => string,
-): string {
+function endedText(t: StaffTranslator, ended: EndedRun): string {
   // Each agency whose other cards the run left, once, after what it came to.
   const left = ended.left
     .filter((each) => each.skipped > 0)
-    .map((each) => fill(copy.left, { agency: agencyName(each.card.agency) }));
-  return [counted(ended, copy, agencyName), ...left].join(" ");
+    .map((each) =>
+      t("trips.roster.agencyCheckAll.left", { agency: t(AGENCY_KEYS[each.card.agency]) }),
+    );
+  return [counted(t, ended), ...left].join(" ");
 }
 
 /** Where an ended run stopped and why, or what it came to. */
-function counted(
-  ended: Extract<AgencyCheckQueueState, { phase: "ended" }>,
-  copy: AgencyCheckAllCopy,
-  agencyName: (agency: CheckableAgency) => string,
-): string {
+function counted(t: StaffTranslator, ended: EndedRun): string {
   if (ended.stopped) {
-    const template =
-      ended.stopped.outcome === "signed_out"
-        ? copy.stoppedSignedOut
-        : ended.stopped.outcome === "extension_reloaded"
-          ? copy.stoppedReloaded
-          : ended.stopped.outcome === "transport"
-            ? copy.stoppedTransport
-            : copy.stopped;
-    return fill(template, {
-      name: ended.stopped.card.fullName,
-      agency: agencyName(ended.stopped.card.agency),
-    });
+    const { outcome, card } = ended.stopped;
+    return t(
+      outcome === "signed_out"
+        ? "trips.roster.agencyCheckAll.stoppedSignedOut"
+        : outcome === "extension_reloaded"
+          ? "trips.roster.agencyCheckAll.stoppedReloaded"
+          : outcome === "transport"
+            ? "trips.roster.agencyCheckAll.stoppedTransport"
+            : "trips.roster.agencyCheckAll.stopped",
+      { name: card.fullName, agency: t(AGENCY_KEYS[card.agency]) },
+    );
   }
-  const counts = fill(ended.cancelled ? copy.cancelled : copy.finished, {
-    checked: ended.checked,
-    certified: ended.certified,
-  });
+  const counts = t(
+    ended.cancelled
+      ? "trips.roster.agencyCheckAll.cancelled"
+      : "trips.roster.agencyCheckAll.finished",
+    { checked: ended.checked, certified: ended.certified },
+  );
   return ended.confirmed > 0
-    ? `${counts} ${fill(copy.confirmed, { confirmed: ended.confirmed })}`
+    ? `${counts} ${t("trips.roster.agencyCheckAll.confirmed", { confirmed: ended.confirmed })}`
     : counts;
 }

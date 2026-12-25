@@ -47,6 +47,9 @@ const PARTY_WORDS = [
   "manifest.participantType",
 ] as const;
 
+type NewDiverPage = Awaited<ReturnType<typeof getNewDiverPage>>;
+type NameMatch = NewDiverPage["potentialMatches"][number];
+
 /** What the roster's URL carries into its add panel (`/divers?add=1`). */
 export type AddDiverSearch = {
   notice?: string;
@@ -92,12 +95,23 @@ export function addDiverCloseHref(shopSlug: string, search: AddDiverSearch): str
   return addPanelCloseHref(shopPath(shopSlug, "divers"), search, [...ADD_DIVER_KEYS, ...onFile]);
 }
 
+function onFileRowsNamed(params: Record<string, string | undefined>) {
+  return Object.entries(params)
+    .flatMap(([key, value]) => {
+      const row = /^onFile-(\d{1,4})$/.exec(key)?.[1];
+      return row !== undefined && typeof value === "string" && value.trim()
+        ? [{ row: Number(row), typedName: value.trim() }]
+        : [];
+    })
+    .sort((a, b) => a.row - b.row)
+    .slice(0, PARTY_MAX);
+}
+
 /**
  * **Add a diver**: the roster's add panel, from whichever door opened it — the roster's own "Add
  * diver", or a seat flow (`surface` + `tripId`, and `waitlist` from a full trip) that sent the
  * staffer here to type someone the search did not find.
  */
-// length-ok: over the limit when the rule was set
 export async function AddDiverPanel({
   surface: { db, shop, session },
   shopSlug,
@@ -122,8 +136,8 @@ export async function AddDiverPanel({
     waitlist: waitlistParam,
     request: requestParam,
     confirmName,
-    confirmEmail,
-    confirmPhone,
+    confirmEmail: _confirmEmail,
+    confirmPhone: _confirmPhone,
     ...rest
   } = search;
 
@@ -146,24 +160,10 @@ export async function AddDiverPanel({
     session.user.personId,
     {
       confirmName,
-      onFile:
-        party && notice === "party-on-file"
-          ? Object.entries(rest)
-              .flatMap(([key, value]) => {
-                const row = /^onFile-(\d{1,4})$/.exec(key)?.[1];
-                return row !== undefined && typeof value === "string" && value.trim()
-                  ? [{ row: Number(row), typedName: value.trim() }]
-                  : [];
-              })
-              .sort((a, b) => a.row - b.row)
-              .slice(0, PARTY_MAX)
-          : [],
+      onFile: party && notice === "party-on-file" ? onFileRowsNamed(rest) : [],
     },
   );
   const newDiverDraft = draftForForm(draft, locale, shop.timezone);
-  // A candidate with no dive day says so only when a sibling has one; the rule
-  // and the bias it corrects are in `noDiveDayNeedsSaying`.
-  const sayNoDiveDay = noDiveDayNeedsSaying(potentialMatches);
 
   const rawQuery = q?.trim() ?? "";
   const prefill = diverSearchPrefill(rawQuery);
@@ -200,79 +200,11 @@ export async function AddDiverPanel({
       ) : null}
 
       {potentialMatches.length > 0 ? (
-        <ShopNotice tone="warning">
-          <div className="flex flex-col gap-2 text-start">
-            <h3 className="font-semibold text-base">
-              {t("divers.page.confirmMatchesTitle", { name: confirmName ?? "" })}
-            </h3>
-            <ul className="list-disc ps-5 space-y-1 text-sm text-muted">
-              {potentialMatches.map((match) => (
-                <li key={match.id}>
-                  {surface && tripId ? (
-                    <form
-                      action={
-                        isWaitlist
-                          ? addToWaitlistAction.bind(null, tripId)
-                          : seatExistingDiverAction.bind(null, surface)
-                      }
-                      className="inline"
-                    >
-                      <input type="hidden" name="tripId" value={tripId} />
-                      <input type="hidden" name="personId" value={match.id} />
-                      <input type="hidden" name="fullName" value={match.fullName} />
-                      <input type="hidden" name="email" value={match.email ?? ""} />
-                      <input type="hidden" name="phone" value={match.phone ?? ""} />
-                      {isWaitlist ? null : (
-                        <>
-                          <input type="hidden" name="fromNameMatch" value="true" />
-                          <input type="hidden" name="nameMatchQuery" value={confirmName ?? ""} />
-                          <input type="hidden" name="request" value={requestParam ?? ""} />
-                        </>
-                      )}
-                      <SubmitButton
-                        pendingLabel={match.fullName}
-                        className="underline font-medium text-start"
-                      >
-                        {match.fullName}
-                      </SubmitButton>
-                    </form>
-                  ) : (
-                    <Link
-                      href={shopPath(shopSlug, "divers", match.id)}
-                      className="underline font-medium"
-                    >
-                      {match.fullName}
-                    </Link>
-                  )}
-                  <NameMatchCandidateFacts
-                    match={match}
-                    sayNoDiveDay={sayNoDiveDay}
-                    t={t}
-                    locale={locale}
-                    timeZone={shop.timezone}
-                    size="sm"
-                  />
-                </li>
-              ))}
-            </ul>
-            <form action={createDiverFormAction} className="mt-2">
-              <input type="hidden" name="fullName" value={confirmName} />
-              <input type="hidden" name="email" value={confirmEmail ?? ""} />
-              <input type="hidden" name="phone" value={confirmPhone ?? ""} />
-              <input type="hidden" name="surface" value={surfaceParam ?? ""} />
-              <input type="hidden" name="tripId" value={tripIdParam ?? ""} />
-              <input type="hidden" name="waitlist" value={waitlistParam ?? ""} />
-              <input type="hidden" name="request" value={requestParam ?? ""} />
-              <input type="hidden" name="force" value="true" />
-              <SubmitButton
-                pendingLabel={t("words.busy.adding")}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("divers.page.confirmMatchesSubmit")}
-              </SubmitButton>
-            </form>
-          </div>
-        </ShopNotice>
+        <NameMatches
+          matches={potentialMatches}
+          {...{ search, shopSlug, surface, tripId, isWaitlist, t, locale }}
+          timeZone={shop.timezone}
+        />
       ) : null}
 
       <PersonFieldTrio
@@ -306,21 +238,11 @@ export async function AddDiverPanel({
         <input type="hidden" name="waitlist" value={waitlistParam ?? ""} />
         <input type="hidden" name="request" value={requestParam ?? ""} />
         {party ? (
-          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={PARTY_WORDS}>
-            <KeepTypedOnRefusal form={PARTY_FORM} scope={keptScope} restore={noticeIsError} />
-            <div className="col-span-full">
-              <PersonExtras row={PARTY_FIRST_ROW} typeField="participantType" dobMax={dobMax} />
-            </div>
-            {onFileRows.length > 0 ? (
-              <PartyOnFileChoices
-                rows={onFileRows}
-                t={t}
-                locale={locale}
-                timeZone={shop.timezone}
-              />
-            ) : null}
-            <PartyRows keptScope={keptScope} restore={noticeIsError} dobMax={dobMax} />
-          </StaffIntlProvider>
+          <PartyFields
+            {...{ onFileRows, keptScope, dobMax, t, locale }}
+            timeZone={shop.timezone}
+            refused={noticeIsError}
+          />
         ) : null}
         <FieldActions>
           <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
@@ -332,5 +254,148 @@ export async function AddDiverPanel({
         </FieldActions>
       </PersonFieldTrio>
     </div>
+  );
+}
+
+function PartyFields({
+  onFileRows,
+  keptScope,
+  refused,
+  dobMax,
+  t,
+  locale,
+  timeZone,
+}: {
+  onFileRows: NewDiverPage["onFileRows"];
+  keptScope: string;
+  refused: boolean;
+  dobMax: string;
+  t: StaffTranslator;
+  locale: string;
+  timeZone: string;
+}) {
+  return (
+    <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={PARTY_WORDS}>
+      <KeepTypedOnRefusal form={PARTY_FORM} scope={keptScope} restore={refused} />
+      <div className="col-span-full">
+        <PersonExtras row={PARTY_FIRST_ROW} typeField="participantType" dobMax={dobMax} />
+      </div>
+      {onFileRows.length > 0 ? (
+        <PartyOnFileChoices rows={onFileRows} t={t} locale={locale} timeZone={timeZone} />
+      ) : null}
+      <PartyRows keptScope={keptScope} restore={refused} dobMax={dobMax} />
+    </StaffIntlProvider>
+  );
+}
+
+type SeatFlow = {
+  search: AddDiverSearch;
+  shopSlug: string;
+  surface: keyof typeof SEAT_SURFACES | null;
+  tripId: string | null;
+  isWaitlist: boolean;
+};
+
+function NameMatches({
+  matches,
+  search,
+  shopSlug,
+  surface,
+  tripId,
+  isWaitlist,
+  t,
+  locale,
+  timeZone,
+}: SeatFlow & {
+  matches: NameMatch[];
+  t: StaffTranslator;
+  locale: string;
+  timeZone: string;
+}) {
+  // A candidate with no dive day says so only when a sibling has one; the rule
+  // and the bias it corrects are in `noDiveDayNeedsSaying`.
+  const sayNoDiveDay = noDiveDayNeedsSaying(matches);
+  return (
+    <ShopNotice tone="warning">
+      <div className="flex flex-col gap-2 text-start">
+        <h3 className="font-semibold text-base">
+          {t("divers.page.confirmMatchesTitle", { name: search.confirmName ?? "" })}
+        </h3>
+        <ul className="list-disc ps-5 space-y-1 text-sm text-muted">
+          {matches.map((match) => (
+            <li key={match.id}>
+              <MatchDoor {...{ match, search, shopSlug, surface, tripId, isWaitlist }} />
+              <NameMatchCandidateFacts
+                match={match}
+                sayNoDiveDay={sayNoDiveDay}
+                t={t}
+                locale={locale}
+                timeZone={timeZone}
+                size="sm"
+              />
+            </li>
+          ))}
+        </ul>
+        <form action={createDiverFormAction} className="mt-2">
+          <input type="hidden" name="fullName" value={search.confirmName} />
+          <input type="hidden" name="email" value={search.confirmEmail ?? ""} />
+          <input type="hidden" name="phone" value={search.confirmPhone ?? ""} />
+          <input type="hidden" name="surface" value={search.surface ?? ""} />
+          <input type="hidden" name="tripId" value={search.tripId ?? ""} />
+          <input type="hidden" name="waitlist" value={search.waitlist ?? ""} />
+          <input type="hidden" name="request" value={search.request ?? ""} />
+          <input type="hidden" name="force" value="true" />
+          <SubmitButton
+            pendingLabel={t("words.busy.adding")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("divers.page.confirmMatchesSubmit")}
+          </SubmitButton>
+        </form>
+      </div>
+    </ShopNotice>
+  );
+}
+
+function MatchDoor({
+  match,
+  search,
+  shopSlug,
+  surface,
+  tripId,
+  isWaitlist,
+}: SeatFlow & { match: NameMatch }) {
+  if (!surface || !tripId) {
+    return (
+      <Link href={shopPath(shopSlug, "divers", match.id)} className="underline font-medium">
+        {match.fullName}
+      </Link>
+    );
+  }
+  return (
+    <form
+      action={
+        isWaitlist
+          ? addToWaitlistAction.bind(null, tripId)
+          : seatExistingDiverAction.bind(null, surface)
+      }
+      className="inline"
+    >
+      <input type="hidden" name="tripId" value={tripId} />
+      <input type="hidden" name="personId" value={match.id} />
+      <input type="hidden" name="fullName" value={match.fullName} />
+      <input type="hidden" name="email" value={match.email ?? ""} />
+      <input type="hidden" name="phone" value={match.phone ?? ""} />
+      {isWaitlist ? null : (
+        <>
+          <input type="hidden" name="fromNameMatch" value="true" />
+          <input type="hidden" name="nameMatchQuery" value={search.confirmName ?? ""} />
+          <input type="hidden" name="request" value={search.request ?? ""} />
+        </>
+      )}
+      <SubmitButton pendingLabel={match.fullName} className="underline font-medium text-start">
+        {match.fullName}
+      </SubmitButton>
+    </form>
   );
 }

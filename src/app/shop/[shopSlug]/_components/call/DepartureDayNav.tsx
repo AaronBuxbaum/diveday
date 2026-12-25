@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { DateField, Field } from "@/components/ui/form";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -14,7 +15,7 @@ export function DepartureDayNav({
   day,
   today,
   carry,
-  words,
+  t,
   className = "",
 }: {
   /** The page's own path, without a query. */
@@ -23,8 +24,7 @@ export function DepartureDayNav({
   today: CalendarDate;
   /** Query the page keeps across a jump: name to value. */
   carry: Record<string, string>;
-  // copy-type-ok: there when the rule was set
-  words: { dayLabel: string; show: string };
+  t: StaffTranslator;
   className?: string;
 }) {
   return (
@@ -32,11 +32,11 @@ export function DepartureDayNav({
       {Object.entries(carry).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <Field label={words.dayLabel} markRequired={false} className="w-44">
+      <Field label={t("bookings.new.day.label")} markRequired={false} className="w-44">
         <DateField name="from" defaultValue={day} min={today} required />
       </Field>
       <button type="submit" className={buttonClass({ variant: "secondary" })}>
-        {words.show}
+        {t("bookings.new.day.show")}
       </button>
     </form>
   );
@@ -49,26 +49,25 @@ export function DepartureDayNav({
 export function DepartureDaySteps({
   earlierHref,
   laterHref,
-  words,
+  t,
   className = "",
 }: {
   earlierHref: string | null;
   laterHref: string;
-  // copy-type-ok: there when the rule was set
-  words: { earlier: string; later: string };
+  t: StaffTranslator;
   className?: string;
 }) {
   return (
     <div className={`flex items-center justify-between gap-3 ${className}`}>
       {earlierHref ? (
         <Link href={earlierHref} className={buttonClass({ variant: "secondary" })}>
-          {words.earlier}
+          {t("bookings.new.day.earlier")}
         </Link>
       ) : (
         <span />
       )}
       <Link href={laterHref} className={buttonClass({ variant: "secondary" })}>
-        {words.later}
+        {t("bookings.new.day.later")}
       </Link>
     </div>
   );

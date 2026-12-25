@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
-import { z } from "zod";
+import { Fragment } from "react";
 import { languageName } from "@/components/assists/language-name";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { InboxRow as InboxMessageRow } from "@/db/messages/inbound-messages";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { type InboxIntent, isInboxIntent } from "@/lib/ai/assists/inbox";
 import { type InboxChannel, inboxMessageAnchor } from "@/lib/messages/inbox";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { formatNearDay, formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { InboxRowActs } from "./InboxRowActs";
+import { inboxReply } from "./inbox-reply";
+import { inboxRowFacts } from "./inbox-row-facts";
+import { receivedWhen, seatWhen } from "./inbox-when";
 
 /**
  * The channel a message came in on, in staff words. `src/db` hands over the
@@ -24,32 +24,8 @@ const CHANNEL_KEYS: Record<InboxChannel, StaffMessageKey> = {
   page: "inbox.channel.page",
 };
 
-/** What a one-word reply was asking for (ADR 20260909-reply-keywords). */
-const KEYWORD_KEYS: Record<"cancel" | "move" | "confirm" | "late", StaffMessageKey> = {
-  cancel: "inbox.keyword.cancel",
-  move: "inbox.keyword.move",
-  confirm: "inbox.keyword.confirm",
-  late: "inbox.keyword.late",
-};
-
-/** What Claude read a message as asking (ADR 20261018-claude-assists; the `inbox-sort` assist). */
-const INTENT_KEYS: Record<Exclude<InboxIntent, "other">, StaffMessageKey> = {
-  cancel: "assistsFront.inbox.intent.cancel",
-  move: "assistsFront.inbox.intent.move",
-  question: "assistsFront.inbox.intent.question",
-  payment: "assistsFront.inbox.intent.payment",
-  waiver: "assistsFront.inbox.intent.waiver",
-  late: "assistsFront.inbox.intent.late",
-};
-
 /** The first line of what a diver wrote, for a list that is scanned rather than read. */
 const EXCERPT_LENGTH = 140;
-
-/** Whether a seat already carries the mark, by any door. */
-const marked = (seat: InboxSeat) => seat.runningLateAt !== null;
-
-/** Only a single plain address can be used as the recipient of a mailto link. */
-const isEmailAddress = (address: string) => z.email().safeParse(address).success;
 
 function excerpt(body: string): string {
   const flattened = body.replace(/\s+/g, " ").trim();
@@ -61,7 +37,6 @@ function excerpt(body: string): string {
 /**
  * A linked row opens the exact message on the diver record; an unmatched sender has no record door.
  */
-// length-ok: over the limit when the rule was set
 export function InboxRow({
   row,
   shopSlug,
@@ -94,18 +69,7 @@ export function InboxRow({
   responseAction?: (messageId: string) => Promise<string | null>;
 }) {
   const { message, personName } = row;
-  const email = isEmailAddress(message.fromAddress)
-    ? message.fromAddress.split("@").map(encodeURIComponent).join("@")
-    : undefined;
-  const replySubject = message.subject
-    ? /^re:/i.test(message.subject.trim())
-      ? message.subject
-      : t("inbox.replySubject", { subject: message.subject })
-    : "";
-  const quoted = `${t("inbox.quoteHeader", { name: personName ?? message.fromAddress, date: formatShortDate(message.receivedAt, locale, timezone), time: formatTime(message.receivedAt, locale, timezone) })}\n${message.body
-    .split(/\r?\n/)
-    .map((line) => `> ${line}`)
-    .join("\n")}`;
+  const { email, replySubject, quoted } = inboxReply(row, { locale, timezone, t });
 
   const done = message.answeredAt !== null;
   const name = personName ?? t("inbox.unknownSender");
@@ -126,75 +90,9 @@ export function InboxRow({
   const lateSeats = seats.filter((seat) => seat.lateWindow);
   const severalLate = lateSeats.length > 1;
   const assisted = responseAction !== undefined;
-  // A keyword reply already says what it asked; Claude's tag would repeat it.
-  const intent =
-    assisted &&
-    !message.keywordIntent &&
-    isInboxIntent(message.assistIntent) &&
-    message.assistIntent !== "other"
-      ? message.assistIntent
-      : null;
   const translation = assisted ? message.assistTranslation : null;
   const translatedFrom = translation ? languageName(message.assistLanguage, locale) : null;
-  type Fact = { key: string; node: ReactNode };
-  const factsOffered: (Fact | null)[] = [
-    // The address is on the stranger's row only: for a diver on file the name above already says
-    // who this is, and their address is on their record.
-    message.personId ? null : { key: "from", node: message.fromAddress },
-    // A LATE reply already marked the seat; the seat's own fact says so.
-    message.keywordIntent && !(message.keywordIntent === "late" && seats.some(marked))
-      ? { key: "keyword", node: t(KEYWORD_KEYS[message.keywordIntent]) }
-      : null,
-    assisted && message.assistUrgent && !done
-      ? {
-          key: "urgent",
-          node: <span className="font-medium text-danger">{t("assistsFront.inbox.urgent")}</span>,
-        }
-      : null,
-    intent ? { key: "intent", node: t(INTENT_KEYS[intent]) } : null,
-    ...seats.flatMap((seat): (Fact | null)[] => [
-      {
-        key: `seat-${seat.bookingId}`,
-        node: (
-          // Above the row's stretched door (`z-0`), so it takes its own tap.
-          <Link
-            href={`${seatHref(seat)}#booking-${seat.bookingId}`}
-            className={`${tapTargetLinkClass} relative z-10 font-medium text-primary hover:underline`}
-          >
-            {t("inbox.seat", { trip: seat.title, when: when(seat) })}
-          </Link>
-        ),
-      },
-      // **What the roster's Move will refuse**: an Ask to move on a party lead's seat or a
-      // buddy-teamed one, said before the desk opens the roster and is refused there.
-      seat.moveRefusal
-        ? {
-            key: `refusal-${seat.bookingId}`,
-            node:
-              seat.moveRefusal.kind === "leads_party"
-                ? t("inbox.moveRefusal.leadsParty", { count: seat.moveRefusal.partySize })
-                : t("inbox.moveRefusal.onBuddyTeam"),
-          }
-        : null,
-      seat.runningLateAt
-        ? {
-            key: `late-${seat.bookingId}`,
-            node: severalLate
-              ? t("inbox.late.markedFor", {
-                  trip: seat.title,
-                  time: formatTime(seat.runningLateAt, locale, timezone),
-                })
-              : t("inbox.late.marked", {
-                  time: formatTime(seat.runningLateAt, locale, timezone),
-                }),
-          }
-        : null,
-    ]),
-    message.mediaCount > 0
-      ? { key: "media", node: t("inbox.attachments", { count: message.mediaCount }) }
-      : null,
-  ];
-  const facts = factsOffered.filter((fact): fact is Fact => fact !== null);
+  const facts = inboxRowFacts(message, seats, { assisted, seatHref, when, locale, timezone, t });
 
   return (
     <LedgerRow
@@ -269,20 +167,4 @@ export function InboxRow({
       </div>
     </LedgerRow>
   );
-}
-
-type When = { now: Date; locale: string; timezone: string; t: StaffTranslator };
-
-/** When a message arrived: "Today, 7:00 AM" within a day of now, "Oct 22, 8:30 AM" further out. */
-function receivedWhen(at: Date, { now, locale, timezone, t }: When): string {
-  const day = formatNearDay(at, now, locale, timezone) ?? formatShortDate(at, locale, timezone);
-  return t("inbox.nearStamp", { day, time: formatTime(at, locale, timezone) });
-}
-
-/** The seat's departure, mid-sentence: "today 1:30 PM", or "Saturday 8:00 AM". */
-function seatWhen(at: Date, { now, locale, timezone, t }: When): string {
-  const day = formatNearDay(at, now, locale, timezone, { lead: false });
-  return day
-    ? t("inbox.nearSeat", { day, time: formatTime(at, locale, timezone) })
-    : formatWeekdayTime(at, locale, timezone);
 }

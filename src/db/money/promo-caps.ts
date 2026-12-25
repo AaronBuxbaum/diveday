@@ -2,6 +2,7 @@ import { and, count, eq, gt, isNotNull, isNull, ne, notExists, or, sql } from "d
 import type { AppDb, DbExecutor } from "@/db/client";
 import { checkoutsOfEitherPurpose, deals, paymentOperationIntents } from "@/db/schema";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /**
  * **A capped discount's cap, held locally where Stripe cannot see it.**
@@ -53,7 +54,7 @@ async function discountUses(
   );
   // A paid use is a completed checkout that applied the discount; a pending one
   // whose hosted page can still be paid is held, not yet spent.
-  const [held] = await db
+  const held = await db
     .select({ total: count() })
     .from(checkoutsOfEitherPurpose)
     .where(
@@ -63,7 +64,7 @@ async function discountUses(
         or(eq(checkoutsOfEitherPurpose.status, "completed"), livePending),
       ),
     );
-  const [reserved] = await db
+  const reserved = await db
     .select({ total: count() })
     .from(paymentOperationIntents)
     .where(
@@ -96,7 +97,10 @@ async function discountUses(
         ),
       ),
     );
-  return Number(held?.total ?? 0) + Number(reserved?.total ?? 0);
+  return (
+    firstRow(held, "the count of uses held").total +
+    firstRow(reserved, "the count of uses reserved").total
+  );
 }
 
 /** Whether this discount has nothing left to give. */

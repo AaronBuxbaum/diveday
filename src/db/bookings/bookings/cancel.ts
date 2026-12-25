@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, not, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
@@ -18,6 +18,7 @@ import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { releasePackageCoverageForBooking } from "./packages";
@@ -100,7 +101,7 @@ export async function cancelBookingRow(
     // What the seat was before this, read under the row's lock: only a seat
     // that was `booked` becomes a diver's "your booking is canceled" email, and
     // a roster removal of a checked-in or no-show row is not one.
-    const [prior] = await seat.seatRows(
+    const locked = await seat.seatRows(
       tx
         .select({
           status: bookings.status,
@@ -110,7 +111,7 @@ export async function cancelBookingRow(
         .from(bookings)
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
     );
-    if (!prior) return { ok: false, reason: "not_found" };
+    const prior = firstRow(locked, "the seat under its departure's lock");
     if (expireHold) {
       if (prior.status !== "booked" || !prior.groupHoldUntil || prior.groupHoldUntil > now)
         return { ok: false, reason: "not_found" };
@@ -147,7 +148,7 @@ export async function cancelBookingRow(
     const atSea = await aboardAtSeaBookingIds(tx, { shopId, tripId, now, bookingIds: [bookingId] });
     const hold = atSea.get(bookingId);
     if (hold) return { ok: false, reason: "aboard_at_sea", hold };
-    const [updated] = await tx
+    const cancelled = await tx
       .update(bookings)
       .set({
         status: "cancelled",
@@ -157,8 +158,10 @@ export async function cancelBookingRow(
       })
       .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
       .returning();
-    if (!updated) return { ok: false, reason: "not_found" };
-    const booking = { ...updated, previousStatus: prior.status };
+    const booking = {
+      ...firstRow(cancelled, "the locked seat just released"),
+      previousStatus: prior.status,
+    };
     // Belt-and-suspenders: verifyBookingCapability already fails closed on a
     // cancelled booking, but revoking outright keeps the capability table's
     // own audit trail honest and stops relying solely on that join. Both
@@ -322,18 +325,10 @@ export async function selfCancelBooking(
     });
     if (atSea.has(input.bookingId)) return { ok: false, reason: "trip_departed" };
 
-    const [cancelled] = await tx
+    await tx
       .update(bookings)
       .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-        ),
-      )
-      .returning({ id: bookings.id });
-    if (!cancelled) return { ok: false, reason: "not_cancellable" };
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
     await releaseSelfCancelledSeat(tx, {
       shopId: input.shopId,
       bookingId: input.bookingId,
@@ -468,21 +463,10 @@ async function cancelUnclaimedPartySeats(
     .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   const leadAddress = normalizeEmailAddress(lead?.email);
-  const seats = await lockSeatRows(
+  const locked = await lockSeatRows(
     tx
-      .select({
-        bookingId: bookings.id,
-        status: bookings.status,
-        claimedAt: bookings.claimedAt,
-        checkedIn: seatCheckedIn,
-        personId: bookings.personId,
-        fullName: peopleWithRemoved.fullName,
-        email: bookingAddress(peopleWithRemoved),
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        identityBookedAs: bookings.identityBookedAs,
-      })
+      .select({ id: bookings.id })
       .from(bookings)
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.shopId, input.shopId),
@@ -491,9 +475,34 @@ async function cancelUnclaimedPartySeats(
           seatNotCancelled,
         ),
       )
-      .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id)),
-    { of: bookings },
+      .orderBy(asc(bookings.id)),
   );
+  // Read by a second statement, which starts after the locks were won: a
+  // check-in or a claim the first one waited on is seen here.
+  const seats = await tx
+    .select({
+      bookingId: bookings.id,
+      status: bookings.status,
+      claimedAt: bookings.claimedAt,
+      checkedIn: seatCheckedIn,
+      personId: bookings.personId,
+      fullName: peopleWithRemoved.fullName,
+      email: bookingAddress(peopleWithRemoved),
+      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+      identityBookedAs: bookings.identityBookedAs,
+    })
+    .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, input.shopId),
+        inArray(
+          bookings.id,
+          locked.map((seat) => seat.id),
+        ),
+      ),
+    )
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   // A party seat counted aboard a boat that has left stays, like a claimed one
   // (H-20261015-aboard-diver-removal-at).
   const atSea = await aboardAtSeaBookingIds(tx, {
@@ -509,26 +518,10 @@ async function cancelUnclaimedPartySeats(
       outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
       continue;
     }
-    const [gone] = await tx
+    await tx
       .update(bookings)
       .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, seat.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-          isNull(bookings.claimedAt),
-          // Asked again by a statement that starts after the seat's lock was
-          // won: the read above waited on a check-in holding it, and its
-          // trail subquery kept the snapshot it started with.
-          not(seatCheckedIn),
-        ),
-      )
-      .returning({ id: bookings.id });
-    if (!gone) {
-      outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
-      continue;
-    }
+      .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
     await releaseSelfCancelledSeat(tx, {
       shopId: input.shopId,
       bookingId: seat.bookingId,

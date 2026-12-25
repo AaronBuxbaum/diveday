@@ -32,7 +32,6 @@ import type { DiverProfile } from "./shared";
  * **Contact details, as the record's first file group** (ADR 20261001-logbook, decision 2: one page
  * shape, at most one primary action).
  */
-// length-ok: over the limit when the rule was set
 export function DiverDetailsGroup({
   diver,
   personId,
@@ -108,103 +107,8 @@ export function DiverDetailsGroup({
         columns={2}
         className={sectionCardClass({ className: "w-full gap-y-3" })}
       >
-        {/* "SHARMA, PRIYA" turns around into "Priya Sharma"; ten digits in a
-            Florida shop is a US number (ADR 20260906-before-you-ask,
-            decision 3). Both boxes settle to what they read and submit
-            exactly that. */}
-        <Field label={t("divers.header.fullNameLabel")}>
-          <ForgivingInput
-            className={controlClass}
-            kind="name"
-            name="fullName"
-            required
-            defaultValue={diver.person.fullName}
-            locale={locale}
-            copy={forgivingCopy(t)}
-          />
-        </Field>
-        <Field
-          label={t("divers.header.emailLabel")}
-          hint={t("divers.header.optionalHint")}
-          htmlFor="diver-email"
-          error={formStatus?.field === "diver-email" ? formStatus.text : undefined}
-        >
-          <input
-            id="diver-email"
-            name="email"
-            type="email"
-            defaultValue={diver.person.email ?? ""}
-            className={controlClass}
-          />
-        </Field>
-        <Field label={t("divers.header.phoneLabel")} hint={t("divers.header.optionalHint")}>
-          <ForgivingInput
-            className={controlClass}
-            kind="phone"
-            name="phone"
-            autoComplete="tel"
-            defaultValue={diver.person.phone ?? ""}
-            locale={locale}
-            country={country}
-            copy={forgivingCopy(t)}
-          />
-        </Field>
-        <Field
-          label={t("divers.header.dateOfBirthLabel")}
-          hint={dateOfBirthHint(t, diver)}
-          htmlFor="diver-date-of-birth"
-          error={formStatus?.field === "diver-date-of-birth" ? formStatus.text : undefined}
-        >
-          <DateField
-            id="diver-date-of-birth"
-            name="dateOfBirth"
-            max={maxPlausibleBirthDate()}
-            min={MIN_PLAUSIBLE_BIRTH_DATE}
-            defaultValue={diver.person.dateOfBirth ?? ""}
-          />
-        </Field>
-        {diver.person.dateOfBirth ? (
-          <ChoiceRow type="checkbox" name="adultAttested" value="yes" className="col-span-full">
-            {clearDateAnswerLabel(t, diver.person.dateOfBirth, timezone)}
-          </ChoiceRow>
-        ) : null}
-        {/* One of the two staff entry points, with the roster's per-diver card; both write the
-            columns the diver's own /ready and /waivers capture use, and it prints on the
-            manifest. */}
-        <Field
-          label={t("divers.header.emergencyContactNameLabel")}
-          hint={t("divers.header.optionalHint")}
-        >
-          <input
-            name="emergencyContactName"
-            autoComplete="name"
-            defaultValue={diver.person.emergencyContactName ?? ""}
-            className={controlClass}
-          />
-        </Field>
-        <Field
-          label={t("divers.header.emergencyContactPhoneLabel")}
-          hint={t("divers.header.optionalHint")}
-        >
-          <input
-            name="emergencyContactPhone"
-            type="tel"
-            autoComplete="tel"
-            defaultValue={diver.person.emergencyContactPhone ?? ""}
-            className={controlClass}
-          />
-        </Field>
-        <Field
-          label={t("divers.header.diveInsuranceFieldLabel")}
-          hint={t("divers.header.optionalHint")}
-        >
-          <input
-            name="diveInsurance"
-            defaultValue={diver.person.diveInsurance ?? ""}
-            placeholder={t("divers.header.diveInsurancePlaceholder")}
-            className={controlClass}
-          />
-        </Field>
+        <IdentityFields {...{ diver, locale, timezone, country, formStatus, t }} />
+        <SafetyFields diver={diver} t={t} />
         <FieldActions>
           <SubmitButton
             pendingLabel={t("words.busy.saving")}
@@ -219,6 +123,131 @@ export function DiverDetailsGroup({
         <FieldErrorFocus key={formStatus.text} field={formStatus.field} />
       ) : null}
     </DiverFileGroupDisclosure>
+  );
+}
+
+function IdentityFields({
+  diver,
+  locale,
+  timezone,
+  country,
+  formStatus,
+  t,
+}: {
+  diver: DiverProfile;
+  locale: string;
+  timezone: string;
+  country: string | null;
+  formStatus: DiverNotice | undefined;
+  t: StaffTranslator;
+}) {
+  return (
+    <>
+      {/* "SHARMA, PRIYA" turns around into "Priya Sharma"; ten digits in a
+          Florida shop is a US number (ADR 20260906-before-you-ask,
+          decision 3). Both boxes settle to what they read and submit
+          exactly that. */}
+      <Field label={t("divers.header.fullNameLabel")}>
+        <ForgivingInput
+          className={controlClass}
+          kind="name"
+          name="fullName"
+          required
+          defaultValue={diver.person.fullName}
+          locale={locale}
+          copy={forgivingCopy(t)}
+        />
+      </Field>
+      <Field
+        label={t("divers.header.emailLabel")}
+        hint={t("divers.header.optionalHint")}
+        htmlFor="diver-email"
+        error={formStatus?.field === "diver-email" ? formStatus.text : undefined}
+      >
+        <input
+          id="diver-email"
+          name="email"
+          type="email"
+          defaultValue={diver.person.email ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("divers.header.phoneLabel")} hint={t("divers.header.optionalHint")}>
+        <ForgivingInput
+          className={controlClass}
+          kind="phone"
+          name="phone"
+          autoComplete="tel"
+          defaultValue={diver.person.phone ?? ""}
+          locale={locale}
+          country={country}
+          copy={forgivingCopy(t)}
+        />
+      </Field>
+      <Field
+        label={t("divers.header.dateOfBirthLabel")}
+        hint={dateOfBirthHint(t, diver)}
+        htmlFor="diver-date-of-birth"
+        error={formStatus?.field === "diver-date-of-birth" ? formStatus.text : undefined}
+      >
+        <DateField
+          id="diver-date-of-birth"
+          name="dateOfBirth"
+          max={maxPlausibleBirthDate()}
+          min={MIN_PLAUSIBLE_BIRTH_DATE}
+          defaultValue={diver.person.dateOfBirth ?? ""}
+        />
+      </Field>
+      {diver.person.dateOfBirth ? (
+        <ChoiceRow type="checkbox" name="adultAttested" value="yes" className="col-span-full">
+          {clearDateAnswerLabel(t, diver.person.dateOfBirth, timezone)}
+        </ChoiceRow>
+      ) : null}
+    </>
+  );
+}
+
+function SafetyFields({ diver, t }: { diver: DiverProfile; t: StaffTranslator }) {
+  return (
+    <>
+      {/* One of the two staff entry points, with the roster's per-diver card; both write the
+          columns the diver's own /ready and /waivers capture use, and it prints on the
+          manifest. */}
+      <Field
+        label={t("divers.header.emergencyContactNameLabel")}
+        hint={t("divers.header.optionalHint")}
+      >
+        <input
+          name="emergencyContactName"
+          autoComplete="name"
+          defaultValue={diver.person.emergencyContactName ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("divers.header.emergencyContactPhoneLabel")}
+        hint={t("divers.header.optionalHint")}
+      >
+        <input
+          name="emergencyContactPhone"
+          type="tel"
+          autoComplete="tel"
+          defaultValue={diver.person.emergencyContactPhone ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("divers.header.diveInsuranceFieldLabel")}
+        hint={t("divers.header.optionalHint")}
+      >
+        <input
+          name="diveInsurance"
+          defaultValue={diver.person.diveInsurance ?? ""}
+          placeholder={t("divers.header.diveInsurancePlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+    </>
   );
 }
 

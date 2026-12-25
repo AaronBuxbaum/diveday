@@ -30,6 +30,7 @@ import {
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { trackEvent } from "@/lib/platform/analytics";
+import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
@@ -265,9 +266,7 @@ async function seatConsequences(
   const takeWaiver = (issued: IssueAndDeliverWaiverResult | null) => {
     waiver = waiverOutcome(issued);
     // A seat's own release has no token to hand over: the counter QR is the way.
-    if (issued?.ok && issued.delivery !== "sent") {
-      waiverPath = issued.path ?? (issued.token ? `/waivers/${issued.token}` : undefined);
-    }
+    if (issued?.ok && issued.delivery !== "sent") waiverPath = issued.path;
   };
 
   // A staff seating gets the confirmation an online booking gets, the waiver riding in it as its first step; when it cannot go, the waiver goes alone. A phone gets the ready link by text. A held seat is owed nothing until confirmed.
@@ -288,7 +287,7 @@ async function seatConsequences(
       }).catch((error: unknown) => {
         log("booking.staff_confirmation_text_failed", "error", {
           bookingId: outcome.bookingId,
-          errorCode: error instanceof Error ? error.name : "unknown_error",
+          errorCode: errorClassToken(error),
         });
         return { status: "not_sent" as const };
       });
@@ -312,11 +311,11 @@ async function seatConsequences(
     } catch (error) {
       log("booking.staff_confirmation_failed", "error", {
         bookingId: outcome.bookingId,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
+        errorCode: errorClassToken(error),
       });
       // Only a throw before settling leaves it unsaid, and then nothing reached the diver.
       if (confirmation === "not_needed") confirmation = "not_sent";
-      if (waiver === "not_needed") waiver = "failed";
+      waiver = "failed";
     }
   } else {
     try {
@@ -325,7 +324,7 @@ async function seatConsequences(
     } catch (error) {
       log("booking.waiver_on_join_failed", "error", {
         bookingId: outcome.bookingId,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
+        errorCode: errorClassToken(error),
       });
       waiver = "failed";
     }
@@ -336,7 +335,7 @@ async function seatConsequences(
     } catch (error) {
       log("booking.course_confirmation_failed", "error", {
         bookingId: outcome.bookingId,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
+        errorCode: errorClassToken(error),
       });
     }
   }
@@ -453,7 +452,7 @@ async function afterSeatMoved(
   } catch (error) {
     log("booking.waiver_on_join_failed", "error", {
       bookingId: input.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     waiver = "failed";
   }
@@ -473,7 +472,7 @@ async function afterSeatMoved(
   } catch (error) {
     log("booking.seat_move_notice_failed", "error", {
       bookingId: input.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     notice = "failed";
   }
@@ -489,7 +488,7 @@ async function afterSeatMoved(
   } catch (error) {
     log("booking.fly_safe_correction_failed", "error", {
       bookingId: input.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     flySafe = "failed";
   }

@@ -3,10 +3,10 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
-import { AGENCY_KEYS } from "./shared";
 
 /** **The card in the staffer's hand, for a row that is so far only a diver's word.** */
 export function CardSightingForm({

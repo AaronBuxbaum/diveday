@@ -34,6 +34,7 @@ import {
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { seatListPriceCents, seatPriceRiseCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { tripAdmissionFor } from "./course-seats";
@@ -309,8 +310,11 @@ async function changeParticipantType(
       // What the seat stops being asked for at the rail, read before the
       // write: the certification family only. A waiver, a medical hold and a
       // payment are everyone's, and keep blocking whatever the type.
-      const readiness = await getBookingReadiness(tx, shopId, booking.id);
-      cleared = (readiness?.blockers ?? [])
+      const { blockers } = mustExist(
+        await getBookingReadiness(tx, shopId, booking.id),
+        "readiness for the locked seat",
+      );
+      cleared = blockers
         .filter((blocker) => READINESS_BLOCKERS[blocker.code].category === "certification")
         .map((blocker) => blocker.code);
       if (cleared.length > 0) certCheck = "cleared";
@@ -384,7 +388,7 @@ async function changeParticipantType(
           inArray(checkoutsOfEitherPurpose.id, linked),
         ),
       );
-    const [subject] = await tx
+    const subject = await tx
       .select({ fullName: peopleWithRemoved.fullName })
       .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
@@ -400,7 +404,7 @@ async function changeParticipantType(
       subjectPersonId: booking.personId,
       entry: {
         code: "participant_type_changed",
-        diver: subject?.fullName ?? "",
+        diver: firstRow(subject, "the diver on this seat").fullName,
         from,
         type: to,
         certCheck,

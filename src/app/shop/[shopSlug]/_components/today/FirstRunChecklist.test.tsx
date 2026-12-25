@@ -2,67 +2,21 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
-import { FirstRunChecklist, type FirstRunChecklistCopy, schedulePathOf } from "./FirstRunChecklist";
+import { aShop } from "@/test/shop";
+import { FirstRunChecklist, schedulePathOf } from "./FirstRunChecklist";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
 });
 
-const COPY: FirstRunChecklistCopy = {
-  groupLabel: "First morning",
-  subtitle: "Finish these and divers can start booking.",
-  progress: "2 of 7 done",
-  contactTitle: "Add your contact details",
-  contactBody: "Phone and email so divers and DiveDay can reach you.",
-  contactAction: "Add contact details",
-  contactDone: "Contact details on file.",
-  profileTitle: "Add your shop profile & branding",
-  profileBody: "A tagline, description, and logo for your public schedule.",
-  profileAction: "Set up profile",
-  profileDone: "Shop profile configured.",
-  unitsTitle: "Check your currency and depth unit",
-  unitsBody: "We picked USD, feet and Fahrenheit for where you are.",
-  unitsAction: "Check units",
-  unitsDone: "Units confirmed.",
-  siteTitle: "Add your first dive site",
-  siteBody: "The place you’ll pin your trips to.",
-  siteAction: "Add a dive site",
-  siteDone: "{count} dive sites added.",
-  releaseTitle: "Read your release",
-  releaseBody: "Divers sign DiveDay’s sample wording until you publish your own.",
-  releaseAction: "Read the release",
-  releaseDone: "Your own release is live.",
-  emergencyTitle: "Fill in your emergency reference",
-  emergencyBody: "The numbers your crew dials at sea. They ride on every manifest, offline too.",
-  emergencyAction: "Add the numbers",
-  emergencyDone: "Your emergency reference has numbers on it.",
-  tripTitle: "Schedule your first trip",
-  tripBody: "Put a departure on the board — divers can’t book until one exists.",
-  tripAction: "Add a departure",
-  tripDone: "A departure is on your public schedule.",
-  tripPrivateTitle: "Put Sea Turtle on sale",
-  tripPrivateBody: "It’s off your public schedule until you set a price.",
-  tripPrivateAction: "Open the departure",
-  diversTitle: "Bring your divers over",
-  diversBody: "Import your customers from EVE in one file.",
-  diversAction: "Import divers",
-  diversDone: "Your divers are on file.",
-  teamTitle: "Invite your team",
-  teamBody: "Each instructor gets their own sign-in.",
-  teamAction: "Invite your team",
-  teamDone: "Your team is invited.",
-  hide: "Hide setup",
-  scheduleTitle: "Share your public schedule",
-  scheduleBody: "The page divers actually book from.",
-  scheduleCopy: "Copy link",
-  scheduleCopied: "Copied",
-  scheduleCopyFailed: "Couldn’t copy",
-  stripeTitle: "Connect Stripe (optional)",
-  stripeBody: "Take payment online.",
-  stripeAction: "Connect Stripe",
-  stripeDone: "Stripe connected.",
-  doneBadge: "Done",
+const BASE = {
+  shop: aShop({ currency: "usd", depthUnit: "feet", temperatureUnit: "fahrenheit" }),
+  doneCount: 2,
+  t: staffTranslator("en-US"),
 };
 
 describe("FirstRunChecklist", () => {
@@ -78,16 +32,17 @@ describe("FirstRunChecklist", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "First morning" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: staff("shopHome.firstRun.groupLabel") }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Done")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add contact details" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/settings#contact",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/settings#contact");
     // The **library**, not its blank form: a shop with no sites is offered two doors there — write
     // one, or copy a published template — and landing on the form has already chosen for them
     // (slice 10d, ADR 20260827-the-shops-shelves).
@@ -99,7 +54,7 @@ describe("FirstRunChecklist", () => {
       "href",
       "/shop/blue-mantis/schedule/board?add=1",
     );
-    expect(screen.getByRole("link", { name: "Connect Stripe" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Connect payments" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/settings/connect",
     );
@@ -118,16 +73,18 @@ describe("FirstRunChecklist", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={true}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
-    expect(screen.getByText("Contact details on file.")).toBeInTheDocument();
-    expect(screen.getByText("Shop profile configured.")).toBeInTheDocument();
-    expect(screen.getByText("Stripe connected.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.profileDone"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.stripeDone"))).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Connect Stripe" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect payments" })).not.toBeInTheDocument();
     // The trip step reads done only from a public departure, never from a flag.
     expect(screen.getByRole("link", { name: "Add a departure" })).toBeInTheDocument();
   });
@@ -150,7 +107,7 @@ describe("the share row", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
     expect(screen.queryByText("https://app.diveday.example/s/blue-mantis")).toBeNull();
@@ -174,7 +131,7 @@ describe("the share row", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
     const path = screen.getByRole("link", { name: "/s/blue-mantis" });
@@ -204,7 +161,7 @@ describe("the step count", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
@@ -227,7 +184,7 @@ describe("the departure, divers and team steps", () => {
         releaseDone
         emergencyDone
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
         {...more}
       />,
     );
@@ -243,11 +200,11 @@ describe("the departure, divers and team steps", () => {
   it("opens the import on the system the set-up request named, then the team", () => {
     renderWith({ tripDone: true, switchingFrom: "eve" });
     const primary = document.querySelector('[data-first-run-primary="true"]');
-    expect(primary).toHaveTextContent("Import divers");
+    expect(primary).toHaveTextContent(staff("shopHome.firstRun.diversAction"));
     expect(primary).toHaveAttribute("href", "/shop/blue-mantis/settings/import?from=eve");
     cleanup();
     renderWith({ tripDone: true, diversDone: true });
-    expect(screen.getByText("Your divers are on file.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.diversDone"))).toBeInTheDocument();
     expect(document.querySelector('[data-first-run-primary="true"]')).toHaveAttribute(
       "href",
       "/shop/blue-mantis/settings/team",
@@ -256,10 +213,14 @@ describe("the departure, divers and team steps", () => {
 
   it("offers Hide setup only to a reader who may hide it", () => {
     renderWith();
-    expect(screen.queryByRole("button", { name: "Hide setup" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: staff("shopHome.firstRun.hide") }),
+    ).not.toBeInTheDocument();
     cleanup();
     renderWith({ hideAction: async () => {} });
-    expect(screen.getByRole("button", { name: "Hide setup" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("shopHome.firstRun.hide") }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -280,7 +241,7 @@ describe("the one next thing", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
         {...done}
       />,
     );
@@ -289,7 +250,7 @@ describe("the one next thing", () => {
     const { container } = render7();
     const primaries = container.querySelectorAll('[data-first-run-primary="true"]');
     expect(primaries).toHaveLength(1);
-    expect(primaries[0]).toHaveTextContent("Add contact details");
+    expect(primaries[0]).toHaveTextContent(staff("shopHome.firstRun.contactAction"));
   });
 
   it("moves the primary to the next unfinished step rather than adding a second", () => {
@@ -318,8 +279,10 @@ describe("the one next thing", () => {
 
   it("settles a finished step into a mark with no control left to press", () => {
     render7({ contactDone: true });
-    expect(screen.getByText("Contact details on file.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -336,11 +299,11 @@ describe("the units step", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
-    expect(screen.getByText("Check your currency and depth unit")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.unitsTitle"))).toBeInTheDocument();
     // The values themselves, not just an invitation to go and look — a step that says "check your
     // units" without saying what they are makes a shop navigate to find out whether it needs to.
     expect(screen.getByText(/USD, feet and Fahrenheit/)).toBeInTheDocument();
@@ -362,11 +325,11 @@ describe("the units step", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
-    expect(screen.getByText("Units confirmed.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.unitsDone"))).toBeInTheDocument();
     expect(screen.queryByText(/USD, feet and Fahrenheit/)).toBeNull();
   });
 });
@@ -388,7 +351,7 @@ describe("one primary, and the rest are the rows themselves", () => {
         releaseDone={false}
         emergencyDone={false}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
         {...done}
       />,
     );
@@ -399,7 +362,7 @@ describe("one primary, and the rest are the rows themselves", () => {
     // other open step is a door and ends in nothing but its chevron.
     const filled = container.querySelectorAll('[data-first-run-primary="true"]');
     expect(filled).toHaveLength(1);
-    expect(filled[0]).toHaveTextContent("Add contact details");
+    expect(filled[0]).toHaveTextContent(staff("shopHome.firstRun.contactAction"));
   });
 
   it("makes each other open step a door, its destination named on the row", () => {
@@ -418,14 +381,16 @@ describe("one primary, and the rest are the rows themselves", () => {
     }
     // Stripe is the one exception and keeps its words: its anchor has to do a
     // full navigation, so it sits beside the row rather than being it.
-    expect(screen.getByText("Connect Stripe")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Connect payments" })).toHaveTextContent(
+      "Connect payments",
+    );
   });
 
   it("keeps Stripe's fix a plain anchor beside the row, never the row itself", () => {
     // The one step that cannot be a door: its route 302s to Stripe's OAuth authorize URL, which
     // Next's client navigation would follow via fetch and Stripe's CORS policy would reject.
     renderFresh();
-    const stripe = screen.getByRole("link", { name: "Connect Stripe" });
+    const stripe = screen.getByRole("link", { name: "Connect payments" });
     expect(stripe).toHaveAttribute("href", "/shop/blue-mantis/settings/connect");
     expect(stripe.className).not.toContain("absolute");
   });
@@ -433,14 +398,14 @@ describe("one primary, and the rest are the rows themselves", () => {
   /** **A thumb's target, not a 20px word**. */
   it("gives Stripe's fix the 44px floor", () => {
     renderFresh();
-    const stripe = screen.getByRole("link", { name: "Connect Stripe" });
+    const stripe = screen.getByRole("link", { name: "Connect payments" });
     expect(stripe).toHaveClass("inline-flex", "min-h-11", "items-center");
   });
 
   /** **Its arrow is the doors' arrow**. */
   it("ends Stripe's arrow on the edge the doors' arrows end on", () => {
     const { container } = renderFresh();
-    const stripe = screen.getByRole("link", { name: "Connect Stripe" }).querySelector("svg");
+    const stripe = screen.getByRole("link", { name: "Connect payments" }).querySelector("svg");
     const door = container.querySelector("li > svg");
     expect(door).not.toBeNull();
     expect(stripe?.getAttribute("viewBox")).toBe(door?.getAttribute("viewBox"));
@@ -459,7 +424,7 @@ describe("one primary, and the rest are the rows themselves", () => {
     const gaps = (element: Element | null | undefined) =>
       [...(element?.classList ?? [])].filter((token) => token.startsWith("gap-"));
     const label = screen
-      .getByRole("link", { name: "Connect Stripe" })
+      .getByRole("link", { name: "Connect payments" })
       .querySelector("svg")?.parentElement;
     const door = container.querySelector("li > svg")?.parentElement;
     expect(gaps(label)).toEqual(["gap-3"]);
@@ -468,10 +433,12 @@ describe("one primary, and the rest are the rows themselves", () => {
 
   it("leaves a settled step nothing at all to press", () => {
     renderFresh({ contactDone: true, profileDone: true, stripeDone: true });
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Connect Stripe" })).not.toBeInTheDocument();
-    expect(screen.getByText("Contact details on file.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect payments" })).not.toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
   });
 });
 
@@ -489,7 +456,7 @@ describe("the release step", () => {
         releaseDone={releaseDone}
         emergencyDone
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
@@ -500,14 +467,12 @@ describe("the release step", () => {
     expect(primaries[0]).toHaveTextContent("Read the release");
     // Lands on the editor open: the waivers page opens its `#release` door.
     expect(primaries[0]).toHaveAttribute("href", "/shop/blue-mantis/settings/waivers#release");
-    expect(
-      screen.getByText("Divers sign DiveDay’s sample wording until you publish your own."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.releaseBody"))).toBeInTheDocument();
   });
 
   it("settles once the shop's own words are live", () => {
     const { container } = renderSetUp(true);
-    expect(screen.getByText("Your own release is live.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.releaseDone"))).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Read the release" })).toBeNull();
     expect(container.querySelector('[data-first-run-primary="true"]')).toHaveTextContent(
       "Add a departure",
@@ -533,7 +498,7 @@ describe("the emergency card step", () => {
         releaseDone
         emergencyDone={emergencyDone}
         stripeDone={false}
-        copy={COPY}
+        {...BASE}
       />,
     );
 
@@ -546,7 +511,7 @@ describe("the emergency card step", () => {
 
   it("settles once the card has a number", () => {
     const { container } = renderSetUp(true);
-    expect(screen.getByText("Your emergency reference has numbers on it.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.emergencyDone"))).toBeInTheDocument();
     expect(container.querySelector('[data-first-run-primary="true"]')).toHaveTextContent(
       "Add a departure",
     );
