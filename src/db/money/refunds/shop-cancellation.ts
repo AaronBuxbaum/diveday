@@ -128,7 +128,7 @@ export async function refundBookingOnShopCancellation(
 
       // A refund is owed unconditionally. Only a Stripe capture can be reversed
       // from here; a counter/cash mark is owed one too, and staff issue it.
-      if (payment.provider !== "stripe" || !payment.providerRef) {
+      if (payment.provider !== "stripe" || payment.alsoByHand || !payment.providerRef) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
       if (!payment.amountCents) {

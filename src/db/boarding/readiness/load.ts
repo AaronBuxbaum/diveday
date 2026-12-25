@@ -491,6 +491,7 @@ function seatReadiness(
     nitroxCertifications: evidence.nitroxByPerson.get(row.person.id) ?? [],
     paymentStatus: orNull(payment?.status),
     paymentProvider: orNull(payment?.provider),
+    paidByHandToo: payment?.alsoByHand === true,
     paidOnlyExtras: payment?.paidOnlyExtras === true,
     readiness: calculateReadiness({
       requirement,

@@ -194,7 +194,7 @@ it("grants and spends once, preserves payload equality, and records zero cash co
     status: "paid",
     provider: "trip_credit",
     amountCents: 0,
-    manualHeldCents: 0,
+    handHeldCents: 0,
   });
   expect(
     await db

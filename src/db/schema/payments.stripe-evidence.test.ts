@@ -7,8 +7,8 @@ describe("booking_payment_events_stripe_capture_evidence", () => {
     const { db } = await seededShopContext();
     const failure = await db
       .execute(
-        sql`insert into booking_payment_events (shop_id, booking_id, status, currency, provider, provider_ref, operation, manual_held_cents, occurred_at)
-          select shop_id, id, 'paid', 'usd', 'stripe', 'cs_evidence', 'manual_mark', 0, now() from bookings limit 1`,
+        sql`insert into booking_payment_events (shop_id, booking_id, status, currency, provider, provider_ref, operation, occurred_at)
+          select shop_id, id, 'paid', 'usd', 'stripe', 'cs_evidence', 'manual_mark', now() from bookings limit 1`,
       )
       .then(
         () => null,

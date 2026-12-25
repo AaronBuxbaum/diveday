@@ -36,8 +36,8 @@ const refusedBy = async (columns: {
   return ctx.db
     .transaction(async (tx) => {
       await tx.execute(sql`
-        insert into booking_payment_events (shop_id, booking_id, status, currency, operation, manual_held_cents, occurred_at, source_kind, checkout_id, order_id, source_held_cents)
-        select seat.shop_id, seat.id, 'unpaid', 'usd', 'manual_mark', 0, now(), ${sql.raw(`${kind}, ${checkout}, ${order}, ${held}`)}
+        insert into booking_payment_events (shop_id, booking_id, status, currency, operation, occurred_at, source_kind, checkout_id, order_id, source_held_cents)
+        select seat.shop_id, seat.id, 'unpaid', 'usd', 'manual_mark', now(), ${sql.raw(`${kind}, ${checkout}, ${order}, ${held}`)}
         from bookings seat where seat.shop_id = ${ctx.shop.id} limit 1`);
       throw taken;
     })

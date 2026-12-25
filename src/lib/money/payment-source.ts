@@ -66,10 +66,11 @@ export function isCapturedPaymentStatus(
 export function paymentSourceLine(
   status: PaymentStatusValue | null | undefined,
   provider: string | null | undefined,
+  alsoByHand: boolean,
 ): PaymentSourceCode | null {
   if (status === "unpaid" && provider === "trip_credit_returned") return "credit_returned";
   if (isCapturedPaymentStatus(status)) {
-    if (provider === "mixed") return "mixed";
+    if (alsoByHand) return "mixed";
     if (provider === "stripe") return "online";
     if (provider === "dive_package") return "package";
     if (provider === "trip_credit") return "credit";

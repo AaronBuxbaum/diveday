@@ -351,9 +351,9 @@ describe("a month's money on a seat paid by a deposit and a balance", () => {
       bookingId: seat,
       status: "paid",
       amountCents: DEPOSIT_CHARGED + BALANCE,
-      manualHeldCents: BALANCE,
+      handHeldCents: BALANCE,
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: (await getBookingPayment(ctx.db, ctx.shop.id, seat))?.providerRef,
       method: "cash",
     });
@@ -637,6 +637,33 @@ describe("a seat given everything back whose refund then failed", () => {
     await refundFails(deposit, DEPOSIT_CHARGED);
     expect(await august()).toEqual(WHOLE_FARE);
   });
+
+  it("takes the tax and fee off a deposit that came back beside cash taken since", async () => {
+    const deposit = await payDeposit();
+    await refundInDashboard(deposit, DEPOSIT_CHARGED);
+    await payCash(BALANCE);
+    await refundFails(deposit, DEPOSIT_CHARGED);
+    expect(await held()).toBe(DEPOSIT_CHARGED + BALANCE);
+    expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: FARE });
+  });
+
+  it.each(["the deposit", "the balance"])(
+    "takes the tax and fee off both payments beside cash taken since, when %s comes back first",
+    async (first) => {
+      const deposit = await payDeposit();
+      const balance = await payBalanceOnline();
+      await refundInDashboard(deposit, DEPOSIT_CHARGED);
+      await refundInDashboard(balance, BALANCE + BALANCE_TAX);
+      await payCash(1_000);
+      const backs = [
+        () => refundFails(deposit, DEPOSIT_CHARGED),
+        () => refundFails(balance, BALANCE + BALANCE_TAX),
+      ];
+      for (const back of first === "the deposit" ? backs : backs.toReversed()) await back();
+      expect(await held()).toBe(1_000 + DEPOSIT_CHARGED + BALANCE + BALANCE_TAX);
+      expect(await august()).toEqual({ ...WHOLE_FARE, revenueCents: FARE + 1_000 });
+    },
+  );
 
   it("counts them too when staff had also noted the return by hand", async () => {
     const deposit = await payDeposit();

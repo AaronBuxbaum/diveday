@@ -189,44 +189,6 @@ export function markNeedsWriteOffRight(
   );
 }
 
-/**
- * What the seat's payment row holds once this mark lands. A row's
- * `amount_cents` is what the shop holds for the seat right now — every revenue
- * sum reads it that way — while the mark's amount is what changed hands at the
- * counter just now.
- *
- * The two differ when the seat's deposit was *also* marked by hand. The row
- * would otherwise forget it, since the write replaces the row: a balance taken
- * adds to it, and a blank Paid mark (the rest written off) keeps it, with the
- * method it was taken by, rather than erasing cash the shop has.
- */
-export function heldAfterMark(
-  previous: {
-    status: string;
-    amountCents: number | null;
-    provider: string | null;
-    method: ManualPaymentMethodCode | null;
-  } | null,
-  nextStatus: string,
-  reading: ManualPaymentMarkReading,
-): { amountCents: number | null; method: ManualPaymentMethodCode | null } {
-  const handDeposit =
-    previous?.status === "deposit_paid" && previous.provider === null && previous.amountCents
-      ? { amountCents: previous.amountCents, method: previous.method }
-      : null;
-  if (reading.kind === "money") {
-    return {
-      amountCents:
-        nextStatus === "paid"
-          ? (handDeposit?.amountCents ?? 0) + reading.amountCents
-          : reading.amountCents,
-      method: reading.method,
-    };
-  }
-  if (reading.kind === "no_money" && nextStatus === "paid" && handDeposit) return handDeposit;
-  return { amountCents: null, method: null };
-}
-
 /** A party seat as the party mark sees it: what it owes, and whether a hand mark may touch it. */
 export type PartySeatOwing = {
   bookingId: string;
@@ -322,76 +284,46 @@ const COUNTER_INVOICE_PROVIDERS: ReadonlySet<string | null> = new Set<
   Exclude<OrderCollection, "stripe_invoice" | "local_invoice">
 >(["cash", "card_machine", "bank_transfer", "other", "room_charge"]);
 
-/** Whether a new manual receipt must add to money already held. */
-export function addsToHeldMoney(previous: {
+type SeatBeforeMark = {
   status: string;
   amountCents: number | null;
-  manualHeldCents?: number;
+  handHeldCents: number;
+  alsoByHand: boolean;
   provider: string | null;
+  method: ManualPaymentMethodCode | null;
   paidOnlyExtras?: boolean;
-}): boolean {
+};
+
+/** Whether a new manual receipt must add to money already held. */
+export function addsToHeldMoney(previous: Omit<SeatBeforeMark, "method">): boolean {
   if (previous.paidOnlyExtras) return true;
-  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider)) return previous.status === "deposit_paid";
   if (previous.status === "deposit_paid")
     return (
-      previous.provider === null || previous.provider === "stripe" || previous.provider === "mixed"
+      previous.provider === null ||
+      previous.provider === "stripe" ||
+      COUNTER_INVOICE_PROVIDERS.has(previous.provider)
     );
-  return (
-    previous.status === "partly_refunded" &&
-    (previous.provider === null ||
-      (previous.provider === "mixed" && previous.amountCents === previous.manualHeldCents))
-  );
+  if (previous.status !== "partly_refunded") return false;
+  return previous.provider === null || onlyHandMoneyLeft(previous);
 }
 
-function besideCounterInvoice(
-  invoice: Parameters<typeof heldAfterDepositReceipt>[0],
-  reading: Parameters<typeof heldAfterDepositReceipt>[1],
-) {
-  const { amountCents, provider, providerRef, method } = invoice;
-  if (reading.kind === "no_money")
-    return { amountCents, manualHeldCents: 0, provider, providerRef, method };
-  return {
-    amountCents: centsOrZero(amountCents) + reading.amountCents,
-    manualHeldCents: reading.amountCents,
-    provider: "mixed",
-    providerRef,
-    method: reading.method,
-  };
+function onlyHandMoneyLeft(seat: Omit<SeatBeforeMark, "method">): boolean {
+  return seat.alsoByHand && seat.amountCents === seat.handHeldCents;
 }
 
-/** An additional receipt keeps online money and manually received money separate. */
-export function heldAfterDepositReceipt(
-  previous: {
-    status: string;
-    amountCents: number | null;
-    manualHeldCents?: number;
-    provider: string | null;
-    providerRef?: string | null;
-    method: ManualPaymentMethodCode | null;
-  },
-  reading: Extract<ManualPaymentMarkReading, { kind: "money" | "no_money" }>,
-) {
-  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider))
-    return besideCounterInvoice(previous, reading);
-  const online = previous.provider === "stripe" || previous.provider === "mixed";
-  const manualBefore =
-    previous.provider === "mixed"
-      ? (previous.manualHeldCents ?? 0)
-      : online
-        ? 0
-        : (previous.amountCents ?? 0);
-  const stripeHeldCents = online ? Math.max(0, (previous.amountCents ?? 0) - manualBefore) : 0;
-  const manualHeldCents = manualBefore + (reading.kind === "money" ? reading.amountCents : 0);
-  return {
-    amountCents: stripeHeldCents + manualHeldCents,
-    manualHeldCents,
-    provider:
-      stripeHeldCents > 0 || (previous.provider === "mixed" && previous.providerRef)
-        ? "mixed"
-        : null,
-    providerRef: online ? (previous.providerRef ?? null) : null,
-    method: reading.kind === "money" ? reading.method : previous.method,
-  };
+export function handMoneyAfterMark(
+  previous: SeatBeforeMark | null,
+  reading: ManualPaymentMarkReading,
+): { holds: number | null; method: ManualPaymentMethodCode | null } {
+  const kept = previous && addsToHeldMoney(previous) ? previous : null;
+  if (reading.kind === "money")
+    return {
+      holds: centsOrZero(kept?.handHeldCents) + reading.amountCents,
+      method: reading.method,
+    };
+  if (reading.kind === "no_money" && kept)
+    return { holds: kept.handHeldCents, method: kept.method };
+  return { holds: null, method: null };
 }
 
 export function handMarkOverPriceCents(

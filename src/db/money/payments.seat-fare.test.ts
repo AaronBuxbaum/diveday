@@ -304,9 +304,9 @@ describe("invoices beside other kinds of money", () => {
     await pay(await invoice({ rental: 4_000 }));
     expect(await payment()).toMatchObject({
       status: "deposit_paid",
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: DEPOSIT + 4_000,
-      manualHeldCents: DEPOSIT,
+      handHeldCents: DEPOSIT,
     });
     expect(await deskOwed()).toBe(COURSE - DEPOSIT);
   });
@@ -324,9 +324,9 @@ describe("invoices beside other kinds of money", () => {
     await payOnline(await invoice({ rental: 4_000 }));
     expect(await payment()).toMatchObject({
       status: "paid",
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: 24_000,
-      manualHeldCents: 20_000,
+      handHeldCents: 20_000,
     });
   });
 
@@ -344,9 +344,9 @@ describe("invoices beside other kinds of money", () => {
     await settleDeposit(session);
     expect(await payment()).toMatchObject({
       status: "deposit_paid",
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: DEPOSIT + 5_000,
-      manualHeldCents: 5_000,
+      handHeldCents: 5_000,
     });
   });
 

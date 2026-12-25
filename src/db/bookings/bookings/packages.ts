@@ -21,8 +21,8 @@ import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types"
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 
 function moneyOn(seat: BookingPayment) {
-  const { amountCents, manualHeldCents, currency, provider, providerRef, method } = seat;
-  return { amountCents, manualHeldCents, currency, provider, providerRef, method };
+  const { currency, provider, providerRef, method } = seat;
+  return { currency, provider, providerRef, method };
 }
 
 export async function settlePackageCoverage(
@@ -64,7 +64,6 @@ export async function settlePackageCoverage(
   });
   if (spent.length === input.trip.plannedDives) {
     const paidByDives = {
-      amountCents: 0,
       currency: await getShopCurrency(tx, input.shopId),
       provider: "dive_package",
       providerRef: spent[0]?.id ?? null,
@@ -102,7 +101,6 @@ export async function releasePackageCoverageForBooking(
       shopId,
       bookingId,
       status: "unpaid",
-      amountCents: null,
       currency: payment.currency,
       provider: null,
       providerRef: null,
