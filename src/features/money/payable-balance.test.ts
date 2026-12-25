@@ -21,16 +21,18 @@ import { getOrderBookingContext } from "@/features/money/order-booking";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
 import { otherShop } from "@/test/other-shop";
+import { countQueries } from "@/test/query-count";
 import { liveSeat } from "@/test/ready-page";
 import { readyPageOf } from "@/test/ready-page-of";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { payableBalancesFor } from "./payable-balance";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
+const NOBODY = "00000000-0000-4000-8000-000000000000";
 const PRICE = 18_000;
 const DEPOSIT = 5_000;
 const BALANCE = PRICE - DEPOSIT;
@@ -201,5 +203,14 @@ describe("paying the rest of the fare before the trip", () => {
     expect(await answer(asked)).toEqual([[other, BALANCE]]);
     expect(await answer([])).toEqual([]);
     expect(await answer(asked, (await otherShop(ctx.db)).shop.id)).toEqual([]);
+  });
+
+  it("asks nothing for no seats, and never reads the card account when nobody owes", async () => {
+    const log = countQueries(await unseededTestDb());
+    expect((await payableBalancesFor(log.db, NOBODY, [])).size).toBe(0);
+    expect(log.count()).toBe(0);
+    const unknown = { id: NOBODY, email: "pat@example.com", identityUnconfirmedAt: null };
+    expect((await payableBalancesFor(log.db, NOBODY, [unknown])).size).toBe(0);
+    expect(log.statements).toEqual([expect.stringContaining('from "bookings"')]);
   });
 });

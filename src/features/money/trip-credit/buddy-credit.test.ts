@@ -16,7 +16,8 @@ import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { countQueries } from "@/test/query-count";
 import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";
@@ -45,8 +46,8 @@ function beforeGrantTransaction(db: AppDb, before: () => Promise<unknown>): AppD
  * booked through that seat's link onto a departure that is already back, and
  * a shop paying $25 a friend. Each test then breaks one thing.
  */
-async function referral(options: { endsAgoMs?: number } = {}) {
-  const base = await tripCreditTestFixture(ctx.db);
+async function referral(options: { endsAgoMs?: number; db?: AppDb } = {}) {
+  const base = await tripCreditTestFixture(options.db ?? ctx.db);
   const { db, shop, diver, booking } = base;
   await db.update(shops).set({ buddyCreditCents: 2_500 }).where(eq(shops.id, shop.id));
   const friend = await createPerson(db, {
@@ -64,13 +65,19 @@ async function referral(options: { endsAgoMs?: number } = {}) {
     capacity: 8,
     priceCents: 10_000,
   });
-  const seat = await bookFriend(base.shop.id, past.id, friend.id, booking.id);
+  const seat = await bookFriend(base.shop.id, past.id, friend.id, booking.id, db);
   return { ...base, friend, past, seat, referrerId: diver.id };
 }
 
-async function bookFriend(shopId: string, tripId: string, personId: string, viaBookingId: string) {
-  const seat = await insertBooking(ctx.db, { shopId, tripId, personId });
-  await ctx.db
+async function bookFriend(
+  shopId: string,
+  tripId: string,
+  personId: string,
+  viaBookingId: string,
+  db = ctx.db,
+) {
+  const seat = await insertBooking(db, { shopId, tripId, personId });
+  await db
     .insert(bookingReferrals)
     .values({ shopId, bookingId: seat.id, referredByBookingId: viaBookingId });
   return seat;
@@ -305,6 +312,17 @@ describe("buddy credit", () => {
       skipped: 0,
     });
     expect(await referralEntries(shop.id)).toHaveLength(1);
+  });
+
+  it("holds the shop and the referrer without waiting while it grants", async () => {
+    const { db } = await referral({ db: await unseededTestDb() });
+    const log = countQueries(db);
+    expect((await grantBuddyCredits(log.db, { now: nowDate() })).granted).toBe(1);
+    const locks = log.statements.filter((statement) => statement.includes("nowait"));
+    expect(locks).toEqual([
+      expect.stringMatching(/from "shops".* for share nowait$/),
+      expect.stringMatching(/from "people".* for .*nowait$/),
+    ]);
   });
 
   it("credits a friend once, not each seat they book on the same link", async () => {

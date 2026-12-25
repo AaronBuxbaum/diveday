@@ -290,6 +290,15 @@ describe("original-rate refund fee credits", () => {
     expect(await f.close(JULY)).toMatchObject({ feeCents: 0 });
   });
 
+  it("closes a third month after two earlier ones, and a month twice over", async () => {
+    const f = await fixture();
+    await f.close(JUNE);
+    const july = await f.close(JULY);
+    vi.stubEnv("DIVEDAY_CLOCK", "2031-10-15T12:00:00Z");
+    expect(await f.close(AUGUST)).toMatchObject({ month: "2031-08-01" });
+    expect(await f.close(JULY)).toEqual(july);
+  });
+
   it("refuses to close backwards or close an unfinished month", async () => {
     const f = await fixture();
     await f.close(JULY);

@@ -13,6 +13,7 @@ import { bookingPayments, bookings, courses, divePackageEntitlements, trips } fr
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
+import { orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { latestCheckoutForBookingIds } from "./reads";
@@ -32,7 +33,7 @@ export async function depositBalanceOf(
   bookingId: string,
 ): Promise<DepositBalance | null> {
   const balances = await depositBalancesFor(db, shopId, [bookingId]);
-  return balances.get(bookingId) ?? null; // mutation-ok: a balance is an object, so ?? and || agree
+  return orNull(balances.get(bookingId));
 }
 
 export async function depositBalancesFor(
@@ -40,7 +41,7 @@ export async function depositBalancesFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, DepositBalance>> {
-  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  if (bookingIds.length === 0) return new Map();
   const seats = await db
     .select({
       bookingId: bookings.id,
@@ -118,9 +119,6 @@ export async function startBalanceCheckout(
       isDeposit: false,
       ...tax,
       passThroughCents: 0,
-      appliedDiscountPercent: null,
-      appliedDiscountCents: null,
-      promoResolved: false, // mutation-ok: no balance page carries a promotion to compare
     })
   ) {
     return { ok: true, checkout: existing, reused: true };

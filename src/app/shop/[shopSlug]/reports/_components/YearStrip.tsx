@@ -19,19 +19,18 @@ export const FILL_CLASS: Record<ShopYearFill, string> = {
 };
 
 /** What a square's hover text is worded from. */
-// copy-type-ok: there when the rule was set
-type DayWords = { t: StaffTranslator; locale: string; firstDay: string };
+type DayTitleContext = { t: StaffTranslator; locale: string; firstDay: string };
 
 export function YearStrip({
   cells,
   months = [],
-  words,
+  titles,
   row,
 }: {
   cells: ShopYearCell[];
   /** The month markers above the strip: a label, the column it starts in (1-based), and its report. */
   months?: { key: string; label: string; column: number; href: string }[];
-  words: DayWords;
+  titles: DayTitleContext;
   /** One row of days instead of weeks: the month's strip. */
   row?: { days: number };
 }) {
@@ -43,7 +42,7 @@ export function YearStrip({
         aria-hidden="true"
       >
         {cells.map((cell) =>
-          cell.day === null ? null : <DaySquare key={cell.day} cell={cell} words={words} />,
+          cell.day === null ? null : <DaySquare key={cell.day} cell={cell} titles={titles} />,
         )}
       </div>
     );
@@ -52,7 +51,7 @@ export function YearStrip({
   const columns = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
   return (
     <div>
-      <nav aria-label={words.t("reports.chooseMonth")}>
+      <nav aria-label={titles.t("reports.chooseMonth")}>
         <ul className="-mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1.5 sm:hidden">
           {months.map((month) => (
             <li key={month.key} className="shrink-0">
@@ -101,7 +100,7 @@ export function YearStrip({
             // biome-ignore lint/suspicious/noArrayIndexKey: padding squares have no identity but their position.
             <span key={`pad-${index}`} className="aspect-square" />
           ) : (
-            <DaySquare key={cell.day} cell={cell} words={words} />
+            <DaySquare key={cell.day} cell={cell} titles={titles} />
           ),
         )}
       </div>
@@ -109,7 +108,7 @@ export function YearStrip({
   );
 }
 
-function dayTitle(cell: ShopYearCell, { t, locale, firstDay }: DayWords): string {
+function dayTitle(cell: ShopYearCell, { t, locale, firstDay }: DayTitleContext): string {
   const day = formatCalendarDate(cell.day ?? firstDay, locale);
   if (cell.isFuture) return t("reports.year.stripFutureDay", { day });
   if (cell.boats === 0) return t("reports.year.stripQuietDay", { day });
@@ -117,10 +116,10 @@ function dayTitle(cell: ShopYearCell, { t, locale, firstDay }: DayWords): string
 }
 
 /** One day's square. */
-function DaySquare({ cell, words }: { cell: ShopYearCell; words: DayWords }) {
+function DaySquare({ cell, titles }: { cell: ShopYearCell; titles: DayTitleContext }) {
   return (
     <span
-      title={dayTitle(cell, words)}
+      title={dayTitle(cell, titles)}
       className={`aspect-square rounded-[2px] ${cell.isFuture ? "border border-dashed border-border" : FILL_CLASS[cell.fill]} ${
         cell.isToday
           ? "outline-2 -outline-offset-2 outline-foreground max-sm:outline-1 max-sm:-outline-offset-1"

@@ -91,6 +91,28 @@ async function checkout(
 }
 
 describe("lastMinuteDealOutcomes", () => {
+  it("counts the money of a completed checkout that covers no seat, and no seat", async () => {
+    const db = await unseededTestDb();
+    const { shopId, tripId } = await fixture(db, "deal-seatless");
+    const [deal] = await db
+      .insert(deals)
+      .values({
+        shopId,
+        tripId,
+        maxRedemptions: 10,
+        status: "active",
+        discountPercent: 20,
+        code: "SEATLESS",
+        expiresAt: new Date("2026-06-10T13:00:00Z"),
+      })
+      .returning();
+    if (!deal) throw new Error("deal insert failed");
+    await checkout(db, shopId, tripId, { seats: 0, dealId: deal.id, totalCents: 4_000 });
+    expect(await lastMinuteDealOutcomes(db, shopId, [deal.id])).toEqual(
+      new Map([[deal.id, { seats: 0, seatsCents: 4_000 }]]),
+    );
+  });
+
   it("counts the seats completed checkouts took on the deal, and what they settled for net of tax", async () => {
     const db = await unseededTestDb();
     const { shopId, tripId } = await fixture(db, "deal-outcomes");
