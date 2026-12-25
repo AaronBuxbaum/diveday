@@ -29,7 +29,8 @@ export type GlobalDiveSiteTemplatePage = {
 
 /**
  * The DiveDay catalog, one page at a time (ADR 20260803-one-pagination-model), ordered by unique slug. The count
- * joins the current-version row as the page does, so neither promises a card the other cannot render.
+ * joins the current-version row as the page does.
+ * no-shop-ok: the published catalog belongs to no shop
  */
 export async function listGlobalDiveSiteTemplates(
   db: AppDb,
@@ -38,13 +39,13 @@ export async function listGlobalDiveSiteTemplates(
     limit?: number;
     /** The search, chips and map area the catalog narrows by, as the library's do. */
     filter?: DiveSiteListFilter;
-    /** The reading shop: nearest templates first, measures in its depth unit. */
-    shop?: { latitude: number | null; longitude: number | null; depthUnit: DepthUnit };
+    /** Who reads: nearest templates first, measures in their depth unit. */
+    reader?: { latitude: number | null; longitude: number | null; depthUnit: DepthUnit };
   } = {},
 ): Promise<GlobalDiveSiteTemplatePage> {
   const shopCoordinates =
-    options.shop?.latitude != null && options.shop.longitude != null
-      ? { latitude: options.shop.latitude, longitude: options.shop.longitude }
+    options.reader?.latitude != null && options.reader.longitude != null
+      ? { latitude: options.reader.latitude, longitude: options.reader.longitude }
       : null;
   const currentVersionJoin = and(
     eq(globalDiveSiteVersions.globalDiveSiteId, globalDiveSites.id),
@@ -91,7 +92,7 @@ export async function listGlobalDiveSiteTemplates(
     },
   });
 
-  const unit = options.shop?.depthUnit;
+  const unit = options.reader?.depthUnit;
   return {
     templates: unit ? paged.rows.map((row) => templateInUnit(row, unit)) : paged.rows,
     mapRevision,
@@ -172,12 +173,12 @@ export async function countGlobalDiveSiteTemplates(db: AppDb): Promise<number> {
   return counted?.total ?? 0;
 }
 
-/** One published template by slug at its current version, or null (the caller shows the catalog). */
+// no-shop-ok: the published catalog belongs to no shop
 export async function getGlobalDiveSiteTemplate(
   db: AppDb,
   slug: string,
-  /** The reading shop: the preview reads in its unit, as the import will land. */
-  shop?: { depthUnit: DepthUnit },
+  /** Who reads: the preview is in their unit, as the import will land. */
+  reader?: { depthUnit: DepthUnit },
 ): Promise<GlobalDiveSiteTemplateRow | null> {
   const [row] = await db
     .select({ template: globalDiveSites, version: globalDiveSiteVersions })
@@ -192,7 +193,7 @@ export async function getGlobalDiveSiteTemplate(
     .where(eq(globalDiveSites.slug, slug))
     .limit(1);
   if (!row) return null;
-  return shop ? templateInUnit(row, shop.depthUnit) : row;
+  return reader ? templateInUnit(row, reader.depthUnit) : row;
 }
 
 /** A template row whose briefing reads in the given unit (`briefingInUnit`). */

@@ -132,7 +132,7 @@ async function moveAdmissionRefusal(
   const held = await heldSeatCounts(tx, target.shopId, target.id);
   const full = seatRefusal(
     booking.participantType,
-    { ...target, capacity: await sellableCapacity(tx, target) },
+    { ...target, capacity: await sellableCapacity(tx, target.id, target) },
     held,
   );
   if (full) return { ok: false, reason: full };
