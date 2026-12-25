@@ -14,7 +14,7 @@ import { nextCourseAfter, tellCourseCertified } from "./course-certified";
  * one message by the diver's usual channel, with the shop's next course on
  * from the new level, and nothing for a diver the shop cannot reach.
  */
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function courseSeat() {
   const { db, shop } = ctx;
