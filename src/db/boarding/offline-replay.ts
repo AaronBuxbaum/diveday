@@ -22,16 +22,15 @@ export type ReplayVerdict =
 /**
  * The answer to an offline event whose id is already recorded: a duplicate
  * when the stored row is about the same subject, a conflict when it is not.
- * Undefined when nothing is stored under the id. `subject` is compared
+ * `subject` is compared
  * exactly; each writer builds it the same way for the stored row and the
  * replay (trip and seat, trip and person, trip and checklist line).
  */
 export function replayVerdict(
-  stored: StoredOfflineEvent | undefined,
+  stored: StoredOfflineEvent,
   subject: string,
   table: string,
-): ReplayVerdict | undefined {
-  if (!stored) return undefined;
+): ReplayVerdict {
   if (stored.subject === subject) return { ok: true, eventId: stored.id, duplicate: true };
   // Codes only: no ids or names in the line (the no-PII logging rule).
   log("offline_sync.client_event_conflict", "warn", { table });
@@ -77,12 +76,8 @@ export async function answeringReplayAsDuplicate<T>(
     ) {
       throw error;
     }
-    const verdict = replayVerdict(
-      await replay.stored(replay.clientEventId),
-      replay.subject,
-      replay.indexName,
-    );
-    if (!verdict) throw error;
-    return verdict;
+    const stored = await replay.stored(replay.clientEventId);
+    if (!stored) throw error;
+    return replayVerdict(stored, replay.subject, replay.indexName);
   }
 }

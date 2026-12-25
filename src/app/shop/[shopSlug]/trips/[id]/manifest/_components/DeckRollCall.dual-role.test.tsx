@@ -28,6 +28,7 @@ const CONFLICTING_DOCK_REPORTS: RollCallCausalContext = {
     recordedByName: "Keiko Tanaka",
     occurredAt: "2026-09-11T12:22:00.000Z",
     note: null,
+    meetingDay: 0,
   })),
 };
 

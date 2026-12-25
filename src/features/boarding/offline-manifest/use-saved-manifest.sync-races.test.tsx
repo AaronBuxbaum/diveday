@@ -255,16 +255,32 @@ describe("useSavedManifest when something changes during a sync", () => {
 });
 
 describe("useSavedManifest once a shop is confirmed, and as time passes", () => {
-  it("reads the list again for each shop it confirms, taking back an earlier failure", async () => {
+  it("reads the list again for each shop it confirms, and keeps an earlier failure until it opens", async () => {
     list.mockRejectedValueOnce(new Error("store unreadable"));
     const { result } = at("");
     await waitFor(() => expect(result.current.storeReadFailed).toBe(true));
     expect(result.current.tripId).toBe("");
-    list.mockReturnValue(new Promise(() => {}));
+    const reread = Promise.withResolvers<OfflineManifestEnvelope[]>();
+    list.mockReturnValue(reread.promise);
     act(() => purgeState.latest?.onTenantVerified("blue-mantis"));
     expect(list).toHaveBeenCalledTimes(2);
-    expect(result.current.storeReadFailed).toBe(false);
+    expect(result.current.storeReadFailed).toBe(true);
     expect(result.current.message).toBe("");
+    await act(async () => reread.resolve([]));
+    expect(result.current.storeReadFailed).toBe(false);
+  });
+
+  it("never says nothing is saved while it looks again after a failed read", async () => {
+    list
+      .mockRejectedValueOnce(new Error("store unreadable"))
+      .mockReturnValue(new Promise(() => {}));
+    const { result } = at("");
+    await waitFor(() => expect(result.current.storeReadFailed).toBe(true));
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(result.current.storeReadFailed).toBe(true);
   });
 
   it("draws itself again each minute, so a copy's age stays true", async () => {

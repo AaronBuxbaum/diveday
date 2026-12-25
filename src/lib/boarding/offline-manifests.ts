@@ -1034,8 +1034,8 @@ export function refusedOfflineArrival(
     if (!newest || event.occurredAt >= newest.occurredAt) newest = event;
   }
   if (newest?.syncStatus !== "rejected") return undefined;
-  // mutation-ok: an empty reason and a missing one both read as "", so ?? and || agree
-  return { clientEventId: newest.clientEventId, reason: newest.rejectionReason ?? "" };
+  const { clientEventId, rejectionReason: reason = "" } = newest;
+  return { clientEventId, reason };
 }
 
 /**

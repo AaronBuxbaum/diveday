@@ -244,7 +244,6 @@ function useDeviceList({
     [verifiedTenantRevision, verifiedTenantSlugRef],
   );
   const readList = useCallback(() => {
-    dispatchReading("retrying");
     void listOfflineManifests()
       .then(async (saved) => {
         // Paint from storage alone, before anything touches the network.

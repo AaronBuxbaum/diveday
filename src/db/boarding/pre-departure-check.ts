@@ -3,6 +3,7 @@ import { canPerson, requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -17,6 +18,7 @@ import {
   type PreDepartureCheckStatus,
 } from "@/lib/boarding/pre-departure-check";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { publishManifestEvent } from "./manifest-events";
@@ -165,23 +167,28 @@ export async function createChecklistItem(
   }
   try {
     return await db.transaction(async (tx) => {
-      const [tail] = await tx
-        .select({ sortOrder: preDepartureChecklistItems.sortOrder })
+      const tail = await tx
+        .select({
+          next: sql`coalesce(max(${preDepartureChecklistItems.sortOrder}), -1) + 1`.mapWith(
+            asInteger,
+          ),
+        })
         .from(preDepartureChecklistItems)
         .where(
           and(
             eq(preDepartureChecklistItems.shopId, input.shopId),
             isNull(preDepartureChecklistItems.deletedAt),
           ),
-        )
-        .orderBy(sql`${preDepartureChecklistItems.sortOrder} desc`)
-        .limit(1);
-      const [row] = await tx
+        );
+      const inserted = await tx
         .insert(preDepartureChecklistItems)
-        .values({ shopId: input.shopId, label, sortOrder: (tail?.sortOrder ?? -1) + 1 })
+        .values({
+          shopId: input.shopId,
+          label,
+          sortOrder: firstRow(tail, "the end of the checklist").next,
+        })
         .returning({ id: preDepartureChecklistItems.id });
-      if (!row) throw new Error("createChecklistItem: insert returned no row");
-      return { ok: true, id: row.id };
+      return { ok: true, id: firstRow(inserted, "the checklist line just written").id };
     });
   } catch (error) {
     // The unique index is partial (live rows only), and Postgres's
@@ -418,22 +425,17 @@ export async function recordPreDepartureCheck(
           }) === null;
         const acceptedNote: string | null | undefined = unverified ? null : input.note;
         const noteDisposition = unverified ? ("discarded_unverified_snapshot" as const) : undefined;
-        const refuse = (
-          reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"],
-        ) => ({
-          ok: false as const,
-          reason,
-          ...(noteDisposition ? { noteDisposition } : {}),
-        });
-
-        if (source === "offline" && input.clientEventId) {
-          const replayed = replayVerdict(
-            await storedCheckEvent(tx, input.shopId, input.clientEventId),
-            checkSubject(input.tripId, input.checklistItemId, input.status),
-            "pre_departure_check_events",
-          );
-          if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-        }
+        const answer = <Answer extends object>(said: Answer) =>
+          noteDisposition ? { ...said, noteDisposition } : said;
+        const refuse = (reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"]) =>
+          answer({ ok: false as const, reason });
+        const stored = async () => {
+          if (source !== "offline" || !input.clientEventId) return null;
+          const event = await storedCheckEvent(tx, input.shopId, input.clientEventId);
+          if (!event) return null;
+          const subject = checkSubject(input.tripId, input.checklistItemId, input.status);
+          return answer(replayVerdict(event, subject, "pre_departure_check_events"));
+        };
 
         // The trip's lock, so two requests carrying the same offline event take
         // turns: a device that gave up on a slow sync resends it while the first
@@ -454,17 +456,11 @@ export async function recordPreDepartureCheck(
           )
           .limit(1)
           .for("no key update", { of: tripsWithDeleted });
-        // Asked again under that lock, where the first request's commit shows.
-        // Without it a replayed `cleared` reads its own first copy as the newest
-        // row and is refused as superseded.
-        if (source === "offline" && input.clientEventId) {
-          const replayed = replayVerdict(
-            await storedCheckEvent(tx, input.shopId, input.clientEventId),
-            checkSubject(input.tripId, input.checklistItemId, input.status),
-            "pre_departure_check_events",
-          );
-          if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-        }
+        // Asked under that lock, where the first request's commit shows. Without
+        // it a replayed `cleared` reads its own first copy as the newest row and
+        // is refused as superseded.
+        const replayed = await stored();
+        if (replayed) return replayed;
         if (!trip) return refuse("trip_unavailable");
 
         const [item] = await tx
@@ -522,7 +518,7 @@ export async function recordPreDepartureCheck(
           }
         }
 
-        const [event] = await tx
+        const inserted = await tx
           .insert(preDepartureCheckEvents)
           .values({
             shopId: input.shopId,
@@ -536,8 +532,8 @@ export async function recordPreDepartureCheck(
             occurredAt,
           })
           .returning({ id: preDepartureCheckEvents.id });
-        if (!event) throw new Error("recordPreDepartureCheck: insert returned no row");
-        return { ok: true, eventId: event.id, ...(noteDisposition ? { noteDisposition } : {}) };
+        const event = firstRow(inserted, "the pre-departure check just written");
+        return answer({ ok: true as const, eventId: event.id });
       }),
     {
       indexName: "pre_departure_check_events_shop_client_event_unique",
