@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
+import { E2E_APP_HOST } from "./servers";
 
 const staff = staffTranslator("en-US");
 
@@ -31,15 +32,14 @@ function panelFor(page: Page, heading: string): Locator {
     .filter({ visible: true });
 }
 
-/** The fetchable URL of the just-minted link — the second of the panel's two
- * (webcal first, then plain http(s)). Selecting by scheme would not work: the
- * e2e fleet serves http, so the "https" block holds an http://127.0.0.1 URL. */
+/** The fetchable URL of the just-minted link: the second of the panel's two,
+ * webcal first. It names the fleet's advertised address, which nothing serves. */
 function mintedUrl(panel: Locator): Locator {
   return panel.locator("p.font-mono").nth(1);
 }
 
 /**
- * Mints a link and returns its fetchable URL. A shop of the test's own starts
+ * Mints a link and returns the path of its fetchable URL. A shop of the test's own starts
  * with nothing subscribed, so the first call takes the "Create subscription
  * link" path and a second call in the same test takes "Replace link" — which
  * is the state the rotation test is actually about.
@@ -65,7 +65,9 @@ async function mintLink(panel: Locator): Promise<string> {
   await expect(
     panel.getByRole("heading", { name: staff("calendar.newLink.heading") }),
   ).toBeVisible();
-  return (await mintedUrl(panel).innerText()).trim();
+  const url = (await mintedUrl(panel).innerText()).trim();
+  expect(url.startsWith(`${E2E_APP_HOST}/`)).toBe(true);
+  return new URL(url).pathname;
 }
 
 test.describe("staff calendar subscriptions", () => {
@@ -139,7 +141,6 @@ test.describe("staff calendar subscriptions, on a shop of the test's own", () =>
     const url = await mintLink(panel);
     expect(url).toContain("/calendar/");
     expect(url).toMatch(/\.ics$/);
-    expect(url).toMatch(/^https?:\/\//);
 
     // The URL *is* the capability: no cookie, still served.
     const feed = await request.get(url, { headers: { cookie: "" } });
