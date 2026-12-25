@@ -118,6 +118,29 @@ describe("setBookingParticipantType", () => {
     });
   });
 
+  it("says no card check was cleared when the diver's cards were already in order", async () => {
+    const { db, shop, trip, staff } = await benwood();
+    await db
+      .update(tripRequirements)
+      .set({ minimumCertificationLevel: null, requiredSpecialties: [], requiresNitrox: false })
+      .where(and(eq(tripRequirements.tripId, trip.id), eq(tripRequirements.shopId, shop.id)));
+    const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: staff.id };
+    const diver = await seat(db, shop.id, trip.id, "diver");
+    if (!diver.ok) throw new Error("diver not seated");
+    expect(await change(db, ids, diver.bookingId, "snorkeler")).toMatchObject({ changed: true });
+    const lines = await db
+      .select({ params: activityEvents.params })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.shopId, shop.id),
+          eq(activityEvents.subjectPersonId, diver.personId),
+          sql`${activityEvents.params} ? 'certCheck'`,
+        ),
+      );
+    expect(lines).toMatchObject([{ params: { certCheck: "none", cleared: "" } }]);
+  });
+
   it("refuses to make a diver of someone when every diver seat is taken", async () => {
     const { db, shop, trip, staff } = await benwood();
     const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: staff.id };
