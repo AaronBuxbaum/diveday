@@ -535,11 +535,8 @@ export function RecapPageFallback({
                 samples={SAMPLE_PROFILE}
                 unit="ft"
                 className="mt-1 h-auto w-full"
-                labels={{
-                  stop: (minutes) => t("fallback.diveProfile.stop", { minutes }),
-                  max: t("fallback.diveProfile.max", { depth: deepest }),
-                  minutes: t("fallback.diveProfile.minutes"),
-                }}
+                deepest={deepest}
+                t={t}
               />
             </div>
 

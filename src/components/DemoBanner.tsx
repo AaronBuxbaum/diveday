@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
+import type { DiverMessages } from "@/i18n/messages";
 import { log } from "@/lib/platform/log";
 
 /** One role's row, resolved server-side (name is data, the title is translated copy). */
@@ -20,23 +21,17 @@ interface DemoRoleInfo {
   switchAriaLabel: string;
 }
 
-interface DemoBannerCopy extends DemoStartCopy {
-  // copy-type-ok: there when the rule was set
-  shopLabel: string;
-  // copy-type-ok: there when the rule was set
-  viewingAs: string;
-  // copy-type-ok: there when the rule was set
-  switchRole: string;
-  // copy-type-ok: there when the rule was set
-  sharedWarning: string;
-  // copy-type-ok: there when the rule was set
-  current: string;
-  // copy-type-ok: there when the rule was set
-  switchAction: string;
-  /** Shown when `switchDemoRoleAction` throws — the tap must not fail silently. */
-  // copy-type-ok: there when the rule was set
-  switchFailed: string;
-}
+type DemoBannerCopy = DemoStartCopy &
+  Pick<
+    DiverMessages["demo"],
+    | "shopLabel"
+    | "viewingAs"
+    | "switchRole"
+    | "sharedWarning"
+    | "current"
+    | "switchAction"
+    | "switchFailed"
+  >;
 
 interface DemoBannerProps {
   currentRole: "owner" | "instructor" | "divemaster" | "captain" | "diver";

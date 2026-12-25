@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { fill } from "@/i18n/fill";
+import type { StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * The pager's own words, already in the reader's language: the landmark's
@@ -9,18 +10,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * diver's bundle on the public reviews archive — so the one pager serves both
  * without either vocabulary reaching into the other.
  */
-export type PagerWords = {
-  /** The navigation landmark's name ("Pages"). */
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  previous: string;
-  // copy-type-ok: there when the rule was set
-  next: string;
-  /** "Page 3 of 7". */
-  // copy-type-ok: there when the rule was set
-  position: (page: number, pageCount: number) => string;
-};
+export type PagerWords = StaffMessages["shared"]["pager"];
 
 /** The staff lists' words: `shared.pager.*`, one set for every paged staff list. */
 export function staffPagerWords(t: StaffTranslator): PagerWords {
@@ -28,7 +18,7 @@ export function staffPagerWords(t: StaffTranslator): PagerWords {
     label: t("shared.pager.label"),
     previous: t("shared.pager.previous"),
     next: t("shared.pager.next"),
-    position: (page, pageCount) => t("shared.pager.position", { page, pageCount }),
+    position: t.raw("shared.pager.position"),
   };
 }
 
@@ -63,7 +53,7 @@ export function Pager({
   total?: string;
 }) {
   if (pageCount <= 1) return null;
-  const position = words.position(page, pageCount);
+  const position = fill(words.position, { page, pageCount });
   // Search params are absent from App Shell prefetch, so a page turn still
   // needs a server read and speculative work can race the click. Keep both
   // links unprefetched.

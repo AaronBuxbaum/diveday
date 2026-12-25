@@ -254,8 +254,8 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           languages={languages}
           setLocale={setLocaleAction}
           languagePickerCopy={{
-            ariaLabel: t("shopChrome.languageAriaLabel"),
-            heading: t("shopChrome.languageHeading"),
+            languageAriaLabel: t("shopChrome.languageAriaLabel"),
+            languageHeading: t("shopChrome.languageHeading"),
           }}
         />
       ) : null}

@@ -4318,11 +4318,6 @@
       "extFound": "Found {name} with card number {number}",
       "matched": "PADI shows this certification. Marked certified."
     },
-    "diveProfile": {
-      "stop": "Safety stop · {minutes} min",
-      "max": "Max {depth}",
-      "minutes": "min"
-    },
     "seatPick": {
       "fare": "$95.00 × 1 diver",
       "total": "$95.00"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { WeekPager } from "./week-pager";
+import { WeekPager } from "./WeekPager";
 
 afterEach(cleanup);
 

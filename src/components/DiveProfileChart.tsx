@@ -1,3 +1,4 @@
+import type { DiverTranslator } from "@/i18n/messages";
 import {
   CHART_POINT_LIMIT,
   type ProfileSample,
@@ -10,18 +11,6 @@ import { mustExist } from "@/lib/platform/must-exist";
 const WIDTH = 320;
 const HEIGHT = 164;
 const PAD = { left: 30, right: 8, top: 8, bottom: 34 };
-
-export type DiveProfileLabels = {
-  /** "Safety stop · 3 min", worded for the stop the samples actually hold. */
-  // copy-type-ok: there when the rule was set
-  stop: (minutes: number) => string;
-  /** "Max 59 ft" */
-  // copy-type-ok: there when the rule was set
-  max: string;
-  /** "min" */
-  // copy-type-ok: there when the rule was set
-  minutes: string;
-};
 
 /** The first round step of 5, 10, 15 or 30 that keeps a dive's time axis to about five labels. */
 function minuteStep(totalMinutes: number): number {
@@ -42,12 +31,15 @@ function minuteStep(totalMinutes: number): number {
 export function DiveProfileChart({
   samples: allSamples,
   unit,
-  labels,
+  deepest,
+  t,
   className,
 }: {
   samples: readonly ProfileSample[];
   unit: "ft" | "m";
-  labels: DiveProfileLabels;
+  /** The deepest point in the reader's own unit ("59 ft"). */
+  deepest: string;
+  t: DiverTranslator;
   className: string;
 }) {
   const stats = profileStats(allSamples);
@@ -141,7 +133,7 @@ export function DiveProfileChart({
         textAnchor="middle"
         className="fill-muted text-[8px]"
       >
-        {labels.minutes}
+        {t("recap.profile.axisMinutes")}
       </text>
       {/* The safety stop: a band the line rests in near 5 m, found in the samples. */}
       {stop ? (
@@ -178,7 +170,7 @@ export function DiveProfileChart({
         textAnchor={maxAnchorEnd ? "end" : "start"}
         className="fill-foreground text-[8px] font-semibold"
       >
-        {labels.max}
+        {t("recap.profile.max", { depth: deepest })}
       </text>
       {stop ? (
         <text
@@ -187,7 +179,7 @@ export function DiveProfileChart({
           textAnchor={stopX > WIDTH / 2 ? "end" : "start"}
           className="fill-success-strong text-[7px] font-medium"
         >
-          {labels.stop(stopMinutes)}
+          {t("recap.profile.stop", { minutes: stopMinutes })}
         </text>
       ) : null}
     </svg>

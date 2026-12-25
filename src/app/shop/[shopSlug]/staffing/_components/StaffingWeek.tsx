@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow, ledgerRowBoxClass, ledgerRowRoomClass } from "@/components/ui/ledger";
-import { WeekPager } from "@/components/ui/week-pager";
+import { WeekPager } from "@/components/WeekPager";
 import {
   GAP_TONE,
   type GapCover,
