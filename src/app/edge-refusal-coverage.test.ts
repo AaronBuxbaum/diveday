@@ -1,15 +1,13 @@
-// source-read-ok: there when the rule was set
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 import { publicRouteShape } from "@/features/public-site/public-route-shape";
+import { config } from "@/proxy";
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(APP_DIR, "..", "..", "public");
-const PROXY_SOURCE = join(APP_DIR, "..", "proxy.ts");
 
 /**
  * **A public route cannot go back to answering 200 for a slug that names nothing** (ADR
@@ -186,17 +184,7 @@ describe("the edge refusal leaves every storefront route served", () => {
   });
 });
 
-/** The proxy's `config.matcher`, read off the source. */
-function proxyMatcher(): string[] {
-  const source = readFileSync(PROXY_SOURCE, "utf8");
-  const literal = /export const config = \{\s*matcher:\s*(\[[^\]]*\])/.exec(source)?.[1];
-  if (!literal) throw new Error("expected `export const config = { matcher: [...] }` in proxy.ts");
-  // Biome writes a trailing comma inside a wrapped array; JSON does not take one.
-  return z.array(z.string()).parse(JSON.parse(literal.replace(/,\s*\]$/, "]")));
-}
-
-const reachesProxy = (url: string) =>
-  unstable_doesMiddlewareMatch({ config: { matcher: proxyMatcher() }, url });
+const reachesProxy = (url: string) => unstable_doesMiddlewareMatch({ config, url });
 
 /** Every file under `public/`, as the URL path it is served at. */
 function publicFiles(dir = PUBLIC_DIR): string[] {
@@ -217,7 +205,7 @@ describe("the proxy matcher skips static files and nothing else", () => {
   const publicRoutes = pageRoutes().filter((route) => !route.startsWith(STAFF_PREFIX));
 
   it("reads the matcher", () => {
-    expect(proxyMatcher().length).toBeGreaterThan(0);
+    expect(config.matcher.length).toBeGreaterThan(0);
   });
 
   it("sends every dynamic public route through the proxy, whatever its last segment ends in", () => {

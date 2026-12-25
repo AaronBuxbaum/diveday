@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { nowDate } from "@/lib/time/clock";
-import { type ClientDiverMessageNamespace, messagesFor, messagesForNamespaces } from "./messages";
+import { type ClientDiverMessageNamespace, messagesForNamespaces } from "./messages";
 import { toDiverLocale } from "./settings";
 
 /**
@@ -25,8 +25,8 @@ import { toDiverLocale } from "./settings";
  * - `words`: always carried, never named. The product's invariant words ("Saving…",
  *   "Never mind") are about 20 keys and every diver page uses some of them, so a provider
  *   that had to remember to list `words` would be one more way to render a key as itself.
- * - `namespaces`: the top-level bundle sections the Client Components under
- *   this provider actually call `useTranslations()` for — required, and
+ * - `namespaces`: the smallest bundle sections (`waiver.doctor`) the Client Components
+ *   under this provider actually call `useTranslations()` for — required, and
  *   deliberately not defaulted to "everything," because the full diver bundle
  *   is ~80 KB and `messages` is serialized into the RSC payload of every page
  *   that mounts this provider. Grep the subtree for `useTranslations(` to find
@@ -55,10 +55,7 @@ export function DiverIntlProvider({
   return (
     <NextIntlClientProvider
       locale={resolved}
-      messages={{
-        ...messagesForNamespaces(resolved, namespaces),
-        words: messagesFor(resolved).words,
-      }}
+      messages={messagesForNamespaces(resolved, [...namespaces, "words"])}
       timeZone={timeZone}
       now={nowDate()}
       formats={{}}

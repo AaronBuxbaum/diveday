@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/gear/rentals";
+import { mustExist } from "@/lib/platform/must-exist";
 import { renderDiver } from "@/test/intl";
 import { aTrip, type TripOverrides } from "@/test/trip";
 import { BookSpotSection } from "./BookSpotSection";
@@ -409,6 +411,89 @@ describe("BookSpotSection rental gear at checkout", () => {
     // four places this form used to say the money.
     expect(screen.getByText("Rental gear", { selector: "dt" })).toBeInTheDocument();
     expect(loudFigures()).toEqual(["$135"]);
+  });
+
+  const gearContext = {
+    trip: trip(),
+    tripRef,
+    remaining: 6,
+    payAtBooking: true,
+    perDiverPriceCents: 12_000,
+    currency: "usd" as const,
+    locale: "en-US",
+    timeZone: "America/New_York",
+    rentalItems: ["bcd", "regulator", "wetsuit", "fins", "weights"],
+    rentalPricing: pricedRentals,
+  };
+
+  it("counts a known diver's last gear in the total before anything is touched", () => {
+    renderDiver(
+      <BookSpotSection
+        context={{
+          ...gearContext,
+          knownDiver: {
+            name: "Ana",
+            lines: [],
+            blankHref: "/s/reef-shop/trips/trip-1",
+            handoff: "handoff",
+            lead: { fullName: "Ana Reyes", email: null, phone: null },
+            lastGear: { nitrox: false, rentedKinds: ["bcd"] },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByLabelText(/^BCD/)).toBeChecked();
+    expect(loudFigures()).toEqual(["$135"]);
+  });
+
+  it("offers a link to a typed lead email, unless the diver is known or the form is framed", () => {
+    const offers = vi.fn();
+    const typeEmail = (context: Partial<ComponentProps<typeof BookSpotSection>["context"]>) => {
+      renderDiver(
+        <BookSpotSection context={{ ...gearContext, offerHandoff: offers, ...context }} />,
+      );
+      const email = screen.getByLabelText(/^Email/);
+      fireEvent.change(email, { target: { value: "ana@example.com" } });
+      fireEvent.blur(email);
+      cleanup();
+    };
+    typeEmail({});
+    expect(offers.mock.calls).toEqual([["ana@example.com"]]);
+    typeEmail({ tripRef: { ...tripRef, embed: true } });
+    typeEmail({
+      knownDiver: {
+        name: "Ana",
+        lines: [],
+        blankHref: "/s/reef-shop/trips/trip-1",
+        handoff: "handoff",
+        lead: { fullName: "Ana Reyes", email: null, phone: null },
+      },
+    });
+    expect(offers).toHaveBeenCalledOnce();
+  });
+
+  it("charges nothing for the gear of a diver who left the party, and does not bring it back", () => {
+    renderDiver(<BookSpotSection context={{ ...gearContext, requestedPartySize: 2 }} />);
+    fireEvent.click(mustExist(screen.getAllByLabelText("Need rental gear?")[1], "a gear question"));
+    fireEvent.click(screen.getByLabelText(/^BCD/));
+    expect(loudFigures()).toEqual(["$255"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /fewer/i }));
+    expect(loudFigures()).toEqual(["$120"]);
+    fireEvent.click(screen.getByRole("button", { name: /more/i }));
+    expect(loudFigures()).toEqual(["$240"]);
+  });
+
+  it("drops the gear when the group is held instead", () => {
+    renderDiver(<BookSpotSection context={{ ...gearContext, requestedPartySize: 2 }} />);
+    fireEvent.click(mustExist(screen.getAllByLabelText("Need rental gear?")[0], "a gear question"));
+    fireEvent.click(screen.getByLabelText(/^BCD/));
+
+    const hold = screen.getByRole("checkbox", { name: /hold/i });
+    fireEvent.click(hold);
+    expect(screen.queryByLabelText("Need rental gear?")).not.toBeInTheDocument();
+    fireEvent.click(hold);
+    expect(loudFigures()).toEqual(["$240"]);
   });
 
   it("shows no gear step when the shop hasn't priced any rental gear online", () => {

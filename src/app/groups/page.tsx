@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { EntryShell } from "@/components/account/EntryShell";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { TimezoneOptions } from "@/components/TimezoneOptions";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { timezonePickerLabels } from "@/i18n/timezone-picker-labels";
@@ -27,7 +28,8 @@ export const instant = true;
  */
 export default async function GroupsPage() {
   await connection();
-  const t = diverTranslator(await requestLocale());
+  const locale = await requestLocale();
+  const t = diverTranslator(locale);
   const { groupLabels, zoneLabels } = timezonePickerLabels(t);
   return (
     <div className="flex flex-1 flex-col">
@@ -38,38 +40,23 @@ export default async function GroupsPage() {
         description={t("groupList.start.description")}
         footer={<p>{t("groupList.start.footer")}</p>}
       >
-        <GroupStartForm
-          words={{
-            name: t("groupList.start.name"),
-            namePlaceholder: t("groupList.start.namePlaceholder"),
-            leaderName: t("groupList.start.leaderName"),
-            leaderEmail: t("groupList.start.leaderEmail"),
-            tripDate: t("groupList.start.tripDate"),
-            timeZone: t("groupList.start.timeZone"),
-            place: t("groupList.start.place"),
-            placePlaceholder: t("groupList.start.placePlaceholder"),
-            boatName: t("groupList.start.boatName"),
-            optional: t("common.optional"),
-            submit: t("groupList.start.submit"),
-            sending: t("words.busy.sending"),
-            errors: {
-              required: t("groupList.errors.required"),
-              invalid: t("groupList.errors.invalid"),
-              email: t("groupList.errors.email"),
-              past: t("groupList.errors.past"),
-            },
-            rateLimited: t("common.rateLimited"),
-          }}
-          timezoneOptions={
-            <TimezoneOptions
-              selected={DEFAULT_TIMEZONE}
-              groupLabels={groupLabels}
-              zoneLabels={zoneLabels}
-            />
-          }
-          defaultTimeZone={DEFAULT_TIMEZONE}
-          minDate={calendarDateInTimezone(nowDate(), DEFAULT_TIMEZONE)}
-        />
+        <DiverIntlProvider
+          locale={locale}
+          timeZone={DEFAULT_TIMEZONE}
+          namespaces={["groupList.start", "groupList.errors", "common"]}
+        >
+          <GroupStartForm
+            timezoneOptions={
+              <TimezoneOptions
+                selected={DEFAULT_TIMEZONE}
+                groupLabels={groupLabels}
+                zoneLabels={zoneLabels}
+              />
+            }
+            defaultTimeZone={DEFAULT_TIMEZONE}
+            minDate={calendarDateInTimezone(nowDate(), DEFAULT_TIMEZONE)}
+          />
+        </DiverIntlProvider>
       </EntryShell>
       <MarketingFooter />
     </div>

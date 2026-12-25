@@ -2,27 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EntryShell } from "@/components/account/EntryShell";
-import { DetectTimezone } from "@/components/DetectTimezone";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { SubmitButton } from "@/components/SubmitButton";
-import { SuggestShopLink } from "@/components/SuggestShopLink";
-import { TimezoneOptions } from "@/components/TimezoneOptions";
 import { buttonClass } from "@/components/ui/button";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
-import { controlClass, DateField, Field, FieldGrid, FormStatus } from "@/components/ui/form";
-import { GroupLabel } from "@/components/ui/group-label";
+import { FormStatus } from "@/components/ui/form";
 import { planCopyParams } from "@/features/money/billing";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
-import { MAX_FIRST_DAY_NAME, parseFirstDayFields } from "@/features/shop-setup/first-day";
+import { parseFirstDayFields } from "@/features/shop-setup/first-day";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { CURATED_TIMEZONE_KEYS } from "@/i18n/timezone-picker-labels";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
-import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 import { setUpHref } from "@/lib/reports/funnel";
-import { suggestShopSlug } from "@/lib/shop-setup/onboarding";
-import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import { OnboardDemoDoor } from "./_components/OnboardDemoDoor";
+import { type FieldErrorOf, OwnerSection, ShopSection } from "./_components/OnboardSections";
 import { SetupLinkField, setupLinkDoor } from "./_components/setup-link-door";
 import { onboardAction } from "./actions";
 import { onboardErrorField, onboardErrorMessage } from "./onboard-errors";
@@ -30,12 +22,6 @@ import { onboardErrorField, onboardErrorMessage } from "./onboard-errors";
 // `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-/**
- * The Clearwater group label — the one spelling of it
- * ([20260827-clearwater-surface-language](../../../docs/architecture/decisions/20260827-clearwater-surface-language.md),
- * decision 3), and the grammar this form's two sections wear as of ADR 20260827-first-light,
- * decision 1.
- */
 /**
  * Not a page anyone is sent to any more: every shop is set up by hand (ADR
  * 20260925-shops-are-set-up-by-hand), so it is out of the sitemap and out of the index. Without a
@@ -52,7 +38,6 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-// length-ok: over the limit when the rule was set
 export default async function OnboardPage({
   searchParams,
 }: {
@@ -78,8 +63,6 @@ export default async function OnboardPage({
   const opened = await setupLinkDoor(setup);
   if (opened.door !== "open") redirect(setUpHref("onboard-closed"));
 
-  // A hand-edited parameter loses itself and nothing else.
-  const firstDay = parseFirstDayFields({ boat, departure });
   const shopNameValue = shopName ?? opened.link.shopName;
 
   // The refusal lands on the box that earned it, not in a banner above the
@@ -87,16 +70,7 @@ export default async function OnboardPage({
   // submission as a whole falls back to the action row.
   const errorText = error ? onboardErrorMessage(t, error, { shopSlug }) : undefined;
   const errorField = error ? onboardErrorField(error) : undefined;
-  const fieldError = (field: ReturnType<typeof onboardErrorField>) =>
-    errorField === field ? errorText : undefined;
-  // The storefront address the shop link produces, minus the scheme: the owner
-  // is reading an address, not following a link, and `https://` in front of it
-  // is four characters of noise in a line whose whole job is the last word.
-  // Never a literal — a fork, a staging deploy and the e2e fleet each run on
-  // their own `APP_HOST`, and a hard-coded `dive.day` would tell all three the
-  // wrong thing (ADR 20260827-first-light, decision 1).
-  const storefrontHost = new URL(publicAppUrl() ?? APP_ORIGIN).host;
-
+  const fieldError: FieldErrorOf = (field) => (errorField === field ? errorText : undefined);
   return (
     <div className="flex flex-1 flex-col">
       <EntryShell
@@ -120,149 +94,21 @@ export default async function OnboardPage({
         {errorField && errorField !== "form" ? <FieldErrorFocus key={error} /> : null}
         <form action={onboardAction} className="flex flex-col gap-5">
           <SetupLinkField token={opened.token} />
-          <section className="flex flex-col gap-4">
-            <GroupLabel as="h2">{t("account.onboard.shopSectionTitle")}</GroupLabel>
-            <FieldGrid columns={2}>
-              <Field label={t("account.onboard.shopNameLabel")} error={fieldError("shopName")}>
-                <input
-                  id="shop-name"
-                  name="shopName"
-                  type="text"
-                  required
-                  autoComplete="organization"
-                  defaultValue={shopNameValue}
-                  placeholder={t("account.onboard.shopNamePlaceholder")}
-                  className={controlClass}
-                />
-              </Field>
-              <Field
-                label={t("account.onboard.shopLinkLabel")}
-                // `description`, not `hint`.
-                description={
-                  <SuggestShopLink
-                    nameId="shop-name"
-                    slugId="shop-slug"
-                    initialSlug={shopSlug ?? suggestShopSlug(shopNameValue)}
-                    urlLead={t("account.onboard.shopLinkUrlHint")}
-                    urlHost={storefrontHost}
-                    fieldError={fieldError("shopSlug")}
-                  />
-                }
-                error={fieldError("shopSlug")}
-              >
-                <input
-                  id="shop-slug"
-                  name="shopSlug"
-                  type="text"
-                  required
-                  defaultValue={shopSlug ?? suggestShopSlug(shopNameValue)}
-                  placeholder={t("account.onboard.shopLinkPlaceholder")}
-                  pattern="^[a-z0-9-]+$"
-                  title={t("account.onboard.shopLinkTitle")}
-                  className={controlClass}
-                />
-              </Field>
-            </FieldGrid>
-            <FieldGrid columns={1}>
-              <Field label={t("account.onboard.timezoneLabel")} error={fieldError("timezone")}>
-                {/* `required` is load-bearing twice over: the browser gate,
-                      and `Field`'s required asterisk, which it reads off this
-                      child's own props. */}
-                <select
-                  id="shop-timezone"
-                  name="timezone"
-                  required
-                  defaultValue={timezone || DEFAULT_TIMEZONE}
-                  className={controlClass}
-                >
-                  <TimezoneOptions
-                    selected={timezone || DEFAULT_TIMEZONE}
-                    groupLabels={{
-                      americas: t("account.onboard.timezoneGroup.americas"),
-                      caribbean: t("account.onboard.timezoneGroup.caribbean"),
-                      europeRedSea: t("account.onboard.timezoneGroup.europeRedSea"),
-                      asiaPacific: t("account.onboard.timezoneGroup.asiaPacific"),
-                      allZones: t("account.onboard.timezoneGroup.allZones"),
-                    }}
-                    zoneLabels={recordFrom(keysOf(CURATED_TIMEZONE_KEYS), (zone) =>
-                      t(CURATED_TIMEZONE_KEYS[zone]),
-                    )}
-                  />
-                </select>
-              </Field>
-              {/* Outside the Field, and rendering nothing: Field wires the
-                    label and the required marker by cloning a *single* native
-                    control child, so a sibling in that slot would silently
-                    cost this picker both. Preselects the device's own zone
-                    when the shop hasn't chosen one — a bounce back to this
-                    form carries `?timezone=`, and that answer always wins.
-                    `untouchedValue` is the same expression the `<select>`
-                    above uses for its `defaultValue`, so a shop that reaches
-                    the picker before this page hydrates keeps its pick. */}
-              <DetectTimezone
-                selectId="shop-timezone"
-                detect={!timezone}
-                untouchedValue={timezone || DEFAULT_TIMEZONE}
-              />
-            </FieldGrid>
-            <FieldGrid columns={2}>
-              <Field label={t("account.onboard.boatLabel")} hint={t("common.optional")}>
-                <input
-                  name="boat"
-                  type="text"
-                  defaultValue={firstDay.boatName ?? ""}
-                  placeholder={t("account.onboard.boatPlaceholder")}
-                  maxLength={MAX_FIRST_DAY_NAME}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("account.onboard.firstDepartureLabel")} hint={t("common.optional")}>
-                <DateField name="departure" type="time" defaultValue={firstDay.departure ?? ""} />
-              </Field>
-            </FieldGrid>
-          </section>
-
-          <section className="mt-2 flex flex-col gap-4">
-            <GroupLabel as="h2">{t("account.onboard.youSectionTitle")}</GroupLabel>
-            <FieldGrid columns={1}>
-              <Field label={t("account.onboard.fullNameLabel")} error={fieldError("ownerName")}>
-                <input
-                  name="ownerName"
-                  type="text"
-                  required
-                  autoComplete="name"
-                  defaultValue={ownerName ?? opened.link.contactName}
-                  placeholder={t("account.onboard.fullNamePlaceholder")}
-                  className={controlClass}
-                />
-              </Field>
-            </FieldGrid>
-            <FieldGrid columns={2}>
-              <Field label={t("account.common.email")} error={fieldError("ownerEmail")}>
-                <input
-                  name="ownerEmail"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  defaultValue={ownerEmail ?? opened.link.email}
-                  placeholder={t("account.onboard.emailPlaceholder")}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("account.common.password")} error={fieldError("ownerPassword")}>
-                <input
-                  name="ownerPassword"
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  placeholder={t("account.onboard.passwordPlaceholder")}
-                  minLength={8}
-                  maxLength={72}
-                  className={controlClass}
-                />
-              </Field>
-            </FieldGrid>
-          </section>
+          <ShopSection
+            t={t}
+            fieldError={fieldError}
+            shopName={shopNameValue}
+            shopSlug={shopSlug}
+            timezone={timezone}
+            // A hand-edited parameter loses itself and nothing else.
+            firstDay={parseFirstDayFields({ boat, departure })}
+          />
+          <OwnerSection
+            t={t}
+            fieldError={fieldError}
+            ownerName={ownerName ?? opened.link.contactName}
+            ownerEmail={ownerEmail ?? opened.link.email}
+          />
 
           <SubmitButton
             pendingLabel={t("account.onboard.settingUp")}

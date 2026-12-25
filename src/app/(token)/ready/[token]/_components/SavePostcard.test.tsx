@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
+import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { SavePostcard } from "./SavePostcard";
 
@@ -32,14 +34,7 @@ const POSTCARD: PostcardImage = {
   recordedBy: "Recorded by Blue Mantis Divers",
 };
 
-const COPY = {
-  lineLabel: "A line for yourself",
-  lineHint: "It goes on the picture and stays on your phone.",
-  linePlaceholder: "The eagle ray on the second tank",
-  save: "Save as image",
-  saving: "Saving…",
-  failed: "That didn’t save. Try again in a moment.",
-};
+const t = diverTranslator("en-US");
 
 let clicked: HTMLAnchorElement[];
 
@@ -80,15 +75,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const line = () => instance(screen.getByLabelText(COPY.lineLabel), HTMLTextAreaElement);
+const line = () =>
+  instance(screen.getByLabelText(t("recap.saveImage.lineLabel")), HTMLTextAreaElement);
 
 describe("the private line", () => {
   it("carries no name, so it cannot enter any FormData", () => {
-    render(
+    renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
@@ -99,11 +94,10 @@ describe("the private line", () => {
   });
 
   it("sits inside no form, and the component renders none", () => {
-    const { container } = render(
+    const { container } = renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
@@ -117,11 +111,10 @@ describe("the private line", () => {
   });
 
   it("says nothing about the link the page was reached by", () => {
-    const { container } = render(
+    const { container } = renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
@@ -133,18 +126,17 @@ describe("the private line", () => {
 
 describe("saving the picture", () => {
   it("draws the typed line into the card and hands the browser a PNG", async () => {
-    render(
+    renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="blue-mantis-dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
       </SavePostcard>,
     );
     fireEvent.change(line(), { target: { value: "  The eagle ray on the second tank  " } });
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
 
     await waitFor(() => expect(clicked).toHaveLength(1));
     expect(drawPostcard).toHaveBeenCalledTimes(1);
@@ -161,36 +153,34 @@ describe("saving the picture", () => {
   });
 
   it("leaves the card's line null when the diver typed nothing", async () => {
-    render(
+    renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
       </SavePostcard>,
     );
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
     await waitFor(() => expect(drawPostcard).toHaveBeenCalledTimes(1));
     expect(vi.mocked(drawPostcard).mock.calls[0][1].privateLine).toBeNull();
   });
 
   it("says so when the export fails instead of pretending it saved", async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    render(
+    renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
       </SavePostcard>,
     );
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(COPY.failed);
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("recap.saveImage.failed"));
     expect(clicked).toHaveLength(0);
   });
 });
@@ -218,17 +208,16 @@ describe("the share sheet on a phone (issue #1407)", () => {
   }
 
   function renderCard() {
-    render(
+    renderDiver(
       <SavePostcard
         postcard={POSTCARD}
         fileName="blue-mantis-dive-day.png"
-        copy={COPY}
         recordedBy={<p>Recorded by Blue Mantis Divers</p>}
       >
         <button type="button">Print log entry</button>
       </SavePostcard>,
     );
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
   }
 
   it("hands the card to the share sheet and clicks no anchor", async () => {
@@ -275,7 +264,9 @@ describe("the share sheet on a phone (issue #1407)", () => {
     });
     renderCard();
 
-    await waitFor(() => expect(screen.getByRole("button", { name: COPY.save })).not.toBeDisabled());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: t("recap.saveImage.save") })).not.toBeDisabled(),
+    );
     // Neither an alert nor a download behind their back.
     expect(screen.queryByRole("alert")).toBeNull();
     expect(clicked).toHaveLength(0);
@@ -288,7 +279,7 @@ describe("the share sheet on a phone (issue #1407)", () => {
     });
     renderCard();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(COPY.failed);
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("recap.saveImage.failed"));
     expect(clicked).toHaveLength(0);
   });
 });

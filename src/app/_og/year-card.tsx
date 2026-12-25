@@ -5,6 +5,8 @@ import {
   yearCardBackground,
   yearCardPalette,
 } from "@/features/reports/year-card";
+import type { DiverTranslator } from "@/i18n/messages";
+import { yearFacts, yearSentence } from "./year-card-words";
 
 /**
  * **The shop's year as one 3:2 image** — the pass's
@@ -12,35 +14,29 @@ import {
  * days. Drawn by the staff act on the year page ("Print the card").
  */
 
-/** Every string on the card, resolved by the route that renders it. */
-export type YearCardCopy = {
-  /** The shop's own name. */
-  // copy-type-ok: there when the rule was set
-  shopName: string;
-  /** "2026 · to Aug 27", or "2026 · since May", or just "2026". */
-  // copy-type-ok: there when the rule was set
-  range: string;
-  /** "2,907 divers. 262 boats out. 48 reefs and wrecks." */
-  // copy-type-ok: there when the rule was set
-  sentence: string;
-  /** The three facts: a figure and the line under it. */
-  // copy-type-ok: there when the rule was set
-  facts: { key: string; value: string; label: string }[];
-};
-
-export type YearCardYear = {
+export type YearCardYear = Pick<
+  ShopYearSummary,
+  "divers" | "boatsOut" | "siteCount" | "daysAtSea" | "boats" | "sites" | "busiestDay"
+> & {
   strip: Pick<ShopYearSummary["strip"][number], "day" | "fill">[];
 };
 
 export function YearCard({
   year,
-  copy,
+  shopName,
+  range,
   brandColor,
+  t,
+  locale,
 }: {
   year: YearCardYear;
-  copy: YearCardCopy;
+  shopName: string;
+  /** The year it covers (`yearRange`), or the month asked for. */
+  range: string;
   /** The shop's `#rrggbb`, or null for DiveDay's own lagoon. */
   brandColor: string | null;
+  t: DiverTranslator;
+  locale: string;
 }) {
   const palette = yearCardPalette(brandColor);
   return (
@@ -68,9 +64,9 @@ export function YearCard({
             textTransform: "uppercase",
           }}
         >
-          {copy.shopName}
+          {shopName}
         </div>
-        <div style={{ display: "flex", fontSize: 22, color: palette.muted }}>{copy.range}</div>
+        <div style={{ display: "flex", fontSize: 22, color: palette.muted }}>{range}</div>
       </div>
 
       <div
@@ -83,11 +79,11 @@ export function YearCard({
           maxWidth: 1000,
         }}
       >
-        {copy.sentence}
+        {yearSentence(year, t)}
       </div>
 
       <div style={{ display: "flex", gap: 40 }}>
-        {copy.facts.map((fact) => (
+        {yearFacts(year, t, locale).map((fact) => (
           <div key={fact.key} style={{ display: "flex", flexDirection: "column", flex: 1, gap: 8 }}>
             <div style={{ display: "flex", fontSize: 44, fontWeight: 700 }}>{fact.value}</div>
             <div

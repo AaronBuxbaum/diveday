@@ -2,17 +2,19 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { diverTranslator } from "@/i18n/messages";
+import { anElement } from "@/test/element-of";
 import { drawn, elementsOf } from "@/test/server-tree";
 import { MarketingIllustration } from "./MarketingIllustration";
-import { MarketingMockup } from "./MarketingSections";
 
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const { default: Home } = await import("@/app/(marketing)/page");
+const { HomeWalkSection } = await import("@/app/_components/HomeWalkSection");
 
 afterEach(cleanup);
 
@@ -35,10 +37,11 @@ describe("MarketingIllustration", () => {
     }
   }
   it("keeps product mockups alongside the website help and embeds copy", async () => {
-    const home = await drawn(Home());
-    const mockups = elementsOf(home, MarketingMockup);
+    const [walk] = elementsOf(await drawn(Home()), HomeWalkSection);
+    document.body.innerHTML = renderToStaticMarkup(anElement(walk));
+    const mockups = screen.getAllByRole("img", { hidden: true });
     expect(mockups.length).toBeGreaterThan(0);
-    for (const mockup of mockups) expect(mockup.props.label).toEqual(expect.any(String));
+    for (const mockup of mockups) expect(mockup).toHaveAccessibleName();
     const copy = readFileSync(
       join(process.cwd(), "src/i18n/locales/en-US/content/marketing.json"),
       "utf8",

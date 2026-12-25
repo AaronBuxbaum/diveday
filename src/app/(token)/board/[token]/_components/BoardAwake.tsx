@@ -1,17 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAfterDelay } from "@/components/use-after-delay";
 import { useInterval } from "@/components/use-interval";
+import { useScreenAwake } from "@/components/use-screen-awake";
 
 /** How often the wall reads the day again. */
 const REFRESH_MS = 5 * 60_000;
 
 /** Three missed refreshes: past this the wall says it is behind. */
 export const STALE_AFTER_MS = 15 * 60_000;
-
-type WakeLockSentinelLike = { release: () => Promise<void> };
-type WakeLockLike = { request: (type: "screen") => Promise<WakeLockSentinelLike> };
 
 /**
  * Keeps a lobby screen on the board: the display awake while the page is showing
@@ -29,40 +28,14 @@ export function BoardAwake({
   stale: string;
 }) {
   const router = useRouter();
-  const [behind, setBehind] = useState(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    // Read so a new render restarts the wait.
-    void renderedAt;
-    setBehind(false);
-    // effect-ok: over the limit when the rule was set
-    const timer = window.setTimeout(() => setBehind(true), STALE_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [renderedAt]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let lock: WakeLockSentinelLike | null = null;
-    const wakeLock: WakeLockLike | undefined =
-      "wakeLock" in navigator ? navigator.wakeLock : undefined;
-    const hold = () => {
-      if (!wakeLock || document.visibilityState !== "visible") return;
-      void wakeLock
-        .request("screen")
-        .then((sentinel) => {
-          lock = sentinel;
-        })
-        .catch(() => {
-          lock = null;
-        });
-    };
-    hold();
-    document.addEventListener("visibilitychange", hold);
-    return () => {
-      document.removeEventListener("visibilitychange", hold);
-      void lock?.release().catch(() => undefined);
-    };
-  }, []);
+  useScreenAwake();
   useInterval(() => router.refresh(), REFRESH_MS);
+  return <BehindNotice key={renderedAt} stale={stale} />;
+}
+
+function BehindNotice({ stale }: { stale: string }) {
+  const [behind, setBehind] = useState(false);
+  useAfterDelay(!behind, STALE_AFTER_MS, () => setBehind(true));
   return behind ? (
     // diveday:allow-type-ramp: a lobby screen read from across the room
     <p className="bg-warning-tint px-4 py-3 text-center text-xl font-bold text-warning sm:text-2xl">
