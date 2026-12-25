@@ -1,5 +1,6 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 
 /**
@@ -79,8 +80,7 @@ export function OfflineCounter({
           }
           return (
             <li key={diver.bookingId}>
-              <button
-                type="button"
+              <TapButton
                 disabled={busy || expired}
                 aria-busy={busy}
                 aria-pressed={arrived}
@@ -105,7 +105,7 @@ export function OfflineCounter({
                         }`}
                   </span>
                 </span>
-              </button>
+              </TapButton>
               {refusal}
             </li>
           );

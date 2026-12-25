@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { OFFLINE_NOTICE_CLASS } from "@/features/boarding/manifest-deck";
 import { getActiveOfflineShellVersion } from "@/features/boarding/offline";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
@@ -54,13 +55,12 @@ export function OfflineShellVersionBanner({ t }: { t: OfflineManifestTranslator 
         className={`mb-4 flex flex-wrap items-center gap-3 ${OFFLINE_NOTICE_CLASS} border-accent/40 bg-accent/10 font-semibold`}
       >
         {t("shared.offlineManifest.shellVersion.updateBanner")}
-        <button
-          type="button"
+        <TapButton
           onClick={() => window.location.reload()}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("shared.offlineManifest.shellVersion.refreshButton")}
-        </button>
+        </TapButton>
       </p>
     );
   }

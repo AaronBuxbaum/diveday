@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { RowMenu } from "./RowMenu";
+import { TapButton } from "./ui/TapButton";
 
 afterEach(() => {
   cleanup();
@@ -191,4 +193,20 @@ it("repositions and bounds an editor that grows asynchronously near the phone ba
     globalThis.ResizeObserver = previous;
     document.documentElement.style.removeProperty("--tabbar-h");
   }
+});
+
+it("waits for the page's code, then opens with focus on its first act", async () => {
+  const ui = (
+    <RowMenu label="More">
+      <TapButton>Mark done</TapButton>
+    </RowMenu>
+  );
+  const page = serverMarkup(ui);
+  const trigger = within(page).getByRole("button", { name: "More" });
+  expect(trigger).toBeDisabled();
+  await wake(page, ui);
+  await userEvent.click(trigger);
+  expect(within(page).getByRole("button", { name: "Mark done" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  expect(trigger).toHaveFocus();
 });

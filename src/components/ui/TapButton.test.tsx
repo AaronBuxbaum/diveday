@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { focusOnMount } from "@/components/focus-on-mount";
+import { serverMarkup, wake } from "@/test/server-markup";
+import { TapButton } from "./TapButton";
+
+afterEach(cleanup);
+
+describe("TapButton", () => {
+  it("takes no tap in the server's markup, and takes one once the page is live", async () => {
+    const onClick = vi.fn();
+    const ui = <TapButton onClick={onClick}>Go</TapButton>;
+    const page = serverMarkup(ui);
+    const button = within(page).getByRole("button", { name: "Go" });
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+
+    await wake(page, ui);
+    expect(within(page).getByRole("button", { name: "Go" })).toBe(button);
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the caller's disabled after the page is live", async () => {
+    const ui = <TapButton disabled>Go</TapButton>;
+    const page = serverMarkup(ui);
+    await wake(page, ui);
+    expect(within(page).getByRole("button")).toBeDisabled();
+  });
+
+  it("is live, and takes focus, in the first commit of a button mounted later", async () => {
+    const committed: boolean[] = [];
+    function Opens() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <TapButton onClick={() => setOpen(true)}>Open</TapButton>
+          {open ? (
+            <TapButton
+              ref={(button) => {
+                if (button) committed.push(button.disabled);
+                focusOnMount(button);
+              }}
+            >
+              Confirm
+            </TapButton>
+          ) : null}
+        </>
+      );
+    }
+    const page = serverMarkup(<Opens />);
+    await wake(page, <Opens />);
+    await userEvent.click(within(page).getByRole("button", { name: "Open" }));
+    expect(within(page).getByRole("button", { name: "Confirm" })).toHaveFocus();
+    expect(new Set(committed)).toEqual(new Set([false]));
+  });
+
+  it("never submits its form unless it is told to", () => {
+    render(
+      <>
+        <TapButton>Arm</TapButton>
+        <TapButton type="submit">Send</TapButton>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Arm" })).toHaveAttribute("type", "button");
+    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("type", "submit");
+  });
+});

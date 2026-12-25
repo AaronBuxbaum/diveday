@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
@@ -8,6 +8,7 @@ import {
   anOfflineManifest,
   anOfflineManifestEnvelope,
 } from "@/test/offline-manifest";
+import { serverMarkup, wake } from "@/test/server-markup";
 
 // The device's saved copies, as the reveal's no-signal fallback reads them.
 vi.mock("@/features/boarding/offline", () => ({
@@ -210,4 +211,20 @@ describe("MedicalAlertReveal", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(UNREADABLE)).toBeInTheDocument();
   });
+});
+
+it("waits for the page's code before it offers the words, or the emergency read", async () => {
+  const show = async () => ({ ok: true as const, text: ALERT });
+  const ui = (
+    <>
+      <MedicalAlertReveal t={t} show={show} unreadable={UNREADABLE} />
+      <MedicalAlertReveal t={t} emergency={show} unreadable={UNREADABLE} />
+    </>
+  );
+  const page = serverMarkup(ui);
+  const buttons = within(page).getAllByRole("button");
+  expect(buttons).toHaveLength(2);
+  for (const button of buttons) expect(button).toBeDisabled();
+  await wake(page, ui);
+  for (const button of buttons) expect(button).toBeEnabled();
 });

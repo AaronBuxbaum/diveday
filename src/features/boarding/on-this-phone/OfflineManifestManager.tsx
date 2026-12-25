@@ -6,6 +6,7 @@ import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
+import { TapButton } from "@/components/ui/TapButton";
 import { useInstantPassed } from "@/components/use-instant-passed";
 import { useReportedNotice } from "@/components/use-reported-notice";
 import { OfflineFreshnessPill, useDeckMutation } from "@/features/boarding/manifest-deck";
@@ -154,8 +155,7 @@ function DeviceCopyDetails({
         ) : null}
       </div>
       <div className="flex flex-col gap-3 sm:min-w-52">
-        <button
-          type="button"
+        <TapButton
           disabled={busy}
           onClick={() => refresh({ manual: true })}
           className={buttonClass({
@@ -169,7 +169,7 @@ function DeviceCopyDetails({
               ? "trips.offlineManifestManager.refreshingLabel"
               : "trips.offlineManifestManager.refreshNowLabel",
           )}
-        </button>
+        </TapButton>
         {saved ? (
           // `secondary`: the standby door must not outshout the roll call.
           <a

@@ -7,6 +7,7 @@ import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import {
   DeckRollCall,
@@ -146,13 +147,12 @@ function TripDetails({
       </a>
       {view.expired ? null : (
         <p className="mt-2">
-          <button
-            type="button"
+          <TapButton
             onClick={onPaper}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             {t("shared.offlineManifest.sheet.door")}
-          </button>
+          </TapButton>
         </p>
       )}
 

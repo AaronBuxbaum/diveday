@@ -1,5 +1,6 @@
 import { RollCallMark, type RollCallMarkState } from "@/components/RollCallMark";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
 
 /**
@@ -80,8 +81,7 @@ export function RollCallMarkTap({
   onTap: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <TapButton
       aria-label={label}
       aria-busy={busy}
       disabled={busy}
@@ -89,6 +89,6 @@ export function RollCallMarkTap({
       className={ROLL_CALL_MARK_BUTTON_CLASS}
     >
       <RollCallMark state={state} />
-    </button>
+    </TapButton>
   );
 }

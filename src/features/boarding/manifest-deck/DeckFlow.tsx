@@ -6,6 +6,7 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, DateField } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { ITEM_TITLE_CLASS, SHELL_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { useAfterDelay } from "@/components/use-after-delay";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
@@ -63,9 +64,9 @@ export function DeckPersonChip({
   const open = useContext(DeckOpenPersonContext);
   if (!open) return <span className={className}>{label}</span>;
   return (
-    <button type="button" className={className} onClick={() => open(id)}>
+    <TapButton className={`${className} disabled:opacity-70`} onClick={() => open(id)}>
       {label}
-    </button>
+    </TapButton>
   );
 }
 
@@ -97,8 +98,7 @@ function DeckFind({
           .filter((item) => item.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
           .map((item) => (
             <li key={item.id}>
-              <button
-                type="button"
+              <TapButton
                 aria-label={
                   people.some((other) => other.id !== item.id && other.name === item.name)
                     ? `${item.name} · ${item.role}`
@@ -109,7 +109,7 @@ function DeckFind({
               >
                 {item.name}
                 <span className="ms-auto text-sm text-muted">{item.role}</span>
-              </button>
+              </TapButton>
             </li>
           ))}
       </ul>
@@ -144,14 +144,13 @@ function DeckObservation({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      <button
-        type="button"
+      <TapButton
         disabled={busy}
         className={buttonClass({ variant: "link" })}
         onClick={() => onChange("")}
       >
         {t("manifest.deck.now")}
-      </button>
+      </TapButton>
     </div>
   );
 }
@@ -193,14 +192,13 @@ function DeckFooter({
 }) {
   return (
     <div data-device-text-deck-pair className="grid grid-cols-2 border-t border-border pt-2">
-      <button
-        type="button"
+      <TapButton
         disabled={busy}
         className={buttonClass({ variant: "link", className: "min-h-11" })}
         onClick={onFind}
       >
         {t("manifest.deck.find")}
-      </button>
+      </TapButton>
       <details ref={detailsRef} className="group/more contents [&::details-content]:col-span-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
           {t("manifest.deck.details")}
@@ -308,12 +306,11 @@ function DeckHome({
         </p>
       ) : null}
       {hasAttention ? (
-        <button type="button" className={PRIMARY_CLASS} onClick={onAttention}>
+        <TapButton className={PRIMARY_CLASS} onClick={onAttention}>
           {t("manifest.deck.review")}
-        </button>
+        </TapButton>
       ) : null}
-      <button
-        type="button"
+      <TapButton
         className={
           hasAttention
             ? buttonClass({ variant: "secondary", size: "boat", className: "w-full" })
@@ -323,7 +320,7 @@ function DeckHome({
         onClick={onStart}
       >
         {t("manifest.deck.start")}
-      </button>
+      </TapButton>
     </div>
   );
 }
@@ -359,15 +356,14 @@ function DeckHeader({
     <>
       <div data-device-text-deck-header className="flex items-center justify-between gap-3">
         <h1 className={ITEM_TITLE_CLASS} aria-label={t("manifest.deck.title")}>
-          <button
-            type="button"
+          <TapButton
             disabled={busy}
             aria-label={t("manifest.deck.home")}
             className={buttonClass({ variant: "link", flush: "padded" })}
             onClick={onHome}
           >
             {t("manifest.deck.title")}
-          </button>
+          </TapButton>
         </h1>
         {exit}
       </div>
@@ -377,14 +373,13 @@ function DeckHeader({
       <p className="mt-1 text-base font-semibold tabular-nums">{progress}</p>
       {status}
       {deviceNotice ? (
-        <button
-          type="button"
+        <TapButton
           data-deck-device-status
           className={buttonClass({ variant: "danger", className: "mt-2 w-full text-start" })}
           onClick={onDeviceNotice}
         >
           {deviceNotice}
-        </button>
+        </TapButton>
       ) : null}
       {observation ? (
         <p className="mt-1 text-sm font-semibold text-warning-strong">
@@ -438,15 +433,15 @@ function DeckReceiptPanel({
         </p>
       ) : null}
       {person.requiresReview ? (
-        <button type="button" className={`${NAVIGATION_CLASS} mt-4`} onClick={onReview}>
+        <TapButton className={`${NAVIGATION_CLASS} mt-4`} onClick={onReview}>
           {t("manifest.deck.review")}
-        </button>
+        </TapButton>
       ) : (
         <div className="mt-2">{person.undo}</div>
       )}
-      <button type="button" disabled={busy} className={`${PRIMARY_CLASS} mt-2`} onClick={onNext}>
+      <TapButton disabled={busy} className={`${PRIMARY_CLASS} mt-2`} onClick={onNext}>
         {t("manifest.deck.next")}
-      </button>
+      </TapButton>
     </>
   );
 }
@@ -469,22 +464,20 @@ function DeckRecordPanel({
       {person.status ? <p className="mt-2 text-sm font-semibold">{person.status}</p> : null}
       <div className="mt-5 [@media(max-height:640px)]:mt-2">{person.record}</div>
       <div data-device-text-deck-pair className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
+        <TapButton
           disabled={busy}
           className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
           onClick={onException}
         >
           {t("manifest.deck.exception")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           disabled={busy}
           className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
           onClick={onLater}
         >
           {t("manifest.deck.later")}
-        </button>
+        </TapButton>
       </div>
     </>
   );
@@ -506,9 +499,9 @@ function DeckAttention({
         .filter((item) => item.attention)
         .map((item) => (
           <div key={item.id}>
-            <button type="button" className={NAVIGATION_CLASS} onClick={() => onOpen(item.id)}>
+            <TapButton className={NAVIGATION_CLASS} onClick={() => onOpen(item.id)}>
               {item.name}
-            </button>
+            </TapButton>
           </div>
         ))}
     </div>
@@ -729,14 +722,13 @@ export function DeckFlow({
             <DeckLastReceipt person={lastStands} {...{ receipt, t, isDeparture }} />
           ) : null}
           {hasAttention && screen !== "attention" ? (
-            <button
-              type="button"
+            <TapButton
               disabled={busy}
               className={buttonClass({ variant: "danger", className: "mt-3 w-full" })}
               onClick={() => dispatch({ type: "show", screen: "attention" })}
             >
               {t("manifest.deck.attention")}
-            </button>
+            </TapButton>
           ) : null}
           <DeckScreen
             {...{

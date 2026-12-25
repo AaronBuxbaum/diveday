@@ -5,6 +5,7 @@ import { vibrate } from "@/components/haptics";
 import { refusePress, wasMultiTouch } from "@/components/roll-call-touch-guard";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
@@ -99,8 +100,7 @@ function SavedPersonButton({
   const [pending, setPending] = useState(false);
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         disabled={disabled || pending || deck?.held === true}
         aria-busy={pending}
         className={buttonClass({ size: "deck", className: "w-full" })}
@@ -118,7 +118,7 @@ function SavedPersonButton({
         }}
       >
         {pending ? controls.t("words.busy.saving") : label}
-      </button>
+      </TapButton>
       {toast}
     </>
   );
@@ -142,8 +142,7 @@ function UndoButton({
   const resting = brief ? controls.t("shared.undoToast.undo") : label;
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         disabled={disabled || pending}
         aria-busy={pending}
         aria-label={brief ? label : undefined}
@@ -162,7 +161,7 @@ function UndoButton({
         }}
       >
         {pending ? controls.t("words.busy.saving") : resting}
-      </button>
+      </TapButton>
       {toast}
     </>
   );
