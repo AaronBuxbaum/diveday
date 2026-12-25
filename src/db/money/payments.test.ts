@@ -5,7 +5,8 @@ import { cancelBooking } from "@/db/bookings/bookings";
 import { type PaymentStatus, paymentStatus, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { paymentTransitionRefusal } from "@/lib/money/payment-transition";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/money/payment-transition";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
@@ -110,11 +111,17 @@ describe("setBookingPaymentIfNotFinal", () => {
       .where(eq(tripsWithDeleted.id, reef.id));
     const rollback = new Error("rollback one pair");
     const disagreements: string[] = [];
-    for (const provider of [null, "stripe", "mixed"]) {
+    const seats = [
+      { paidBy: "by hand", provider: null, handHeldCents: 0 },
+      { paidBy: "by card", provider: "stripe", handHeldCents: 0 },
+      { paidBy: "by card and cash", provider: "stripe", handHeldCents: 4_000 },
+    ];
+    for (const { paidBy, provider, handHeldCents } of seats) {
       for (const currentStatus of paymentStatus.enumValues) {
         for (const next of paymentStatus.enumValues) {
           let after: PaymentStatus | undefined;
           let returned: PaymentStatus | undefined;
+          let alsoByHand = false;
           await db
             .transaction(async (tx) => {
               const shared = {
@@ -122,12 +129,13 @@ describe("setBookingPaymentIfNotFinal", () => {
                 bookingId: entry.booking.id,
                 currency: "usd" as const,
                 amountCents: 10_000,
-                manualHeldCents: 0,
+                handHeldCents,
                 provider,
                 // One source throughout, so only the status rule can decide.
                 providerRef: "pi_same_source",
               };
-              await setBookingPayment(tx, { ...shared, status: currentStatus });
+              const before = await setBookingPayment(tx, { ...shared, status: currentStatus });
+              alsoByHand = before?.alsoByHand === true;
               const row = await settleReceipt(tx, { ...shared, status: next });
               returned = row?.status;
               after = (await getBookingPayment(tx, shop.id, entry.booking.id))?.status;
@@ -137,17 +145,20 @@ describe("setBookingPaymentIfNotFinal", () => {
               if (error !== rollback) throw error;
             });
           const refusal = paymentTransitionRefusal(
-            { status: currentStatus, provider },
+            { status: currentStatus, provider, alsoByHand },
             { status: next, takesNewMoney: true },
             "provider",
           );
-          // A deposit event replayed after the balance settled keeps "paid".
-          const written = currentStatus === "paid" && next === "deposit_paid" ? "paid" : next;
+          if (isCapturedPaymentStatus(currentStatus)) expect(alsoByHand).toBe(handHeldCents > 0);
+          // A deposit event replayed after the balance settled keeps "paid", and so does any event beside cash.
+          const keepsPaid = next === "deposit_paid" || handHeldCents > 0;
+          const written =
+            currentStatus === "paid" && keepsPaid && !isFinalPaymentStatus(next) ? "paid" : next;
           const expected = refusal === null ? written : currentStatus;
           // A refusal still answers with the payment as it stands.
           if (after !== expected || returned !== expected) {
             disagreements.push(
-              `${provider ?? "by hand"}: ${currentStatus} -> ${next} gave ${after} (returned ${returned}), rule says ${expected}`,
+              `${paidBy}: ${currentStatus} -> ${next} gave ${after} (returned ${returned}), rule says ${expected}`,
             );
           }
         }
@@ -192,7 +203,7 @@ describe("setBookingPaymentIfNotFinal", () => {
           ...shared,
           status: "paid",
           amountCents: 18_000,
-          provider: "mixed",
+          provider: "stripe",
           providerRef: "pi_original",
         });
         const row = await settleReceipt(tx, {

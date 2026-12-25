@@ -442,7 +442,7 @@ function expectEveryMoveAllowed(before: number, trail: readonly TrailEvent[], co
     const by = to.operation === "manual_mark" ? "hand" : "provider";
     expect(
       paymentTransitionAllowed(
-        { status: from.status, provider: "stripe" },
+        { status: from.status, provider: "stripe", alsoByHand: false },
         { status: to.status },
         by,
       ),
@@ -535,12 +535,12 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
     ).toMatchInlineSnapshot(`
       {
         "faults": {
-          "a desk invoice misses the seat": 28,
+          "a desk invoice misses the seat": 16,
           "a repeated payment message lands a waiting payment twice": 2,
           "a waiting payment is still listed whole after its refund": 14,
         },
-        "states": 734,
-        "steps": 1335,
+        "states": 749,
+        "steps": 1346,
       }
     `);
   }, 120_000);

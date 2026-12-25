@@ -3,7 +3,6 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
-import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { bookingPaymentsFor, getBookingPayment } from "./payments";
 
 const ctx = fileScopedShopContext();
@@ -56,21 +55,7 @@ describe("setBookingPayment amounts held by hand", () => {
       currency: "usd",
       amountCents: 1000,
     });
-    expect((await getBookingPayment(db, shopId, bookingId))?.manualHeldCents).toBe(1000);
-  });
-
-  it("honours an explicit zero held by hand", async () => {
-    sourcesDisagreeBecause("money taken by hand names none of it as held");
-    const { db, shopId, bookingId } = await seat();
-    await setBookingPayment(db, {
-      shopId,
-      bookingId,
-      status: "paid",
-      currency: "usd",
-      amountCents: 1000,
-      manualHeldCents: 0,
-    });
-    expect((await getBookingPayment(db, shopId, bookingId))?.manualHeldCents).toBe(0);
+    expect((await getBookingPayment(db, shopId, bookingId))?.handHeldCents).toBe(1000);
   });
 
   it("holds nothing for a seat that is not paid", async () => {
@@ -82,7 +67,7 @@ describe("setBookingPayment amounts held by hand", () => {
       currency: "usd",
       amountCents: 1000,
     });
-    expect((await getBookingPayment(db, shopId, bookingId))?.manualHeldCents).toBe(0);
+    expect((await getBookingPayment(db, shopId, bookingId))?.handHeldCents).toBe(0);
   });
 
   it("holds nothing after a full refund, whatever the caller says", async () => {
@@ -93,10 +78,10 @@ describe("setBookingPayment amounts held by hand", () => {
       status: "refunded",
       currency: "usd",
       amountCents: 700,
-      manualHeldCents: 500,
+      handHeldCents: 500,
     });
     const payment = await getBookingPayment(db, shopId, bookingId);
-    expect(payment?.manualHeldCents).toBe(0);
+    expect(payment?.handHeldCents).toBe(0);
     expect(payment?.amountCents).toBe(0);
   });
 });

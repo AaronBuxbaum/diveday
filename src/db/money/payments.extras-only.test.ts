@@ -16,7 +16,7 @@ import {
   recordPaymentOnOpenOrder,
 } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
-import { getBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
@@ -346,10 +346,10 @@ describe("any money toward the fare clears the check beside an extra", () => {
       bookingId: seat,
       status: "deposit_paid",
       amountCents: RENTAL + 100,
-      manualHeldCents: 100,
+      handHeldCents: 100,
       currency: "usd",
       method: "cash",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: current?.providerRef,
     });
     expect(await paymentBlockers()).toEqual([]);
@@ -363,12 +363,11 @@ describe("any money toward the fare clears the check beside an extra", () => {
       .where(eq(orders.stripeInvoiceId, current?.providerRef ?? ""));
     if (!extra) throw new Error("no extra");
     advanceClock();
-    await setBookingPayment(ctx.db, {
+    await setSeatSource(ctx.db, {
       shopId: ctx.shop.id,
       bookingId: seat,
       status: "paid",
-      amountCents: RENTAL,
-      manualHeldCents: 0,
+      source: { from: "hand", holds: 0 },
       currency: "usd",
       provider: "stripe",
       providerRef: current?.providerRef,

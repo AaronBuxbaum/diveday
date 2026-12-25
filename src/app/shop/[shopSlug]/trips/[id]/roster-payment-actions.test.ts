@@ -27,7 +27,7 @@ async function partlyRefundedSeat() {
     bookingId,
     status: "partly_refunded",
     amountCents: 9_000,
-    manualHeldCents: 9_000,
+    handHeldCents: 9_000,
     currency: "usd",
     method: "cash",
   });

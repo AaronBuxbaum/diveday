@@ -78,7 +78,6 @@ describe("a failed refund the checkout takes back and the seat does not", () => 
         shopId: two.shopId,
         bookingId: two.bookingId,
         status: "paid",
-        amountCents: 0,
         currency: "usd",
         provider,
         source: { from: provider },

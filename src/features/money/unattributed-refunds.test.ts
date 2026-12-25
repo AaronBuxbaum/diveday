@@ -166,9 +166,9 @@ describe("attributeUnattributedRefund", () => {
       bookingId: lead,
       status: "paid",
       amountCents: 17_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: checkout.stripeSessionId,
       method: "cash",
     });
@@ -187,8 +187,8 @@ describe("attributeUnattributedRefund", () => {
     expect(await getBookingPayment(db, shop.id, lead)).toMatchObject({
       status: "partly_refunded",
       amountCents: 7_000,
-      manualHeldCents: 7_000,
-      provider: "mixed",
+      handHeldCents: 7_000,
+      alsoByHand: true,
       providerRef: checkout.stripeSessionId,
       method: "cash",
     });
@@ -204,9 +204,9 @@ describe("attributeUnattributedRefund", () => {
       bookingId: lead,
       status: "paid",
       amountCents: 17_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: checkout.stripeSessionId,
       method: "cash",
     });
@@ -249,7 +249,7 @@ describe("attributeUnattributedRefund", () => {
     );
     expect(await getBookingPayment(db, shop.id, lead)).toMatchObject({
       amountCents: 7_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
     });
     expect(
       await setBookingPayment(db, {
@@ -258,12 +258,12 @@ describe("attributeUnattributedRefund", () => {
         status: "paid",
         currency: "usd",
         amountCents: 8_000,
-        manualHeldCents: 8_000,
-        provider: "mixed",
+        handHeldCents: 8_000,
+        provider: "stripe",
         providerRef: checkout.stripeSessionId,
         method: "cash",
       }),
-    ).toMatchObject({ status: "paid", manualHeldCents: 8_000 });
+    ).toMatchObject({ status: "paid", handHeldCents: 8_000 });
   });
 
   it("writes the refund onto the seat staff picked and clears the queue", async () => {

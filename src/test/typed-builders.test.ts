@@ -369,9 +369,7 @@ describe("the typed test builders", () => {
     expect([row.payment.bookingId, row.trip.id]).toEqual(["b-7", "trip-7"]);
     expect(row.payment.shopId).toBe(row.booking.shopId);
     expect(aProfileBookingPayment({ payment: { status: "paid" } }).payment.method).toBe("cash");
-    expect(aBookingPayment().manualHeldCents).toBeLessThanOrEqual(
-      aBookingPayment().amountCents ?? 0,
-    );
+    expect(aBookingPayment().handHeldCents).toBeLessThanOrEqual(aBookingPayment().amountCents ?? 0);
     expect(aProfileOrder().trip).toBeNull();
     expect(aProfileOrder({ order: { bookingId: "b-7" }, trip: { id: "trip-7" } }).trip?.id).toBe(
       "trip-7",

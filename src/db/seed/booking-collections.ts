@@ -39,7 +39,6 @@ export async function seedBookingCollections(
         providerRef: checkout.stripeSessionId,
         operation: "checkout_settled",
         amountCents: checkout.settledTotalCents,
-        manualHeldCents: 0,
         ...receiptColumns({ checkoutId: checkout.id }),
         sourceHeldCents: checkout.settledTotalCents,
         occurredAt: checkout.completedAt,
@@ -82,14 +81,14 @@ export async function seedBookingCollections(
   const marks = sql.join(
     manual.map(
       (payment) =>
-        sql`(${payment.id}::uuid, ${payment.amountCents ?? 0}::integer, ${payment.method ?? "other"}::manual_payment_method, ${payment.recordedByPersonId ?? actorId}::uuid)`,
+        sql`(${payment.id}::uuid, ${payment.method ?? "other"}::manual_payment_method, ${payment.recordedByPersonId ?? actorId}::uuid)`,
     ),
     sql`, `,
   );
   await db.execute(sql`
     update ${bookingPaymentEvents}
-    set manual_held_cents = mark.held, method = mark.method, recorded_by_person_id = mark.recorded_by
-    from (values ${marks}) as mark(id, held, method, recorded_by)
+    set method = mark.method, recorded_by_person_id = mark.recorded_by
+    from (values ${marks}) as mark(id, method, recorded_by)
     where ${bookingPaymentEvents.id} = mark.id`);
   await db.insert(collectionEntries).values(
     manual.map((payment) => ({

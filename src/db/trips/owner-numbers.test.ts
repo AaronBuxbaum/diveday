@@ -12,7 +12,7 @@ import {
   tripBlowouts,
   tripDives,
   tripLenses,
-  type tripsWithDeleted,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import {
@@ -37,6 +37,11 @@ import {
   insertTrip,
   insertTripAssignment,
 } from "@/test/rows";
+import {
+  BALANCE_CENTS,
+  DEPOSIT_CENTS,
+  seatPaidByTwoCheckouts,
+} from "@/test/seat-paid-by-two-checkouts";
 import { weatherCallsInWindow } from "./blowouts";
 
 /**
@@ -490,6 +495,53 @@ describe("weatherCallsInWindow (item 27)", () => {
         timeZone: TZ,
       }),
     ).toMatchObject({ departures: 0, divers: 0, refundedCents: 0 });
+  });
+
+  it("counts a deposit refunded twice once, when its first refund failed", async () => {
+    const db = await unseededTestDb();
+    const shopId = await shopRow(db, "weather-refund-failed");
+    const two = await seatPaidByTwoCheckouts(db, shopId);
+    const [seat] = await db
+      .select({ tripId: bookings.tripId, personId: bookings.personId })
+      .from(bookings)
+      .where(eq(bookings.id, two.bookingId));
+    if (!seat) throw new Error("seat missing");
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, seat.tripId));
+    const [call] = await db
+      .insert(tripBlowouts)
+      .values({
+        shopId,
+        tripId: seat.tripId,
+        calledByPersonId: await person(db, shopId, "Dana Reyes"),
+        calledAt: nowDate(),
+        cause: "weather",
+      })
+      .returning();
+    if (!call) throw new Error("blowout insert failed");
+    await db
+      .insert(tripBlowoutDivers)
+      .values({ shopId, blowoutId: call.id, bookingId: two.bookingId, personId: seat.personId });
+    await two.pay("deposit");
+    await two.pay("balance");
+    const refunded = async () =>
+      (
+        await weatherCallsInWindow(db, shopId, {
+          startUtc: new Date("2031-08-01T00:00:00Z"),
+          endUtc: new Date("2031-09-01T00:00:00Z"),
+          timeZone: TZ,
+        })
+      ).refundedCents;
+    await two.refunded("deposit", DEPOSIT_CENTS);
+    expect(await refunded()).toBe(0);
+    await two.refunded("balance", BALANCE_CENTS);
+    expect(await refunded()).toBe(DEPOSIT_CENTS + BALANCE_CENTS);
+    await two.failed("deposit", "re_two_deposit", DEPOSIT_CENTS);
+    await two.refunded("deposit", 2 * DEPOSIT_CENTS);
+    expect(await two.seat()).toMatchObject({ status: "refunded" });
+    expect(await refunded()).toBe(DEPOSIT_CENTS + BALANCE_CENTS);
   });
 
   it("leaves out a departure reinstated after the call, which sailed (dive-domain review F2)", async () => {

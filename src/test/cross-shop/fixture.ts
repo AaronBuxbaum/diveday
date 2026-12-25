@@ -797,7 +797,6 @@ async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, u
   await setSeatSource(db, {
     ...seat,
     status: "refunded",
-    amountCents: 0,
     source: { from: "decision" },
   });
   await db

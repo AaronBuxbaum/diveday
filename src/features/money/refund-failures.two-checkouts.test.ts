@@ -103,7 +103,7 @@ it("puts the deposit back on a seat whose cash was handed back too, pointed at t
     shopId: ctx.shop.id,
     bookingId: two.bookingId,
     currency: "usd",
-    provider: "mixed",
+    provider: "stripe",
     providerRef: two.sessionIds.balance,
     method: "cash",
   } as const;
@@ -111,11 +111,11 @@ it("puts the deposit back on a seat whose cash was handed back too, pointed at t
     ...byHand,
     status: "paid",
     amountCents: DEPOSIT_CENTS + BALANCE_CENTS + CASH_CENTS,
-    manualHeldCents: CASH_CENTS,
+    handHeldCents: CASH_CENTS,
   });
   await two.refunded("deposit", DEPOSIT_CENTS);
   await two.refunded("balance", BALANCE_CENTS);
-  expect(await two.seat()).toMatchObject({ provider: "mixed", amountCents: CASH_CENTS });
+  expect(await two.seat()).toMatchObject({ alsoByHand: true, amountCents: CASH_CENTS });
   await setBookingPayment(ctx.db, { ...byHand, status: "refunded" });
 
   await two.failed("deposit", "re_two_deposit", DEPOSIT_CENTS);
@@ -199,9 +199,9 @@ describe("a failed refund on a seat whose balance an order invoice paid", () => 
       status: "paid",
       currency: "usd",
       amountCents: DEPOSIT_CENTS + BALANCE_CENTS + CASH_CENTS,
-      manualHeldCents: CASH_CENTS,
-      provider: "mixed",
-      providerRef: null,
+      handHeldCents: CASH_CENTS,
+      provider: "stripe",
+      providerRef: (await two.seat())?.providerRef,
       method: "cash",
     });
     await two.refunded("balance", BALANCE_CENTS);
@@ -211,7 +211,7 @@ describe("a failed refund on a seat whose balance an order invoice paid", () => 
     expect(await two.seat()).toMatchObject({
       status: "paid",
       amountCents: DEPOSIT_CENTS + BALANCE_CENTS + CASH_CENTS,
-      manualHeldCents: CASH_CENTS,
+      handHeldCents: CASH_CENTS,
     });
   });
 });
