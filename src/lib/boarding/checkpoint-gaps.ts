@@ -96,7 +96,7 @@ export function previousCheckpointGaps(
   const gaps = new Map<RollCallCheckpoint, CheckpointGap>();
   const counted = crewInAfterDiveCount(manifests);
   manifests.forEach((manifest, index) => {
-    const before = index > 0 ? manifests[index - 1] : undefined;
+    const before = manifests[index - 1];
     const gap = before && before.checkpoint !== "departure" ? unmarkedAt(before, counted) : null;
     if (gap) gaps.set(manifest.checkpoint, gap);
   });
@@ -152,9 +152,9 @@ export function laterCheckpointMissing(
     manifest.summary.boarded > 0 ||
     manifest.summary.notBackAboard > 0 ||
     manifest.crew.some((member) => recordedState(member.rollCall));
-  const latest = manifests.findLast(hasResult);
-  if (!latest || manifests.indexOf(latest) <= printedAt) return null;
-  const later = manifests.slice(printedAt + 1, manifests.indexOf(latest) + 1);
+  const later = manifests.slice(printedAt + 1);
+  const latest = later.findLast(hasResult);
+  if (!latest) return null;
   const unresolved = (
     people: (manifest: (typeof manifests)[number]) => readonly NamedResult[],
   ): string[] => {
