@@ -512,15 +512,20 @@ async function writePreDepartureCheck(
     ...(noteDisposition ? { noteDisposition } : {}),
   });
 
-  const replayed = await replayedCheck(tx, input);
-  if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
+  const again = async () => {
+    const written = await replayedCheck(tx, input);
+    return written && noteDisposition ? { ...written, noteDisposition } : written;
+  };
+
+  const replayed = await again();
+  if (replayed) return replayed;
 
   const trip = await lockTripForCheck(tx, input);
   // Asked again under that lock, where the first request's commit shows.
   // Without it a replayed `cleared` reads its own first copy as the newest
   // row and is refused as superseded.
-  const committed = await replayedCheck(tx, input);
-  if (committed) return noteDisposition ? { ...committed, noteDisposition } : committed;
+  const committed = await again();
+  if (committed) return committed;
   if (!trip) return refuse("trip_unavailable");
   if (!(await checklistItemStands(tx, input))) return refuse("item_unavailable");
 
