@@ -17,6 +17,7 @@ import {
   type PreDepartureCheckStatus,
 } from "@/lib/boarding/pre-departure-check";
 import { log } from "@/lib/platform/log";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { publishManifestEvent } from "./manifest-events";
@@ -391,7 +392,7 @@ async function lockTripForCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
     )
     .limit(1)
     .for("no key update", { of: tripsWithDeleted });
-  return trip ?? null;
+  return orNull(trip);
 }
 
 async function checklistItemStands(
@@ -492,8 +493,8 @@ async function writePreDepartureCheck(
   const source = input.source ?? "live";
   // An offline tap is never dated after its own sync (`offlineEventInstant`).
   const now = nowDate();
-  const occurredAt =
-    source === "offline" ? offlineEventInstant(input.occurredAt, now) : (input.occurredAt ?? now);
+  const { occurredAt: tappedAt = now } = input;
+  const occurredAt = source === "offline" ? offlineEventInstant(tappedAt, now) : tappedAt;
   const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
   if (!staffId) return { ok: false, reason: "staff_not_found" };
 
@@ -506,26 +507,17 @@ async function writePreDepartureCheck(
   const unverified = noteUnverified(input);
   const acceptedNote: string | null | undefined = unverified ? null : input.note;
   const noteDisposition = unverified ? ("discarded_unverified_snapshot" as const) : undefined;
-  const refuse = (reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"]) => ({
-    ok: false as const,
-    reason,
-    ...(noteDisposition ? { noteDisposition } : {}),
-  });
-
-  const again = async () => {
-    const written = await replayedCheck(tx, input);
-    return written && noteDisposition ? { ...written, noteDisposition } : written;
-  };
-
-  const replayed = await again();
-  if (replayed) return replayed;
+  const answer = <Answer extends object>(said: Answer) =>
+    noteDisposition ? { ...said, noteDisposition } : said;
+  const refuse = (reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"]) =>
+    answer({ ok: false as const, reason });
 
   const trip = await lockTripForCheck(tx, input);
-  // Asked again under that lock, where the first request's commit shows.
-  // Without it a replayed `cleared` reads its own first copy as the newest
-  // row and is refused as superseded.
-  const committed = await again();
-  if (committed) return committed;
+  // Asked under that lock, where the first request's commit shows. Without
+  // it a replayed `cleared` reads its own first copy as the newest row and
+  // is refused as superseded.
+  const replayed = await replayedCheck(tx, input);
+  if (replayed) return answer(replayed);
   if (!trip) return refuse("trip_unavailable");
   if (!(await checklistItemStands(tx, input))) return refuse("item_unavailable");
 
@@ -534,7 +526,7 @@ async function writePreDepartureCheck(
     if (refusal) return refuse(refusal);
   }
 
-  const [event] = await tx
+  const inserted = await tx
     .insert(preDepartureCheckEvents)
     .values({
       shopId: input.shopId,
@@ -548,8 +540,8 @@ async function writePreDepartureCheck(
       occurredAt,
     })
     .returning({ id: preDepartureCheckEvents.id });
-  if (!event) throw new Error("recordPreDepartureCheck: insert returned no row");
-  return { ok: true, eventId: event.id, ...(noteDisposition ? { noteDisposition } : {}) };
+  const event = firstRow(inserted, "the pre-departure check just written");
+  return answer({ ok: true as const, eventId: event.id });
 }
 
 /**
