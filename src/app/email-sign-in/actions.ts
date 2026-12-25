@@ -18,7 +18,7 @@ const sent = () => go("/email-sign-in?sent=1");
 const refused = () => go("/email-sign-in?error=1");
 
 export const requestMagicSignIn = definePublicAction({
-  input: z.object({ email: single(z.string().trim().email().max(150).toLowerCase()) }),
+  input: z.object({ email: single(z.string().trim().email().max(150).transform(toEmail)) }),
   invalid: sent,
   limits: [
     { bucket: "magic-sign-in-ip", config: RATE_LIMITS.passwordResetRequestByIp, per: "address" },

@@ -10,6 +10,7 @@ import {
   recordBoatSend,
   recordGroupList,
 } from "@/features/groups/group-list/store";
+import { toEmail } from "@/lib/people/email";
 import {
   calendarDateInTimezone,
   shiftCalendarDate,
@@ -20,7 +21,7 @@ import { FactRefused } from "./refusal";
 const ZONE = "America/New_York";
 
 async function join(db: AppDb, groupListId: string, fullName: string, email: string) {
-  const joined = await joinGroupList(db, { groupListId, fullName, email });
+  const joined = await joinGroupList(db, { groupListId, fullName, email: toEmail(email) });
   if (joined.outcome === "full") throw new FactRefused("group-list-full");
   return joined;
 }
@@ -44,7 +45,7 @@ export async function buildAGroupListScene(
   const list = await recordGroupList(db, {
     name: "Reef Rats",
     leaderName: "Maya Chen",
-    leaderEmail,
+    leaderEmail: toEmail(leaderEmail),
     locale: "en-US",
     tripDate: shiftCalendarDate(calendarDateInTimezone(now, ZONE), daysOut),
     timeZone: ZONE,
@@ -89,7 +90,7 @@ export async function buildAGroupListScene(
     emergencyPhone: null,
   });
   await join(db, list.id, "Chloe Park", "chloe.park@example.com");
-  await recordBoatSend(db, { id: list.id, boatEmail: "trips@blueheron.example.com", now });
+  await recordBoatSend(db, { id: list.id, boatEmail: toEmail("trips@blueheron.example.com"), now });
   await mintGroupLink(db, {
     purpose: "group_join",
     list,
@@ -109,7 +110,7 @@ export async function mintGroupListLinks(
   const [row] = await db
     .select({ id: groupLists.id })
     .from(groupLists)
-    .where(and(eq(groupLists.leaderEmail, leaderEmail.toLowerCase()), isNull(groupLists.deletedAt)))
+    .where(and(eq(groupLists.leaderEmail, toEmail(leaderEmail)), isNull(groupLists.deletedAt)))
     .orderBy(desc(groupLists.createdAt))
     .limit(1);
   if (!row) throw new FactRefused("no-group-list", 404);

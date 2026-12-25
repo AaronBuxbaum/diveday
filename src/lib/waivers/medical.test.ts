@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   answeredMedicalForm,
+  answeredMedicalQuestions,
   applicableMedicalQuestions,
   applicableResponsesOnly,
   calculateMedicalResult,
@@ -72,7 +73,7 @@ describe("medical questionnaires", () => {
 
   it("fails closed for incomplete current answers and no longer resolves the retired v1 questionnaire", () => {
     const incomplete = { ...emptyMedicalAnswers(RSTC_QUESTIONNAIRE), responses: { q1: true } };
-    expect(validateMedicalAnswers(incomplete, { requireComplete: true })).toMatchObject({
+    expect(validateMedicalAnswers(incomplete)).toMatchObject({
       ok: false,
     });
     expect(calculateMedicalResult(incomplete).status).toBe("incomplete");
@@ -309,6 +310,32 @@ describe("reading a submitted questionnaire", () => {
   });
 });
 
+describe("the questions a diver was asked", () => {
+  it("reads each answered question in the form's order, leaving out a Box nobody opened", () => {
+    const answers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
+    answers.responses.q3 = true;
+    const asked = answeredMedicalQuestions(answers);
+    expect(asked?.map(({ id }) => id)).toEqual(
+      RSTC_QUESTIONNAIRE.questions.filter(({ parentId }) => !parentId).map(({ id }) => id),
+    );
+    expect(asked?.filter(({ yes }) => yes).map(({ id }) => id)).toEqual(["q3"]);
+  });
+
+  it("names nothing for a version this build cannot read", () => {
+    const unread = { questionnaireId: "rstc", questionnaireVersion: 99, responses: { q3: true } };
+    expect(answeredMedicalQuestions(unread)).toBeNull();
+  });
+});
+
+describe("the prompts a review shows", () => {
+  it("shows none for a clear form, and asks for a review of one it cannot read", () => {
+    expect(flaggedMedicalPrompts(emptyMedicalAnswers(RSTC_QUESTIONNAIRE))).toEqual([]);
+    expect(
+      flaggedMedicalPrompts({ questionnaireId: "rstc", questionnaireVersion: 99, responses: {} }),
+    ).toEqual(["An incomplete or unrecognized medical questionnaire requires review"]);
+  });
+});
+
 describe("pruning inapplicable answers", () => {
   it("drops a child whose parent is unanswered or no, and keeps one whose parent is yes", () => {
     const parent = RSTC_QUESTIONNAIRE.questions.find((question) => !question.parentId);
@@ -372,6 +399,21 @@ describe("referral items", () => {
     const unfinished = answered(["q3"]);
     delete unfinished.responses.q5;
     expect(referralItems(unfinished)).toEqual([]);
+  });
+
+  it("gives every referral question of every version its place on the form", () => {
+    for (const version of [2, 3]) {
+      const questionnaire = findQuestionnaireVersion("rstc", version);
+      if (!questionnaire) throw new Error(`v${version} missing`);
+      const answers = emptyMedicalAnswers(questionnaire);
+      for (const question of questionnaire.questions) answers.responses[question.id] = true;
+      const referrals = questionnaire.questions.filter((question) => question.referral);
+      const items = referralItems(answers);
+      expect(items.map((item) => item.prompt)).toEqual(referrals.map(({ prompt }) => prompt));
+      expect(items.filter((item) => item.ref.kind === "dental").length).toBe(
+        referrals.filter(({ id }) => id === "dental_recovery").length,
+      );
+    }
   });
 
   it("names v2's dental question as itself", () => {

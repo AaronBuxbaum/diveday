@@ -20,6 +20,7 @@ import {
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
 import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 import { digestWeeks } from "@/lib/reports/weekly-digest";
 import { addMonths, monthKey, parseMonthKey } from "@/lib/time/calendar";
 import { FactRefused } from "./refusal";
@@ -81,7 +82,7 @@ export async function mintAVisualLink(
   } else if (family.startsWith("shore-")) {
     const email = "shore.audit@example.com";
     await setShopShoreAlertContact(db, shop.id, {
-      email,
+      email: toEmail(email),
       consentAt: now,
       consentByPersonId: owner.personId,
       confirmedAt: family === "shore-stop" ? now : null,
@@ -112,7 +113,7 @@ export async function mintAVisualLink(
     await setBookkeeper(db, {
       shopId: shop.id,
       timeZone: shop.timezone,
-      email,
+      email: toEmail(email),
       personId: owner.personId,
       now,
     });

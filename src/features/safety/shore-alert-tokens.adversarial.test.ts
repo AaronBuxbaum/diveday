@@ -6,6 +6,7 @@ import { userAccounts } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import {
   checkShoreAlertConfirmation,
@@ -25,7 +26,7 @@ async function shoreFixture(email = "shore@example.com") {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("fixture staff missing");
   await setShopShoreAlertContact(db, shop.id, {
-    email,
+    email: toEmail(email),
     consentAt: at,
     consentByPersonId: staff.person.id,
     confirmedAt: null,

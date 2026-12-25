@@ -112,6 +112,7 @@ export async function ownedDiveSitePhotos(
  * deletes (`queueMediaDeletion` refuses them), and `dive-site-photos.test.ts`
  * holds every template to that.
  */
+// no-shop-ok: shared across shops by design (stored photos, bounced addresses)
 export async function diveSitePhotosNoOtherSiteHolds(
   db: AppDb,
   siteId: string,
@@ -158,6 +159,7 @@ function namesAnyPhoto(urls: readonly string[]) {
  * another row still shows breaks that row. The answer is one boolean about a
  * URL the caller already queued, so nothing about another shop leaves here.
  */
+// no-shop-ok: shared across shops by design (stored photos, bounced addresses)
 export async function diveSitePhotoStillHeld(db: DbExecutor, url: string): Promise<boolean> {
   const rows = await db
     .select(photoColumns)

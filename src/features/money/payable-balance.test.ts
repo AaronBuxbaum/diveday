@@ -15,7 +15,6 @@ import {
   notificationDeliveries,
   tripsWithDeleted,
 } from "@/db/schema/index";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { emailsFor } from "@/features/messages/reminders.test-support";
 import { getOrderBookingContext } from "@/features/money/order-booking";
@@ -28,6 +27,7 @@ import { text } from "@/test/narrow";
 import { otherShop } from "@/test/other-shop";
 import { countQueries } from "@/test/query-count";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { payableBalancesFor } from "./payable-balance";
 
@@ -81,7 +81,7 @@ async function payTheRest() {
   });
 }
 
-const readyBalance = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;
+const readyBalance = async () => liveSeat(await readyPageOf(ctx.db, seat)).payableBalanceCents;
 
 async function weekOutReminder() {
   const email = fakeEmail();
@@ -106,7 +106,7 @@ describe("paying the rest of the fare before the trip", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate() })
       .where(eq(bookings.id, seat));
-    const held = await getReadyPageData(ctx.db, seat);
+    const held = await readyPageOf(ctx.db, seat);
     expect(held?.kind).toBe("held");
     expect(held).not.toHaveProperty("payableBalanceCents");
   });
@@ -139,7 +139,7 @@ describe("paying the rest of the fare before the trip", () => {
     );
     expect(invoiced).toMatchObject({ ok: true });
     expect(await readyBalance()).toBeNull();
-    expect(liveSeat(await getReadyPageData(ctx.db, seat)).depositBalanceCents).toBe(BALANCE);
+    expect(liveSeat(await readyPageOf(ctx.db, seat)).depositBalanceCents).toBe(BALANCE);
     expect(await weekOutReminder()).not.toHaveProperty("balance");
   });
 

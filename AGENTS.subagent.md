@@ -9,7 +9,7 @@ own definition says what you may write and the shape of your report. Read `foo.t
 
 | You need | Go to |
 | --- | --- |
-| Domain terms | `docs/product/glossary.md` (index) and the domain files in `docs/product/glossary/` |
+| Domain terms | `docs/product/glossary/`, one file per domain (`node scripts/check-glossary.mjs --index <term>`) |
 | Decisions | grep `docs/architecture/decisions/` for the ADR id (each record is `<id>.md`) or a word of the decision; skip the README's index |
 | Staff pages (auth-gated, all of `/shop/**`) | `src/app/shop/`, gated by `requireShopSurface` in `src/features/accounts/session.ts` |
 | Public shop pages (no auth anywhere) | `src/app/s/[shopSlug]/` |

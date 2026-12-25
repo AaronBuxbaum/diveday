@@ -42,6 +42,7 @@ const contactColumns = {
 };
 
 /** The context an already-resolved account id needs to render a lifecycle email. */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function getAccountContact(
   db: DbExecutor,
   userAccountId: string,
@@ -63,6 +64,7 @@ export async function getAccountContact(
  * password-reset request always reports the same generic confirmation,
  * whether or not the email matched anything.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function findActiveAccountByEmail(
   db: DbExecutor,
   email: string,
@@ -78,6 +80,7 @@ export async function findActiveAccountByEmail(
 }
 
 /** Accepts a transaction so a caller can pair this with the token claim that authorized it (see consumeAccountToken). */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function markEmailVerified(
   db: DbExecutor,
   userAccountId: string,
@@ -99,6 +102,7 @@ export async function markEmailVerified(
  * session issued before it must not keep working after (security review
  * finding).
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function setAccountPassword(
   db: DbExecutor,
   userAccountId: string,
@@ -121,6 +125,7 @@ export async function setAccountPassword(
  * (20260726-staff-invite-accounts). Accepts a transaction so a caller can
  * pair this with the token claim that authorized it.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function activateStaffAccount(
   db: DbExecutor,
   userAccountId: string,
@@ -155,6 +160,7 @@ class InviteNotOpen extends Error {}
  * not burn a one-time link while leaving the account stuck `invited`. Null for a link that is
  * unknown, spent, withdrawn, expired, or whose account is no longer waiting on it.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function claimStaffInvite(
   db: AppDb,
   input: { token: string; hashedPassword: string },

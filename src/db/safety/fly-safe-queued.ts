@@ -41,6 +41,7 @@ export async function lockLiveFlySafeBooking(tx: DbExecutor, shopId: string, boo
 }
 
 /** Recheck the recipient provenance before a queued correction reaches a provider. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function queuedFlySafeCorrectionState(
   db: DbExecutor,
   notification: Extract<Notification, { kind: "fly_safe_correction" }>,

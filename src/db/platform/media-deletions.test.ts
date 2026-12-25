@@ -65,7 +65,7 @@ describe("queueMediaDeletion / resolveMediaDeletion", () => {
     expect(attempt.status).toBe("pending");
     expect(attempt.resolvedAt).toBeNull();
 
-    await resolveMediaDeletion(db, attempt.id, { status: "succeeded" });
+    await resolveMediaDeletion(db, attempt, { status: "succeeded" });
     const [row] = await db
       .select()
       .from(mediaDeletionAttempts)
@@ -82,7 +82,7 @@ describe("queueMediaDeletion / resolveMediaDeletion", () => {
       url: "https://diveday-media.s3.us-east-1.amazonaws.com/courses/a.jpg",
     });
     if (!attempt) throw new Error("setup: expected a queued attempt");
-    await resolveMediaDeletion(db, attempt.id, { status: "failed", error: "network error" });
+    await resolveMediaDeletion(db, attempt, { status: "failed", error: "network error" });
     const [row] = await db
       .select()
       .from(mediaDeletionAttempts)
@@ -252,7 +252,7 @@ describe("retryMediaDeletion", () => {
       url: "https://diveday-media.s3.us-east-1.amazonaws.com/recap/h.jpg",
     });
     if (!attempt) throw new Error("setup: expected a queued attempt");
-    await resolveMediaDeletion(db, attempt.id, { status: "succeeded" });
+    await resolveMediaDeletion(db, attempt, { status: "succeeded" });
     let called = false;
     expect(
       await retryMediaDeletion(db, shop.id, attempt.id, async () => {

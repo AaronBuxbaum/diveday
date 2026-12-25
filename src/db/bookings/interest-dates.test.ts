@@ -361,12 +361,12 @@ describe("listOpenDateInterests", () => {
    * as it was then, so the reader resolves the rest by address.
    */
   describe("the diver behind an unlinked interest", () => {
-    it("links an interest to a diver added after it, by address, ignoring case", async () => {
+    it("links an interest to a diver added after it, by address", async () => {
       const { db, shop } = await emptyDateShop();
       const id = await addInterest(db, shop.id, {
         interest: "a wreck dive",
         preferredDate: "2026-09-12",
-        email: "Later.Lou@example.com",
+        email: "later.lou@example.com",
       });
       const diver = await createDiver(db, {
         shopId: shop.id,

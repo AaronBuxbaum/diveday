@@ -68,6 +68,7 @@ function tripHandlesOf(notification: Notification): TripHandles {
  * is composed (`src/features/money/trip-promos.ts`), and the rest (account mail, the
  * Monday digest, gear) are not about a departure at all.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function notificationHeldForRehearsal(
   db: DbExecutor,
   notification: Notification,

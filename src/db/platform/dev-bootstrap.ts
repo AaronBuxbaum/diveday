@@ -31,6 +31,7 @@ const SEED_LOCK_KEY = 872_363_841;
  * true for the life of the database — the fast path below trusts it
  * unconditionally instead of re-deriving it from scratch.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function isDemoShopSeeded(db: DbExecutor): Promise<boolean> {
   const [existing] = await db
     .select({ id: shops.id })
@@ -51,6 +52,7 @@ export async function isDemoShopSeeded(db: DbExecutor): Promise<boolean> {
  * nothing to take one *on* — an advisory lock is held by a database, and two
  * openers of one data directory do not share one (see `init`).
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function seedProductionDb(
   db: AppDb,
   opts: { lock?: (tx: AppTransaction) => Promise<void> } = {},
@@ -92,6 +94,7 @@ export async function seedProductionDb(
  * The explicit URL guard stays here as well as at the call site so a future
  * caller cannot accidentally run the demo keeper against a configured pool.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function refreshPgliteDemo(db: AppDb, databaseUrl = readEnv("DATABASE_URL")) {
   if (databaseUrl) return;
   // Imported here, not at module scope: the demo keeper reaches the trips
@@ -106,6 +109,7 @@ export async function refreshPgliteDemo(db: AppDb, databaseUrl = readEnv("DATABA
  * Postgres branch's `lock` for {@link seedProductionDb}. Transaction-scoped, so
  * it is released at commit or rollback, including when the process dies.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function takeSeedLock(tx: AppTransaction): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK_KEY})`);
 }

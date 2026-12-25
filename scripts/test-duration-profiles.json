@@ -2028,7 +2028,7 @@
         "src/db/records/anonymize-bookkeeper.test.ts": 4108,
         "src/db/records/anonymize-date-request-offer.test.ts": 1136,
         "src/db/records/anonymize-dietary.test.ts": 995,
-        "src/db/records/anonymize-email-bounces.test.ts": 1103,
+        "src/features/records/anonymize/erase.email-bounces.test.ts": 1103,
         "src/db/records/anonymize-free-text-kept.test.ts": 1487,
         "src/db/records/anonymize-refusals.test.ts": 906,
         "src/db/records/anonymize-retry.test.ts": 1162,

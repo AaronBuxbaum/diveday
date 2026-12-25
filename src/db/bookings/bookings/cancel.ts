@@ -1,8 +1,7 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { leadMayActForParty } from "@/db/bookings/held-party";
@@ -152,7 +151,6 @@ export async function cancelBookingRow(
       .update(bookings)
       .set({
         status: "cancelled",
-        offlineAssignmentGeneration: sql`case when ${bookings.status} is distinct from 'cancelled' then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
         groupHoldUntil: null,
         ...(expireHold ? { groupHoldExpiredAt: now } : {}),
       })

@@ -34,6 +34,7 @@ import {
   purposesNaming,
   reusablePurposes,
 } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 import { mustExist } from "@/lib/platform/must-exist";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowDate } from "@/lib/time/clock";
@@ -78,7 +79,7 @@ function subjectColumns(purpose: CapabilityPurpose, subjectId: string) {
     case "person":
       return { ...none, personId: subjectId };
     case "shop_address":
-      return { ...none, sentTo: subjectId.trim().toLowerCase() };
+      return { ...none, sentTo: toEmail(subjectId) };
     case "user_account":
       return { ...none, userAccountId: subjectId };
     case "setup_request":
@@ -407,6 +408,7 @@ export type VerifiedCapability<P extends CapabilityPurpose = CapabilityPurpose> 
  * The returned `shopId` is the row's own. A caller that joins its subject must
  * still check the subject is in that shop before trusting it.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyCapability<P extends CapabilityPurpose>(
   db: DbExecutor,
   input: { purpose: P; token: string },
@@ -430,6 +432,7 @@ export async function verifyCapability<P extends CapabilityPurpose>(
  * them. Read-only: a page decides from it what to render, and the action that
  * does what the link does spends it with `spendCapability`.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function openCapability<P extends CapabilityPurpose>(
   db: DbExecutor,
   input: { purpose: P; token: string; now?: Date },
@@ -454,6 +457,7 @@ export async function openCapability<P extends CapabilityPurpose>(
  * (the two calendar feeds), for a token whose purpose the holder does not say:
  * the live row it names under any of them, with that purpose, or null.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function openCapabilityAmong<P extends CapabilityPurpose>(
   db: DbExecutor,
   input: { purposes: readonly P[]; token: string; now?: Date },
@@ -484,12 +488,18 @@ export async function openCapabilityAmong<P extends CapabilityPurpose>(
  */
 export async function touchCapability(
   db: DbExecutor,
-  input: { id: string; now?: Date },
+  input: { shopId: string; id: string; now?: Date },
 ): Promise<void> {
   await db
     .update(capabilities)
     .set({ lastAccessedAt: input.now ?? nowDate() })
-    .where(and(eq(capabilities.id, input.id), inArray(capabilities.purpose, reusablePurposes())));
+    .where(
+      and(
+        eq(capabilities.id, input.id),
+        eq(capabilities.shopId, input.shopId),
+        inArray(capabilities.purpose, reusablePurposes()),
+      ),
+    );
 }
 
 export type LiveCapability<P extends CapabilityPurpose> = {
@@ -592,6 +602,7 @@ export async function revokePersonCapabilities(
  * a link that has passed to someone else (a diver claiming an address, a list
  * resent to a corrected boat). The rows stay, revoked.
  */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function revokeSubjectCapabilities(
   db: DbExecutor,
   input: {
@@ -631,6 +642,7 @@ export async function revokeSubjectCapabilities(
  * checks could act on a state that changed in between, and burn the link for
  * nothing when it refuses.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function spendCapability<P extends CapabilityPurpose>(
   db: DbExecutor,
   input: { purpose: P; token: string; now?: Date; alsoRequire?: SQL },
@@ -687,6 +699,7 @@ async function revokeTheSubjectsOthers(
  * token, a wrong purpose, or a link already claimed, spent, revoked or
  * expired. Two claims at once, one wins.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function claimCapability(
   db: DbExecutor,
   input: { purpose: CapabilityPurpose; token: string; now?: Date },
@@ -715,6 +728,7 @@ export async function claimCapability(
  * the device holding `device` did (`this_device`), or another one did
  * (`elsewhere`). Null for a token that names no link of this purpose.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function capabilityClaim(
   db: DbExecutor,
   input: { purpose: CapabilityPurpose; token: string; device: string | undefined },

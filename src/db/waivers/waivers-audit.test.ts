@@ -817,3 +817,33 @@ describe("listSignedWaiversByPerson with superseded uncleared referrals", () => 
     expect(signed.get(claimant.id) ?? []).toEqual([]);
   });
 });
+
+describe("a signed release opened from a diver's page", () => {
+  it("shows an imported one with no trip, and nothing for an id that is not one", async () => {
+    const { db, shop, template } = await waiverContext();
+    const diver = await insertPerson(db, shop.id, { fullName: "Imported Diver" });
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: null,
+      personId: diver.id,
+      templateId: template.id,
+      status: "completed",
+      signatureMethod: "typed_consent",
+      consentedAt: now,
+      signedAt: now,
+      completedAt: now,
+      importedFromLabel: "Prior shop system",
+    });
+    const input = { shopId: shop.id, personId: diver.id, readsMedicalAnswers: true };
+    expect(await getSignedWaiverForDiver(db, { ...input, recordId: record.id })).toMatchObject({
+      signedAt: now,
+      trip: null,
+    });
+    expect(await getSignedWaiverForDiver(db, { ...input, recordId: "not-a-uuid" })).toBeNull();
+  });
+
+  it("finds nobody's releases when asked about nobody", async () => {
+    const { db, shop } = await waiverContext();
+    expect(await listSignedWaiversByPerson(db, shop.id, [])).toEqual(new Map());
+  });
+});
