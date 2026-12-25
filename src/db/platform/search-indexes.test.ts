@@ -14,8 +14,10 @@ import {
 } from "drizzle-orm";
 import { getViewConfig, PgView } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { personSearchMatch } from "@/db/people/person-search";
 import * as schema from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 
 /**
  * Every leading-wildcard `ILIKE` this app runs has a trigram index under it.
@@ -48,6 +50,7 @@ function isSourceNode(value: unknown): value is SourceNode {
 function sourceNode(value: unknown): SourceNode | undefined {
   return isSourceNode(value) ? value : undefined;
 }
+const { people } = schema;
 const schemaExports = new Map<string, unknown>(Object.entries(schema));
 function identifier(value: unknown): string | undefined {
   const node = sourceNode(value);
@@ -212,12 +215,6 @@ describe("leading-wildcard ILIKE search is indexed (DATA-L6)", () => {
   });
 });
 
-/**
- * **The name is searched without its accents** ("Jose" finds José), through an
- * `immutable_unaccent(...)` expression rather than a plain column, so the sweep above
- * cannot see it: an `ilike` on the bare column would not use this index, which is why
- * no such arm is left. `scripts/check-search-expressions.mjs` holds the two texts equal.
- */
 describe("the accent-blind name search expression", () => {
   it("is backed by a committed trigram index", async () => {
     const db = await unseededTestDb();
@@ -241,29 +238,31 @@ describe("the accent-blind name search expression", () => {
   });
 });
 
-/**
- * **The one search arm that is not an `ilike` on a column.**
- *
- * `people.phone` is free text, so search compares digits to digits — a
- * `regexp_replace(...)` expression rather than a plain column reference. The sweep above cannot see
- * it: it reads `ilike(<table>.<column>` call
- * sites, and this arm is neither.
- *
- * It lives in `src/db/people/person-search.ts`, the one predicate every staff search
- * box runs, rather than in the command palette that first needed it — four
- * copies of that predicate had drifted, and only the palette's normalised a
- * phone number at all.
- *
- * That matters more than it looks. Postgres matches a query to an expression
- * index by comparing *parsed trees*, not source text, so whitespace alone is
- * harmless — but any real difference in the expression (a different character
- * class, a missing `coalesce`, a different column) leaves the index unmatched
- * and silently turns every bare-digit search into a sequential scan of
- * `people`, which is exactly the failure mode DATA-L6 was about. Comparing the
- * source text of the two files is a stricter rule than Postgres's, held by
- * `scripts/check-search-expressions.mjs`; the test
- * below reads what Postgres *stored*, which is the honest half.
- */
+describe("the staff search box", () => {
+  it("answers a phone number or a name from the trigram indexes, never a full scan", async () => {
+    const db = await unseededTestDb();
+    const shop = await insertShop(db);
+    await db.execute(sql`
+      insert into people (shop_id, full_name, email, phone)
+      select ${shop.id}, md5(n::text), md5(n::text) || '@example.com', '+1305' || (5550000 + n)
+        from generate_series(1, 4000) n
+    `);
+    await db.execute(sql`vacuum analyze people`);
+    const plan = async (query: string) => {
+      const { rows } = await db.execute<{ "QUERY PLAN": string }>(
+        sql`explain select id from ${people} where ${personSearchMatch(people, { shopId: shop.id, query })}`,
+      );
+      return rows.map((row) => row["QUERY PLAN"]).join("\n");
+    };
+
+    const byPhone = await plan("(305) 555-3999");
+    expect(byPhone).toContain("people_phone_digits_trgm_idx");
+    expect(byPhone).toContain("people_full_name_trgm_idx");
+    expect(byPhone).not.toContain("Seq Scan");
+    expect(await plan("munoz")).toContain("people_full_name_trgm_idx");
+  });
+});
+
 describe("the phone-digits search expression", () => {
   it("is backed by a committed index", async () => {
     const db = await unseededTestDb();
