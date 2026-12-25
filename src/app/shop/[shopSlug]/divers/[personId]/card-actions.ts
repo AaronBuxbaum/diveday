@@ -24,6 +24,7 @@ import {
   recordDrysuitExperienceSeen,
 } from "@/features/safety/drysuit-experience";
 import { unreviewedCardState } from "@/lib/boarding/readiness";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { backTo, diverBound, requireDiverActionContext, successUrl } from "./action-helpers";
@@ -379,7 +380,7 @@ export const deleteSpecialtyAction = defineAction({
   },
 });
 
-const cardTypeSchema = z.enum(["level", "specialty", "nitrox"]);
+const cardTypeSchema = z.enum(CARD_KINDS);
 type CardType = z.infer<typeof cardTypeSchema>;
 
 /** What the one-tap review did, for the control that posted it. */

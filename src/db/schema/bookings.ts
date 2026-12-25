@@ -17,7 +17,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
+import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
+import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
+import { RE_ENTRY_ASKS } from "@/lib/training/re-entry";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { emailCheck } from "./email-check";
@@ -53,41 +57,25 @@ export const participantType = pgEnum("participant_type", PARTICIPANT_TYPES);
  * (ADR 20260821-currency-is-what-catches-people). A self-report, not a card: it does not
  * expire and nothing verifies it.
  */
-export const diveRecencyBand = pgEnum("dive_recency_band", [
-  "this_season",
-  "within_a_year",
-  "one_to_five_years",
-  "over_five_years",
-  "never",
-]);
+export const diveRecencyBand = pgEnum("dive_recency_band", DIVE_RECENCY_BANDS);
 
 /**
  * **What this dive is for, in the diver's own words** (ADR 20260904-reef-all-the-way-down). The
  * crew reads a count; it gates, ranks and pairs nothing.
  */
-export const diveIntent = pgEnum("dive_intent", [
-  "easing_back",
-  "small_life",
-  "a_wreck",
-  "skills",
-  "good_day",
-]);
+export const diveIntent = pgEnum("dive_intent", DIVE_INTENTS);
 
 /**
  * **What a first-timer chose to tell the crew**, asked on `/ready` beside the `welcome_shared_at`
  * consent. Fixed choices, never free text, so no medical detail reaches a roster. Gates nothing.
  */
-export const welcomeHello = pgEnum("welcome_hello", ["first_ocean_dive", "celebrating", "nervous"]);
+export const welcomeHello = pgEnum("welcome_hello", WELCOME_HELLOS);
 
 /**
  * **The one support a diver easing back asked for** (ADR 20260904-reef-all-the-way-down). None
  * of these gates a booking.
  */
-export const reEntryAsk = pgEnum("re_entry_ask", [
-  "deck_word",
-  "easy_first_dive",
-  "refresher_course",
-]);
+export const reEntryAsk = pgEnum("re_entry_ask", RE_ENTRY_ASKS);
 
 export const bookings = pgTable(
   "bookings",

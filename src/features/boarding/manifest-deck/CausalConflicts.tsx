@@ -2,6 +2,7 @@
 
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import type { OfflineTripControls } from "./controls";
 import { useDeckMutation } from "./DeckFlow";
@@ -56,7 +57,7 @@ export function RollCallConflicts({
         personName={row.name}
         t={t}
       >
-        {(["boarded", "not_boarded", "cleared"] as const).map((status) => (
+        {ROLL_CALL_EVENT_STATUSES.map((status) => (
           <button
             key={status}
             type="button"

@@ -15,6 +15,7 @@ import {
 } from "@/db/schema/index";
 import { diveDay } from "@/db/trips/dive-days";
 import { seatNotCancelled } from "@/db/trips/trips";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import {
   DID_NOT_HAPPEN_PATTERN,
   LAPSED_REGULAR_MIN_DAYS,
@@ -198,7 +199,7 @@ function diverFilterCondition(
         .from(cards)
         .where(
           and(
-            inArray(cards.kind, ["level", "specialty", "nitrox"]),
+            inArray(cards.kind, CARD_KINDS),
             eq(cards.shopId, shopId),
             isNull(cards.deletedAt),
             or(

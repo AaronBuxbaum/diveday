@@ -14,6 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
 import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -74,7 +75,7 @@ export const notificationKind = pgEnum("notification_kind", [
  * A courtesy text rides beside its email as a row of its own, so an SMS receipt has a message
  * id to land on.
  */
-export const notificationChannel = pgEnum("notification_channel", ["email", "sms", "whatsapp"]);
+export const notificationChannel = pgEnum("notification_channel", MESSAGE_CHANNELS);
 
 export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
   "sent",

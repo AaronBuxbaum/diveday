@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { FormDraftKind } from "@/lib/platform/form-drafts";
 import { DESK_ONLY_CODES } from "@/lib/records/activity";
+import { TRIP_STAGES } from "@/lib/trips/trip-stages";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -185,13 +186,7 @@ export const tripChangeEvents = pgTable(
  * **Where a departure is, in the crew's own word** (ADR 20260904-reef-all-the-way-down). Never
  * inferred from a clock and **never a position**; unset is absent, never "Unknown".
  */
-export const tripStage = pgEnum("trip_stage", [
-  "boarding",
-  "underway",
-  "surface",
-  "heading_in",
-  "home",
-]);
+export const tripStage = pgEnum("trip_stage", TRIP_STAGES);
 
 /**
  * The stage ledger, append-only: the newest row wins. `dive_site_id` is snapshotted at write, so a

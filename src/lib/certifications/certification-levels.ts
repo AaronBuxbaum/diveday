@@ -51,8 +51,7 @@ export function isCertificationLevel(value: string): value is CertificationLevel
  * deliberately files it under `level_not_gated`
  * (ADR 20260725-imported-card-sighting).
  *
- * The `satisfies` is the same guard `DECLARABLE_CERTIFICATION_LEVELS` carries:
- * a rung spelled wrong here is a compile error rather than a requirement
+ * The `satisfies` means a rung spelled wrong here is a compile error rather than a requirement
  * nobody can pick.
  */
 export const REQUIRABLE_CERTIFICATION_LEVELS = [
