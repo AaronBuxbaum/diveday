@@ -37,6 +37,20 @@ describe("offlineTripView — the counter", () => {
     expect(trip?.counterOver).toBe(over);
     expect(trip?.counterSeats.map((seat) => seat.diver.bookingId)).toEqual(seats);
   });
+
+  it("sinks a finished seat below the ones still to serve", () => {
+    const copy = savedCopy();
+    const [manifest] = copy.snapshot.manifests;
+    manifest.trip.startsAt = new Date(nowMs() + 60 * MINUTE_MS).toISOString();
+    const [first] = manifest.divers;
+    if (!first) throw new Error("diver missing");
+    first.notHere = true;
+    const trip = offlineTripView(withSavedEnvelope(copy), "departure");
+    expect(trip?.counterSeats.map((seat) => [seat.diver.bookingId, seat.done])).toEqual([
+      ["b-marcus", false],
+      ["b-priya", true],
+    ]);
+  });
 });
 
 describe("offlineTripView — certified total persons", () => {

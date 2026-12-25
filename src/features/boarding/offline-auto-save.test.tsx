@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   beginOfflineTenantVerificationRound,
@@ -181,6 +181,20 @@ describe("OfflineManifestAutoSave", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(primeOfflineManifestShell).not.toHaveBeenCalled();
     expect(purgeOfflineManifestsExceptShop).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing from a refused answer, whatever its body says", async () => {
+    setOnline(true);
+    vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+    const refused = new Response(upcomingResponse([payloadFor("trip-1")]).body, { status: 500 });
+    vi.mocked(fetch).mockResolvedValue(refused);
+
+    render(<OfflineManifestAutoSave />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(refused.bodyUsed).toBe(false);
+    expect(purgeOfflineManifestsExceptShop).not.toHaveBeenCalled();
+    expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 
   it("saves the remaining trips even when one fails", async () => {
@@ -489,6 +503,13 @@ describe("OfflineManifestAutoSave", () => {
       const again = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
       expect(again.queryByText(SAVING)).toBeNull();
+    });
+
+    it("says nothing with no signal to save over", () => {
+      setOnline(false);
+      installed(true);
+      const { container } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
+      expect(container).toBeEmptyDOMElement();
     });
 
     it("knows an iPhone home-screen app by the flag Safari sets", async () => {

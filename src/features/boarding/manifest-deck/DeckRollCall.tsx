@@ -66,10 +66,8 @@ function useDeckRecord(controls: OfflineTripControls) {
           saved,
         );
       } else refuse((saved || undefined)?.message);
-      return saved || false;
     } catch {
       refuse();
-      return false;
     } finally {
       deck?.setBusy(false);
     }

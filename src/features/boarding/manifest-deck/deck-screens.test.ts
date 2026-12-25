@@ -4,6 +4,21 @@ import { DECK_AT_HOME, deckScreens, nextOutstanding } from "./deck-screens";
 const receipt = { id: "a", status: "boarded" };
 
 describe("deckScreens", () => {
+  it("starts at home with nobody open and nothing held", () => {
+    expect(DECK_AT_HOME).toEqual({
+      screen: "home",
+      selected: null,
+      exception: false,
+      receipt: null,
+      held: false,
+    });
+  });
+
+  it("closes the last person's sheet as the next person opens", () => {
+    const open = deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: true });
+    expect(deckScreens(open, { type: "next", id: "c", held: false }).exception).toBe(false);
+  });
+
   it("opens a person with their sheet closed, or open when asked, and keeps the last receipt", () => {
     const before = { ...DECK_AT_HOME, exception: true, receipt };
     expect(deckScreens(before, { type: "open", id: "b", exception: false })).toEqual({
