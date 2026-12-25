@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { inboundMessages, peopleWithRemoved, personRoles, staffReplies } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
-import { fakeSms } from "@/test/fakes";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 import { getInboundMessage, personThread, recordInboundMessage } from "./inbound-messages";
 import { sendStaffReply, sendWhatsAppReopen } from "./staff-reply";
 import { connectShopWhatsAppAccount } from "./whatsapp-accounts";
@@ -206,6 +206,31 @@ describe("answering by email", () => {
       thread.some((entry) => entry.direction === "outbound" && entry.reply.status === "failed"),
     ).toBe(true);
     expect((await getInboundMessage(db, shop.id, messageId))?.answeredAt).toBeNull();
+  });
+
+  it("keeps a withheld reply's row as a failure under the hold's own code", async () => {
+    const { db, shop, diver, staff } = await shopContext();
+    const messageId = await inboundEmail(db, shop.id, diver.email);
+    const held = fakeEmail({ status: "withheld", reason: "demo_shop" });
+    const result = await sendStaffReply(db, {
+      shopId: shop.id,
+      personId: diver.id,
+      messageId,
+      body: "See you Saturday.",
+      sentByPersonId: staff.id,
+      now: NOW,
+      provider: held.provider,
+    });
+    expect(result).toMatchObject({ status: "failed", reason: "send_failed" });
+    expect(
+      await db.select().from(staffReplies).where(eq(staffReplies.inboundMessageId, messageId)),
+    ).toEqual([
+      expect.objectContaining({
+        status: "failed",
+        sendErrorCode: "demo_shop_held",
+        sendError: null,
+      }),
+    ]);
   });
 
   it("reports a channel this deployment never switched on as its own outcome", async () => {

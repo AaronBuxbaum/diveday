@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import { log } from "@/lib/platform/log";
-import { NOTIFICATION_PROVIDER_TIMEOUT_MS } from "./provider";
+import { NOTIFICATION_PROVIDER_TIMEOUT_MS, type WithheldDelivery } from "./provider";
 
 const COURTESY_CHANNEL_TIMEOUT_MS = NOTIFICATION_PROVIDER_TIMEOUT_MS / 2;
 
@@ -21,6 +21,7 @@ export type CourtesyChannel = "sms" | "whatsapp";
 export type CourtesyDelivery =
   | { status: "sent"; providerMessageId: string }
   | { status: "not_configured" }
+  | WithheldDelivery
   | {
       status: "failed";
       retryable?: boolean;

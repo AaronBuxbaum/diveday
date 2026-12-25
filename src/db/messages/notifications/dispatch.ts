@@ -8,6 +8,7 @@ import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
 import { shops, trips, waiverRecords } from "@/db/schema";
 import {
+  deliveryAsStored,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -38,6 +39,7 @@ import {
 import { withShopSender } from "./send";
 
 type FailedDelivery = Extract<NotificationDelivery, { status: "failed" }>;
+type StoredDelivery = ReturnType<typeof deliveryAsStored>;
 
 type RetrySend = {
   claimed: ClaimedRetry;
@@ -253,18 +255,18 @@ export async function dispatchQueuedRetry(
   db: AppDb,
   { claimed, notification, provider, senders, now }: RetrySend,
 ): Promise<{
-  delivery: NotificationDelivery;
+  delivery: StoredDelivery;
   suppressed: boolean;
   trackingSuppressed: boolean;
   trackingRecorded: boolean;
 }> {
-  let delivery: NotificationDelivery;
+  let delivery: StoredDelivery;
   let suppressed = false;
   const tracking = { recorded: false };
   try {
     const held = await notificationHeldBeforeSend(db, notification);
     if (held) {
-      delivery = held;
+      delivery = deliveryAsStored(held);
     } else if (claimed.bookingId) {
       const fenced = await sendToSeat(db, claimed.bookingId, {
         claimed,
@@ -274,16 +276,22 @@ export async function dispatchQueuedRetry(
         now,
       });
       suppressed = fenced === null;
-      delivery = fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" };
+      delivery = deliveryAsStored(
+        fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" },
+      );
     } else if (
       (notification.kind === "waiver_request" && !notification.bookingId) ||
       notification.kind === "guardian_release_copy"
     ) {
       const fenced = await sendToPerson(db, notification, { claimed, provider, senders }, tracking);
       suppressed = fenced === null;
-      delivery = fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" };
+      delivery = deliveryAsStored(
+        fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" },
+      );
     } else {
-      delivery = await notify(await withShopSender(db, notification, senders), provider);
+      delivery = deliveryAsStored(
+        await notify(await withShopSender(db, notification, senders), provider),
+      );
     }
   } catch (error) {
     delivery = {
@@ -342,7 +350,7 @@ export async function settleIndependentWaiverRetry(
   db: AppDb,
   claimed: ClaimedRetry,
   notification: Extract<Notification, { kind: "waiver_request" }>,
-  delivery: NotificationDelivery,
+  delivery: StoredDelivery,
   trackingRecorded: boolean,
 ): Promise<"sent" | "queued" | "failed" | "superseded" | null> {
   const personId = claimed.recipientPersonId;

@@ -122,9 +122,12 @@ export {
   textOwnersOnce,
 } from "./missing-diver-text";
 export {
+  deliveryAsStored,
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
+  WITHHELD_ERROR_CODES,
+  type WithheldDelivery,
 } from "./provider";
 export { recapText } from "./recap-text";
 export { reminderForecast } from "./reminder-text";

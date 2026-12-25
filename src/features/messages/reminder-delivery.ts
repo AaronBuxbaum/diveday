@@ -149,9 +149,8 @@ async function settleReminderEmail(
   delivery: Parameters<typeof recordNotificationDelivery>[1]["delivery"],
   options: { now: Date; emailProvider: NotificationProvider },
 ): Promise<void> {
-  if (delivery.status === "not_configured" || (delivery.status === "failed" && !delivery.retryable))
-    await discardRefusedFlySafeExposure(db, work.notification);
-  else await rememberFlySafeTold(db, { ...work, delivery });
+  if (deliveryCarriesFigure(delivery)) await rememberFlySafeTold(db, { ...work, delivery });
+  else await discardRefusedFlySafeExposure(db, work.notification);
   if (
     work.notification.kind !== "trip_reminder_24h" ||
     work.notification.flySafeHours === undefined ||

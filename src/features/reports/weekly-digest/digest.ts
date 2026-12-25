@@ -42,6 +42,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import {
+  deliveryAsStored,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -717,7 +718,7 @@ export async function sendWeeklyDigestForShop(
     );
     await db
       .update(weeklyDigestSends)
-      .set({ status: delivery.status })
+      .set({ status: deliveryAsStored(delivery).status })
       .where(eq(weeklyDigestSends.id, claim.id));
     if (delivery.status === "sent") summary.sent += 1;
     else summary.failed += 1;

@@ -8,6 +8,7 @@ import {
   recordNotificationDelivery,
   sendNotificationBatch,
 } from "@/db/messages/notifications";
+import { deliverySettled } from "@/db/messages/send-holds";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { queryAll, queryBatches } from "@/db/platform/query-helpers";
@@ -578,7 +579,7 @@ async function sendRecaps(
       and(
         inArray(notificationDeliveries.bookingId, bookingIds),
         eq(notificationDeliveries.kind, "trip_recap"),
-        eq(notificationDeliveries.status, "sent"),
+        scope.tripId ? eq(notificationDeliveries.status, "sent") : deliverySettled,
       ),
     );
   const alreadySent = new Set(delivered.map((d) => d.bookingId));

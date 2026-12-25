@@ -188,6 +188,19 @@ describe("sendInterestReply", () => {
     expect((await repliesTo(db, id)).map((row) => row.status).sort()).toEqual(["failed", "sent"]);
   });
 
+  it("keeps a withheld reply's row as a failure under the hold's own code", async () => {
+    const { db, shop, id, staff } = await openRequest({ email: "priya@example.com" });
+    const result = await sendInterestReply(
+      db,
+      { shopId: shop.id, interestId: id, body: "Hello", sentByPersonId: staff, now },
+      { emailProvider: fakeEmail({ status: "withheld", reason: "demo_shop" }).provider },
+    );
+    expect(result).toMatchObject({ status: "failed", reason: "send_failed" });
+    expect(await repliesTo(db, id)).toEqual([
+      expect.objectContaining({ status: "failed", sendErrorCode: "demo_shop_held" }),
+    ]);
+  });
+
   it("has the reply on record, pending, before the provider is called: a crash then leaves no orphan close", async () => {
     const { db, shop, id, staff } = await openRequest({ phone: "+13055550134" });
     let seenAtSend: { closedAs: string | null; statuses: string[] } | null = null;

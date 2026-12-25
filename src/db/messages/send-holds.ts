@@ -1,8 +1,12 @@
 import { and, eq, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "@/db/demo/rehearsal-holds";
-import { emailBounces } from "@/db/schema";
-import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
+import { emailBounces, notificationDeliveries } from "@/db/schema";
+import {
+  type Notification,
+  type NotificationDelivery,
+  WITHHELD_ERROR_CODES,
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -16,12 +20,17 @@ const SUPPRESSED_RECIPIENT_DELIVERY = {
   errorCode: "recipient_suppressed",
 } as const satisfies NotificationDelivery;
 
-/** Codes for a send held on purpose: nothing was meant to leave, so no one chases it. */
+/** Stored codes for a send held on purpose: nothing was meant to leave, so no one chases it. */
 export const HELD_SEND_ERROR_CODES: readonly string[] = [
-  REHEARSAL_HELD_DELIVERY.errorCode,
+  ...Object.values(WITHHELD_ERROR_CODES),
   SUPPRESSED_RECIPIENT_DELIVERY.errorCode,
-  "demo_shop_held",
 ];
+
+/** What an hourly pass leaves alone: a message that went, or one a demo shop's hold kept back. */
+export const deliverySettled = or(
+  eq(notificationDeliveries.status, "sent"),
+  eq(notificationDeliveries.sendErrorCode, WITHHELD_ERROR_CODES.demo_shop),
+);
 
 /**
  * Whether SES already told us this address cannot or does not want to be
