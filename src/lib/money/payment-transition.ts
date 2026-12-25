@@ -1,7 +1,7 @@
 import type { PaymentEventOperation, PaymentStatus } from "@/db/schema";
 
 /**
- * A payment status only moves forward (`.claude/rules/domain.md`, Payments).
+ * A payment status only moves forward (`src/features/money/README.md`).
  *
  * This is the one place that says which status a provider reconciliation (a
  * webhook, a replayed or out-of-order event) may write over which. The locked
