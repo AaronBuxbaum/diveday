@@ -5,7 +5,14 @@
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
-import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money/money";
+
+import type { Shop } from "@/db/schema";
+import {
+  currencyFractionDigits,
+  maxPriceMajor,
+  minorToMajor,
+  type ShopCurrency,
+} from "@/lib/money/money";
 import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/time/format";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
 import type {
@@ -45,5 +52,21 @@ export function builderPriceInput(currency: ShopCurrency, locale: string): Build
     step: fractionDigits === 0 ? "1" : `0.${"0".repeat(fractionDigits - 1)}1`,
     max: maxPriceMajor(currency),
     placeholder: formatMoneyCents(0, currency, locale),
+  };
+}
+
+export function priceInputWithDefaults(
+  currency: ShopCurrency,
+  defaults: Shop["tripDefaults"],
+  locale: string,
+): BuilderPriceInput {
+  return {
+    ...builderPriceInput(currency, locale),
+    defaults: {
+      deposit: defaults?.depositCents == null ? "" : minorToMajor(defaults.depositCents, currency),
+      cancellation: defaults?.cancellationWindowHours ?? "",
+      minimum: defaults?.minimumBookings ?? "",
+      lensId: defaults?.lensId ?? "",
+    },
   };
 }

@@ -114,7 +114,6 @@ async function candidatesSince(
       refundedCents: checkoutsOfEitherPurpose.refundedCents,
     })
     .from(checkoutsOfEitherPurpose)
-    // diveday:allow-rehearsal: filtered by `notRehearsal()` below; a rehearsal's checkout never reaches an integration.
     .innerJoin(
       includingDeleted(tripsWithDeleted),
       and(

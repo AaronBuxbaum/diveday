@@ -53,6 +53,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     awaiting: 2,
     total: 8,
     rosterSize: 8,
+    dayNumber: 1,
     underway: false,
     stale: false,
   };

@@ -1,4 +1,5 @@
 /** Waivers: the medical questionnaire's consequences (physician evaluation, holds, retiring a refusal). Import via `./waivers`. */
+
 import { and, desc, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
@@ -29,6 +30,7 @@ import {
 } from "@/db/waivers/waiver-records";
 import { can } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -50,9 +52,9 @@ import type {
   RetireMedicalRefusalResult,
 } from "./waivers-medical-types";
 
-/** When a referral was signed: the signature, else its completion, else its creation. */
+/** When a referral was signed; `waiver_records_diver_signature_whole` gives every one a date. */
 function signatureInstant(record: WaiverRecord): Date {
-  return record.signedAt ?? record.completedAt ?? record.createdAt;
+  return mustExist(record.signedAt, "a referral's signature date");
 }
 
 /** The earliest earlier referral a letter could cover, or null; `docs/engineering/code-notes/db-waivers-waivers-medical.md`. */
@@ -211,19 +213,28 @@ export async function recordMedicalEvaluation(
     }
 
     // The answered row is locked first, so a concurrent diver form is used, deleted, or refused (`waiver_records_diver_medical_form_held`).
-    const [locked] = await tx
-      .select({
-        form: waiverRecords.diverMedicalFormUrl,
-      })
-      .from(waiverRecords)
-      .where(eq(waiverRecords.id, open.id))
-      .for("update");
-    const openForm = locked?.form ?? null;
+    const locked = firstRow(
+      await tx
+        .select({
+          form: waiverRecords.diverMedicalFormUrl,
+          clearedAt: waiverRecords.medicalClearedAt,
+          declinedAt: waiverRecords.medicalClearanceDeclinedAt,
+        })
+        .from(waiverRecords)
+        .where(eq(waiverRecords.id, open.id))
+        .for("update"),
+      "the unanswered medical hold",
+    );
+    const openForm = locked.form;
     const usedForm = diverFormRecordId
       ? diverFormToUse(held, open.id, openForm, diverFormRecordId)
       : null;
     const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
     if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
+    const answeredFirst = locked.clearedAt !== null || locked.declinedAt !== null;
+    if (diverFormRecordId && !usedForm && !answeredFirst) {
+      return { ok: false, reason: "diver_form_gone" };
+    }
     // A diver's file becomes evidence only when the staffer read it: typed the
     // physician from it, and opened it since it arrived.
     if (usedForm) {
@@ -314,9 +325,11 @@ export async function recordMedicalEvaluation(
           or(eq(peopleWithRemoved.id, recordedBy), eq(peopleWithRemoved.id, input.personId)),
         ),
       );
-    const actorName = names.find((row) => row.id === recordedBy)?.name;
-    const diverName = names.find((row) => row.id === input.personId)?.name;
-    if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
+    const nameOf = (id: string) =>
+      mustExist(
+        names.find((row) => row.id === id),
+        "a name for the diver's trail",
+      ).name;
     await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
@@ -325,8 +338,8 @@ export async function recordMedicalEvaluation(
       subjectPersonId: input.personId,
       code: "medical_answered_by_earlier_letter",
       params: {
-        actor: actorName,
-        diver: diverName,
+        actor: nameOf(recordedBy),
+        diver: nameOf(input.personId),
         evaluated: input.evaluatedOn,
         referred: calendarDateInTimezone(signatureInstant(covering), input.timeZone),
         signed: disclosedOn,
@@ -451,15 +464,13 @@ async function staffOpenedDiverForm(
   actorPersonId: string,
   form: { recordId: string },
 ): Promise<boolean> {
-  const [source] = await tx
-    .select({ sentAt: waiverRecords.diverMedicalFormSentAt })
-    .from(waiverRecords)
-    .where(and(eq(waiverRecords.id, form.recordId), eq(waiverRecords.shopId, shopId)))
-    .limit(1);
-  if (!source?.sentAt) return false;
   const [read] = await tx
     .select({ id: activityEvents.id })
     .from(activityEvents)
+    .innerJoin(
+      waiverRecords,
+      and(eq(waiverRecords.id, form.recordId), eq(waiverRecords.shopId, activityEvents.shopId)),
+    )
     .where(
       and(
         eq(activityEvents.shopId, shopId),
@@ -467,7 +478,7 @@ async function staffOpenedDiverForm(
         eq(activityEvents.actorPersonId, actorPersonId),
         eq(activityEvents.subjectPersonId, personId),
         sql`${activityEvents.params}->>'record' = ${form.recordId}`,
-        gte(activityEvents.occurredAt, source.sentAt),
+        gte(activityEvents.occurredAt, waiverRecords.diverMedicalFormSentAt),
       ),
     )
     .limit(1);
@@ -611,6 +622,7 @@ async function heldPersonForDoctor(db: DbExecutor, record: HeldRecord, now: Date
 }
 
 /** The contact on file for a release's diver, read when the request resolved it. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function contactOnFile(
   db: DbExecutor,
   record: Pick<HeldRecord, "shopId" | "personId">,
@@ -645,6 +657,7 @@ async function contactStillOnFile(
 }
 
 /** Whether the held waiver page offers the doctor's page at all. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function doctorPageOpen(
   db: DbExecutor,
   record: HeldRecord,
@@ -654,6 +667,7 @@ export async function doctorPageOpen(
 }
 
 /** The doctor's page's one read, from the diver's own link; null redirects. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function getDoctorReferral(
   db: DbExecutor,
   record: HeldRecord,
@@ -676,6 +690,7 @@ export async function getDoctorReferral(
 }
 
 /** `open`, `sent` or `closed`, asked before storing anything so a refusal leaves no orphan document. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function diverMedicalFormOpen(
   db: DbExecutor,
   record: HeldRecord,
@@ -689,6 +704,7 @@ export async function diverMedicalFormOpen(
  * Attach the diver-sent signed form once per release (ADR 20261024-diver-sent-doctors-form), only while it awaits a
  * physician (repeated in the statement). Anything but `sent` leaves the file for the caller to delete.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function attachDiverMedicalForm(
   db: DbExecutor,
   record: HeldRecord,
@@ -727,6 +743,7 @@ export async function attachDiverMedicalForm(
  * The referral's answers behind the diver's date of birth (security review r5-3, F1, FIX-1): null when the page
  * would not open, `whole` with nothing to unlock, `mismatch` for a wrong date. The caller's rate limit paces guesses.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function revealDoctorReferral(
   db: DbExecutor,
   record: HeldRecord,

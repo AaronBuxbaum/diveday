@@ -1,15 +1,11 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { fill } from "@/i18n/fill";
+import { useLandedFragment, usePressedFragmentLink } from "@/components/use-landed-fragment";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import {
-  OfferSeat,
-  type OfferSeatCopy,
-  type OfferSeatInterest,
-  type OfferSeatResult,
-} from "./OfferSeat";
+import { OfferSeat, type OfferSeatInterest, type OfferSeatResult } from "./OfferSeat";
 
 /** One batch of "Offer seats": who it writes to, in the words that name them. */
 export type BulkOfferBatch = {
@@ -22,16 +18,6 @@ export type BulkOfferBatch = {
   next: string;
 };
 
-/** What the panel says once the send has answered; templates, filled in the browser. */
-export type BulkOfferResultCopy = {
-  /** "{sent} of {total} sent." */
-  // copy-type-ok: there when the rule was set
-  sent: string;
-  /** "Already emailed in the last 24 hours: {names}." */
-  // copy-type-ok: there when the rule was set
-  alreadyEmailed: string;
-};
-
 const idsOf = (batch: BulkOfferBatch) => batch.interests.map((each) => each.interestId).join(",");
 
 /**
@@ -42,29 +28,14 @@ const idsOf = (batch: BulkOfferBatch) => batch.interests.map((each) => each.inte
 export function OfferSeatsReveal({ id, children }: { id: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const reveal = (hash: string) => {
-      if (hash !== `#${id}`) return;
-      if (ref.current) ref.current.hidden = false;
-      setOpen(true);
-    };
-    const sync = () => reveal(window.location.hash);
-    const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!(link instanceof HTMLAnchorElement)) return;
-      const to = new URL(link.href);
-      if (to.origin === window.location.origin && to.pathname === window.location.pathname)
-        reveal(to.hash);
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("hashchange", sync);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [id]);
+  const reveal = (fragment: string) => {
+    if (fragment !== id) return;
+    // Now, not at the next draw: the browser is about to scroll to it.
+    if (ref.current) ref.current.hidden = false;
+    setOpen(true);
+  };
+  useLandedFragment(reveal);
+  usePressedFragmentLink(reveal);
   return (
     <>
       <div id={id} className="scroll-mt-24" />
@@ -83,8 +54,6 @@ export function BulkOffer({
   shopName,
   tripTitle,
   tripWhen,
-  copy,
-  result,
   locale,
   discount = null,
   discountFields = null,
@@ -96,13 +65,12 @@ export function BulkOffer({
   shopName: string;
   tripTitle: string;
   tripWhen: string;
-  copy: OfferSeatCopy;
-  result: BulkOfferResultCopy;
   locale: string;
   /** "Add a discount to offers", for a role that may discount: it rides with this batch and every row's offer. */
   discount?: ReactNode;
   discountFields?: ReactNode;
 }) {
+  const t = useStaffTranslations();
   const [held, setBatch] = useState(latest);
   const [answered, setAnswered] = useState<OfferSeatResult[] | null>(null);
   // Mounted with nobody to offer (the card keeps this panel so a spent batch's result outlives the
@@ -120,14 +88,14 @@ export function BulkOffer({
       <p className="[overflow-wrap:anywhere]">{batch.names}</p>
       {answered ? (
         <p role="status" data-bulk-offer-result="" className="text-sm font-medium">
-          {fill(result.sent, {
+          {t("trips.clock.filling.offerResult", {
             sent: answered.filter((each) => each.delivery === "sent").length,
             total: batch.interests.length,
           })}
           {skipped.length > 0 ? (
             <span className="font-normal text-muted">
               {" "}
-              {fill(result.alreadyEmailed, {
+              {t("trips.clock.filling.offerAlreadyEmailed", {
                 names: cachedListFormat(locale, { style: "long", type: "conjunction" }).format(
                   skipped,
                 ),
@@ -148,7 +116,6 @@ export function BulkOffer({
         shopName={shopName}
         tripTitle={tripTitle}
         tripWhen={tripWhen}
-        copy={copy}
         discountFields={discountFields}
         once
         onDone={setAnswered}

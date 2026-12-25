@@ -9,7 +9,7 @@ import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const tripId = "11111111-1111-4111-8111-111111111111";
-const copy = { unconfirmed: "Not checked", confirmed: "Checked" };
+const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
@@ -34,7 +34,7 @@ it("shows the completed read time only after the matching roster is verified and
         requireCommit
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel={label}
-        copy={copy}
+        {...lines}
       />
       {marker && (
         <ManifestRosterCommit
@@ -70,7 +70,7 @@ it("keeps the last verified read time visible but unconfirmed after going offlin
         requireCommit
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel={label}
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -84,12 +84,12 @@ it("keeps the last verified read time visible but unconfirmed after going offlin
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
   const token = readManifestHistoryCookie(document.cookie, tripId);
   page.rerender(view(token));
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
   act(() => window.dispatchEvent(new Event("offline")));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(screen.getByText(label)).toBeVisible();
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
 });
 
 it("does not carry a verified read time into another session scope", async () => {
@@ -106,7 +106,7 @@ it("does not carry a verified read time into another session scope", async () =>
         historyScope={scope}
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel={label}
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -123,7 +123,7 @@ it("does not carry a verified read time into another session scope", async () =>
   await waitFor(() => expect(screen.getByText(label)).toBeVisible());
   page.rerender(view("scope-b", token));
   expect(screen.queryByText(label)).toBeNull();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("removes the historical read time when the session is invalidated", async () => {
@@ -140,7 +140,7 @@ it("removes the historical read time when the session is invalidated", async () 
         historyScope="scope-a"
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel={label}
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -157,7 +157,7 @@ it("removes the historical read time when the session is invalidated", async () 
   await waitFor(() => expect(screen.getByText(label)).toBeVisible());
   act(() => announceSessionInvalidation());
   expect(screen.queryByText(label)).toBeNull();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("does not restore a historical time after session invalidation while hidden", async () => {
@@ -174,7 +174,7 @@ it("does not restore a historical time after session invalidation while hidden",
         historyScope="scope-a"
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel={label}
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -193,7 +193,7 @@ it("does not restore a historical time after session invalidation while hidden",
   act(() => announceSessionInvalidation());
   page.rerender(view("visible", token));
   expect(screen.queryByText(label)).toBeNull();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("waits for the matching rendered roster to commit after live confirmation", async () => {
@@ -209,7 +209,7 @@ it("waits for the matching rendered roster to commit after live confirmation", a
         renderProof={token ? "proof" : undefined}
         checkpoint="departure"
         requireCommit
-        copy={copy}
+        {...lines}
       />
       {marker && (
         <ManifestRosterCommit
@@ -226,9 +226,9 @@ it("waits for the matching rendered roster to commit after live confirmation", a
   const token = readManifestHistoryCookie(document.cookie, tripId);
   page.rerender(view(token));
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   page.rerender(view(token, true));
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });
 
 it("accepts an exact roster commit that precedes the live verifier response", async () => {
@@ -250,7 +250,7 @@ it("accepts an exact roster commit that precedes the live verifier response", as
         renderProof={token ? "proof" : undefined}
         checkpoint="departure"
         requireCommit
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -265,9 +265,9 @@ it("accepts an exact roster commit that precedes the live verifier response", as
   const token = readManifestHistoryCookie(document.cookie, tripId);
   page.rerender(view(token));
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   await act(async () => resolve(new Response(null, { status: 204 })));
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });
 
 it("does not confirm a different checkpoint's committed roster", async () => {
@@ -283,7 +283,7 @@ it("does not confirm a different checkpoint's committed roster", async () => {
         renderProof={token ? "proof" : undefined}
         checkpoint="departure"
         requireCommit
-        copy={copy}
+        {...lines}
       />
       <ManifestRosterCommit
         tripId={tripId}
@@ -298,9 +298,9 @@ it("does not confirm a different checkpoint's committed roster", async () => {
   const token = readManifestHistoryCookie(document.cookie, tripId);
   page.rerender(view(token));
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   page.rerender(view(token, "departure"));
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });
 
 it("does not confirm when the matching commit arrives after the read deadline", async () => {
@@ -317,7 +317,7 @@ it("does not confirm when the matching commit arrives after the read deadline", 
         renderProof={token ? "proof" : undefined}
         checkpoint="departure"
         requireCommit
-        copy={copy}
+        {...lines}
       />
       {marker && (
         <ManifestRosterCommit
@@ -337,6 +337,6 @@ it("does not confirm when the matching commit arrives after the read deadline", 
   await act(async () => {});
   clock.mockReturnValue(10_101);
   page.rerender(view(token, true));
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });

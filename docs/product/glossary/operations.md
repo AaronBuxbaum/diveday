@@ -1534,8 +1534,10 @@
   the **arrivals window**), `push_opens` (six hours ahead), `scheduled_start`,
   `sailing_grace_over` and `back_grace_over` (an hour past the scheduled start and return, what
   `hasSailed` and `hasReturned` ask), `stage_stale` (two hours past the return, when a **trip
-  stage** stops speaking), `recap_due` (four hours past the return) and `push_closes` (twelve
-  hours past the end). Each rung says whether it is crossed on its instant or only after it, so no
+  stage** stops speaking), `recap_due` (four hours past the return), `push_closes` (twelve
+  hours past the end), `fly_safe_correction_closes` (forty-eight hours past the end: a corrected
+  no-fly time is worth sending until then) and `rehearsal_clears` (seventy-two hours past the end:
+  the fly-safe look-back plus a day, before which the nightly delete leaves a rehearsal alone). Each rung says whether it is crossed on its instant or only after it, so no
   caller picks an operator. `departurePhase` names where a departure is on the ordered rungs:
   ahead, week out, day before, morning of, due out, scheduled out, scheduled back, recap due,
   past; a phase names the schedule only and is never shown to a diver or staffer as a fact about

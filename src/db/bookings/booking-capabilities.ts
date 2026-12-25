@@ -846,6 +846,7 @@ export type BookingCapabilityContext = {
 };
 
 /** Bearer token to booking context, or null for every failure alike: no response may become an existence oracle. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyBookingCapability(
   db: DbExecutor,
   input: { token: string; purpose: CapabilityPurpose; now?: Date },
@@ -876,6 +877,7 @@ export async function verifyBookingCapability(
  * A live readiness link whose departure was called off, for a move ask only (`recordMoveAsk`). A separate door,
  * not a flag on `verifyBookingCapability`: every other check is as strict, and the departure must be cancelled.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyStrandedBookingCapability(
   db: DbExecutor,
   input: { token: string; now?: Date },
@@ -926,15 +928,16 @@ async function liveCapabilityRow(
  * Resolves a token even if revoked, only to render the post-cancellation refund notice; never authorizes.
  * The tag must still match a real, scoped, unexpired row for this purpose.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function resolveRevokedBookingCapability(
   db: DbExecutor,
   input: { token: string; purpose: CapabilityPurpose; now?: Date },
-): Promise<{ bookingId: string } | null> {
+): Promise<{ shopId: string; bookingId: string } | null> {
   const now = input.now ?? nowDate();
   const matches = rowMatchingToken(input.token, input.purpose);
   if (!matches) return null;
   const [row] = await db
-    .select({ bookingId: bookingCapabilities.bookingId })
+    .select({ shopId: bookingCapabilities.shopId, bookingId: bookingCapabilities.bookingId })
     .from(bookingCapabilities)
     .where(and(matches, gt(bookingCapabilities.expiresAt, now)))
     .limit(1);
@@ -942,6 +945,7 @@ export async function resolveRevokedBookingCapability(
 }
 
 /** A cancelled organizer keeps only its ledger: only a link revoked by this exact hold expiry qualifies. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function resolveExpiredGroupHoldOrganizer(
   db: DbExecutor,
   input: { token: string; now?: Date },
@@ -980,6 +984,7 @@ export async function resolveExpiredGroupHoldOrganizer(
  * Which shop a dead link belonged to, and nothing else: expiry and revocation relaxed so `/ready` can name the
  * shop. It authorizes and reads nothing; the tag must still match a row issued for this purpose.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function staleBookingCapabilityForToken(
   db: DbExecutor,
   input: { token: string; purpose: CapabilityPurpose },
@@ -996,6 +1001,7 @@ export async function staleBookingCapabilityForToken(
 }
 
 /** A dead claim link's shop and what became of its seat; no id, nothing about a person. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function staleClaimSeat(
   db: DbExecutor,
   token: string,
@@ -1044,6 +1050,7 @@ export async function staleClaimSeat(
  * `issueBookingCapability`; nothing read reaches a page. Dead links only, or any live URL could spend the
  * owner's rescue budget.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function staleReadinessBookingForResend(
   db: DbExecutor,
   token: string,

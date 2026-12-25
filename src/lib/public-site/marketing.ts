@@ -45,7 +45,7 @@ export const sharedLinkCard = {
  * word around it resolves from `marketing.price.*` in the bundles.
  */
 export const earlyAccessPrice = {
-  price: "$99", // i18n-exempt: currency figure, the H-20260724-public-founding-shop-price single source — never restate elsewhere
+  price: "$99",
   nameKey: "marketing.price.name",
   cadenceKey: "marketing.price.cadence",
   // The two `/pricing` notes that add to the invoice and trial: shipped

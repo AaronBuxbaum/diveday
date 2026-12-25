@@ -13,7 +13,7 @@ import type { CourseLearningMaterial, CourseScheduleDay } from "@/lib/training/c
 import type { ReEntryAsk } from "@/lib/training/re-entry";
 import type { DiveIntent } from "@/lib/trips/dive-intent";
 
-type ReadyPageFacts = {
+export type ReadyPageFacts = {
   shop: {
     id: string;
     slug: string;
@@ -58,7 +58,7 @@ type ReadyPageFacts = {
   detail: Pick<BookingReadinessDetail, "shop" | "trip">;
 };
 
-type SeatFacts = ReadyPageFacts & {
+export type SeatFacts = ReadyPageFacts & {
   /**
    * `trips.status`, not the booking's: a blow-out leaves every seat `booked`, so the seat's `kind` alone
    * would tell a stranded diver to pack.
@@ -82,7 +82,7 @@ type SeatFacts = ReadyPageFacts & {
   helpRequest: HelpRequest | null;
 };
 
-type SeatOwnerFacts = {
+export type SeatOwnerFacts = {
   personId: string;
   /** Projected: staff-only fit columns never reach the diver's browser. */
   rentalFit: DiverRentalFit | null;
@@ -92,7 +92,7 @@ type SeatOwnerFacts = {
   welcomeHello: WelcomeHello | null;
 };
 
-type ThreadFacts = SeatFacts & {
+export type ThreadFacts = SeatFacts & {
   /** On a course session only (0 elsewhere). */
   meetingDayCount: number;
   meetingDays: { startsAt: Date; endsAt: Date }[];

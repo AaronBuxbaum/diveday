@@ -98,6 +98,14 @@ Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEve
 
 Refuses an `insert`, `update` or `delete` of `cards` (or `schema.cards`) under `src` outside `src/db/boarding/readiness/`, the seeds, `src/test/**`, tests and the seven files `biome.json` names, each of which owns an act that is not a card verb (a diver's declaration, the agency check, telling the agency, a card's restore, the junior status, erasure and import). A level, a specialty and a nitrox card are captured, reviewed, undone, deleted and issued by one function per act, and what differs between them is a field of `CARD_RULES` (`src/db/boarding/readiness/card-rules.ts`).
 
+## offlineGeneration
+
+Refuses `offlineAssignmentGeneration` or `offlineMeetingGeneration` as a key inside `.set(…)` under `src` outside `src/db/boarding/offline-generation.ts`, `src/test/**` and tests. Triggers on `bookings` and `trips` draw the next number when a seat's status, person or departure changes, or a trip's status, start, end or boat does. The two exceptions are functions in that file: `advanceMeetingGeneration`, for meeting days (rows of their own), and `keepingSeatGeneration`, for a write that must not invalidate the marks standing on the seat. Tests: `scripts/lint-rules/offlineGeneration.test.mjs`.
+
+## emailForm
+
+Refuses `toLowerCase()` or `toLocaleLowerCase()` on anything whose text names an email (`email.trim()`, `row.guardianEmail?`, `text(values, "leaderEmail")`) under `src` outside `src/lib/people/email.ts` and tests. An address has one stored form, made by `toEmail`, and every email column's `…_canonical` CHECK (`src/db/schema/email-check.ts`) refuses another, so a second hand-written copy of the rule is either redundant or a write the database refuses. It reads names, so an address held in a variable called `address` passes; the CHECK is what catches that. `src/db/schema/emails.canonical.test.ts` fails when a new email column has no CHECK. Tests: `scripts/lint-rules/emailForm.test.mjs`.
+
 ## waiverWrite
 
 Refuses an `insert`, `update` or `delete` of `waiverRecords` (or `schema.waiverRecords`) under `src` outside `src/db/waivers/waiver-records.ts`, the seeds, tests and one fixture, `src/test/shop-facts/mark-mixed-waiver-delivery.ts`, which moves a record's `createdAt` and has no act to call. It also refuses importing the table under another name, aliasing it to a constant, and handing it to anything but a read (`from`, a join, a `select`, a `for` lock, `getTableColumns`, `getTableName`, the schema's `sameShopKey`): a helper's argument, bare or inside an object, is where a write could no longer be seen. A table kept in a constant object (the export registry) is not followed; a fixture that takes a release back calls `supersedeLiveWaivers` (`src/test/shop-facts/take-back-releases.ts`). The table module names each write for its act: `issueWaiverRecord`, `recordSignedWaiver` (a desk signature or an import), `markWaiverStarted`, `signPendingWaiver`, `sealWaiverRecord`, `recordWaiverSealVerdict`, `supersedeLiveWaivers`, `retireDeclinedMedicalReview`, `answerMedicalReferral`, the diver's doctor's form (`recordDiverMedicalForm`, `releaseDiverMedicalFormFrom`, `withdrawDiverMedicalForm`), delivery (`recordWaiverDeliveryAttempt`, `recordWaiverProviderStatus`), moves (`moveUnsignedWaiverLinks`, `refileWaiverRecord`) and erasure (`eraseWaiverRecordsOf`, `eraseWaiverGuardianEmail`, `forgetWaiverMessageIds`). Boarding readiness reads this record, and sixteen files used to write it: one door is where "one live record per seat" and "complete never beside an open referral" are kept.
@@ -153,6 +161,10 @@ Refuses an import, a re-export or a member read of `markCheckoutPaidBySessionId`
 ## minorUnits
 
 Refuses `x / 100`, `x * 100` and `100 * x` under `src` (tests and seeds excluded) where `x` is a plain name, member chain or `Number(…)` whose name says money: `amount`, `cents`, `total`, `price`, `minor` or `fee`. A shop's currency may have no hundredths (yen, won), so the converters `minorToMajor` and `majorToMinor` in `src/lib/money/money.ts` read the currency's own fraction digits, and Stripe's figures go through `src/lib/money/payments/stripe-amounts.ts`; those two files are exempt. Percent arithmetic passes, because its operand is a parenthesised product or a `percent` name. The rule found the website setup reading a yen shop's prices as dollars (`src/features/ai/website-reading.ts` multiplied by 100, and the departure draft divided by 100); both now convert by the shop's currency (`website-setup.currency.test.ts`).
+
+## rawImage
+
+Refuses `<RawImage>` (`src/components/ui/RawImage.tsx`, the one plain `<img>`) with an address written in the code. A picture DiveDay ships is drawn with `next/image`, which resizes it; `RawImage` is for an address made at run time: a `data:` or `blob:` URL, a capability-scoped route, a shop's own logo. Tests: `scripts/lint-rules/rawImage.test.mjs`.
 
 ## integrationDrain
 

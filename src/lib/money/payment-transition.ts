@@ -55,11 +55,9 @@ export function receiptRefusedOnCancelledSeat(
   next: PaymentStatus,
   operation: PaymentEventOperation,
 ) {
-  return (
-    bookingStatus === "cancelled" &&
-    STATUSES_A_NEW_RECEIPT_REACHES.has(next) &&
-    operation !== "refund_failed"
-  );
+  if (bookingStatus !== "cancelled" || !STATUSES_A_NEW_RECEIPT_REACHES.has(next)) return false;
+  if (operation === "refund_failed") return false;
+  return !(operation === "package_released" && next === "deposit_paid");
 }
 
 function isNewReceiptAfterRefund(

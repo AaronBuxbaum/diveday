@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { Field } from "@/components/ui/form";
+import { useFormReading } from "@/components/use-form-reading";
 import { fill } from "@/i18n/fill";
 
 /** Follow both form fields, including a change of boat, without blocking a save. */
@@ -27,31 +28,13 @@ export function BoatCapacityField({
   copy: string;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
-  const [limit, setLimit] = useState<number | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    if (!form) return;
-    const update = () => {
-      const data = new FormData(form);
-      const mode = data.get("diveMode") ?? initialMode;
-      const boat =
-        mode === "boat"
-          ? boats.find(
-              (item) => item.id === (data.has("boatId") ? data.get("boatId") : assignedBoatId),
-            )
-          : undefined;
-      const capacity = data.has("capacity") ? Number(data.get("capacity")) : (currentCapacity ?? 0);
-      setLimit(boat && capacity > boat.capacity ? boat.capacity : null);
-    };
-    update();
-    form.addEventListener("input", update);
-    form.addEventListener("change", update);
-    return () => {
-      form.removeEventListener("input", update);
-      form.removeEventListener("change", update);
-    };
-  }, [boats, initialMode, assignedBoatId, currentCapacity]);
+  const limit = useFormReading(anchor, (data) => {
+    const mode = data.get("diveMode") ?? initialMode;
+    const boatId = data.has("boatId") ? data.get("boatId") : assignedBoatId;
+    const boat = mode === "boat" ? boats.find((item) => item.id === boatId) : undefined;
+    const capacity = data.has("capacity") ? Number(data.get("capacity")) : (currentCapacity ?? 0);
+    return boat && capacity > boat.capacity ? boat.capacity : null;
+  });
   return (
     <div ref={anchor} className="contents">
       <Field

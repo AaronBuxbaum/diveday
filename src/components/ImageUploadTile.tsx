@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { describeImageProblem, IMAGE_ACCEPT } from "@/components/ImageFileInput";
 import { ErrorToast } from "@/components/Toast";
+import { RawImage } from "@/components/ui/RawImage";
 
 /**
  * Every word the tile can show, resolved by the caller, for the reason
@@ -91,8 +92,7 @@ export function ImageUploadTile({
         {pending && preview ? (
           // A blob URL of the reader's own file: there is nothing for
           // `next/image` to optimise, and it would refuse the scheme.
-          // biome-ignore lint/performance/noImgElement: local blob preview
-          <img
+          <RawImage
             src={preview}
             alt=""
             className="absolute inset-0 size-full object-cover opacity-40"

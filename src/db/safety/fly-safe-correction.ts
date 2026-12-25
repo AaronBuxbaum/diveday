@@ -1,4 +1,5 @@
 // file-length-ok: over the limit when the rule was set
+
 import { createHash } from "node:crypto";
 import {
   and,
@@ -42,7 +43,8 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
-import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { nowDate } from "@/lib/time/clock";
+import { hasCrossed, rungOffsetMs } from "@/lib/trips/departure-clock";
 import {
   type FlySafeExposure,
   openFlySafeExposures,
@@ -62,7 +64,7 @@ import { lockLiveFlySafeBooking } from "./fly-safe-queued";
  * the longest wait the night-before email can say (`flySafeHours`, at most 48).
  * Past it, every figure the diver was told has run out on its own.
  */
-export const FLY_SAFE_CORRECTION_WINDOW_MS = 48 * HOUR_MS;
+export const FLY_SAFE_CORRECTION_WINDOW_MS = rungOffsetMs("fly_safe_correction_closes");
 
 /** Expired workers may be retried; provider acceptance can therefore be duplicated after a crash. */
 export const FLY_SAFE_CORRECTION_LEASE_MS = 15 * 60 * 1000;
@@ -195,6 +197,7 @@ export async function rememberFlySafeTold(
 }
 
 /** Persist a possible exposure before crossing the provider boundary. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function prepareFlySafeExposure(
   db: AppDb,
   notification: Notification,
@@ -230,6 +233,7 @@ export async function prepareFlySafeExposure(
 }
 
 /** Remove a pre-send reservation when the provider definitively refused it. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function discardRefusedFlySafeExposure(
   db: AppDb,
   notification: Notification,
@@ -279,6 +283,7 @@ export async function correctFlySafeForBooking(
 }
 
 /** Retry unqueued or refused corrections on the next scheduled reminder pass. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function retryOwedFlySafeCorrections(
   db: AppDb,
   input: { now: Date; emailProvider: NotificationProvider },
@@ -741,8 +746,7 @@ export async function sendFlySafeCorrections(
     .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (row?.trip.status !== "scheduled") return outcome;
-  // biome-ignore lint/plugin/departureOffset: the longest fly-safe wait after the boat is due back, not a lateness grace
-  if (now.getTime() > row.trip.endsAt.getTime() + FLY_SAFE_CORRECTION_WINDOW_MS) return outcome;
+  if (hasCrossed("fly_safe_correction_closes", row.trip, now)) return outcome;
   const { trip, shop } = row;
 
   // A held seat is corrected too, using the original recipient snapshot.

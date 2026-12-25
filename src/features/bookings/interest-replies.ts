@@ -25,6 +25,7 @@ import {
   sendCourtesyMessage,
   smsProviderFromEnvironment,
 } from "@/lib/messages/notifications/index";
+import { toContactAddress } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -120,7 +121,7 @@ async function claimReply(db: AppDb, input: ReplyClaim) {
         interestId: input.interestId,
         // A text may still go on either channel; the settle below says which.
         channel: current.channel === "email" ? "email" : "sms",
-        toAddress: current.to,
+        toAddress: toContactAddress(current.to),
         body: current.channel === "email" ? body : foldInterestReplyForText(body),
         locale,
         sentByPersonId: input.sentByPersonId,

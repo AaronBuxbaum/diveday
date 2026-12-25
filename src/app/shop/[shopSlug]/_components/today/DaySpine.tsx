@@ -36,13 +36,7 @@ import { HelpRequestSection } from "./help-request-row";
 import { NeedsYouQueue } from "./NeedsYouGroups";
 import { rowKey } from "./row-key";
 import { SpineRow } from "./SpineRow";
-import {
-  type RowControls,
-  rowControls,
-  StationRow,
-  StationRows,
-  stationRowFor,
-} from "./StationRow";
+import { type RowControls, StationRow, StationRows, stationRowFor } from "./StationRow";
 import { spineClearUnlessWindy, spineEntries, spineMoment } from "./spine-reading";
 import { EveningReadings } from "./TomorrowFromTonight";
 import { WeekHorizon } from "./WeekHorizon";
@@ -347,12 +341,14 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
     now,
   } = context;
   const t = staffTranslator(locale);
-  const controls = rowControls({
+  const controls: RowControls = {
     shopSlug,
     shopName: context.mailShopName,
+    locale,
+    timeZone,
     readerPersonId,
     t,
-  });
+  };
   const crewed = new Set(crewedTripIds ?? []);
   const jobs = spineJobCount(spine);
 
@@ -712,7 +708,7 @@ function Horizons({
   crewed: ReadonlySet<string>;
   shopSlug: string;
   currency: DaySpineContext["currency"];
-  controls: ReturnType<typeof rowControls>;
+  controls: RowControls;
   highWind: DaySpineContext["highWind"];
   locale: string;
   timeZone: string;

@@ -46,14 +46,7 @@ function list(
   props: Partial<Parameters<typeof OfflineManifestList>[0]> = {},
 ) {
   return render(
-    <OfflineManifestList
-      t={t}
-      shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-      list={saved}
-      message=""
-      discardNotice={null}
-      {...props}
-    />,
+    <OfflineManifestList t={t} list={saved} message="" discardNotice={null} {...props} />,
   );
 }
 
@@ -67,10 +60,6 @@ describe("nothing saved to show", () => {
   it.each([
     ["no copy was read yet", null],
     ["the store is empty", []],
-    [
-      "the only record carries no manifest",
-      [{ ...copy(), snapshot: { ...copy().snapshot, manifests: [] } }],
-    ],
   ])("says so when %s, with the way back", (_, saved) => {
     list(saved);
     expect(

@@ -341,6 +341,22 @@ describe("filing a report of a missing diver", () => {
     expect(push.calls).toBe(0);
   });
 
+  it("pushes up to six hours after the incident and fifteen minutes after the filing", async () => {
+    const minutes = (count: number) => count * 60 * 1000;
+    const filedAt = nowDate().getTime();
+    const { db, target } = await draft({
+      ...missing,
+      occurredAt: new Date(filedAt - minutes(6 * 60)),
+    });
+    const { provider } = recorder("failed");
+    await fileIncidentReport(db, { ...target, provider });
+    expect(push.calls).toBe(1);
+    await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15)), provider });
+    expect(push.calls).toBe(2);
+    await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15) + 1), provider });
+    expect(push.calls).toBe(2);
+  });
+
   it("carries the incident time and the emergency reference link in the mail", async () => {
     const { db, target } = await draft(missing);
     const { sent, provider } = recorder();
@@ -353,14 +369,14 @@ describe("filing a report of a missing diver", () => {
     );
   });
 
-  it("counts a report still untold past the overdue wait", async () => {
+  it("counts a report still untold once the overdue wait is up", async () => {
     const { db, target } = await draft(missing);
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
     const soon = new Date(nowDate().getTime() + 5 * 60 * 1000);
     expect(
       await sendMissingDiverAlerts(db, { now: soon, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 0 });
-    const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS + 60_000);
+    const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS);
     expect(
       await sendMissingDiverAlerts(db, { now: later, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 1 });

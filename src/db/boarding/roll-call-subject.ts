@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { asText } from "@/db/platform/sql-values";
 import { rollCallEventsBothSubjects } from "@/db/schema";
 import type { RollCallSubjectKind } from "@/lib/boarding/roll-call";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /** `seatMarks`, `crewMarks`, `rollCallEventsBothSubjects` or an `alias()` of one. */
 type MarksTable = { subjectKind: AnyColumn; bookingId: AnyColumn; crewPersonId: AnyColumn };
@@ -77,7 +78,7 @@ export async function countRollCallMarks(
   kind: RollCallSubjectKind,
   exclusion?: SQL,
 ): Promise<number> {
-  const [row] = await db
+  const counted = await db
     .select({ n: count() })
     .from(rollCallEventsBothSubjects)
     .where(
@@ -87,7 +88,7 @@ export async function countRollCallMarks(
         exclusion,
       ),
     );
-  return row?.n ?? 0;
+  return firstRow(counted, "a count of roll-call marks").n;
 }
 
 /** One whole row read from `seatMarks`, typed with its booking present. */

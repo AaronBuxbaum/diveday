@@ -82,8 +82,7 @@ describe("RouteFocus", () => {
       "/shop/blue-mantis/divers",
       <>
         <h1>Add a diver</h1>
-        {/* biome-ignore lint/a11y/noAutofocus: the case under test */}
-        <input aria-label="Full name" autoFocus />
+        <input aria-label="Full name" ref={(field) => field?.focus()} />
       </>,
       rerender,
     );

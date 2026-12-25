@@ -14,7 +14,7 @@ Round-tripping a saved value is still a legitimate assertion — this only refus
 
 The remedy differs by the shape of the action, so the message names both: `page.waitForURL()` on the action's own `?notice=`/`?created=` redirect, or, for a `useActionState` form that re-renders in place and never redirects, an `expect(locator)` on what the row shows once it has landed. The two instances the sweep found were one of each.
 
-The label list is a maintenance surface and is not meant to be complete. It only bites when a click carrying one of those labels is immediately followed by a navigation, which is rare, so the cost of it drifting is low; a client-only button that happens to say "Send" would be a false positive and says `diveday:allow-e2e-hygiene action-race: <why>`.
+The label list is a maintenance surface and is not meant to be complete. It only bites when a click carrying one of those labels is immediately followed by a navigation, which is rare, so the cost of it drifting is low; a client-only button that happens to say "Send" would be a false positive, and waiting for what that press shows clears it.
 
 ## "The destination stream closed early" is not, by itself, a defect
 

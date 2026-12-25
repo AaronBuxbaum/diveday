@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
@@ -8,7 +9,6 @@ import { aManifestDiver } from "@/test/manifest";
 import { aRollCallRecord } from "@/test/roll-call-record";
 import { DiverRollCall } from "./DiverRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
-import { livePeople } from "./live-people";
 
 /**
  * **One departure's diver roll call, drawn the way the manifest draws it** —
@@ -17,7 +17,7 @@ import { livePeople } from "./live-people";
  */
 
 /** The two staff languages, English first, from the one list of locales. */
-const [ENGLISH, SPANISH] = DIVER_LOCALES;
+export const [ENGLISH, SPANISH] = DIVER_LOCALES;
 export const t = staffTranslator(ENGLISH);
 export const TRANSLATORS: Record<DiverLocale, StaffTranslator> = {
   [ENGLISH]: t,
@@ -73,58 +73,25 @@ export function renderList({
   crew?: TripManifest["crew"];
 }) {
   return render(
-    <DiverRollCall
-      context={{
-        divers,
-        crew,
-        checkpoint,
-        isDeparture: checkpoint === "departure",
-        exceedsNoDecoLimits,
-        shopSlug: "blue-mantis",
-        tripId: "00000000-0000-4000-8000-0000000000ff",
-        locale,
-        timezone: "America/New_York",
-        notesByBooking: new Map(),
-        addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
-        buddyTeamLabel: () => null,
-        t: TRANSLATORS[locale],
-      }}
-    />,
-  );
-}
-
-/** What the live Deck's sheet shows about each diver: the flags under the name, then the facts. */
-export function renderOnDeck({
-  divers,
-  checkpoint = "after_dive_1",
-  locale = ENGLISH,
-  crew = [],
-  ...context
-}: Partial<DiverRollCallContext> & { divers: TripManifest["divers"]; locale?: TestLocale }) {
-  const shared = {
-    ...diverContext(context),
-    divers,
-    crew,
-    checkpoint,
-    isDeparture: checkpoint === "departure",
-    locale,
-    t: TRANSLATORS[locale],
-  };
-  const people = livePeople({
-    divers: shared,
-    crew: { ...shared, buddyTeamLabel: () => null },
-    alerted: new Set(),
-  });
-  return render(
-    <ul>
-      {[...divers.map((item) => item.bookingId), ...crew.map((item) => item.id)].map((id) => (
-        <li key={id} data-person={id}>
-          <div data-deck-flags="">{people[id]?.flags}</div>
-          {people[id]?.facts}
-          {people[id]?.missing}
-        </li>
-      ))}
-    </ul>,
+    <StaffIntlProvider locale={locale} timeZone="America/New_York" namespaces={["manifest"]}>
+      <DiverRollCall
+        context={{
+          divers,
+          crew,
+          checkpoint,
+          isDeparture: checkpoint === "departure",
+          exceedsNoDecoLimits,
+          shopSlug: "blue-mantis",
+          tripId: "00000000-0000-4000-8000-0000000000ff",
+          locale,
+          timezone: "America/New_York",
+          notesByBooking: new Map(),
+          addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
+          buddyTeamLabel: () => null,
+          t: TRANSLATORS[locale],
+        }}
+      />
+    </StaffIntlProvider>,
   );
 }
 

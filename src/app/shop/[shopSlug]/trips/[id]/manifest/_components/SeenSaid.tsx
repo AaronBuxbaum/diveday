@@ -1,29 +1,73 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SightingResult } from "../actions";
 
-// copy-type-ok: there when the rule was set
-export type SeenSaidCopy = { label: string; add: string; adding: string };
+const keepInView = (option: HTMLElement | null) => option?.scrollIntoView?.({ block: "nearest" });
+
+type Species = { slug: string; name: string };
+
+function SuggestionList({
+  id,
+  suggestions,
+  active,
+  choose,
+}: {
+  id: string;
+  suggestions: readonly Species[];
+  active: number;
+  choose: (name: string) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div
+      id={`${id}-options`}
+      role="listbox"
+      aria-label={t("deskAssists.sightings.label")}
+      className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg"
+    >
+      {suggestions.map((item, index) => (
+        <div
+          key={item.slug}
+          id={`${id}-option-${index}`}
+          ref={active === index ? keepInView : undefined}
+          role="option"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              choose(item.name);
+            }
+          }}
+          aria-selected={active === index}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(item.name)}
+          className={`cursor-pointer px-3 py-3 text-sm ${active === index ? "bg-surface-sunken" : ""}`}
+        >
+          {item.name}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** A catalog suggestion is optional: the crew can always record their own words. */
-// length-ok: over the limit when the rule was set
 export function SeenSaid({
   species,
   recordAction,
   onResult,
-  copy,
 }: {
-  species: readonly { slug: string; name: string }[];
+  species: readonly Species[];
   recordAction: (
     previous: SightingResult | undefined,
     formData: FormData,
   ) => Promise<SightingResult>;
   onResult: (result: SightingResult) => void;
-  copy: SeenSaidCopy;
 }) {
+  const t = useStaffTranslations();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [said, setSaid] = useState("");
@@ -35,11 +79,6 @@ export function SeenSaid({
   const query = normalize(said);
   const suggestions = query ? species.filter((item) => normalize(item.name).includes(query)) : [];
   const expanded = open && suggestions.length > 0;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (expanded && active >= 0)
-      document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: "nearest" });
-  }, [active, expanded, id]);
 
   function choose(name: string) {
     setSaid(name);
@@ -77,7 +116,7 @@ export function SeenSaid({
       }}
     >
       <label htmlFor={id} className="text-sm font-medium">
-        {copy.label}
+        {t("deskAssists.sightings.label")}
       </label>
       <div className="mt-1 flex gap-2">
         <div className="relative min-w-0 flex-1">
@@ -133,35 +172,7 @@ export function SeenSaid({
             }}
             className={`${controlClass} w-full`}
           />
-          {expanded ? (
-            <div
-              id={`${id}-options`}
-              role="listbox"
-              aria-label={copy.label}
-              className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg"
-            >
-              {suggestions.map((item, index) => (
-                <div
-                  key={item.slug}
-                  id={`${id}-option-${index}`}
-                  role="option"
-                  tabIndex={-1}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      choose(item.name);
-                    }
-                  }}
-                  aria-selected={active === index}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => choose(item.name)}
-                  className={`cursor-pointer px-3 py-3 text-sm ${active === index ? "bg-surface-sunken" : ""}`}
-                >
-                  {item.name}
-                </div>
-              ))}
-            </div>
-          ) : null}
+          {expanded ? <SuggestionList {...{ id, suggestions, active, choose }} /> : null}
         </div>
         <button
           type="submit"
@@ -174,7 +185,7 @@ export function SeenSaid({
             className: "touch-manipulation",
           })}
         >
-          {adding ? copy.adding : copy.add}
+          {adding ? t("words.busy.adding") : t("deskAssists.sightings.add")}
         </button>
       </div>
     </form>

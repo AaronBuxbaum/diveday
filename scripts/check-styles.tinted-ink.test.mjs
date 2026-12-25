@@ -78,14 +78,6 @@ describe("what the tinted-ink check flags", () => {
     try {
       await mkdir(sourceDirectory, { recursive: true });
       await mkdir(path.dirname(boatModeFile), { recursive: true });
-      await writeFile(
-        path.join(sourceDirectory, "exemptions.tsx"),
-        [
-          'const sameLine = "bg-danger/10 text-danger"; // diveday:allow-tinted-ink: fixture',
-          "// diveday:allow-tinted-ink: fixture",
-          'const precedingLine = "bg-success/15 text-success-strong";',
-        ].join("\n"),
-      );
       await writeFile(boatModeFile, 'const boatMode = "bg-warning/15 text-warning";');
       await writeFile(path.join(sourceDirectory, "unannotated.tsx"), violation);
 

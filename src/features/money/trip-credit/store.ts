@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { loadActiveStaffRoles, requireActiveStaffId } from "@/db/accounts/authz";
 import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
@@ -16,7 +16,6 @@ import {
   tripCreditEntries,
   tripsWithDeleted,
 } from "@/db/schema";
-import { isStaff } from "@/lib/accounts/authz";
 import { centsOrZero } from "@/lib/money/cents";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import type { ShopCurrency } from "@/lib/money/money";
@@ -219,9 +218,9 @@ async function stillAuthorized(
   booking: typeof bookings.$inferSelect,
 ): Promise<boolean> {
   if (authority.kind === "staff") {
-    if (!isStaff((await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId)) ?? undefined))
-      return false;
-  } else if (authority.kind === "diver_session") {
+    return (await requireActiveStaffId(tx, input.shopId, input.actorPersonId)) !== null;
+  }
+  if (authority.kind === "diver_session") {
     // Re-proved under the trip, booking and beneficiary locks: a sign-out
     // or an erasure that committed meanwhile is seen here. The session's
     // person is the beneficiary and the actor (`redeemSignedInTripCredit`),
@@ -230,32 +229,29 @@ async function stillAuthorized(
       shopId: input.shopId,
       token: authority.token,
     });
-    if (session?.personId !== input.personId || booking.identityUnconfirmedAt) return false;
-  } else {
-    await tx
-      .select({ id: bookingCapabilities.id })
-      .from(bookingCapabilities)
-      .where(
-        and(
-          eq(bookingCapabilities.shopId, input.shopId),
-          eq(bookingCapabilities.bookingId, input.bookingId),
-        ),
-      )
-      .for("update");
-    const cap = await verifyBookingCapability(tx, {
-      token: authority.token,
-      purpose: "readiness",
-    });
-    if (
-      !cap?.delivered ||
-      cap.shopId !== input.shopId ||
-      cap.personId !== input.personId ||
-      cap.bookingId !== input.bookingId ||
-      booking.identityUnconfirmedAt
-    )
-      return false;
+    return session?.personId === input.personId && !booking.identityUnconfirmedAt;
   }
-  return true;
+  await tx
+    .select({ id: bookingCapabilities.id })
+    .from(bookingCapabilities)
+    .where(
+      and(
+        eq(bookingCapabilities.shopId, input.shopId),
+        eq(bookingCapabilities.bookingId, input.bookingId),
+      ),
+    )
+    .for("update");
+  const cap = await verifyBookingCapability(tx, {
+    token: authority.token,
+    purpose: "readiness",
+  });
+  return !(
+    !cap?.delivered ||
+    cap.shopId !== input.shopId ||
+    cap.personId !== input.personId ||
+    cap.bookingId !== input.bookingId ||
+    booking.identityUnconfirmedAt
+  );
 }
 
 async function replayedRedeem(

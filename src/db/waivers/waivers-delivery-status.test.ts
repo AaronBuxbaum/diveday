@@ -107,4 +107,13 @@ describe("a request's delivery, per channel and overall", () => {
     expect((await getDiverWaiverChannelStates(db, shop.id, personId)).sms).toBe("sent");
     expect(await getDiverWaiverRequestStatus(db, shop.id, personId)).toBe("not_signed");
   });
+
+  it("trusts the release's own sent stamp when no channel recorded one", async () => {
+    const { db, shop, personId, recordId } = await outstandingLink();
+    await db
+      .update(waiverRecords)
+      .set({ deliveryStatus: "sent" })
+      .where(eq(waiverRecords.id, recordId));
+    expect(await getDiverWaiverRequestStatus(db, shop.id, personId)).toBe("not_signed");
+  });
 });

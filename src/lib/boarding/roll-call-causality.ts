@@ -1,3 +1,4 @@
+import { mustExist } from "@/lib/platform/must-exist";
 import type { RollCallStatus } from "./roll-call-days";
 
 /** Server row UUIDs and client tap UUIDs are independent namespaces. */
@@ -104,16 +105,12 @@ function causalEvidenceFrontier(
           : [...observed, ...(target ? [target] : [])],
     );
   }
+  const observedBy = (id: string) =>
+    mustExist(edges.get(id), "the edges of a statement in this fold").map((item) => item.id);
   const ancestorsOf = (id: string) => {
-    const visited = new Set<string>();
-    const ancestors = [...(edges.get(id) ?? [])];
-    while (ancestors.length > 0) {
-      const ancestor = ancestors.pop();
-      if (!ancestor || visited.has(ancestor.id)) continue;
-      visited.add(ancestor.id);
-      ancestors.push(...(edges.get(ancestor.id) ?? []));
-    }
-    return visited;
+    const ancestors = new Set(observedBy(id));
+    for (const ancestor of ancestors) for (const next of observedBy(ancestor)) ancestors.add(next);
+    return ancestors;
   };
   // Cut every cyclic node's edges before following any later statement. A
   // descendant cannot turn corrupt context into evidence of observation.
@@ -157,12 +154,8 @@ export function foldRollCallEvidence(
   // Opposing dock evidence must keep the person in the at-risk population.
   const ordinaryStatus = conflict
     ? checkpoint === "departure"
-      ? statuses.has("boarded")
-        ? "boarded"
-        : "cleared"
-      : statuses.has("not_boarded")
-        ? "not_boarded"
-        : "cleared"
+      ? "boarded"
+      : "not_boarded"
     : (statements[0]?.status ?? (frontier.length > 0 ? "cleared" : null));
   // A targetless undo cannot leave a positive/exempting word confirmed. It
   // also cannot erase real missing evidence or manufacture an aboard report.
@@ -198,7 +191,7 @@ export type RollCallCausalContext = {
     recordedByName: string;
     occurredAt: string;
     note: string | null;
-    meetingDay?: number;
+    meetingDay: number;
     observedEvidenceIds?: string[];
     reconcilesEvidence?: boolean;
     retracts?: string;

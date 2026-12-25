@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
+  bookings,
   peopleWithRemoved,
   shops,
   tripsWithDeleted,
@@ -16,7 +17,7 @@ import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertWaiverRecord } from "@/test/rows";
+import { insertBooking, insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -30,7 +31,9 @@ import {
   currentWaiverGenerationColumn,
   getCurrentWaiverGeneration,
   getCurrentWaiverTemplate,
+  getSignedRecordShopAnswers,
   recordWaiverTemplate,
+  shopTimezone,
   standingWaiverExposure,
 } from "./waivers-templates";
 
@@ -745,4 +748,89 @@ describe("saving the waiver template", () => {
     expect(quiet.divers).toBeGreaterThan(0);
     expect(quiet.boardingSoon).toBe(0);
   });
+});
+
+describe("the terms in force", () => {
+  it("reads the generation as of an instant, and today's for one before the first version", async () => {
+    const { db, shop } = await waiverContext();
+    const latest = await getCurrentWaiverTemplate(db, shop.id);
+    if (!latest) throw new Error("demo template missing");
+    await db
+      .update(waiverTemplates)
+      .set({ createdAt: new Date("2020-01-01T00:00:00Z") })
+      .where(eq(waiverTemplates.shopId, shop.id));
+    await db.insert(waiverTemplates).values({
+      shopId: shop.id,
+      title: latest.title,
+      body: "Later terms",
+      version: latest.version + 1,
+      materialGeneration: latest.materialGeneration + 1,
+      createdAt: new Date("2025-01-01T00:00:00Z"),
+    });
+    const generationAt = async (at: string) =>
+      (await getCurrentWaiverGeneration(db, shop.id, new Date(at)))?.materialGeneration;
+    expect(await generationAt("2021-01-01T00:00:00Z")).toBe(latest.materialGeneration);
+    expect(await generationAt("2026-01-01T00:00:00Z")).toBe(latest.materialGeneration + 1);
+    expect(await generationAt("2019-01-01T00:00:00Z")).toBe(latest.materialGeneration + 1);
+  });
+
+  it("titles a shop's first release when nobody names it", async () => {
+    const { db } = await waiverContext();
+    const shop = await insertShop(db);
+    const { template } = await recordWaiverTemplate(db, { shopId: shop.id, body: "First terms" });
+    expect(template).toMatchObject({ title: DEFAULT_WAIVER_TITLE, version: 1 });
+  });
+
+  it("takes no materiality decision from someone who is not of this shop", async () => {
+    const { db, shop } = await waiverContext();
+    await expect(
+      recordWaiverTemplate(db, {
+        shopId: shop.id,
+        body: "Changed terms",
+        actorPersonId: randomUUID(),
+      }),
+    ).rejects.toThrow("not a person of this shop");
+  });
+
+  it("shows no shop answers on a held seat, and asks nothing new once no release is current", async () => {
+    const { db, shop, booking, person, template } = await waiverContext();
+    const shopAnswers = [
+      { id: "dives", kind: "text" as const, prompt: "Dives?", required: false, answer: "12" },
+    ];
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      personId: person.id,
+      templateId: template.id,
+      status: "completed",
+      signatureMethod: "typed_consent",
+      consentedAt: now,
+      signedAt: now,
+      completedAt: now,
+      shopAnswers,
+    });
+    const read = () =>
+      getSignedRecordShopAnswers(db, {
+        shopId: shop.id,
+        personId: person.id,
+        recordId: record.id,
+      });
+    await db
+      .update(waiverTemplates)
+      .set({ deletedAt: now })
+      .where(eq(waiverTemplates.shopId, shop.id));
+    expect(await read()).toMatchObject({ identityHeld: false, shopAnswers, notOnThisRelease: [] });
+    await db
+      .update(bookings)
+      .set({ identityUnconfirmedAt: now })
+      .where(eq(bookings.id, booking.id));
+    expect(await read()).toMatchObject({ identityHeld: true, shopAnswers: null });
+  });
+});
+
+it("reads each shop's own zone for the guardian age rule", async () => {
+  const { db, shop } = await waiverContext();
+  const elsewhere = await insertShop(db, { timezone: "Pacific/Auckland" });
+  expect(await shopTimezone(db, elsewhere.id)).toBe("Pacific/Auckland");
+  expect(await shopTimezone(db, shop.id)).toBe(shop.timezone);
 });

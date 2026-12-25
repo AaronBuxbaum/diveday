@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  allowMarker,
   blankComments,
   pageRoutes,
   repoFiles,
@@ -104,27 +103,5 @@ describe("repoFiles", () => {
       "src/b/c.ts",
     ]);
     expect(await repoFiles(root, "nowhere")).toEqual([]);
-  });
-});
-
-describe("allowMarker", () => {
-  it("reads the reason after the rule id", () => {
-    expect(allowMarker("type-ramp", "// diveday:allow-type-ramp: a poster headline")).toEqual({
-      status: "allowed",
-      reason: "a poster headline",
-    });
-  });
-
-  it("refuses an empty reason, with or without the colon", () => {
-    expect(allowMarker("type-ramp", "// diveday:allow-type-ramp:")).toEqual({ status: "empty" });
-    expect(allowMarker("type-ramp", "// diveday:allow-type-ramp")).toEqual({ status: "empty" });
-    expect(allowMarker("type-ramp", "/* diveday:allow-type-ramp:   */")).toEqual({
-      status: "empty",
-    });
-  });
-
-  it("does not take one rule's marker for another's, or find none where there is none", () => {
-    expect(allowMarker("type", "diveday:allow-type-ramp: x")).toEqual({ status: "none" });
-    expect(allowMarker("type-ramp", "no marker here")).toEqual({ status: "none" });
   });
 });

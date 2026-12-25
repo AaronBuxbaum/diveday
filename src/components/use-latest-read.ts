@@ -1,0 +1,33 @@
+"use client";
+
+import { useEffect } from "react";
+
+export function onReconnect(again: () => void): () => void {
+  window.addEventListener("online", again);
+  return () => window.removeEventListener("online", again);
+}
+
+/**
+ * Reads as it appears, when `read` changes, and each time `subscribe` says the source moved. A run's
+ * signal aborts once a newer run starts or the reader leaves. A null `read` reads nothing.
+ */
+export function useLatestRead(
+  read: ((overtaken: AbortSignal) => void) | null,
+  subscribe?: (again: () => void) => () => void,
+): void {
+  useEffect(() => {
+    if (!read) return;
+    let run = new AbortController();
+    const start = () => {
+      run.abort();
+      run = new AbortController();
+      read(run.signal);
+    };
+    start();
+    const unsubscribe = subscribe?.(start);
+    return () => {
+      run.abort();
+      unsubscribe?.();
+    };
+  }, [read, subscribe]);
+}

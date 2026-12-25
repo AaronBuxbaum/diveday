@@ -1,0 +1,10 @@
+// @rule surfaces
+language js
+
+or {
+  JsxSelfClosingElement(),
+  JsxOpeningElement()
+} as $image where {
+  $image <: r"(?s)<RawImage\b.*\bsrc=\{?[\"'`][^\"'`$]*[\"'`].*",
+  register_diagnostic(span=$image, message="rawImage: RawImage skips next/image, so its picture is never resized. A picture at an address written in the code is DiveDay's own: draw it with next/image. RawImage is for an address made at run time: a data: or blob: URL, a capability-scoped route, a shop's own logo.", severity="error")
+}

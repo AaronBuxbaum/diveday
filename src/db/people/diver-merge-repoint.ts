@@ -1,5 +1,4 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import type { DbExecutor } from "@/db/client";
 import { movedPersonTables, singletonPersonTables } from "@/db/people/person-columns";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
@@ -215,19 +214,12 @@ export async function repointDiverHistory(
       tableName === "cards"
         ? sql`, "deletion_kind" = case when "deleted_at" is not null then 'system'::card_deletion_kind else "deletion_kind" end`
         : sql``;
-    // A moved seat is a different assignment for offline observations.
-    // Advance in the same write as person_id, so both pending intake and
-    // already recorded offline evidence see the new boundary.
-    const assignmentGeneration =
-      tableName === "bookings"
-        ? sql`, "offline_assignment_generation" = ${nextOfflineGeneration(sql.raw(`"offline_assignment_generation"`))}`
-        : sql``;
     // Only a capability whose purpose follows a merge moves; a staff
     // credential one refused the merge above, and never reaches here.
     const followsOnly =
       tableName === "capabilities" ? sql` and "purpose" in (${mergePurposes("follows")})` : sql``;
     await tx.execute(
-      sql`update ${sql.raw(quotedTable(tableName))} set "person_id" = ${toPersonId}${systemArchive}${assignmentGeneration} where "shop_id" = ${shopId} and "person_id" = ${fromPersonId}${leftBehind}${followsOnly}`,
+      sql`update ${sql.raw(quotedTable(tableName))} set "person_id" = ${toPersonId}${systemArchive} where "shop_id" = ${shopId} and "person_id" = ${fromPersonId}${leftBehind}${followsOnly}`,
     );
   }
 }

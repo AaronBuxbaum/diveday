@@ -20,8 +20,8 @@ import {
 } from "@/lib/trips/trip-clock";
 import { boatStageOf, finalHomeSaid, type tripPhaseOf } from "@/lib/trips/trip-phase";
 import { seatsOnSale, soldElsewhere } from "@/lib/trips/trips";
+import { phaseWhenTexts } from "./phase-when-texts";
 import { tripFacts } from "./TripHeader";
-import { phaseStripCopy } from "./trip-clock-copy";
 import { tripHeaderDaySpan } from "./trip-header-price";
 import { tripSentence } from "./trip-sentence";
 
@@ -121,7 +121,7 @@ export function tripFrame({
       locale,
       timeZone,
     }),
-    strip: phaseStripCopy(t, phaseWhens({ ...clock, booked: trip.booked, capacity, here }), {
+    strip: phaseWhenTexts(t, phaseWhens({ ...clock, booked: trip.booked, capacity, here }), {
       locale,
       timeZone,
     }),

@@ -1,3 +1,5 @@
+import { DECK_LABEL_CLASS } from "@/components/ui/typography";
+
 /**
  * Canonical classes for buttons and button-shaped links (docs/design/forms-and-controls.md).
  * Two utilities for one property resolve by Tailwind's emission order, not the order written, so
@@ -71,8 +73,7 @@ const sizes = {
   md: { x: "px-4", rest: "min-h-12 py-2.5 text-base font-medium" },
   /** `touch-manipulation` drops the double-tap-zoom wait, or a roll call marks one person aboard twice. */
   boat: { x: "px-6", rest: "min-h-14 touch-manipulation py-3.5 text-base font-semibold" },
-  // diveday:allow-type-ramp: This is the shared Deck action label size, not a heading.
-  deck: { x: "px-6", rest: "min-h-18 touch-manipulation py-5.5 text-lg font-semibold" },
+  deck: { x: "px-6", rest: `min-h-18 touch-manipulation py-5.5 ${DECK_LABEL_CLASS}` },
   /** One glyph, no label; `w-12` against `min-h-12` so a tall glyph grows the box instead of clipping. */
   icon: { x: "px-0", rest: "w-12 min-h-12 text-base" },
   /** `icon`'s square at `sm`'s 44px height. */

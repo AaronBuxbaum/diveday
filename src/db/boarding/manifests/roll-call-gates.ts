@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { keepingSeatGeneration } from "@/db/boarding/offline-generation";
 import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/boarding/manifests";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
-import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 
 export type RecordRollCallOutcome =
   | {
@@ -167,6 +168,16 @@ async function offlineNoteSubjectErased(
   return !row || row.anonymizedAt !== null;
 }
 
+/** How many erasures this shop has completed: a snapshot saved before the last one is stale. */
+async function erasureEpochOf(tx: DbExecutor, shopId: string): Promise<number> {
+  const rows = await tx
+    .select({ epoch: shops.offlineErasureEpoch })
+    .from(shops)
+    .where(eq(shops.id, shopId))
+    .limit(1);
+  return firstRow(rows, "the shop whose staff sent this note").epoch;
+}
+
 /** Apply the existing offline note privacy gate without accepting a withheld observation. */
 export async function withheldOfflineRollCallNoteDisposition(
   db: AppDb,
@@ -197,12 +208,7 @@ export async function withheldOfflineRollCallNoteDisposition(
     });
     if (issuedEpoch === null)
       return { ok: true as const, noteDisposition: "discarded_unverified_snapshot" as const };
-    const [shop] = await tx
-      .select({ epoch: shops.offlineErasureEpoch })
-      .from(shops)
-      .where(eq(shops.id, input.shopId))
-      .limit(1);
-    if (!shop || shop.epoch !== issuedEpoch) {
+    if ((await erasureEpochOf(tx, input.shopId)) !== issuedEpoch) {
       const subject = input.bookingId
         ? { bookingId: input.bookingId }
         : input.crewPersonId
@@ -251,12 +257,7 @@ export async function gateOfflineRollCallNote(
   if (issuedEpoch === null) {
     return { note: null, noteDisposition: "discarded_unverified_snapshot" };
   }
-  const [shop] = await tx
-    .select({ epoch: shops.offlineErasureEpoch })
-    .from(shops)
-    .where(eq(shops.id, input.shopId))
-    .limit(1);
-  if (shop?.epoch === issuedEpoch) return { note: input.note };
+  if ((await erasureEpochOf(tx, input.shopId)) === issuedEpoch) return { note: input.note };
   return (await offlineNoteSubjectErased(tx, input.shopId, input.subject))
     ? { note: null, noteDisposition: "discarded_erasure_cutoff" }
     : { note: input.note };
@@ -315,8 +316,7 @@ export async function reclaimReleasedSeat(
   input: {
     shopId: string;
     tripId: string;
-    bookingId: string;
-    personId: string;
+    seat: { bookingId: string; personId: string };
     recordedByPersonId: string;
     occurredAt: Date;
     /** The crew reported them not back aboard, rather than boarding them. */
@@ -327,17 +327,18 @@ export async function reclaimReleasedSeat(
   // (src/features/boarding/no-show.ts). Whether the desk saw the diver is the arrival trail's,
   // which the release never touched, so a diver the counter had checked in
   // reads as checked in again with nothing written here.
-  const [updated] = await tx
-    .update(bookings)
-    // A seat back on the boat is not turned away (`bookings_turned_away_is_released`).
-    .set({
-      status: "booked",
-      turnedAwayReason: null,
-      turnedAwayAt: null,
-    })
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "no_show")))
-    .returning({ id: bookings.id });
-  if (!updated) return;
+  const seat = { shopId: input.shopId, bookingId: input.seat.bookingId };
+  await keepingSeatGeneration(tx, seat, () =>
+    tx
+      .update(bookings)
+      // A seat back on the boat is not turned away (`bookings_turned_away_is_released`).
+      .set({
+        status: "booked",
+        turnedAwayReason: null,
+        turnedAwayAt: null,
+      })
+      .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId))),
+  );
 
   // Both names in one read, and only on this rare branch — a roll-call tap must
   // not pay for the trail of the case it almost never hits.
@@ -347,24 +348,18 @@ export async function reclaimReleasedSeat(
     .where(
       and(
         eq(peopleWithRemoved.shopId, input.shopId),
-        inArray(peopleWithRemoved.id, [input.recordedByPersonId, input.personId]),
+        inArray(peopleWithRemoved.id, [input.recordedByPersonId, input.seat.personId]),
       ),
     );
   const names = new Map(named.map((row) => [row.id, row.fullName] as const));
-  const actor = names.get(input.recordedByPersonId);
-  const diver = names.get(input.personId);
-  // Neither can be missing: the recorder was proven this shop's live staff a
-  // few lines ago and the diver holds the booking. If one ever is, the seat
-  // still comes back and the gap is reported — a trail line the product cannot
-  // word is not worth refusing a boarding over.
-  if (!actor || !diver) {
-    log("manifest.seat_reclaim_unnamed", "error", { bookingId: input.bookingId });
-    return;
-  }
+  // The recorder was proven this shop's live staff a few lines ago, and a seat's holder is held
+  // to the seat's own shop by its key.
+  const actor = mustExist(names.get(input.recordedByPersonId), "the recorder of a roll-call mark");
+  const diver = mustExist(names.get(input.seat.personId), "the holder of a released seat");
   await tx.insert(activityEvents).values({
     shopId: input.shopId,
     tripId: input.tripId,
-    bookingId: input.bookingId,
+    bookingId: input.seat.bookingId,
     actorPersonId: input.recordedByPersonId,
     code: input.missingAfterDive ? "booking_no_show_missing_after_dive" : "booking_no_show_boarded",
     params: { actor, diver },

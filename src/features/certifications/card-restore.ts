@@ -10,6 +10,7 @@ import {
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
@@ -67,17 +68,19 @@ export async function restoreCard(
   if (!archived || archived.deletedAt === null) return "not_found";
   try {
     const outcome = await db.transaction(async (tx): Promise<CardRestoreOutcome> => {
-      const [diver] = await tx
-        .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-        .from(includingRemoved(peopleWithRemoved))
-        .where(
-          and(
-            eq(peopleWithRemoved.id, archived.personId),
-            eq(peopleWithRemoved.shopId, input.shopId),
-          ),
-        )
-        .for("no key update");
-      if (!diver) return "not_found";
+      const diver = firstRow(
+        await tx
+          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.id, archived.personId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+            ),
+          )
+          .for("no key update"),
+        "the card's diver",
+      );
       const [actor] = await tx
         .select({ fullName: people.fullName })
         .from(people)

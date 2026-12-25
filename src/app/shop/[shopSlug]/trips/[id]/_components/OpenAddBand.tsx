@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useFocusWhenShown } from "@/components/use-focus-when-shown";
 import { ADD_A_BOOKING_ID } from "./add-a-booking-id";
 
 /**
@@ -10,16 +11,16 @@ import { ADD_A_BOOKING_ID } from "./add-a-booking-id";
  */
 export function OpenAddBand() {
   const anchor = useRef<HTMLSpanElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const band = anchor.current?.closest<HTMLElement>(`#${ADD_A_BOOKING_ID}`);
-    const field = band?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
-    if (!band) return;
-    band.scrollIntoView({ block: "start" });
-    field?.focus({ preventScroll: true });
-    const marker = anchor.current;
-    marker?.setAttribute("data-open-add-band-settled", "");
-    return () => marker?.removeAttribute("data-open-add-band-settled");
-  }, []);
+  useFocusWhenShown({
+    shown: true,
+    region: () => anchor.current?.closest<HTMLElement>(`#${ADD_A_BOOKING_ID}`),
+    control: "input:not([type=hidden]), select, textarea",
+    block: "start",
+    onSettled: () => {
+      const marker = anchor.current;
+      marker?.setAttribute("data-open-add-band-settled", "");
+      return () => marker?.removeAttribute("data-open-add-band-settled");
+    },
+  });
   return <span ref={anchor} data-open-add-band="" hidden />;
 }

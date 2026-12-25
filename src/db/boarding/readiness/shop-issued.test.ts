@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { courses } from "@/db/schema";
+import { bookings, courses } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertTripAssignment } from "@/test/rows";
-import { issueShopCard } from "./shop-issued";
+import { insertCard, insertTrip, insertTripAssignment } from "@/test/rows";
+import { courseCertifiesOnTrip, issueShopCard, studentOnSeat } from "./shop-issued";
 
 const ctx = fileScopedShopContext();
 
@@ -87,5 +87,39 @@ describe("a shop's class issues over a card for something else", () => {
 
     const issued = await issueShopCard(db, { ...issue, kind: "specialty", specialty: "deep" });
     expect(issued).toMatchObject({ specialty: "deep", status: "pending" });
+  });
+});
+
+describe("what a course session can certify", () => {
+  const OTHER = "00000000-0000-4000-8000-000000000001";
+
+  it("knows a certifying course from an intro one", async () => {
+    const { db, issue } = await student("iris-certifies@example.com");
+    const certifies = () => courseCertifiesOnTrip(db, issue.shopId, issue.tripId);
+    expect(await certifies()).toBe("certifies");
+    await db.update(courses).set({ isIntroCourse: true }).where(eq(courses.shopId, issue.shopId));
+    expect(await certifies()).toBe("not_a_certifying_course");
+  });
+
+  it("does not know a trip that teaches nothing, is elsewhere or is no trip", async () => {
+    const { db, issue } = await student("iris-unknown@example.com");
+    const plain = await insertTrip(db, issue.shopId);
+    expect(await courseCertifiesOnTrip(db, issue.shopId, plain.id)).toBe("unknown");
+    expect(await courseCertifiesOnTrip(db, OTHER, issue.tripId)).toBe("unknown");
+    expect(await courseCertifiesOnTrip(db, issue.shopId, "not-a-trip")).toBe("unknown");
+  });
+});
+
+describe("the student on a seat", () => {
+  it("is the person booked on it, and nobody once it is cancelled", async () => {
+    const { db, issue } = await student("iris-seat@example.com");
+    const [seat] = await db.select().from(bookings).where(eq(bookings.personId, issue.personId));
+    if (!seat) throw new Error("the student has no seat");
+    const ask = { shopId: issue.shopId, tripId: issue.tripId, bookingId: seat.id };
+    expect(await studentOnSeat(db, ask)).toBe(issue.personId);
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, seat.id));
+    expect(await studentOnSeat(db, ask)).toBeNull();
+    for (const bad of [{ shopId: "x" }, { tripId: "x" }, { bookingId: "x" }])
+      expect(await studentOnSeat(db, { ...ask, ...bad })).toBeNull();
   });
 });

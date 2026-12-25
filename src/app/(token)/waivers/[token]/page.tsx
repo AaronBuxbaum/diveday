@@ -129,7 +129,9 @@ export default async function WaiverPage({
       ? await getBookingTripId(db, state.record.shopId, bookingId)
       : null;
 
-    const diveSitesList = bookingTripId ? await getTripDiveSitesPeek(db, bookingTripId) : [];
+    const diveSitesList = bookingTripId
+      ? await getTripDiveSitesPeek(db, shop.id, bookingTripId)
+      : [];
 
     const signedRail = completedWaiverRail(needsReview, !!state.record.shopAnswers);
     return (
