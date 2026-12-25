@@ -36,11 +36,11 @@ type ReviewAccess = {
   onReviewEnvelope: (envelope: OfflineManifestEnvelope) => void;
 };
 
-async function sendConfirmation(
+async function shopTookConfirmation(
   event: OfflineRollCallEvent,
   status: ReviewStatus,
   { confirmationId, context }: Confirmation,
-): Promise<"settled" | "refused"> {
+): Promise<boolean> {
   const response = await fetch("/api/offline-manifests/review", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -60,10 +60,10 @@ async function sendConfirmation(
   const receipt: unknown = await response.json();
   const named =
     fieldOf(receipt, "confirmationId") === confirmationId ? fieldOf(receipt, "status") : undefined;
-  if (response.status === 409 && named === "not_applied") return "refused";
+  if (response.status === 409 && named === "not_applied") return false;
   if (!response.ok || (named !== "applied" && named !== "duplicate"))
     throw new Error("confirmation unavailable");
-  return "settled";
+  return true;
 }
 
 function useReviewAttempt(
@@ -99,7 +99,7 @@ function useReviewAttempt(
       if (attempt.current && attempt.current.shop.slug !== tenant.shopSlug)
         throw new Error("tenant changed");
       const prepared = await prepare(tenant);
-      const answer = await sendConfirmation(event, status, prepared);
+      const taken = await shopTookConfirmation(event, status, prepared);
       const held = {
         tripId: event.tripId,
         eventId: event.clientEventId,
@@ -107,7 +107,7 @@ function useReviewAttempt(
         shopSlug: tenant.shopSlug,
         tenantRound: tenant.round,
       };
-      if (answer === "refused") {
+      if (!taken) {
         onReviewEnvelope(await releaseOfflineRollCallConfirmation(held));
         dispatch({ type: "refused" });
         return;

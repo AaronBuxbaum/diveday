@@ -9,6 +9,14 @@ const applied = (...events: TenantVerificationEvent[]) =>
   events.reduce(tenantVerificationReducer, TENANT_UNVERIFIED);
 
 describe("tenantVerificationReducer", () => {
+  it("starts with no shop verified and no change to wait for", () => {
+    expect(TENANT_UNVERIFIED).toEqual({
+      verifiedRevision: 0,
+      changeRevision: 0,
+      changePending: false,
+    });
+  });
+
   it("counts each answer", () => {
     expect(applied("verified", "verified")).toEqual({
       verifiedRevision: 2,

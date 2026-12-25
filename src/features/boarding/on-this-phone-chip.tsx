@@ -47,7 +47,7 @@ export function OnThisPhoneChip({
 }) {
   const [saved, setSaved] = useState<SavedStamp | null | undefined>(undefined);
   const [now, setNow] = useState(nowDate);
-  const onPhone = useSyncExternalStore(subscribeNever, isTouchDevice, () => false);
+  const onPhone = useSyncExternalStore(subscribeNever, isTouchDevice, isTouchDevice);
 
   const read = useCallback(
     (overtaken: AbortSignal) => {

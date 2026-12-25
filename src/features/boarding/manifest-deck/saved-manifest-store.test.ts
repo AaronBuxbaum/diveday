@@ -16,9 +16,9 @@ beforeEach(() => {
   vi.mocked(subscribeOfflineManifestChanges).mockReturnValue(() => {});
 });
 
-function storeFor(tripId: string) {
+function storeFor(tripId: string, standsAlone = false) {
   const onReload = vi.fn();
-  return { store: savedManifestStore(tripId, false, { current: onReload }), onReload };
+  return { store: savedManifestStore(tripId, standsAlone, { current: onReload }), onReload };
 }
 
 it("refuses another trip's copy and keeps this trip's", () => {
@@ -57,4 +57,33 @@ it("refuses a write made against an older copy, and reads the phone's again", as
   expect(store.write(envelope("trip-1", "Older"), before)).toBe(false);
   await vi.waitFor(() => expect(onReload).toHaveBeenCalledWith(latest, false));
   expect(store.read()).toBe(latest);
+});
+
+it("watches nothing while no trip is open", () => {
+  vi.mocked(subscribeOfflineManifestChanges).mockClear();
+  const { store } = storeFor("");
+  const leave = store.subscribe(() => {});
+  expect(leave).toBeTypeOf("function");
+  expect(leave).not.toThrow();
+  expect(subscribeOfflineManifestChanges).not.toHaveBeenCalled();
+});
+
+it("reads again when a write lands during a read, and drops the older answer", async () => {
+  const { store, onReload } = storeFor("trip-1", true);
+  const older = envelope("trip-1", "Older");
+  const newer = envelope("trip-1", "Newer");
+  let answer: (copy: typeof older) => void = () => {};
+  load.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  load.mockResolvedValue(newer);
+  store.subscribe(() => {});
+  store.write(newer);
+  answer(older);
+  await vi.waitFor(() => expect(onReload).toHaveBeenCalledTimes(1));
+  expect(onReload).toHaveBeenCalledWith(newer, false);
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(store.read()).toBe(newer);
 });
