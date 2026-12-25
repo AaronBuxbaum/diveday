@@ -17,7 +17,7 @@ async function setUnits(page: Page, slug: string, unit: "meters" | "feet") {
 }
 
 async function openLog(page: Page, slug: string, tripId: string) {
-  await page.goto(`/shop/${slug}/trips/${tripId}`);
+  await expect(page).toHaveURL(new RegExp(`/shop/${slug}`));
   return openDiveLog(page, tripId);
 }
 
