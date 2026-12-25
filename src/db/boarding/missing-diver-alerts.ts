@@ -564,7 +564,7 @@ export async function sendMissingDiverAllClear(
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();
   const textTried = new Set<string>();
-  let textsFailed = 0;
+  const textCount = { sent: 0, failed: 0 };
   for (;;) {
     const now = input.now ?? nowDate();
     const lease = leaseClaim(missingAllClearLease, now, ALL_CLEAR_LEASE_MS);
@@ -610,7 +610,8 @@ export async function sendMissingDiverAllClear(
           body: (locale) =>
             missingDiverAllClearText(recipientLocale(locale, context.defaultLocale), words),
         });
-        textsFailed += texts.failed;
+        textCount.sent += texts.sent;
+        textCount.failed += texts.failed;
       }
       owed = await owedAllClear(db, report);
       const pending = owed.filter((personId) => !tried.has(personId));
@@ -626,8 +627,8 @@ export async function sendMissingDiverAllClear(
         owed = await owedAllClear(db, report);
       }
       // A call that tried nobody leaves the report as it reads.
-      if (tried.size > 0) {
-        outcome = owed.length === 0 && textsFailed === 0 ? "sent" : "partial";
+      if (tried.size > 0 || textCount.sent > 0) {
+        outcome = owed.length === 0 && textCount.failed === 0 ? "sent" : "partial";
         await db
           .update(incidentReports)
           .set({ missingAllClearSentAt: outcome === "sent" ? nowDate() : null })
