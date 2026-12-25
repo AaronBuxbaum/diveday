@@ -1,13 +1,7 @@
 import { expect, test } from "./fixtures";
-import {
-  bookUnnamedVisualGroup,
-  capture,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, diverCopy, installVisualBuildGuard } from "./visual-harness";
+import { bookUnnamedVisualGroup } from "./visual-scenes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

@@ -4,7 +4,7 @@ import { personRoles, rollCallEventsBothSubjects, tripAssignments } from "@/db/s
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/boarding/manifests";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { insertShop, insertTripAssignment } from "@/test/rows";

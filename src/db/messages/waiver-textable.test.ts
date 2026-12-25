@@ -3,11 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import {
-  deliverWaiverBatch,
-  issueAndDeliverWaiver,
-  textableSeats,
-} from "@/db/waivers/waiver-issue";
+import { textableSeats } from "@/db/waivers/waiver-delivery";
+import { deliverWaiverBatch, issueAndDeliverWaiver } from "@/db/waivers/waiver-issue";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

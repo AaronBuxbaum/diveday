@@ -1,10 +1,10 @@
 import { AssistPaused } from "@/components/assists/AssistPaused";
-import { PdfDraftButton } from "@/components/assists/PdfDraftButton";
 import { getDb } from "@/db/client";
 import { assistGate } from "@/features/ai/assists";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { draftWaiverFromPdfAction } from "../assist-actions";
+import { PdfDraftButton } from "./PdfDraftButton";
 
 /**
  * "Start from your current waiver" under the release editor (the `waiver-import` assist, ADR
@@ -35,23 +35,5 @@ export async function ReleasePdfDraft({
       </div>
     );
   }
-  return (
-    <PdfDraftButton
-      draft={draftWaiverFromPdfAction}
-      fieldId={fieldId}
-      words={{
-        label: t("assistsFront.waiver.label"),
-        hint: t("assistsFront.waiver.hint"),
-        draft: t("assistsFront.waiver.draft"),
-        drafting: t("assistsFront.waiver.drafting"),
-        failed: t("assistsFront.waiver.failed"),
-        tooLong: t("assistsFront.waiver.tooLong"),
-        leftOutHeading: t("assistsFront.waiver.leftOutHeading"),
-        leftOutReason: {
-          signature: t("assistsFront.waiver.leftOutReason.signature"),
-          medical: t("assistsFront.waiver.leftOutReason.medical"),
-        },
-      }}
-    />
-  );
+  return <PdfDraftButton draft={draftWaiverFromPdfAction} fieldId={fieldId} />;
 }

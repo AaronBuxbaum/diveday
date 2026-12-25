@@ -8,7 +8,10 @@ import {
   studentOnSeat,
 } from "@/db/boarding/readiness";
 import { diveSpecialty } from "@/db/schema";
-import { type PaperCourseFormOutcome, recordPaperCourseForm } from "@/db/training/course-forms";
+import {
+  type PaperCourseFormOutcome,
+  recordPaperCourseForm,
+} from "@/db/training/course-forms-sign";
 import { isCardKind, setCardProcessed } from "@/features/certifications/agency-processing";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";

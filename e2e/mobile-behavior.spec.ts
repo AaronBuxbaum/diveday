@@ -1,20 +1,13 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import {
-  OFFLINE_MANIFEST_SHELL_VERSION,
-  type OfflineManifestUpcomingResponse,
-} from "../src/lib/boarding/offline-manifests";
+import type { OfflineManifestUpcomingResponse } from "../src/lib/boarding/offline-manifest-identity";
+import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { offlineCopySaved, openDeckDetails, openDeckPerson, openOnThisPhone } from "./deck-helpers";
 import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  offlineCopySaved,
-  openDeckDetails,
-  openDeckPerson,
-  openOnThisPhone,
-  openThreadStep,
-} from "./helpers";
+import { openThreadStep } from "./helpers";
 import { staysTheSame } from "./stays-the-same";
 
 declare global {

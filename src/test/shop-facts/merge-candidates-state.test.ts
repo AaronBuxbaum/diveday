@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { z } from "zod";
-import { listDiverMergeCandidates } from "@/db/people/diver-merge";
+import { listDiverMergeCandidates } from "@/db/people/diver-merge-preview";
 import { peopleWithRemoved } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";

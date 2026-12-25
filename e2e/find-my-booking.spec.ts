@@ -1,7 +1,8 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
-import { createTrip, daysFromNow, e2eNow, openNewGuestForm, openTripFromBoard } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { createTrip, openNewGuestForm, openTripFromBoard } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

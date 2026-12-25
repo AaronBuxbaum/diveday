@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildTripManifest } from "@/lib/boarding/manifests";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  buildIncidentExport,
-  type IncidentExportInput,
-  incidentExportContentHash,
-} from "./incident-export";
+import { buildIncidentExport, type IncidentExportInput } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /** A departure with nobody aboard: enough document to hash. */
 function input(overrides: Partial<IncidentExportInput> = {}): IncidentExportInput {

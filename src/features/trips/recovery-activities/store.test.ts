@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import { createPerson } from "@/db/people/people";
 import {
   bookingPayments,

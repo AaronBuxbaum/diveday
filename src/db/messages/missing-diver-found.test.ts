@@ -1,25 +1,28 @@
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
 } from "@/db/boarding/missing-diver-alerts";
+import { getIncidentReport } from "@/db/safety/incident-report-reads";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   addIncidentAddendum,
   fileIncidentReport,
-  getIncidentReport,
+  recordIncidentDraft,
+} from "@/db/safety/incident-reports";
+import {
   markMissingDiverFound,
   markMissingSubjectFound,
   openMissingAlerts,
   raiseMissingDiverAlert,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "@/db/safety/incident-reports";
+} from "@/db/safety/missing-diver-report";
 import { activityEvents, incidentReports, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
+import { fakePushService, turnOnAlerts } from "@/test/fake-push-service";
 import { insertTripAssignment } from "@/test/rows";
 import {
   complete,
@@ -35,23 +38,8 @@ import {
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 
-// The boat's followers are pushed by the alert; counted here, never sent.
-const push = vi.hoisted(() => ({ calls: 0 }));
-// db-mock-ok: there when the rule was set
-vi.mock("./push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./push-subscriptions")>();
-  return {
-    ...actual,
-    pushTripAlert: async () => {
-      push.calls += 1;
-      return 0;
-    },
-  };
-});
-
-afterEach(() => {
-  push.calls = 0;
-});
+vi.mock("web-push", async () => (await import("@/test/fake-push-service")).webPushModule);
+const push = fakePushService();
 
 /**
  * **Found: one quiet all-clear**. One wrong tap must not silence a live disappearance, so Found
@@ -142,7 +130,8 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
 
   it("emails each owner once, pushes nobody, and records who found them", async () => {
     const { db, f, target, reportId } = await raisedThenBack();
-    const pushedByAlert = push.calls;
+    await turnOnAlerts(db, ctx.shop.id, f.owner.id);
+    const pushedByAlert = push.sent.length;
     const { provider, sent, kinds } = recorder();
     expect(
       await markMissingDiverFound(db, { ...target, actorPersonId: f.crew.id, provider }),
@@ -154,7 +143,7 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
     expect(sent.length).toBeGreaterThan(0);
     expect(kinds("incident_missing_diver_found")).toBe(sent.length);
     expect(sent[0]).toMatchObject({ stillMissing: 0 });
-    expect(push.calls).toBe(pushedByAlert);
+    expect(push.sent.length).toBe(pushedByAlert);
     const state = await stateOf(db, reportId);
     expect(state.foundBy).toBe(f.crew.id);
     expect(state.allClearAt).toBeInstanceOf(Date);
@@ -502,7 +491,8 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       provider: recorder("failed").provider,
     });
     if (!raised.ok || !raised.reportId) throw new Error("raise refused");
-    const before = push.calls;
+    await turnOnAlerts(db, ctx.shop.id, f.owner.id);
+    const before = push.sent.length;
     const { sent } = recorder();
     // Found lands while the first owner's email is going out.
     const provider = {
@@ -522,6 +512,6 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       origin: "https://example.test",
       provider,
     });
-    expect(push.calls).toBe(before);
+    expect(push.sent.length).toBe(before);
   });
 });

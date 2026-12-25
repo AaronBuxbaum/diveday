@@ -13,8 +13,8 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getWaiverForToken } from "@/db/waivers/waiver-doors";
 import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
-import { getWaiverForToken } from "@/db/waivers/waivers-completion";
 import { createDiver } from "@/features/people/divers/store";
 import { nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";

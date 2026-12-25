@@ -8,12 +8,10 @@ import {
   peopleWithRemoved,
   waiverRecords,
 } from "@/db/schema";
-import { deliverWaiverBatch, issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
-import {
-  completeWaiver,
-  doorNeedsDeskGuardian,
-  waiverLinkDoor,
-} from "@/db/waivers/waivers-completion";
+import { doorNeedsDeskGuardian, waiverLinkDoor } from "@/db/waivers/waiver-doors";
+import { deliverWaiverBatch } from "@/db/waivers/waiver-issue";
+import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-person-send";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";

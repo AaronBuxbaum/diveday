@@ -122,7 +122,7 @@ type PaperWaiverRefusalReason =
  * build (`IN_PERSON_WAIVER_NOTICE` and two ternaries). The words still differ
  * per surface — the counter tells a namesake family to tick the confirmation,
  * the diver's record sends them to the counter — and that lives in
- * `paperWaiverCopy`, which is where words live.
+ * `PAPER_WAIVER_REFUSALS`, which is where words live.
  */
 const REFUSAL: Record<PaperWaiverRefusalReason, PaperWaiverRefusal> = {
   medical_attestation_required: "medical_attestation",

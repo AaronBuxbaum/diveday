@@ -4,7 +4,7 @@ import { listAvailableGearUnits, reserveGearUnit } from "@/db/gear/gear";
 import { bookings, rollCallEventsBothSubjects, shops, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster } from "@/db/trips/trips";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";

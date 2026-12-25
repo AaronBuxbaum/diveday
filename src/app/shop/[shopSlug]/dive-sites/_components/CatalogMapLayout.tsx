@@ -34,9 +34,12 @@ export function CatalogMapLayout({
 }) {
   const t = useStaffTranslations();
   const openSiteLabel = t("diveSites.map.openSite");
-  const loading = t("diveSites.map.loadingDetails");
-  const unavailable = t("diveSites.map.detailsUnavailable");
-  const pinDetailsWords = useMemo(() => ({ loading, unavailable }), [loading, unavailable]);
+  const loadingDetails = t("diveSites.map.loadingDetails");
+  const detailsUnavailable = t("diveSites.map.detailsUnavailable");
+  const pinDetailsWords = useMemo(
+    () => ({ loadingDetails, detailsUnavailable }),
+    [loadingDetails, detailsUnavailable],
+  );
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const follow = useMapFollow({ scoped, baseHref });
 

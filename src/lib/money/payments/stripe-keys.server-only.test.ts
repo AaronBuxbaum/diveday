@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: `server-only` is an empty module under Vitest and fails only a browser bundle, so its import is visible only in the source.
 // A module that holds a secret or a server-only SDK opens with import "server-only", so a browser bundle that reaches it fails the build.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

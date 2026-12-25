@@ -32,8 +32,9 @@ vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
   };
 });
 
-const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapabilities } =
-  await import("@/db/bookings/booking-capabilities");
+const { issueBookingCapability } = await import("@/db/bookings/booking-capabilities");
+const { revokeBookingCapabilities } = await import("@/db/bookings/booking-capability-lifecycle");
+const { hasLiveDeliveredReadinessLink } = await import("@/db/bookings/booking-capability-stale");
 
 /**
  * The identical-response guarantee is `requestFindMyBookingAction`'s; these pin the mail: only to

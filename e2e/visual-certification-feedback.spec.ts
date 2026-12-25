@@ -1,11 +1,7 @@
 import { checkLowerCardRoster, submitLowerCard } from "./certification-feedback-helpers";
 import { test } from "./fixtures";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 test.use({

@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openTripTab, tripPathByTitle } from "./helpers";
-import { capture, installVisualBuildGuard, SURFACE_TIMEOUT_MS } from "./visual-harness";
+import { openTripTab, tripPathByTitle } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 signedInAsOwner();

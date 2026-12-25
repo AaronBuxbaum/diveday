@@ -5,10 +5,9 @@ import { confirmCarriedFacts } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import {
   getCourseFormsForBooking,
-  type SignCourseFormOutcome,
-  signCourseFormForLink,
   verifyCourseFormsLink,
-} from "@/db/training/course-forms";
+} from "@/db/training/course-forms-enrollment";
+import { type SignCourseFormOutcome, signCourseFormForLink } from "@/db/training/course-forms-sign";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { defineTokenAction, go, type TokenDoor } from "@/features/platform/token-action";
 import { emergencyContactSchema, readEmergencyContact } from "@/lib/messages/contact";

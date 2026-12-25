@@ -1,4 +1,4 @@
-import { PhotoLightbox } from "@/components/PhotoLightbox";
+import { type LightboxWords, PhotoLightbox } from "@/components/PhotoLightbox";
 import { sectionCardClass } from "@/components/ui/card";
 import { ITEM_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { Boat } from "@/features/crew-and-boats/boats";
@@ -35,12 +35,12 @@ export function ShopPhotoStrip({
 }
 
 /** The words the large view needs, from the diver bundle. */
-export function lightboxWords(t: DiverTranslator) {
+export function lightboxWords(t: DiverTranslator): LightboxWords {
   return {
-    label: t("schedule.photoLarge"),
-    close: t("schedule.photoClose"),
-    previous: t("schedule.photoPrevious"),
-    next: t("schedule.photoNext"),
+    photoLarge: t("schedule.photoLarge"),
+    photoClose: t("schedule.photoClose"),
+    photoPrevious: t("schedule.photoPrevious"),
+    photoNext: t("schedule.photoNext"),
   };
 }
 

@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: runs the extension's service worker itself: classic scripts with no exports, read and evaluated as `importScripts` does. One test lists every failure reason they can give.
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";

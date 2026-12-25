@@ -9,10 +9,9 @@ import { insertDiveSite } from "@/test/rows";
 import {
   convertImportedSiteProseToUnit,
   getDiveSiteTemplateUpdate,
-  getGlobalDiveSiteTemplate,
   importGlobalDiveSiteTemplate,
-  listGlobalDiveSiteTemplates,
-} from "./dive-sites";
+} from "./dive-site-template-updates";
+import { getGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "./dive-site-templates";
 
 const ctx = fileScopedShopContext();
 

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import {
-  latestOfflineChecklistCheck,
-  type OfflineChecklistEvent,
-  type OfflineManifestSnapshot,
-} from "./offline-manifests";
+import { latestOfflineChecklistCheck } from "./offline-manifest-latest-records";
+import type { OfflineChecklistEvent, OfflineManifestSnapshot } from "./offline-manifests";
 
 const ITEM = "item-oxygen";
 

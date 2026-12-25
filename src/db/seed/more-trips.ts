@@ -1,44 +1,28 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { listTripReadiness } from "@/db/boarding/readiness";
+import { and, eq, isNotNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
-  boats,
   bookingPaymentEvents,
   bookings,
   cards,
   deals,
-  executedDives,
   includingRemoved,
   interests,
   notificationDeliveries,
   peopleWithRemoved,
   personRoles,
-  preDepartureCheckEvents,
-  preDepartureChecklistItems,
   type TripAssignmentRole,
-  tripAssignments,
   tripDives,
   tripRequirements,
   tripScheduleDays,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { seatHeld } from "@/db/trips/trips-queries";
-import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { mustExist } from "@/lib/platform/must-exist";
-import { seedArrivals } from "./arrivals";
-import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, nextCreatedAt } from "./clock";
 import { shopCrew } from "./crew-rows";
-import {
-  DEMO_COMPLETED_TRIP_TITLE,
-  type ExtraTripDef,
-  laterTripDefs,
-  nearTripDefs,
-} from "./more-trip-defs";
+import { seedCompletedRollCall, seedDawnBoatRecord } from "./dawn-boat";
+import { DEMO_COMPLETED_TRIP_TITLE, type ExtraTripDef, extraTripDefs } from "./more-trip-defs";
 import { paperRelease, signingNames } from "./paper-release";
 
 /** The roster's "Party of 2" line: a pair waiting on a full charter. */
@@ -110,56 +94,39 @@ async function seedExtraTripDives(
   );
 }
 
-/**
- * A fuller month: charters and course sessions beyond the four headline
- * boats seeded above, so the schedule reads like a shop that runs most days
- * of the week — not four trips in a fortnight. Every catalog course gets at
- * least one dated session somewhere in here (several get two), the two new
- * dive sites (Duane, Pickles Reef) earn their keep, and a couple of trips
- * are cancelled outright — the weather does that to a real boat schedule.
- *
- * Drawn entirely from the extended roster (customers[10] and up) so nothing
- * here touches today's three exactly-asserted boats, and Hana (customers[12],
- * who must stay booked on *nothing*, see the comment at her cert rows above)
- * never appears. Most bookings get a signed waiver — the same "most people
- * fill it out" norm as today's reef trip — with a steady ~1-in-7 left
- * unsigned so a diver profile or a trip's Guests tab still shows the
- * occasional straggler.
- */
-// length-ok: over the limit when the rule was set
-export async function seedMoreTrips(
-  db: DbExecutor,
-  shopId: string,
-  ctx: {
-    customers: { id: string }[];
-    siteByName: Map<string, { id: string; name: string }>;
-    courseRows: Array<{
-      id: string;
-      title: string;
-      minimumCertificationLevel:
-        | "open_water"
-        | "advanced_open_water"
-        | "rescue"
-        | "divemaster"
-        | "instructor"
-        | null;
-      priceCents?: number | null;
-    }>;
-    instructorId: string;
-    captainId: string | undefined;
-    divemasterId: string | undefined;
-    waiverTemplate: {
-      id: string;
-      title: string;
-      version: number;
-      materialGeneration: number;
-      body: string;
-    };
-  },
-): Promise<void> {
-  const { customers, siteByName, courseRows, instructorId, captainId, divemasterId } = ctx;
-  const courseByTitle = new Map(courseRows.map((course) => [course.title, course]));
+type MoreTripsContext = {
+  customers: { id: string }[];
+  siteByName: Map<string, { id: string; name: string }>;
+  courseRows: Array<{
+    id: string;
+    title: string;
+    minimumCertificationLevel:
+      | "open_water"
+      | "advanced_open_water"
+      | "rescue"
+      | "divemaster"
+      | "instructor"
+      | null;
+    priceCents?: number | null;
+  }>;
+  instructorId: string;
+  captainId: string | undefined;
+  divemasterId: string | undefined;
+  waiverTemplate: {
+    id: string;
+    title: string;
+    version: number;
+    materialGeneration: number;
+    body: string;
+  };
+};
 
+type Trip = typeof tripsWithDeleted.$inferSelect;
+type Seat = typeof bookings.$inferSelect;
+type CourseByTitle = ReadonlyMap<string, MoreTripsContext["courseRows"][number]>;
+type TripWithDef = { trip: Trip; def: ExtraTripDef };
+
+function rosterDraw(customers: MoreTripsContext["customers"]) {
   // Everyone from the extended roster except: Hana (12, must stay unbooked),
   // and the five deliberately-uncertified walk-ups (27, 38, 58, 68, 78), who
   // only ever appear on an entry-level session below.
@@ -177,19 +144,19 @@ export async function seedMoreTrips(
     }
     return picked;
   };
+  return { generalPool, draw };
+}
 
-  const reviewed = await reviewedCardHolders(db, shopId, customers);
-  const drawBoarded = (n: number) => preferReviewedCards(draw(n), generalPool, reviewed);
-  /** The demo shop's ordinary boat fare, for a charter its definition does not price. */
-  const DEMO_TWO_TANK_PRICE_CENTS = 9500;
+/** The demo shop's ordinary boat fare, for a charter its definition does not price. */
+const DEMO_TWO_TANK_PRICE_CENTS = 9500;
 
-  // Each capacity/booked pair is chosen so its remaining-seat count never
-  // reads "3 spots left" (the reef trip's exact, asserted text), "Full" (the
-  // wreck charter's alone), or "6 spots left" (reserved for a spec's own
-  // throwaway trip) — see the comment above `laterRosters`.
-  const tripDefs: ExtraTripDef[] = [...nearTripDefs(draw, drawBoarded), ...laterTripDefs(draw)];
-
-  const insertedTrips = await db
+async function insertExtraTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripDefs: readonly ExtraTripDef[],
+  courseByTitle: CourseByTitle,
+): Promise<Trip[]> {
+  return db
     .insert(tripsWithDeleted)
     .values(
       tripDefs.map((def) => ({
@@ -214,15 +181,14 @@ export async function seedMoreTrips(
       })),
     )
     .returning();
+}
 
-  await seedTripScheduleDays(db, insertedTrips, tripDefs);
-
-  await seedExtraTripDives(db, insertedTrips, tripDefs, siteByName);
-
-  const tripsWithDefs = insertedTrips.map((trip, i) => ({
-    trip,
-    def: mustExist(tripDefs[i], `the definition of ${trip.title}`),
-  }));
+async function gateExtraTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripsWithDefs: readonly TripWithDef[],
+  courseByTitle: CourseByTitle,
+): Promise<void> {
   await db.insert(tripRequirements).values(
     tripsWithDefs.map(({ trip, def }) => {
       return {
@@ -243,7 +209,14 @@ export async function seedMoreTrips(
       };
     }),
   );
+}
 
+async function crewExtraTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripsWithDefs: readonly TripWithDef[],
+  { instructorId, captainId, divemasterId }: MoreTripsContext,
+): Promise<void> {
   // Same deliberate variety as the demo shop above (see the long note there):
   // the first charter's crew carry **no** per-trip role, which is the state
   // every row written before the column existed is in, and the one no seeded
@@ -304,6 +277,160 @@ export async function seedMoreTrips(
       ];
     }),
   );
+}
+
+async function sendMostRecaps(
+  db: DbExecutor,
+  shopId: string,
+  completedBookings: readonly Seat[],
+): Promise<void> {
+  // A partially completed report run is more useful demo state than an empty
+  // queue: six reports have gone out and two remain for the staffer to notice.
+  // The existing delivery tables are the source of truth for this task; no
+  // close-out-specific status row is invented here.
+  const sentReportBookings = completedBookings.slice(0, Math.max(0, completedBookings.length - 2));
+  const recapDeliveries = sentReportBookings.map((booking, index) => ({
+    shopId,
+    bookingId: booking.id,
+    kind: "trip_recap" as const,
+    status: "sent" as const,
+    providerMessageId: `demo-recap-${shopId}-${index}`,
+    attemptedAt: new Date(at(0, 9, 15).getTime() + index * 1000),
+  }));
+  if (recapDeliveries.length > 0) {
+    await db.insert(notificationDeliveries).values(recapDeliveries);
+  }
+}
+
+// Most divers fill out their waiver before the boat leaves — roughly 6 in
+// 7 here, the same "most people sign" norm as today's reef trip — leaving
+// a steady trickle of stragglers so a Guests tab or a diver's profile still
+// shows the occasional unsigned card.
+async function signMostReleases(
+  db: DbExecutor,
+  shopId: string,
+  { waiverTemplate, instructorId }: MoreTripsContext,
+  insertedBookings: readonly Seat[],
+  completedBookingIds: ReadonlySet<string>,
+): Promise<void> {
+  const signedName = await signingNames(db, shopId);
+  const extraWaiverRows = insertedBookings.map((booking, index) => {
+    const createdAt = nextCreatedAt();
+    // Boarded bookings are signed; the unsigned examples stay on future trips.
+    const signed = completedBookingIds.has(booking.id) || (index + 1) % 7 !== 0;
+    return {
+      shopId,
+      bookingId: booking.id,
+      personId: booking.personId,
+      templateId: waiverTemplate.id,
+      templateTitle: waiverTemplate.title,
+      templateVersion: waiverTemplate.version,
+      templateGeneration: waiverTemplate.materialGeneration,
+      templateBody: waiverTemplate.body,
+      createdAt,
+      ...(signed ? paperRelease(createdAt, instructorId, signedName(booking.personId)) : {}),
+    };
+  });
+  if (extraWaiverRows.length > 0) await db.insert(waiverRecords).values(extraWaiverRows);
+}
+
+// The Duane wreck readiness track: three of the six divers paid or on
+// deposit — the other three (blocked by cert/specialty/nitrox regardless,
+// see the extended-roster certs above) still owe nothing on file.
+async function payForTheDuane(
+  db: DbExecutor,
+  shopId: string,
+  customers: MoreTripsContext["customers"],
+  insertedTrips: readonly Trip[],
+  insertedBookings: readonly Seat[],
+): Promise<void> {
+  const duaneTrip = insertedTrips.find((trip) => trip.title === "Wreck Trip — USCGC Duane");
+  if (!duaneTrip) return;
+  const duaneBookings = insertedBookings.filter((b) => b.tripId === duaneTrip.id);
+  const findDuaneBooking = (index: number) =>
+    duaneBookings.find((b) => b.personId === customers[index]?.id);
+  const duanePaymentPlan: Array<{
+    booking: { id: string } | undefined;
+    status: "paid" | "deposit_paid";
+    amountCents: number;
+  }> = [
+    { booking: findDuaneBooking(18), status: "paid", amountCents: 18_000 },
+    { booking: findDuaneBooking(19), status: "deposit_paid", amountCents: 6_000 },
+    { booking: findDuaneBooking(20), status: "paid", amountCents: 18_000 },
+  ];
+  const duanePaymentSeed = duanePaymentPlan.flatMap(({ booking, status, amountCents }) =>
+    booking
+      ? [{ shopId, bookingId: booking.id, status, amountCents, currency: "usd" as const }]
+      : [],
+  );
+  if (duanePaymentSeed.length > 0)
+    await db.insert(bookingPaymentEvents).values(paymentEntries(duanePaymentSeed));
+}
+
+async function seedMidweekDeal(db: DbExecutor, shopId: string, tripId: string): Promise<void> {
+  await db
+    .insert(deals)
+    .values({
+      shopId,
+      tripId,
+      status: "active",
+      discountPercent: 20,
+      code: "DEMO-MIDWEEK-20",
+      stripeCouponId: "coupon_demo_midweek",
+      stripePromotionCodeId: "promo_demo_midweek",
+      expiresAt: at(22, 18),
+      maxRedemptions: 6,
+      recipientCount: 6,
+      createdAt: nextCreatedAt(),
+    })
+    .onConflictDoNothing();
+}
+
+/**
+ * A fuller month: charters and course sessions beyond the four headline
+ * boats seeded above, so the schedule reads like a shop that runs most days
+ * of the week — not four trips in a fortnight. Every catalog course gets at
+ * least one dated session somewhere in here (several get two), the two new
+ * dive sites (Duane, Pickles Reef) earn their keep, and a couple of trips
+ * are cancelled outright — the weather does that to a real boat schedule.
+ *
+ * Drawn entirely from the extended roster (customers[10] and up) so nothing
+ * here touches today's three exactly-asserted boats, and Hana (customers[12],
+ * who must stay booked on *nothing*, see the comment at her cert rows above)
+ * never appears. Most bookings get a signed waiver — the same "most people
+ * fill it out" norm as today's reef trip — with a steady ~1-in-7 left
+ * unsigned so a diver profile or a trip's Guests tab still shows the
+ * occasional straggler.
+ */
+export async function seedMoreTrips(
+  db: DbExecutor,
+  shopId: string,
+  ctx: MoreTripsContext,
+): Promise<void> {
+  const { customers, siteByName, courseRows, instructorId, captainId } = ctx;
+  const courseByTitle = new Map(courseRows.map((course) => [course.title, course]));
+
+  const { generalPool, draw } = rosterDraw(customers);
+  const reviewed = await reviewedCardHolders(db, shopId, customers);
+  const drawBoarded = (n: number) => preferReviewedCards(draw(n), generalPool, reviewed);
+  // Each capacity/booked pair is chosen so its remaining-seat count never
+  // reads "3 spots left" (the reef trip's exact, asserted text), "Full" (the
+  // wreck charter's alone), or "6 spots left" (reserved for a spec's own
+  // throwaway trip) — see the comment above `LATER_ROSTERS`.
+  const tripDefs = extraTripDefs(draw, drawBoarded);
+
+  const insertedTrips = await insertExtraTrips(db, shopId, tripDefs, courseByTitle);
+
+  await seedTripScheduleDays(db, insertedTrips, tripDefs);
+
+  await seedExtraTripDives(db, insertedTrips, tripDefs, siteByName);
+
+  const tripsWithDefs = insertedTrips.map((trip, i) => ({
+    trip,
+    def: mustExist(tripDefs[i], `the definition of ${trip.title}`),
+  }));
+  await gateExtraTrips(db, shopId, tripsWithDefs, courseByTitle);
+  await crewExtraTrips(db, shopId, tripsWithDefs, ctx);
 
   const insertedBookings = await db
     .insert(bookings)
@@ -336,80 +463,16 @@ export async function seedMoreTrips(
     );
     await seedDawnBoatRecord(db, shopId, completedTrip, captainId ?? instructorId);
 
-    // A partially completed report run is more useful demo state than an empty
-    // queue: six reports have gone out and two remain for the staffer to notice.
-    // The existing delivery tables are the source of truth for this task; no
-    // close-out-specific status row is invented here.
-    const sentReportBookings = completedBookings.slice(
-      0,
-      Math.max(0, completedBookings.length - 2),
-    );
-    const recapDeliveries = sentReportBookings.map((booking, index) => ({
-      shopId,
-      bookingId: booking.id,
-      kind: "trip_recap" as const,
-      status: "sent" as const,
-      providerMessageId: `demo-recap-${shopId}-${index}`,
-      attemptedAt: new Date(at(0, 9, 15).getTime() + index * 1000),
-    }));
-    if (recapDeliveries.length > 0) {
-      await db.insert(notificationDeliveries).values(recapDeliveries);
-    }
+    await sendMostRecaps(db, shopId, completedBookings);
   }
 
-  // Most divers fill out their waiver before the boat leaves — roughly 6 in
-  // 7 here, the same "most people sign" norm as today's reef trip — leaving
-  // a steady trickle of stragglers so a Guests tab or a diver's profile still
-  // shows the occasional unsigned card.
-  const signedName = await signingNames(db, shopId);
-  const extraWaiverRows = insertedBookings.map((booking, index) => {
-    const createdAt = nextCreatedAt();
-    // Boarded bookings are signed; the unsigned examples stay on future trips.
-    const signed = completedBookingIds.has(booking.id) || (index + 1) % 7 !== 0;
-    return {
-      shopId,
-      bookingId: booking.id,
-      personId: booking.personId,
-      templateId: ctx.waiverTemplate.id,
-      templateTitle: ctx.waiverTemplate.title,
-      templateVersion: ctx.waiverTemplate.version,
-      templateGeneration: ctx.waiverTemplate.materialGeneration,
-      templateBody: ctx.waiverTemplate.body,
-      createdAt,
-      ...(signed ? paperRelease(createdAt, instructorId, signedName(booking.personId)) : {}),
-    };
-  });
-  if (extraWaiverRows.length > 0) await db.insert(waiverRecords).values(extraWaiverRows);
+  await signMostReleases(db, shopId, ctx, insertedBookings, completedBookingIds);
 
   if (completedTrip) {
     await seedCompletedRollCall(db, shopId, completedTrip, captainId ?? instructorId);
   }
 
-  // The Duane wreck readiness track: three of the six divers paid or on
-  // deposit — the other three (blocked by cert/specialty/nitrox regardless,
-  // see the extended-roster certs above) still owe nothing on file.
-  const duaneTrip = insertedTrips.find((trip) => trip.title === "Wreck Trip — USCGC Duane");
-  if (duaneTrip) {
-    const duaneBookings = insertedBookings.filter((b) => b.tripId === duaneTrip.id);
-    const findDuaneBooking = (index: number) =>
-      duaneBookings.find((b) => b.personId === customers[index]?.id);
-    const duanePaymentPlan: Array<{
-      booking: { id: string } | undefined;
-      status: "paid" | "deposit_paid";
-      amountCents: number;
-    }> = [
-      { booking: findDuaneBooking(18), status: "paid", amountCents: 18_000 },
-      { booking: findDuaneBooking(19), status: "deposit_paid", amountCents: 6_000 },
-      { booking: findDuaneBooking(20), status: "paid", amountCents: 18_000 },
-    ];
-    const duanePaymentSeed = duanePaymentPlan.flatMap(({ booking, status, amountCents }) =>
-      booking
-        ? [{ shopId, bookingId: booking.id, status, amountCents, currency: "usd" as const }]
-        : [],
-    );
-    if (duanePaymentSeed.length > 0)
-      await db.insert(bookingPaymentEvents).values(paymentEntries(duanePaymentSeed));
-  }
+  await payForTheDuane(db, shopId, customers, insertedTrips, insertedBookings);
 
   // Front-desk texture: a wait-list interest on Pickles Reef, a promo midweek.
   const picklesTrip = insertedTrips.find((trip) => trip.title === "Two-Tank Reef — Pickles Reef");
@@ -418,24 +481,7 @@ export async function seedMoreTrips(
   if (picklesTrip && waitlistCandidate) {
     await seedWaitlistInterest(db, shopId, picklesTrip.id, waitlistCandidate.id);
   }
-  if (quietTrip) {
-    await db
-      .insert(deals)
-      .values({
-        shopId,
-        tripId: quietTrip.id,
-        status: "active",
-        discountPercent: 20,
-        code: "DEMO-MIDWEEK-20",
-        stripeCouponId: "coupon_demo_midweek",
-        stripePromotionCodeId: "promo_demo_midweek",
-        expiresAt: at(22, 18),
-        maxRedemptions: 6,
-        recipientCount: 6,
-        createdAt: nextCreatedAt(),
-      })
-      .onConflictDoNothing();
-  }
+  if (quietTrip) await seedMidweekDeal(db, shopId, quietTrip.id);
 }
 
 /**
@@ -482,199 +528,4 @@ function preferReviewedCards(
     .reverse()
     .filter((index) => !drawn.includes(index) && hasReviewedCard(index));
   return drawn.map((index) => (hasReviewedCard(index) ? index : (spares.shift() ?? index)));
-}
-
-/**
- * Minutes after sailing that the dawn boat's n-th count was called: at the
- * dock, then a few minutes after each dive's last diver was back aboard. Sail
- * 5:30, dive 1 in 5:50 and out 6:30, count 6:35; dive 2 in 7:10 and out 7:50,
- * count 7:55; the ride home docks at 8:30 (`DEMO_DAWN_BOAT`). The last count
- * comes before the dock, never on it (domain review of layer 2).
- */
-const DAWN_CHECKPOINT_MINUTES = [0, 65, 145] as const;
-
-/** A dive's minutes in the water, and how long before its count the last diver surfaced. */
-const DAWN_DIVE_MINUTES = 40;
-const DAWN_EXIT_BEFORE_COUNT_MINUTES = 5;
-
-/** When the dawn boat's n-th roll-call checkpoint was called. */
-function dawnCheckpointAt(trip: { startsAt: Date }, index: number): Date {
-  const minutes = DAWN_CHECKPOINT_MINUTES[index] ?? 145 + (index - 2) * 80;
-  return new Date(trip.startsAt.getTime() + minutes * 60 * 1000);
-}
-
-/**
- * **The rest of the finished dawn boat's record**. Its departure log is headed "Ready to print if
- * authorities or insurers
- * ever ask", and it printed the pre-departure check as five "Not checked",
- * every crew checkpoint as "Awaiting roll call" and "No post-dive record has
- * been saved", under a Today card reading "All home · last roll call closed by
- * Sal Moretti". A crew that ran the day would have left all three, so the seed
- * writes what they would have: the checklist ticked at the dock before the
- * boat left, every crew member counted at each checkpoint, and both dives
- * logged. The divers' counts, at the same checkpoints, are
- * `seedCompletedRollCall`'s, written once their releases are on file.
- */
-async function seedDawnBoatRecord(
-  db: DbExecutor,
-  shopId: string,
-  trip: typeof tripsWithDeleted.$inferSelect,
-  recorderId: string,
-): Promise<void> {
-  const checkpoints = rollCallCheckpoints(trip.plannedDives);
-  const minute = 60 * 1000;
-  await seedDawnArrivals(db, shopId, trip, recorderId);
-
-  // **It sailed on a hull**: with none, its
-  // emergency card fell back to the shop line and its packet named no boat.
-  // Mantis II, which nothing else takes out before the day's boats.
-  const [dawnHull] = await db
-    .select({ id: boats.id })
-    .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")));
-  if (dawnHull) {
-    await db
-      .update(tripsWithDeleted)
-      .set({ boatId: dawnHull.id })
-      .where(eq(tripsWithDeleted.id, trip.id));
-    // The papers it sailed with, kept at the checkpoint.
-    await seedDepartureBoatSafetySnapshot(db, shopId, { ...trip, boatId: dawnHull.id });
-  }
-
-  // The safety check, a quarter of an hour before the lines came off.
-  const items = await db
-    .select({ id: preDepartureChecklistItems.id })
-    .from(preDepartureChecklistItems)
-    .where(
-      and(
-        eq(preDepartureChecklistItems.shopId, shopId),
-        isNull(preDepartureChecklistItems.deletedAt),
-      ),
-    )
-    .orderBy(preDepartureChecklistItems.sortOrder);
-  if (items.length > 0) {
-    await db.insert(preDepartureCheckEvents).values(
-      items.map((item, index) => ({
-        shopId,
-        tripId: trip.id,
-        checklistItemId: item.id,
-        recordedByPersonId: recorderId,
-        status: "checked" as const,
-        occurredAt: new Date(trip.startsAt.getTime() - (15 - index) * minute),
-      })),
-    );
-  }
-
-  // The crew half of the head count, at the same checkpoints as the divers.
-  const crew = await db
-    .select({ personId: tripAssignments.personId })
-    .from(tripAssignments)
-    .where(eq(tripAssignments.tripId, trip.id));
-  const crewRows = crew.flatMap(({ personId }) =>
-    checkpoints.map((checkpoint, index) => ({
-      shopId,
-      tripId: trip.id,
-      subjectKind: "crew" as const,
-      crewPersonId: personId,
-      recordedByPersonId: recorderId,
-      status: "boarded" as const,
-      checkpoint,
-      source: "live" as const,
-      occurredAt: dawnCheckpointAt(trip, index),
-    })),
-  );
-  if (crewRows.length > 0)
-    await seedRollCallEvidence(db, await withDemoCrewEvidence(db, shopId, crewRows), {
-      observesPrevious: false,
-    });
-
-  // Both tanks logged at the reef's ordinary depth, each dive ending a few
-  // minutes before the after-dive count that closes it.
-  const plan = await db
-    .select({ diveNumber: tripDives.diveNumber, diveSiteId: tripDives.diveSiteId })
-    .from(tripDives)
-    .where(eq(tripDives.tripId, trip.id))
-    .orderBy(tripDives.diveNumber);
-  const firstPlannedSiteId = plan.find((dive) => dive.diveSiteId)?.diveSiteId ?? null;
-  if (plan.length > 0) {
-    await db.insert(executedDives).values(
-      plan.map((dive) => {
-        const afterDive = dawnCheckpointAt(trip, dive.diveNumber).getTime();
-        return {
-          shopId,
-          tripId: trip.id,
-          diveNumber: dive.diveNumber,
-          actualSiteId: dive.diveSiteId ?? firstPlannedSiteId,
-          enteredAt: new Date(
-            afterDive - (DAWN_DIVE_MINUTES + DAWN_EXIT_BEFORE_COUNT_MINUTES) * minute,
-          ),
-          exitedAt: new Date(afterDive - DAWN_EXIT_BEFORE_COUNT_MINUTES * minute),
-          maxDepthMeters: dive.diveNumber === 1 ? 14 : 10,
-          recordedByPersonId: recorderId,
-        };
-      }),
-    );
-  }
-}
-
-/**
- * The completed dawn boat's roll call, written once its releases are on file
- * so readiness reads the state it sailed in. Direct inserts skip
- * `recordRollCall`, so this applies its gate itself: a diver the gate
- * would refuse (no card, a card nobody verified) was turned away at the dock,
- * one explicit `not_boarded` and nothing after it, never "boarded".
- */
-async function seedCompletedRollCall(
-  db: DbExecutor,
-  shopId: string,
-  completedTrip: { id: string; startsAt: Date; plannedDives: number },
-  rollCallRecorderId: string,
-): Promise<void> {
-  const readiness = await listTripReadiness(db, shopId, completedTrip.id);
-  const mark = (
-    bookingId: string,
-    status: "boarded" | "not_boarded",
-    checkpoint: RollCallCheckpoint,
-    index: number,
-  ) => ({
-    shopId,
-    tripId: completedTrip.id,
-    bookingId,
-    recordedByPersonId: rollCallRecorderId,
-    status,
-    checkpoint,
-    source: "live" as const,
-    occurredAt: dawnCheckpointAt(completedTrip, index),
-  });
-  const rows = readiness.flatMap(({ booking, readiness: result }) =>
-    result.status === "ready"
-      ? rollCallCheckpoints(completedTrip.plannedDives).map((checkpoint, index) =>
-          mark(booking.id, "boarded", checkpoint, index),
-        )
-      : [mark(booking.id, "not_boarded", "departure", 0)],
-  );
-  if (rows.length > 0) await seedRollCallEvidence(db, rows, { observesPrevious: false });
-}
-
-/** The dawn boat's divers all came through the desk: the arrival trail. */
-async function seedDawnArrivals(
-  db: DbExecutor,
-  shopId: string,
-  trip: { id: string; startsAt: Date },
-  recordedByPersonId: string,
-): Promise<void> {
-  const seats = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatHeld));
-  await seedArrivals(
-    db,
-    seats.map((seat) => ({
-      shopId,
-      tripId: trip.id,
-      bookingId: seat.id,
-      recordedByPersonId,
-      occurredAt: new Date(trip.startsAt.getTime() - 30 * 60_000),
-    })),
-  );
 }

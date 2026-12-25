@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: a new sender or outward read of trips has no test until someone writes one, so the walk finds it in the source; the last section runs a real rehearsal.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
@@ -7,7 +7,8 @@ import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { notificationHeldForRehearsal } from "@/db/demo/rehearsal-holds";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { loadShopExportBundleInput, loadShopExportCounts } from "@/db/export";
+import { loadShopExportBundleInput } from "@/db/export";
+import { loadShopExportCounts } from "@/db/export/counts";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   bookings,
@@ -255,7 +256,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "the shop's bundle and a diver's bundle leave it out",
   },
   {
-    file: "src/db/export/index.ts",
+    file: "src/db/export/counts.ts",
     holds: "exportCountScope(db, shopId, specification(file), table)",
     why: "the settings page's counts apply the SQL rehearsal scope",
   },
@@ -316,6 +317,9 @@ const SENDERS: Record<string, string> = {
   "src/features/after-the-dive/recap/recap-send.store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/waivers/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
+  "src/db/waivers/waiver-delivery.ts":
+    "sends only on the channel `waiver-issue.ts` chose, which for a rehearsal is hand-over",
+  "src/db/waivers/waiver-person-send.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/bookings/seat-confirmation-text.ts":
     "holds the text itself, before any send, for a rehearsal departure, a demo shop or a number a party's lead typed",
   "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",
@@ -323,7 +327,7 @@ const SENDERS: Record<string, string> = {
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
   "src/db/bookings/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
-  "src/db/trips/blowouts/call.ts": HELD_AT_CHOKEPOINT,
+  "src/db/trips/blowouts/send.ts": HELD_AT_CHOKEPOINT,
   "src/db/trips/departure-call-texts.ts":
     "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
   "src/db/trips/back-on-notices.ts": "refuses a rehearsal departure (`notRehearsal`)",
@@ -359,6 +363,8 @@ const SENDERS: Record<string, string> = {
     "its tell reads the departure with `notRehearsal()`, so nobody is told",
   "src/db/trips/trip-rescheduled.ts":
     "its hold and its send read the departure with `notRehearsal()`, so no email or text",
+  "src/db/trips/trip-rescheduled-seat.ts":
+    "only `trip-rescheduled.ts` tells a seat, from a departure it read with `notRehearsal()`",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",
   "src/features/messages/sms-webhook/cancel-by-text.ts":

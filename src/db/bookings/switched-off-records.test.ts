@@ -14,14 +14,16 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import {
-  createDiveSite,
-  editDiveSiteForForm,
   importGlobalDiveSiteTemplate,
-  listDiveSiteCreatures,
-  listGlobalDiveSiteTemplates,
-  listSiteFieldGuides,
   pullDiveSiteTemplateUpdates,
   undoDiveSiteTemplateUpdate,
+} from "@/db/sites/dive-site-template-updates";
+import { listGlobalDiveSiteTemplates } from "@/db/sites/dive-site-templates";
+import {
+  createDiveSite,
+  editDiveSiteForForm,
+  listDiveSiteCreatures,
+  listSiteFieldGuides,
 } from "@/db/sites/dive-sites";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

@@ -20,8 +20,6 @@ const labels: GroupChatLabels = {
     readyBefore: "8 of 9",
     readyAfter: "9 of 9",
     needsYou: "Needs you",
-    diver: "Tom",
-    avatar: null,
     unsigned: "Not signed",
     nudge: "Nudge",
     sent: "Sent",
@@ -78,7 +76,9 @@ afterEach(() => {
 
 describe("the homepage group chat", () => {
   it("is sent finished, so a reader without script sees the list at nine of nine", () => {
-    const html = renderToString(<MarketingGroupChat labels={labels} />);
+    const html = renderToString(
+      <MarketingGroupChat labels={labels} diver={{ name: "Tom", avatar: null }} />,
+    );
     expect(html).toContain("9 of 9");
     expect(html).toContain("line 20");
     expect(html).not.toContain("8 of 9");
@@ -86,7 +86,7 @@ describe("the homepage group chat", () => {
 
   it("stays finished for a reader who asked for reduced motion", () => {
     stubBrowser({ reducedMotion: true });
-    render(<MarketingGroupChat labels={labels} />);
+    render(<MarketingGroupChat labels={labels} diver={{ name: "Tom", avatar: null }} />);
     act(() => void vi.advanceTimersByTime(120_000));
     expect(screen.getByText("9 of 9")).toBeTruthy();
     expect(screen.queryByText("Sal is typing")).toBeNull();
@@ -94,7 +94,7 @@ describe("the homepage group chat", () => {
 
   it("rewinds, then plays the scene in uneven beats and sends the nudge itself if nobody does", () => {
     stubBrowser({ reducedMotion: false });
-    render(<MarketingGroupChat labels={labels} />);
+    render(<MarketingGroupChat labels={labels} diver={{ name: "Tom", avatar: null }} />);
     expect(screen.getByText("line 1")).toBeTruthy();
     expect(screen.queryByText("line 2")).toBeNull();
 
@@ -152,7 +152,7 @@ describe("the homepage group chat", () => {
 
   it("lets the visitor send the nudge, and plays again from the first line", () => {
     stubBrowser({ reducedMotion: false });
-    render(<MarketingGroupChat labels={labels} />);
+    render(<MarketingGroupChat labels={labels} diver={{ name: "Tom", avatar: null }} />);
     while (!screen.queryByText("8 of 9")) nextMoment();
     expect(screen.getByText("line 17")).toBeTruthy();
 

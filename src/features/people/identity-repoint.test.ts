@@ -5,7 +5,8 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { createBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
-import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import {
   bookings,
   lostItems,

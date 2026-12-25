@@ -2,7 +2,7 @@ import type { RollCallCheckpoint, RollCallLabel } from "@/lib/boarding/manifests
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type { ParticipantCounts } from "@/lib/bookings/participant-types";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { type RecordWaiverStanding, waiverStanding } from "@/lib/waivers/waivers";
+import { type RecordWaiverStanding, waiverStanding } from "@/lib/waivers/waiver-records-standing";
 import type {
   BoatChecklistAnswer,
   BoatPaperRecord,
@@ -337,4 +337,20 @@ export type IncidentExportDocument = {
    * are excluded since they change on re-import. See {@link incidentExportContentHash}.
    */
   contentHash: string;
+};
+
+export const NOT_SENT_WAIVER: IncidentWaiverStatus = {
+  state: "not_sent",
+  signedAt: null,
+  templateTitle: null,
+  templateVersion: null,
+  signatureMethod: null,
+  recordedByName: null,
+  medicalClearedAt: null,
+  medicalClearedByName: null,
+  medicalClearanceDeclinedAt: null,
+  medicalClearanceDeclinedByName: null,
+  medicalClearanceEvaluatedOn: null,
+  medicalClearancePhysicianName: null,
+  medicalClearanceDocumentOnFile: false,
 };

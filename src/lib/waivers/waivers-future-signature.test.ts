@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { aWaiverRecord } from "@/test/waiver-record";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
 import {
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,
   isCompletedWaiverCurrent,
-  shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 
 const SIGN_NOW = new Date("2026-07-18T12:00:00.000Z");

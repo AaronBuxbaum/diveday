@@ -16,15 +16,8 @@ import { expect, makeActivitySafe, test } from "./fixtures";
 import { openSettingsRow } from "./helpers";
 import { stabilizeRecapPhoto } from "./recap-photo-fixture";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  SPANISH,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, diverCopy, installVisualBuildGuard, SPANISH } from "./visual-harness";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

@@ -2,7 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { createTrip, daysFromNow, e2eNow, openAddAGuest, openTripFromBoard } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { createTrip, openAddAGuest, openTripFromBoard } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

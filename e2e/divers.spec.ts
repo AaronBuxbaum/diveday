@@ -2,22 +2,18 @@ import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { PAGE_SIZE } from "../src/db/platform/paging";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openManifestPerson, personPanel } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow, openDiverFileGroup } from "./helpers";
+import { guestAction, guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   createTrip,
-  daysFromNow,
-  e2eNow,
-  manifestRow,
-  openDiverFileGroup,
-  openManifestPerson,
   openNewGuestForm,
   openTripFromBoard,
   openTripTab,
-  personPanel,
   tripPathByTitle,
-} from "./helpers";
-import { guestAction, guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

@@ -3,7 +3,7 @@ import type { ParticipantCounts, ParticipantType } from "@/lib/bookings/particip
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
 import type { BirthdayCallout } from "@/lib/people/age";
 import type { RentalFitLine } from "@/lib/trips/dive-prep";
-import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers/waivers";
+import type { MedicalWaiverMark, RiderMedicalHold } from "@/lib/waivers/medical-mark";
 import type { ReadinessResult } from "./readiness";
 import type { RollCallCheckpoint, RollCallRecord } from "./roll-call";
 import type { RollCallCausalContext } from "./roll-call-causality";

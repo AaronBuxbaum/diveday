@@ -23,7 +23,8 @@ import {
   type TrainingDiveReach,
 } from "@/lib/training/training-mark";
 import { NO_REQUIREMENT } from "@/lib/waivers/requirement";
-import { type ReleaseLapse, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
+import type { ReleaseLapse, WaiverStateFields } from "@/lib/waivers/waivers";
 import type { CertificationInTraining, ReadinessBlocker, ReadinessResult } from "./blockers";
 import type { SiteCertRequirement } from "./requirements";
 import { standing } from "./standing";

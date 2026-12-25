@@ -33,7 +33,8 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
 import { minorDeclaredOnLiveUpcomingSeat } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
-import { shopWaiverStanding, waiverClockInstant } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { waiverClockInstant } from "@/lib/waivers/waivers";
 
 const clearedBy = alias(includingRemoved(peopleWithRemoved), "no_certification_cleared_by");
 const attestedBy = alias(includingRemoved(peopleWithRemoved), "adult_attested_by");

@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { diveSites, executedDives, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { demoEmail } from "@/lib/messages/simulator-email";
+import { HOUR_MS } from "@/lib/time/clock";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 import { LISTED_SHOP_SLUGS } from "./identifiers";
 
@@ -27,8 +28,17 @@ import { LISTED_SHOP_SLUGS } from "./identifiers";
  */
 export { LISTED_SHOP_SLUGS } from "./identifiers";
 
-// length-ok: over the limit when the rule was set
 export async function seedListedShops(db: DbExecutor): Promise<void> {
+  const shopIds = await insertListedShops(db);
+  const siteIds = await insertListedSites(db, shopIds);
+  await scheduleListedDepartures(db, shopIds, siteIds);
+  await logYesterdaysReefDive(db, shopIds.reefLine, siteIds.frenchReef);
+}
+
+type ListedShopIds = { reefLine: string; keysCurrent: string };
+type ListedSiteIds = { frenchReef: string; spiegelGrove: string };
+
+async function insertListedShops(db: DbExecutor): Promise<ListedShopIds> {
   const address = {
     addressLocality: "Key Largo",
     addressRegion: "FL",
@@ -68,11 +78,15 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
     .returning({ id: shops.id });
   if (!reefLine || !keysCurrent) throw new Error("seedListedShops: shops did not insert");
 
+  return { reefLine: reefLine.id, keysCurrent: keysCurrent.id };
+}
+
+async function insertListedSites(db: DbExecutor, shopIds: ListedShopIds): Promise<ListedSiteIds> {
   const [frenchReef, spiegelGrove] = await db
     .insert(diveSites)
     .values([
       {
-        shopId: reefLine.id,
+        shopId: shopIds.reefLine,
         name: "French Reef",
         slug: "french-reef",
         locationName: "Key Largo National Marine Sanctuary",
@@ -80,7 +94,7 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
         forecastLongitude: -80.3495,
       },
       {
-        shopId: keysCurrent.id,
+        shopId: shopIds.keysCurrent,
         name: "Spiegel Grove",
         slug: "spiegel-grove",
         locationName: "Key Largo National Marine Sanctuary",
@@ -92,36 +106,39 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
     .returning({ id: diveSites.id });
   if (!frenchReef || !spiegelGrove) throw new Error("seedListedShops: sites did not insert");
 
-  const hours = (n: number) => n * 60 * 60 * 1000;
-  const departures = [
+  return { frenchReef: frenchReef.id, spiegelGrove: spiegelGrove.id };
+}
+
+function listedDepartures(shopIds: ListedShopIds, siteIds: ListedSiteIds) {
+  return [
     // Reef Line: a morning two-tank most days, one afternoon.
     {
-      shopId: reefLine.id,
-      diveSiteId: frenchReef.id,
+      shopId: shopIds.reefLine,
+      diveSiteId: siteIds.frenchReef,
       title: "Morning Two-Tank Reef",
       startsAt: at(1, 8),
       capacity: 12,
       priceCents: 11_000,
     },
     {
-      shopId: reefLine.id,
-      diveSiteId: frenchReef.id,
+      shopId: shopIds.reefLine,
+      diveSiteId: siteIds.frenchReef,
       title: "Afternoon Reef",
       startsAt: at(2, 13),
       capacity: 12,
       priceCents: 9_500,
     },
     {
-      shopId: reefLine.id,
-      diveSiteId: frenchReef.id,
+      shopId: shopIds.reefLine,
+      diveSiteId: siteIds.frenchReef,
       title: "Morning Two-Tank Reef",
       startsAt: at(5, 8, 30),
       capacity: 12,
       priceCents: 11_000,
     },
     {
-      shopId: reefLine.id,
-      diveSiteId: frenchReef.id,
+      shopId: shopIds.reefLine,
+      diveSiteId: siteIds.frenchReef,
       title: "Morning Two-Tank Reef",
       startsAt: at(10, 8),
       capacity: 12,
@@ -129,48 +146,57 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
     },
     // Keys Current: wrecks, which ask for an Advanced card.
     {
-      shopId: keysCurrent.id,
-      diveSiteId: spiegelGrove.id,
+      shopId: shopIds.keysCurrent,
+      diveSiteId: siteIds.spiegelGrove,
       title: "Spiegel Grove Wreck",
       startsAt: at(1, 9),
       capacity: 8,
       priceCents: 14_500,
     },
     {
-      shopId: keysCurrent.id,
-      diveSiteId: spiegelGrove.id,
+      shopId: shopIds.keysCurrent,
+      diveSiteId: siteIds.spiegelGrove,
       title: "Spiegel Grove Wreck",
       startsAt: at(3, 8),
       capacity: 8,
       priceCents: 14_500,
     },
     {
-      shopId: keysCurrent.id,
-      diveSiteId: spiegelGrove.id,
+      shopId: shopIds.keysCurrent,
+      diveSiteId: siteIds.spiegelGrove,
       title: "Wreck and Drift",
       startsAt: at(6, 13, 30),
       capacity: 8,
       priceCents: 15_500,
     },
     {
-      shopId: keysCurrent.id,
-      diveSiteId: spiegelGrove.id,
+      shopId: shopIds.keysCurrent,
+      diveSiteId: siteIds.spiegelGrove,
       title: "Spiegel Grove Wreck",
       startsAt: at(12, 8),
       capacity: 8,
       priceCents: 14_500,
     },
   ];
-  for (const { diveSiteId, ...departure } of departures) {
+}
+
+const DEPARTURE_MS = 4 * HOUR_MS;
+
+async function scheduleListedDepartures(
+  db: DbExecutor,
+  shopIds: ListedShopIds,
+  siteIds: ListedSiteIds,
+): Promise<void> {
+  for (const { diveSiteId, ...departure } of listedDepartures(shopIds, siteIds)) {
     const trip = await createTrip(db, {
       ...departure,
       dives: [{ diveSiteId }],
-      endsAt: new Date(departure.startsAt.getTime() + hours(4)),
+      endsAt: new Date(departure.startsAt.getTime() + DEPARTURE_MS),
     });
     if (!trip) throw new Error(`seedListedShops: ${departure.title} did not insert`);
-    if (departure.shopId === keysCurrent.id) {
+    if (departure.shopId === shopIds.keysCurrent) {
       await upsertTripRequirements(db, {
-        shopId: keysCurrent.id,
+        shopId: shopIds.keysCurrent,
         tripId: trip.id,
         requiresWaiver: true,
         minimumCertificationLevel: "advanced_open_water",
@@ -180,13 +206,19 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
       });
     }
   }
+}
 
-  // Yesterday's morning on French Reef, as the crew logged it after the dive:
-  // the record Reef Line's Morning Report and The water today both show.
+// Yesterday's morning on French Reef, as the crew logged it after the dive:
+// the record Reef Line's Morning Report and The water today both show.
+async function logYesterdaysReefDive(
+  db: DbExecutor,
+  shopId: string,
+  frenchReefId: string,
+): Promise<void> {
   const [yesterday] = await db
     .insert(tripsWithDeleted)
     .values({
-      shopId: reefLine.id,
+      shopId,
       title: "Morning Two-Tank Reef",
       startsAt: at(-1, 8),
       endsAt: at(-1, 12),
@@ -197,10 +229,10 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
     .returning({ id: tripsWithDeleted.id });
   if (!yesterday) throw new Error("seedListedShops: yesterday's departure did not insert");
   await db.insert(executedDives).values({
-    shopId: reefLine.id,
+    shopId,
     tripId: yesterday.id,
     diveNumber: 1,
-    actualSiteId: frenchReef.id,
+    actualSiteId: frenchReefId,
     enteredAt: at(-1, 9),
     exitedAt: at(-1, 9, 50),
     observedConditions: { visibility: "60–70 ft", current: "Light, running north" },

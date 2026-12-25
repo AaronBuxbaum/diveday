@@ -1,7 +1,7 @@
 "use server";
 
 import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
-import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
+import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-join-send";
 import { defineAnswer } from "@/features/platform/server-action";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { trackEvent } from "@/lib/platform/analytics";

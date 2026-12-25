@@ -1,6 +1,6 @@
-import { and, asc, count, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, ne } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
+import { realignTripLinkExpiry } from "@/db/bookings/booking-capability-lifecycle";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
@@ -17,8 +17,6 @@ import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamMembers,
-  checkoutBookingsOfEitherPurpose,
-  checkoutsOfEitherPurpose,
   diveParticipationNotes,
   inboundMessages,
   includingRemoved,
@@ -49,6 +47,7 @@ import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasSailed } from "@/lib/trips/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";
+import { withdrawPendingFareCheckouts } from "./fare-checkouts";
 import { releasePackageCoverageForBooking, settlePackageCoverage } from "./packages";
 import { tripTakesSeatFrom } from "./seat-write";
 
@@ -188,32 +187,24 @@ export async function moveBooking(
   return db.transaction((tx) => moveBookingIn(tx, input));
 }
 
-/**
- * One seat's move inside a transaction the caller owns: every refusal, every
- * lock and every consequence of {@link moveBooking}, so a single seat and a
- * party's seats are measured by the same code. `keepParty` is the party move's
- * one difference (see {@link moveParty}): the seat keeps its party link and
- * the lead is not refused for the followers who are moving with it.
- */
-// length-ok: over the limit when the rule was set
-async function moveBookingIn(
-  tx: DbExecutor,
-  input: {
-    shopId: string;
-    fromTripId: string;
-    toTripId: string;
-    bookingId: string;
-    now?: Date;
-    actorPersonId?: string;
-    keepParty?: boolean;
-  },
-): Promise<MoveBookingOutcome> {
-  const { shopId, fromTripId, toTripId, bookingId } = input;
-  const now = input.now ?? nowDate();
-  // Both trip rows before the seat (the lock order at `tripTakesSeatFrom`),
-  // and the two trips in id order, so two moves crossing between the same
-  // pair of departures never hold one each. The target is `for update`
-  // because a seat is being added to it; the source only loses one.
+type MoveSeatInput = {
+  shopId: string;
+  fromTripId: string;
+  toTripId: string;
+  bookingId: string;
+  now?: Date;
+  actorPersonId?: string;
+  keepParty?: boolean;
+};
+type TripRow = typeof tripsWithDeleted.$inferSelect;
+type BookingRow = typeof bookings.$inferSelect;
+type MoveRefusal = Extract<MoveBookingOutcome, { ok: false }>;
+
+// Both trip rows before the seat (the lock order at `tripTakesSeatFrom`),
+// and the two trips in id order, so two moves crossing between the same
+// pair of departures never hold one each. The target is `for update`
+// because a seat is being added to it; the source only loses one.
+async function lockBothTrips(tx: DbExecutor, { shopId, fromTripId, toTripId }: MoveSeatInput) {
   const tripRow = (id: string) =>
     tx
       .select()
@@ -222,8 +213,8 @@ async function moveBookingIn(
       .limit(1);
   const lockSource = () => tripRow(fromTripId).for("no key update");
   const lockTarget = () => tripRow(toTripId).for("update");
-  let source: typeof tripsWithDeleted.$inferSelect | undefined;
-  let target: typeof tripsWithDeleted.$inferSelect | undefined;
+  let source: TripRow | undefined;
+  let target: TripRow | undefined;
   if (fromTripId < toTripId) {
     [source] = await lockSource();
     [target] = await lockTarget();
@@ -231,37 +222,25 @@ async function moveBookingIn(
     [target] = await lockTarget();
     [source] = await lockSource();
   }
-  if (!source) return { ok: false, reason: "not_found" };
-  if (!target) return { ok: false, reason: "target_unavailable" };
-  const dateRequestLink = await dateRequestOfferBookingFor(tx, { shopId, bookingId });
-  const dateRequestOffer =
-    dateRequestLink?.scope === "departure" && dateRequestLink.requestId
-      ? await lockDateRequestOffer(tx, {
-          shopId,
-          tripId: toTripId,
-          requestId: dateRequestLink.requestId,
-          excludeBookingId: bookingId,
-        })
-      : null;
-  if (typeof dateRequestOffer === "string") return { ok: false, reason: dateRequestOffer };
-  const [booking] = await lockSeatRows(
-    tx
-      .select()
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.id, bookingId),
-          eq(bookings.shopId, shopId),
-          eq(bookings.tripId, fromTripId),
-        ),
-      ),
-  );
-  if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
+  return { source, target };
+}
+
+function wasTurnedAway(booking: BookingRow): boolean {
+  return booking.status === "no_show" && booking.turnedAwayAt !== null;
+}
+
+async function seatStaysPut(
+  tx: DbExecutor,
+  booking: BookingRow,
+  source: TripRow,
+  now: Date,
+): Promise<MoveRefusal | null> {
+  const { shopId } = booking;
   // **A seat the desk turned away moves too** (layer 3 review, dde-2 #3):
   // the desk's money line sends staff here before the boat leaves. It lands booked on
   // the new departure; the turn-away was about the old one and stays on its
   // trail. A plain no-show does not move: that is the day's own record.
-  const turnedAway = booking.status === "no_show" && booking.turnedAwayAt !== null;
+  const turnedAway = wasTurnedAway(booking);
   if (booking.status !== "booked" && !turnedAway) return { ok: false, reason: "not_movable" };
   // Credit-to-new-fare allocation is unsupported; preserve the source payment
   // and all boarding evidence rather than releasing it as part of a move.
@@ -273,7 +252,7 @@ async function moveBookingIn(
   if (
     booking.status === "booked" &&
     hasArrived(
-      await standingArrivalStatus(tx, { shopId, tripId: fromTripId, bookingId: booking.id }),
+      await standingArrivalStatus(tx, { shopId, tripId: source.id, bookingId: booking.id }),
     )
   ) {
     return { ok: false, reason: "not_movable" };
@@ -286,13 +265,17 @@ async function moveBookingIn(
     ? now.getTime() >= source.startsAt.getTime()
     : hasSailed(source.startsAt, now);
   if (departed) return { ok: false, reason: "departed" };
-  if (!tripTakesSeatFrom(target, "staff") || target.isRehearsal || source.isRehearsal) {
-    return { ok: false, reason: "target_unavailable" };
-  }
-  if ((source.courseId ?? null) !== (target.courseId ?? null)) {
-    return { ok: false, reason: "course_mismatch" };
-  }
+  return null;
+}
 
+async function moveBlockedBy(
+  tx: DbExecutor,
+  booking: BookingRow,
+  source: TripRow,
+  target: TripRow,
+  keepParty: boolean,
+): Promise<MoveRefusal | null> {
+  const { shopId } = booking;
   const [earlier] = await tx
     .select({ status: bookings.status })
     .from(bookings)
@@ -315,7 +298,7 @@ async function moveBookingIn(
       ),
     )
     .limit(1);
-  if (follower && !input.keepParty) return { ok: false, reason: "leads_party" };
+  if (follower && !keepParty) return { ok: false, reason: "leads_party" };
   const [teamed] = await tx
     .select({ id: buddyTeamMembers.id })
     .from(buddyTeamMembers)
@@ -346,11 +329,17 @@ async function moveBookingIn(
     )
     .limit(1);
   if (noted) return { ok: false, reason: "roll_call_started" };
+  return null;
+}
 
-  const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
-  const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);
-  if (admissionRefusal) return admissionRefusal;
-
+async function reseatBooking(
+  tx: DbExecutor,
+  booking: BookingRow,
+  target: TripRow,
+  now: Date,
+  keepParty: boolean,
+): Promise<void> {
+  const { shopId } = booking;
   // The units held for the old day's window are not the new day's. Units
   // already handed over stay with the diver, as on a cancel.
   await releaseUnclaimedGearReservations(tx, { shopId, bookingId: booking.id });
@@ -372,7 +361,7 @@ async function moveBookingIn(
       trainingPlanAt: null,
       // Moving alone leaves the party it was booked in; a party moving
       // together (`moveParty`) keeps it.
-      ...(input.keepParty ? {} : { partyLeadBookingId: null }),
+      ...(keepParty ? {} : { partyLeadBookingId: null }),
       // Each of these was said about the old departure, so none is true of
       // the new one. Lateness was about the old start. The briefing was on
       // the old day's conditions: the notice carries the new time and
@@ -402,15 +391,10 @@ async function moveBookingIn(
     );
   // Its links live by the new departure's end now.
   await realignTripLinkExpiry(tx, { shopId, bookingId: booking.id, endsAt: target.endsAt, now });
-  if (dateRequestLink && dateRequestOffer) {
-    const movedLink = await moveDateRequestOfferBooking(tx, {
-      shopId,
-      bookingId: booking.id,
-      fromOfferId: dateRequestLink.offerId,
-      toOfferId: dateRequestOffer.offerId,
-    });
-    mustSucceed(movedLink, "the locked date request link to follow its seat");
-  }
+}
+
+async function carryOpenAsks(tx: DbExecutor, booking: BookingRow, target: TripRow): Promise<void> {
+  const { shopId } = booking;
   // The diver's one open ask follows them: it is about their day, and the
   // new departure's crew is who answers it now. One the old crew already
   // handled is a record of that day, and stays with it.
@@ -439,6 +423,73 @@ async function moveBookingIn(
         isNull(inboundMessages.answeredAt),
       ),
     );
+}
+
+/**
+ * One seat's move inside a transaction the caller owns: every refusal, every
+ * lock and every consequence of {@link moveBooking}, so a single seat and a
+ * party's seats are measured by the same code. `keepParty` is the party move's
+ * one difference (see {@link moveParty}): the seat keeps its party link and
+ * the lead is not refused for the followers who are moving with it.
+ */
+async function moveBookingIn(tx: DbExecutor, input: MoveSeatInput): Promise<MoveBookingOutcome> {
+  const { shopId, fromTripId, toTripId, bookingId } = input;
+  const now = input.now ?? nowDate();
+  const { source, target } = await lockBothTrips(tx, input);
+  if (!source) return { ok: false, reason: "not_found" };
+  if (!target) return { ok: false, reason: "target_unavailable" };
+  const dateRequestLink = await dateRequestOfferBookingFor(tx, { shopId, bookingId });
+  const dateRequestOffer =
+    dateRequestLink?.scope === "departure" && dateRequestLink.requestId
+      ? await lockDateRequestOffer(tx, {
+          shopId,
+          tripId: toTripId,
+          requestId: dateRequestLink.requestId,
+          excludeBookingId: bookingId,
+        })
+      : null;
+  if (typeof dateRequestOffer === "string") return { ok: false, reason: dateRequestOffer };
+  const [booking] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(bookings.tripId, fromTripId),
+        ),
+      ),
+  );
+  if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
+  const turnedAway = wasTurnedAway(booking);
+  const stays = await seatStaysPut(tx, booking, source, now);
+  if (stays) return stays;
+  if (!tripTakesSeatFrom(target, "staff") || target.isRehearsal || source.isRehearsal) {
+    return { ok: false, reason: "target_unavailable" };
+  }
+  if ((source.courseId ?? null) !== (target.courseId ?? null)) {
+    return { ok: false, reason: "course_mismatch" };
+  }
+
+  const blocked = await moveBlockedBy(tx, booking, source, target, input.keepParty ?? false);
+  if (blocked) return blocked;
+
+  const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
+  const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);
+  if (admissionRefusal) return admissionRefusal;
+
+  await reseatBooking(tx, booking, target, now, input.keepParty ?? false);
+  if (dateRequestLink && dateRequestOffer) {
+    const movedLink = await moveDateRequestOfferBooking(tx, {
+      shopId,
+      bookingId: booking.id,
+      fromOfferId: dateRequestLink.offerId,
+      toOfferId: dateRequestOffer.offerId,
+    });
+    mustSucceed(movedLink, "the locked date request link to follow its seat");
+  }
+  await carryOpenAsks(tx, booking, target);
   // Credit a call-off returned was returned for the old departure: the seat's new one may take it.
   await resetReturnedTripCreditForReopenedBooking(tx, shopId, booking.id);
   await settlePackageCoverage(tx, {
@@ -460,26 +511,7 @@ async function moveBookingIn(
   // A pending checkout quoted the old departure's price. Withdrawn, as a
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.
-  const linked = tx
-    .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
-    .from(checkoutBookingsOfEitherPurpose)
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(checkoutBookingsOfEitherPurpose.bookingId, booking.id),
-      ),
-    );
-  await tx
-    .update(checkoutsOfEitherPurpose)
-    .set({ status: "expired" })
-    .where(
-      and(
-        eq(checkoutsOfEitherPurpose.shopId, shopId),
-        eq(checkoutsOfEitherPurpose.status, "pending"),
-        eq(checkoutsOfEitherPurpose.purpose, "fare"),
-        inArray(checkoutsOfEitherPurpose.id, linked),
-      ),
-    );
+  await withdrawPendingFareCheckouts(tx, shopId, booking.id);
 
   const moved = await tx
     .select({ fullName: peopleWithRemoved.fullName })

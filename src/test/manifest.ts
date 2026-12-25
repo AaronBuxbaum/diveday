@@ -1,6 +1,6 @@
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { unavailableReadiness } from "@/lib/boarding/readiness";
-import type { MedicalWaiverMark } from "@/lib/waivers/waivers";
+import type { MedicalWaiverMark } from "@/lib/waivers/medical-mark";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 
 type ManifestDiver = TripManifest["divers"][number];

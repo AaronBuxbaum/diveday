@@ -9,12 +9,9 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import {
-  emailFreshWaiverLink,
-  issueAndDeliverPersonWaiver,
-  issueWaiverOnJoin,
-  sendReleasesOnceIdentityKnown,
-} from "./waiver-issue";
+import { emailFreshWaiverLink } from "./waiver-issue";
+import { issueWaiverOnJoin, sendReleasesOnceIdentityKnown } from "./waiver-join-send";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 import { completeWaiver, issueWaiverRequest, waiverLinkDoor } from "./waivers";
 
 const { sesSend } = vi.hoisted(() => ({

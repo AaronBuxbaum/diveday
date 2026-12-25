@@ -1445,7 +1445,7 @@
   (`bookings.party_lead_booking_id`). On the manifest's buddy panel the divers not yet teamed read
   "Came together: …" and "Came alone: …", and "Team up each party" makes each party of two or
   three a **buddy team** in one tap (`planPartyTeams`, `formPartyTeams` in
-  `src/db/boarding/buddy-teams.ts`). **One tap never guesses about who may dive with whom** (dive-domain
+  `src/db/boarding/buddy-team-parties.ts`). **One tap never guesses about who may dive with whom** (dive-domain
   review of layer r5-4): it leaves for the divemaster, saying why on a "Left for you" line, every
   party on an intro or a course departure, one with a diver under 12, one whose "Under 18" box
   disagrees with a date of birth, one with a minor whose date of birth is not on file, one with a

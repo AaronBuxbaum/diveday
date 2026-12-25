@@ -50,7 +50,6 @@ export function DeckDetails({
     manifest,
     actionContext,
     actions,
-    emergencyCopy,
     emergencyReference,
     checklistProps,
     stage,
@@ -99,9 +98,9 @@ export function DeckDetails({
                     the dive (one form, one place); the paper above still prints it. */}
       {!isDeparture && seen ? <SeenGroup {...seen} /> : null}
       <OnThisPhoneCard locale={locale} payload={payload}>
-        <ManifestDeviceSettings t={t} />
+        <ManifestDeviceSettings t={t} locale={locale} timeZone={shop.timezone} />
       </OnThisPhoneCard>
-      <EmergencyReferenceCard reference={emergencyReference} copy={emergencyCopy} />
+      <EmergencyReferenceCard reference={emergencyReference} t={t} statesMissingChannel />
       <ManifestMilestones
         tripId={tripId}
         checkpoint={checkpoint}

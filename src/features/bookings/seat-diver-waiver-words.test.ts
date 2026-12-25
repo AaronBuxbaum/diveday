@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IssueAndDeliverWaiverResult } from "@/db/waivers/waiver-issue";
+import type { IssueAndDeliverWaiverResult } from "@/db/waivers/waiver-delivery";
 
 const next: {
   waiver: IssueAndDeliverWaiverResult | null | Error;
@@ -9,8 +9,8 @@ const next: {
 } = vi.hoisted(() => ({ waiver: null, notice: null, flySafe: null }));
 const logged = vi.hoisted(() => vi.fn());
 
-vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/waivers/waiver-issue")>()),
+vi.mock("@/db/waivers/waiver-join-send", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/waivers/waiver-join-send")>()),
   openJoinSignStep: async () => null,
   issueWaiverOnJoin: async () => {
     if (next.waiver instanceof Error) throw next.waiver;

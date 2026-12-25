@@ -10,11 +10,11 @@ import { bookingCapabilities, bookings } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { issueBookingCapability } from "./booking-capabilities";
 import {
-  issueBookingCapability,
   revokeBookingCapabilities,
   revokeBookingLinksSentToPerson,
-} from "./booking-capabilities";
+} from "./booking-capability-lifecycle";
 import { createBooking } from "./bookings";
 
 /**

@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: Vitest resolves React's client build, whose `cache()` memoizes nothing, so a call cannot show whether the reader is wrapped; a child process measures the scope.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";

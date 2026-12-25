@@ -5,9 +5,8 @@ import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-ma
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineManifestSnapshot,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+} from "./offline-manifest-latest-records";
+import type { OfflineManifestSnapshot, OfflineRollCallEvent } from "./offline-manifests";
 
 /**
  * A two-device boat: the copy carries another device's statement this tablet

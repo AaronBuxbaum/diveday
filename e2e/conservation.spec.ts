@@ -5,8 +5,9 @@ import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { createTrip, daysFromNow, tripPathByTitle } from "./helpers";
+import { daysFromNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { createTrip, tripPathByTitle } from "./trip-page-helpers";
 
 signedInAsOwner();
 const t = staffTranslator("en-US");

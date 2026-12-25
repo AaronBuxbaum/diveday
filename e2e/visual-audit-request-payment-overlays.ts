@@ -4,16 +4,16 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
+import { daysFromNow } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+import { seedFacts } from "./shop-facts";
 import {
   createTrip,
-  daysFromNow,
   openNewGuestForm,
   openRosterRow,
   openTripFromBoard,
   openTripTab,
-} from "./helpers";
-import { rosterRow } from "./roster-helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 
 const diverCopy = diverTranslator("en-US");

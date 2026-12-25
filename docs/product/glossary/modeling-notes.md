@@ -193,7 +193,7 @@
   into it (`diver_merged`).
 - **Seat left behind** — a **cancelled** seat that stays on the record **merged away**, because the
   record kept holds its own seat on the same departure and `bookings` allows one seat per diver per
-  departure (`assessMerge`, `src/db/people/diver-merge.ts`; issue #2177). Only the booking row stays: its
+  departure (`assessMerge`, `src/db/people/diver-merge-assess.ts`; issue #2177). Only the booking row stays: its
   pointer and the departure log are untouched, while the release, order and notes tied to it move to
   the kept record with the rest of the diver's file (their `booking_id` still names the seat). Only
   the seat's own `cancelled` status qualifies; a live seat is never left behind, on a deleted

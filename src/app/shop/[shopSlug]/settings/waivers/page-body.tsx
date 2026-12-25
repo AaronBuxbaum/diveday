@@ -23,6 +23,7 @@ import { StandardQuestionnaire, shopQuestionHealthWords } from "./_components/Sh
 import { saveWaiverAction } from "./actions";
 
 const RELEASE_WORDS = [
+  "assistsFront.waiver",
   "waiversStaff.fieldLabel",
   "waiversStaff.placeholder",
   "waiversStaff.pendingLabel",

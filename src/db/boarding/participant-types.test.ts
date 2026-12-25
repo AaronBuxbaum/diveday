@@ -15,7 +15,7 @@ import { bookings, tripRequirements, tripsWithDeleted, waiverRecords } from "@/d
 import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";

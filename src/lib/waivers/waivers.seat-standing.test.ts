@@ -3,13 +3,11 @@ import type { WaiverRecord } from "@/db/schema";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { aWaiverRecord } from "@/test/waiver-record";
 import {
-  bookingRecordLapsed,
-  effectiveWaiverForBooking,
-  releaseLapseForBooking,
   type SeatWaiverStanding,
   seatWaiverStanding,
   shopWaiverStanding,
-} from "./waivers";
+} from "./waiver-records-standing";
+import { bookingRecordLapsed, effectiveWaiverForBooking, releaseLapseForBooking } from "./waivers";
 
 /**
  * **A seat names its waiver as the diver record does**. Each case

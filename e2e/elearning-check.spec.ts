@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { e2eNow, findTripOnBoard, openNewGuestForm, openTripTab } from "./helpers";
+import { e2eNow } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { findTripOnBoard, openNewGuestForm, openTripTab } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

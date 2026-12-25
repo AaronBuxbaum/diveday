@@ -7,11 +7,10 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   type CounterWaiverKey,
   claimCounterLink,
-  completeWaiver,
   getWaiverForToken,
-  recordWaiverDraft,
   waiverLinkDoor,
-} from "@/db/waivers/waivers-completion";
+} from "@/db/waivers/waiver-doors";
+import { completeWaiver, recordWaiverDraft } from "@/db/waivers/waivers-completion";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DAY_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";

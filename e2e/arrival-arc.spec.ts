@@ -4,16 +4,13 @@ import { openMapsUrl } from "../src/lib/sites/maps";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
-  createTrip,
   daysFromNow,
   e2eNow,
-  findTripOnBoard,
   openThreadStep,
-  openTripAbout,
-  openTripAboutRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { createTrip, findTripOnBoard, openTripAbout, openTripAboutRow } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 const diver = diverTranslator("en-US");

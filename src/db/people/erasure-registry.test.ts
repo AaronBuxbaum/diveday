@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: one seeded diver never reaches every conditional branch of the erasure, so a sweep that stopped clearing a column shows only in its source; the plain deletes run for real.
 import { readFileSync } from "node:fs";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
