@@ -128,6 +128,13 @@ describe("the dive package tables", () => {
 
     await db.insert(divePackageEntitlements).values(consumed);
     await db.insert(divePackageEntitlements).values(consumed);
+
+    expect(
+      await db
+        .select({ bookingId: divePackageEntitlements.bookingId })
+        .from(divePackageEntitlements)
+        .where(eq(divePackageEntitlements.bookingId, booking.id)),
+    ).toEqual([{ bookingId: booking.id }, { bookingId: booking.id }]);
   });
 
   it("lets many unused entitlements coexist", async () => {

@@ -165,6 +165,32 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     },
   };
 
+  /**
+   * **The shop's own published number, not a person's** — out of scope for
+   * the same reason `sender.replyTo` is. A date request's acknowledgment tells
+   * the diver how to reach the shop sooner; the
+   * number is `shops.contact_phone`, resolved server-side, and erasing a diver
+   * never reaches it. Listed by kind and field, so a second phone on the same
+   * kind is still caught.
+   */
+  const SHOP_OWNED_NUMBERS: Record<string, readonly string[]> = {
+    interest_received_ack: ["shopPhone"],
+    // The stale-roll-call alert's shore copy says whom to call first: the
+    // shop's own `contact_phone` (H-20261014-stale-roll-call-recipients). Never queued, either.
+    roll_call_stale_shore: ["shopPhone"],
+  };
+
+  const withOtherHandles = () =>
+    branches()
+      .map(({ kind, email, phone }) => ({
+        kind,
+        extra: [
+          ...email.filter((field) => field !== "to"),
+          ...phone.filter((field) => !SHOP_OWNED_NUMBERS[kind]?.includes(field)),
+        ],
+      }))
+      .filter(({ extra }) => extra.length > 0);
+
   it("finds every kind in the union", () => {
     const kinds = branches().map((branch) => branch.kind);
     // A sanity check on the introspection itself: if the shape of
@@ -183,31 +209,10 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     const inquiry = branches().find((branch) => branch.kind === "interest_received");
     expect(inquiry?.email).toEqual(["to", "inquirerEmail"]);
     expect(inquiry?.phone).toEqual(["inquirerPhone"]);
+    expect(withOtherHandles().map(({ kind }) => kind)).toContain("interest_received");
   });
 
-  /**
-   * **The shop's own published number, not a person's** — out of scope for
-   * the same reason `sender.replyTo` is. A date request's acknowledgment tells
-   * the diver how to reach the shop sooner; the
-   * number is `shops.contact_phone`, resolved server-side, and erasing a diver
-   * never reaches it. Listed by kind and field, so a second phone on the same
-   * kind is still caught.
-   */
-  const SHOP_OWNED_NUMBERS: Record<string, readonly string[]> = {
-    interest_received_ack: ["shopPhone"],
-    // The stale-roll-call alert's shore copy says whom to call first: the
-    // shop's own `contact_phone` (H-20261014-stale-roll-call-recipients). Never queued, either.
-    roll_call_stale_shore: ["shopPhone"],
-  };
-
-  it.each(branches())("$kind surfaces every handle it carries", ({ kind, email, phone }) => {
-    const shopOwned = SHOP_OWNED_NUMBERS[kind] ?? [];
-    const extra = [
-      ...email.filter((field) => field !== "to"),
-      ...phone.filter((field) => !shopOwned.includes(field)),
-    ];
-    if (extra.length === 0) return;
-
+  it.each(withOtherHandles())("$kind surfaces every handle it carries", ({ kind, extra }) => {
     const sample = SUBJECT_SAMPLES[kind];
     expect(
       sample,

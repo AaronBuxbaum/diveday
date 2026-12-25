@@ -26,22 +26,26 @@ describe("cron dispatcher", () => {
 
   it("has one schedule per route, each calling the dispatcher with its path and no retry", () => {
     const t = template();
-    for (const { path } of crons) {
-      t.hasResourceProperties("AWS::Scheduler::Schedule", {
-        Name: `diveday-cron-${path.replace("/api/cron/", "")}`,
-        ScheduleExpressionTimezone: "Etc/UTC",
-        Target: Match.objectLike({
-          Input: JSON.stringify({ path }),
-          RetryPolicy: { MaximumRetryAttempts: 0 },
-        }),
-      });
-    }
+    expect(() => {
+      for (const { path } of crons) {
+        t.hasResourceProperties("AWS::Scheduler::Schedule", {
+          Name: `diveday-cron-${path.replace("/api/cron/", "")}`,
+          ScheduleExpressionTimezone: "Etc/UTC",
+          Target: Match.objectLike({
+            Input: JSON.stringify({ path }),
+            RetryPolicy: { MaximumRetryAttempts: 0 },
+          }),
+        });
+      }
+    }).not.toThrow();
   });
 
   it("does not let Lambda retry a failed invocation either", () => {
-    template().hasResourceProperties("AWS::Lambda::EventInvokeConfig", {
-      MaximumRetryAttempts: 0,
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Lambda::EventInvokeConfig", {
+        MaximumRetryAttempts: 0,
+      });
+    }).not.toThrow();
   });
 
   it("reads its own secret and never the app secret seed", () => {

@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import {
   cpSync,
   mkdirSync,
@@ -10,7 +9,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { BUILD_EVIDENCE, buildFingerprint, requireFreshBuild } from "./e2e-build-evidence.mjs";
 
 function fixture(t) {
@@ -34,13 +33,13 @@ test("rejects changed component even when its mtime predates build", (t) => {
   const root = fixture(t);
   writeFileSync(path.join(root, "src/page.tsx"), "changed");
   utimesSync(path.join(root, "src/page.tsx"), 1, 1);
-  assert.throws(() => requireFreshBuild(root), /stale/);
+  expect(() => requireFreshBuild(root)).toThrow(/stale/);
 });
 test("spec and unit-test edits leave a valid production build reusable", (t) => {
   const root = fixture(t);
   writeFileSync(path.join(root, "e2e/visual.spec.ts"), "new locator");
   writeFileSync(path.join(root, "src/page.test.tsx"), "new test");
-  assert.equal(requireFreshBuild(root).buildId, "build-1");
+  expect(requireFreshBuild(root).buildId).toBe("build-1");
 });
 test("TypeScript build-info writes leave the production build reusable", (t) => {
   const root = fixture(t);
@@ -49,8 +48,8 @@ test("TypeScript build-info writes leave the production build reusable", (t) => 
   writeFileSync(path.join(worker, "tsconfig.tsbuildinfo"), "before typecheck");
   const before = buildFingerprint(root);
   writeFileSync(path.join(worker, "tsconfig.tsbuildinfo"), "after typecheck");
-  assert.equal(buildFingerprint(root), before);
-  assert.equal(requireFreshBuild(root).buildId, "build-1");
+  expect(buildFingerprint(root)).toBe(before);
+  expect(requireFreshBuild(root).buildId).toBe("build-1");
 });
 for (const file of [
   "next.config.ts",
@@ -62,14 +61,14 @@ for (const file of [
   test(`rejects changed ${file}`, (t) => {
     const root = fixture(t);
     writeFileSync(path.join(root, file), "changed");
-    assert.throws(() => requireFreshBuild(root), /stale/);
+    expect(() => requireFreshBuild(root)).toThrow(/stale/);
   });
 test("rejects missing evidence, deleted source and replaced build", (t) => {
   const root = fixture(t);
   rmSync(path.join(root, "src/page.tsx"));
-  assert.throws(() => requireFreshBuild(root), /stale/);
+  expect(() => requireFreshBuild(root)).toThrow(/stale/);
   rmSync(path.join(root, BUILD_EVIDENCE));
-  assert.throws(() => requireFreshBuild(root), /Missing/);
+  expect(() => requireFreshBuild(root)).toThrow(/Missing/);
 });
 
 test("refuses to stamp source edited during the build", async (t) => {
@@ -77,12 +76,12 @@ test("refuses to stamp source edited during the build", async (t) => {
   const root = fixture(t);
   const before = buildFingerprint(root);
   writeFileSync(path.join(root, "src/page.tsx"), "concurrent edit");
-  assert.throws(() => writeBuildEvidence(root, before), /changed during build/);
+  expect(() => writeBuildEvidence(root, before)).toThrow(/changed during build/);
 });
 test("rejects a different BUILD_ID even with identical source", (t) => {
   const root = fixture(t);
   writeFileSync(path.join(root, ".next/BUILD_ID"), "build-2");
-  assert.throws(() => requireFreshBuild(root), /stale/);
+  expect(() => requireFreshBuild(root)).toThrow(/stale/);
 });
 
 test("Next's generated root declarations do not invalidate a build as it completes", async (t) => {
@@ -101,11 +100,11 @@ test("Next's generated root declarations do not invalidate a build as it complet
     strictRouteTypes: false,
     typedRoutes: false,
   });
-  assert.equal(writeBuildEvidence(root, before).buildId, "build-1");
-  assert.equal(requireFreshBuild(root).fingerprint, before);
+  expect(writeBuildEvidence(root, before).buildId).toBe("build-1");
+  expect(requireFreshBuild(root).fingerprint).toBe(before);
   // Generation is allowed; declarations authored under src remain actual inputs.
   writeFileSync(path.join(root, "src/custom-env.d.ts"), "declare const shop: string;");
-  assert.throws(() => requireFreshBuild(root), /stale/);
+  expect(() => requireFreshBuild(root)).toThrow(/stale/);
 });
 
 // setup-node's major selector with check-latest:false accepts the runner's
@@ -117,7 +116,7 @@ test("cold CI runners can reuse the transferred build with the shared Node selec
     "utf8",
   );
   const selection = setup.match(/^\s*node-version:\s*(\S+)\s*$/m)?.[1];
-  assert.ok(selection);
+  expect(selection).toBeTruthy();
   const selectedNode = (cached) => `v${/^\d+$/.test(selection) ? cached : selection}`;
   const original = Object.getOwnPropertyDescriptor(process, "version");
   const producer = fixture(t);
@@ -135,10 +134,10 @@ test("cold CI runners can reuse the transferred build with the shared Node selec
       value: selectedNode("24.21.0"),
       configurable: true,
     });
-    assert.equal(requireFreshBuild(consumer).buildId, "build-1");
+    expect(requireFreshBuild(consumer).buildId).toBe("build-1");
     // A truly different runtime must still refuse the artifact.
     Object.defineProperty(process, "version", { value: "v24.15.0", configurable: true });
-    assert.throws(() => requireFreshBuild(consumer), /stale/);
+    expect(() => requireFreshBuild(consumer)).toThrow(/stale/);
   } finally {
     Object.defineProperty(process, "version", original);
   }
@@ -149,5 +148,5 @@ test("optimized-image and deterministic screenshot builds are not interchangeabl
   t.onTestFinished(() => vi.unstubAllEnvs());
   const root = fixture(t);
   vi.stubEnv("DIVEDAY_IMAGE_SMOKE", "1");
-  assert.throws(() => requireFreshBuild(root), /stale/);
+  expect(() => requireFreshBuild(root)).toThrow(/stale/);
 });

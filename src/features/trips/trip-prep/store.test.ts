@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   checkOutTripGearSet,
@@ -317,12 +317,16 @@ describe("getTripPrep", () => {
     });
 
     it("offers nothing the shop's register does not tag", async () => {
-      const prep = await prepFor(await context());
-      // `wanted` is filtered against the fleet's own kinds, so a shop that tags
-      // only regulators is never offered a wetsuit picker.
-      if (prep.gearFleetTotal === 0) {
-        expect(prep.assignmentRows.every((row) => row.wanted.length === 0)).toBe(true);
-      }
+      const ctx = await context();
+      await ctx.db
+        .update(gearItems)
+        .set({ deletedAt: nowDate() })
+        .where(and(eq(gearItems.shopId, ctx.shop.id), ne(gearItems.kind, "regulator")));
+
+      const prep = await prepFor(ctx);
+
+      const offered = prep.assignmentRows.flatMap((row) => row.wanted.map((item) => item.kind));
+      expect(new Set(offered)).toEqual(new Set(["regulator"]));
     });
 
     it("buckets free units by kind", async () => {

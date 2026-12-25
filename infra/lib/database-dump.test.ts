@@ -174,24 +174,28 @@ function buildSpecOf(rendered: Template): string {
 
 describe("the weekly database dump", () => {
   it("runs on EventBridge Scheduler, a day ahead of the watchdog that checks it", () => {
-    template().hasResourceProperties("AWS::Scheduler::Schedule", {
-      Name: "diveday-database-dump",
-      ScheduleExpression: "cron(30 5 ? * MON *)",
-      ScheduleExpressionTimezone: "Etc/UTC",
-      FlexibleTimeWindow: { Mode: "OFF" },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Scheduler::Schedule", {
+        Name: "diveday-database-dump",
+        ScheduleExpression: "cron(30 5 ? * MON *)",
+        ScheduleExpressionTimezone: "Etc/UTC",
+        FlexibleTimeWindow: { Mode: "OFF" },
+      });
+    }).not.toThrow();
   });
 
   it("runs a pinned Postgres image, because pg_dump may never be older than its server", () => {
-    template().hasResourceProperties("AWS::CodeBuild::Project", {
-      Name: "diveday-database-dump",
-      Environment: Match.objectLike({
-        Image: Match.stringLikeRegexp(
-          "^public\\.ecr\\.aws/docker/library/postgres@sha256:[0-9a-f]{64}$",
-        ),
-      }),
-      Source: Match.objectLike({ Type: "NO_SOURCE" }),
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::CodeBuild::Project", {
+        Name: "diveday-database-dump",
+        Environment: Match.objectLike({
+          Image: Match.stringLikeRegexp(
+            "^public\\.ecr\\.aws/docker/library/postgres@sha256:[0-9a-f]{64}$",
+          ),
+        }),
+        Source: Match.objectLike({ Type: "NO_SOURCE" }),
+      });
+    }).not.toThrow();
   });
 
   it("fails the build rather than uploading a truncated dump", () => {
@@ -221,11 +225,13 @@ describe("the weekly database dump", () => {
   });
 
   it("keeps the connection string in its own secret, not the hand-off document", () => {
-    // `diveday/env` is rewritten from a rendered .env.example on every deploy;
-    // the actual URI stays in its dedicated secret, outside CloudFormation.
-    template().hasResourceProperties("AWS::SecretsManager::Secret", {
-      Name: "diveday/database-url-unpooled",
-    });
+    expect(() => {
+      // `diveday/env` is rewritten from a rendered .env.example on every deploy;
+      // the actual URI stays in its dedicated secret, outside CloudFormation.
+      template().hasResourceProperties("AWS::SecretsManager::Secret", {
+        Name: "diveday/database-url-unpooled",
+      });
+    }).not.toThrow();
   });
 
   it("scopes Neon URI provisioning and first-dump launch to one secret and one project", () => {
