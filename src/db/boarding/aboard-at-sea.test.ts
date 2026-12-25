@@ -34,7 +34,12 @@ import {
   insertStaff,
   insertTrip,
 } from "@/test/rows";
-import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
+import {
+  aboardAtSeaBookingIds,
+  departureMayBeAtSea,
+  departuresMayBeAtSea,
+  heldAtTheDoor,
+} from "./aboard-at-sea";
 import { crewSubject } from "./roll-call-subject";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -570,6 +575,25 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
       reason: "aboard_at_sea",
       hold: "uncounted",
     });
+  });
+
+  it("tells the diver's own door only in the hour between the scheduled time and sailing", async () => {
+    const { db, seat } = await aboardSeat();
+    await mark(db, seat, "boarded", 90);
+    const atDoor = (hoursSinceStart: number) => {
+      const now = nowDate();
+      return heldAtTheDoor(db, {
+        shopId: seat.shopId,
+        tripId: seat.tripId,
+        startsAt: new Date(now.getTime() - hoursSinceStart * HOUR),
+        now,
+        bookingIds: [seat.bookingId],
+      });
+    };
+    await sail(db, seat.tripId, 0.5);
+    expect(await atDoor(0.5)).toEqual(new Map([[seat.bookingId, "on_the_water"]]));
+    expect(await atDoor(-1)).toEqual(new Map());
+    expect(await atDoor(2)).toEqual(new Map());
   });
 
   it("holds a seat whose dock tap was undone: cleared is silence, not ashore", async () => {
