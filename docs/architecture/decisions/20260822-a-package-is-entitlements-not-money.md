@@ -79,6 +79,10 @@ shop:
 - **Does a package pay for a seat that already holds money?** Only when that money is for extras
   alone. Then it stays, and the seat reads paid once the dives cover the day. A seat whose fare holds
   money, or was waived, spends nothing.
+- **Does refunding the extras unpay the seat?** No. While the dives spent on the seat still cover the
+  day, giving back the last money on it leaves it paid by its package, with the refund on the trail
+  and the dives still spent. If that refund fails, the seat holds the extras money again. Once the
+  dives go back, the seat is unpaid, whatever the extras hold.
 - **Does a no-show forfeit the dive?** Answered *yes*, by omission.
 - **Are packages transferable?** Answered *yes*, by omission: a seat claim re-points the booking's
   person and leaves the entitlement on the buyer.

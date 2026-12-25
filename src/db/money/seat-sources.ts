@@ -5,7 +5,7 @@ import type { PaymentEventOperation, PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { centsOrZero } from "@/lib/money/cents";
 import {
-  handedBackAt,
+  handedBackBy,
   handTakings,
   heldBySeatSource,
   type ReceiptSource,
@@ -31,6 +31,7 @@ type SeatEntry = SeatSourceEntry & {
   bookingId: string;
   status: PaymentStatus;
   operation: PaymentEventOperation;
+  amountCents: number | null;
   occurredAt: Date;
 };
 
@@ -45,6 +46,7 @@ async function entriesBySeat(
       bookingId: bookingPaymentEvents.bookingId,
       status: bookingPaymentEvents.status,
       operation: bookingPaymentEvents.operation,
+      amountCents: bookingPaymentEvents.amountCents,
       occurredAt: bookingPaymentEvents.occurredAt,
     })
     .from(bookingPaymentEvents)
@@ -86,19 +88,18 @@ export async function seatEntriesNewestFirst(
   return (await entriesBySeat(db, shopId, [bookingId])).get(bookingId) ?? [];
 }
 
-export async function handedBackBeforeReopening(
+export async function handedBackBeforeRebooking(
   db: DbExecutor,
   { shopId, bookingId }: Seat,
   from: ReceiptSource,
 ): Promise<boolean> {
   const [seat] = await db
-    .select({ reopenedAt: bookings.seatReopenedAt })
+    .select({ rebookedAt: bookings.rebookedAt })
     .from(bookings)
     .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
-  const reopenedAt = seat?.reopenedAt;
-  if (!reopenedAt) return false;
-  const returnedAt = handedBackAt(await seatEntriesNewestFirst(db, { shopId, bookingId }), from);
-  return returnedAt !== null && returnedAt <= reopenedAt;
+  const rebookedAt = seat?.rebookedAt;
+  if (!rebookedAt) return false;
+  return handedBackBy(await seatEntriesNewestFirst(db, { shopId, bookingId }), from, rebookedAt);
 }
 
 export async function returnedOnSeats(

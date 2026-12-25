@@ -15,15 +15,19 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { allOf } from "@/db/platform/conditions";
 import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import {
+  bookings,
   divePackageEntitlements,
   divePackages,
+  includingDeleted,
   orderLineItems,
   orders,
   packageGifts,
   paymentDisputes,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type DivePackageDefinition,
   entitlementExpiry,
@@ -397,6 +401,34 @@ export async function countDivesSpentOnBooking(
       ),
     );
   return Number(row?.total ?? 0);
+}
+
+export async function diveCoveringTheDay(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+): Promise<string | null> {
+  const spent = await db
+    .select({ id: divePackageEntitlements.id, plannedDives: tripsWithDeleted.plannedDives })
+    .from(divePackageEntitlements)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, divePackageEntitlements.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .where(
+      and(
+        eq(divePackageEntitlements.shopId, shopId),
+        eq(divePackageEntitlements.bookingId, bookingId),
+        seatNotCancelled,
+      ),
+    )
+    .orderBy(asc(divePackageEntitlements.id));
+  const [first] = spent;
+  return first && spent.length >= first.plannedDives ? first.id : null;
 }
 
 /**

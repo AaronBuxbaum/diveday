@@ -37,6 +37,7 @@ type Charge = {
   captured: number;
   at: "stripe" | "desk" | null;
   refunds: readonly StripeRefund[];
+  returnedBeforeRebooking?: true;
 };
 type Tally = {
   charges: Record<ChargeName, Charge>;
@@ -53,11 +54,14 @@ type World = {
 const total = (cents: readonly number[]) => cents.reduce((sum, each) => sum + each, 0);
 const kept = (charge: Charge) =>
   charge.captured - total(charge.refunds.map((refund) => (refund.failed ? 0 : refund.cents)));
+const heldForSeats = (charge: Charge) => (charge.returnedBeforeRebooking ? 0 : kept(charge));
 const refundedAt = (charge: Charge) => charge.captured - kept(charge);
 const chargesOf = (tally: Tally) => Object.values(tally.charges);
 
 const heldByShop = (tally: Tally) =>
-  total(chargesOf(tally).map(kept)) + total(Object.values(tally.cash)) - tally.returnedByHand;
+  total(chargesOf(tally).map(heldForSeats)) +
+  total(Object.values(tally.cash)) -
+  tally.returnedByHand;
 
 const seatsOf = (books: MoneyBooks) => Object.values(books.seats);
 const waiting = (books: MoneyBooks) => total(Object.values(books.waitingForDesk));
@@ -82,6 +86,15 @@ function refundOn(tally: Tally, name: ChargeName, cents: number): Tally {
   const { refunds } = tally.charges[name];
   const id = `re_${name}_${refunds.length + 1}`;
   return changeCharge(tally, name, { refunds: [...refunds, { id, cents, failed: false }] });
+}
+
+function bookAgain(tally: Tally, books: MoneyBooks, seat: SeatName): Tally {
+  if (books.seats[seat]?.status !== "refunded") return tally;
+  const shared = (name: ChargeName) => name === "deposit" && seatsOf(books).length > 1;
+  const allReturned = (charge: Charge) => charge.captured > 0 && kept(charge) === 0;
+  return CHARGES.filter(
+    (name) => allReturned(tally.charges[name]) && !shared(name) && !books.waitingForDesk[name],
+  ).reduce((next, name) => changeCharge(next, name, { returnedBeforeRebooking: true }), tally);
 }
 
 const addCash = (tally: Tally, seat: SeatName, cents: number): Tally => ({
@@ -182,11 +195,11 @@ async function takeStep(
   }
   if (verb === "restore") {
     await world.restore(on, seat);
-    return took(tally);
+    return took(bookAgain(tally, books, seat));
   }
   if (verb === "rebook") {
     await world.rebook(on, seat);
-    return took(tally);
+    return took(bookAgain(tally, books, seat));
   }
   if (verb === "return") {
     const handed = heldByShop(tally) - waiting(books);
@@ -261,8 +274,10 @@ function wrongInSources(sources: Sources, { tally, books }: State): string[] {
     const onNoSeat =
       name === "deposit" ? books.returnedWithNoSeatCents - books.parkedRefundCents : 0;
     const held = heldFrom(sources, name) + (books.waitingForDesk[name] ?? 0) + onNoSeat;
-    if (held !== kept(tally.charges[name]))
-      wrong.push(`${name} holds ${kept(tally.charges[name])}, the seats' sources say ${held}`);
+    if (held !== heldForSeats(tally.charges[name]))
+      wrong.push(
+        `${name} holds ${heldForSeats(tally.charges[name])}, the seats' sources say ${held}`,
+      );
   }
   const cash = total(Object.values(tally.cash));
   if (heldFrom(sources, "hand") !== cash)

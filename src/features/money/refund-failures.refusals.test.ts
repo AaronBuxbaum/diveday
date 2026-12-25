@@ -119,7 +119,7 @@ describe("a failed refund the checkout takes back and the seat does not", () => 
     advanceClock();
     await ctx.db
       .update(bookings)
-      .set({ seatReopenedAt: nowDate() })
+      .set({ rebookedAt: nowDate() })
       .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
     const before = await listBookingPaymentEvents(ctx.db, shopId, bookingId);
     expect(await fail("deposit", "re_reopened", 1_000)).toEqual({ status: "reversed" });

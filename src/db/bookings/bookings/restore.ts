@@ -222,6 +222,7 @@ async function restoreBookingIn(
       status: "booked",
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: nowDate(),
+      rebookedAt: nowDate(),
       turnedAwayReason: null,
       turnedAwayAt: null,
       ...PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED,
