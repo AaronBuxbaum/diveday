@@ -450,8 +450,10 @@ type AlertTimes = { startedAt: Date; occurredAt: Date | null };
 
 /** A diver who may be missing now: a recent raise or filing of a recent incident. */
 function missingNow(report: AlertTimes): boolean {
-  if (!report.occurredAt) return false;
-  return report.startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS;
+  return (
+    report.occurredAt !== null &&
+    report.startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS
+  );
 }
 
 function withinPushWindow(report: AlertTimes, now: Date): boolean {
@@ -702,7 +704,7 @@ async function allClearContext(db: AppDb, report: FoundReport) {
       ),
     )
     .limit(1);
-  return context ?? null;
+  return context;
 }
 
 /**
