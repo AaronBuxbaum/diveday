@@ -7,6 +7,7 @@ import { activityEvents, boardingObservations, bookings, tripsWithDeleted } from
 import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { withRacingStatement } from "@/test/racing-statement";
 import { insertBooking, insertPerson, insertStaff, insertTrip } from "@/test/rows";
@@ -161,6 +162,8 @@ describe("what a pass over a departure writes", () => {
       told += 1;
     });
     const id = await tapped();
+    const open = await openBoardingObservationsByTrip(ctx.db, at.shopId, [at.tripId]);
+    expect(open.get(at.tripId)).toMatchObject([{ id, state: "pending", conflict: null }]);
     expect(await settle()).toEqual({
       ok: true,
       settled: [{ observationId: id, bookingId: at.bookingId, state: "applied", conflict: null }],
@@ -179,7 +182,7 @@ describe("what a pass over a departure writes", () => {
     });
   });
 
-  it("writes one line for a full boat however often it looks, and refreshes nothing", async () => {
+  it("writes one line for each reason however often it looks, and refreshes nothing", async () => {
     let told = 0;
     const stop = subscribeManifestEvents(at.shopId, at.tripId, () => {
       told += 1;
@@ -202,12 +205,20 @@ describe("what a pass over a departure writes", () => {
     const open = await openBoardingObservationsByTrip(ctx.db, at.shopId, [at.tripId]);
     expect(open.get(at.tripId)).toMatchObject([{ id, personName: "Dee Diver", ...standing }]);
     expect(await openBoardingObservationsByTrip(ctx.db, at.shopId, [])).toEqual(new Map());
+    await setTrip(calledOffColumns());
+    await settle();
+    expect((await trail()).map(({ params }) => params)).toMatchObject([
+      { reason: "trip_full" },
+      { reason: "trip_cancelled" },
+    ]);
   });
 
-  it("writes nothing for a seat somebody already took back", async () => {
-    await tapped();
+  it("closes a sighting whose seat somebody already took back, though the boat is full", async () => {
+    const id = await tapped();
     await ctx.db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, at.bookingId));
+    await fillTheBoat();
     expect(await settle()).toMatchObject({ settled: [{ state: "applied" }] });
+    expect(await observationStanding(ctx.db, at.shopId, id)).toMatchObject({ state: "applied" });
     expect(await trail()).toEqual([]);
   });
 
