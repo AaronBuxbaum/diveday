@@ -14,6 +14,7 @@ import {
   addBuddyTeamMember,
   dissolveBuddyTeam,
   formBuddyTeam,
+  redactBuddyTeamNames,
   removeBuddyTeamMember,
   sortMembers,
 } from "./buddy-teams";
@@ -131,6 +132,9 @@ describe("changing a team that stands", () => {
       reason: "duplicate_member",
     });
     expect(await add(diver(c.booking.id))).toEqual({ ok: false, reason: "already_teamed" });
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, c.booking.id));
+    expect(await add(diver(c.booking.id))).toEqual({ ok: false, reason: "booking_unavailable" });
+    await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, c.booking.id));
     const missing = crypto.randomUUID();
     const gone = { ok: false, reason: "team_not_found" };
     expect(await add(diver(c.booking.id), missing)).toEqual(gone);
@@ -214,6 +218,35 @@ describe("changing a team that stands", () => {
     await expect(formed()).rejects.toThrow("no name");
     expect(await state()).toEqual({ teams: [], trail: [] });
   });
+});
+
+it("lets nobody but live staff change a team", async () => {
+  const { db, at, a, b, c, formed, state } = await scene();
+  const teamId = await formed();
+  await addBuddyTeamMember(db, { ...at, teamId, member: diver(c.booking.id) });
+  const before = await state();
+  const guest = { ...at, teamId, recordedByPersonId: a.person.id };
+  const refused = { ok: false, reason: "staff_not_found" };
+  const member = diver(b.booking.id);
+  expect(await addBuddyTeamMember(db, { ...guest, member })).toEqual(refused);
+  expect(await removeBuddyTeamMember(db, { ...guest, member })).toEqual(refused);
+  expect(await dissolveBuddyTeam(db, guest)).toEqual(refused);
+  expect(await state()).toEqual(before);
+});
+
+it("takes an erased name off every act that carries it, and says how many", async () => {
+  const { db, at, a, b, c, formed, state } = await scene();
+  const teamId = await formed();
+  await addBuddyTeamMember(db, { ...at, teamId, member: diver(c.booking.id) });
+  const input = { shopId: at.shopId, namePattern: c.person.fullName, replacement: "Erased diver" };
+  expect(await redactBuddyTeamNames(db, { ...input, shopId: crypto.randomUUID() })).toBe(0);
+  expect(await redactBuddyTeamNames(db, input)).toBe(1);
+  const { trail } = await state();
+  const pair = [a.person.fullName, b.person.fullName];
+  expect(trail.map((event) => event.memberNames.toSorted())).toEqual([
+    pair.toSorted(),
+    [...pair, "Erased diver"].sort(),
+  ]);
 });
 
 describe("a manifest open on the boat", () => {

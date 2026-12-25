@@ -3,7 +3,12 @@ import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { countingShopContext } from "@/test/query-count";
 import { assignCrew } from "@/test/substrate-fixtures/db/buddy-teams-test-fixtures";
-import { formBuddyTeam } from "./buddy-teams";
+import {
+  addBuddyTeamMember,
+  dissolveBuddyTeam,
+  formBuddyTeam,
+  removeBuddyTeamMember,
+} from "./buddy-teams";
 import { diver } from "./buddy-teams.test-support";
 
 it("holds every seat and person it is about to name, and gives up rather than wait", async () => {
@@ -19,10 +24,10 @@ it("holds every seat and person it is about to name, and gives up rather than wa
   const at = { shopId: shop.id, tripId: trip.id };
   await assignCrew(db, { ...at, personId: first.person.id });
   await assignCrew(db, { ...at, personId: second.person.id });
-  const held = async (members: Parameters<typeof formBuddyTeam>[1]["members"]) => {
+  const by = { ...at, recordedByPersonId: first.person.id };
+  const held = async (act: () => Promise<{ ok: boolean }>) => {
     log.reset();
-    const input = { ...at, members, recordedByPersonId: first.person.id };
-    expect(await formBuddyTeam(log.db, input)).toMatchObject({ ok: true });
+    expect(await act()).toMatchObject({ ok: true });
     return log.statements
       .filter((sql) => /for no key update/.test(sql) && /nowait/.test(sql))
       .map((sql) => ({
@@ -31,11 +36,30 @@ it("holds every seat and person it is about to name, and gives up rather than wa
       }));
   };
   const crew = (person: { id: string }) => ({ kind: "crew" as const, personId: person.id });
-  expect(await held([diver(a.booking.id), diver(b.booking.id), crew(first.person)])).toEqual([
+  const pair = [diver(a.booking.id), diver(b.booking.id), crew(first.person)];
+  let teamId = "";
+  const form = async () => {
+    const outcome = await formBuddyTeam(log.db, { ...by, members: pair });
+    if (outcome.ok) teamId = outcome.teamId;
+    return outcome;
+  };
+  expect(await held(form)).toEqual([
     { from: "bookings", ids: 2 },
     { from: "people", ids: 3 },
   ]);
-  expect(await held([crew(first.person), crew(second.person)])).toEqual([
+  const crewOnly = [crew(first.person), crew(second.person)];
+  expect(await held(() => formBuddyTeam(log.db, { ...by, members: crewOnly }))).toEqual([
     { from: "people", ids: 2 },
+  ]);
+  const everyone = [
+    { from: "bookings", ids: 3 },
+    { from: "people", ids: 4 },
+  ];
+  const third = { ...by, teamId, member: diver(c.booking.id) };
+  expect(await held(() => addBuddyTeamMember(log.db, third))).toEqual(everyone);
+  expect(await held(() => removeBuddyTeamMember(log.db, third))).toEqual(everyone);
+  expect(await held(() => dissolveBuddyTeam(log.db, { ...by, teamId }))).toEqual([
+    { from: "bookings", ids: 2 },
+    { from: "people", ids: 3 },
   ]);
 });
