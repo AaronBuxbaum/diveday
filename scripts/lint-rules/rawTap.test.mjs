@@ -29,6 +29,10 @@ describe("rawTap", () => {
     "src/components/search/PaletteTrigger.tsx",
     "src/app/shop/[shopSlug]/orders/_components/OrderEditor.tsx",
     "src/components/ui/InlineConfirm.tsx",
+    "src/app/(token)/ready/[token]/_components/SaveTicket.tsx",
+    "src/app/s/[shopSlug]/_components/ScheduleFilters.tsx",
+    "src/app/_components/PasskeyAuthentication.tsx",
+    "src/app/global-error.tsx",
   ])("holds in %s", (file) => {
     expect(lint(RAW, file)).toEqual([`${file}:1`]);
   });

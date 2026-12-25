@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { copyToClipboard } from "@/components/Copyable";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDismissAfter } from "@/components/use-dismiss-after";
 
 const QUIET_LINK_CLASS =
@@ -76,9 +77,9 @@ export function TripActions({
       <span aria-hidden="true" className="text-muted">
         ·
       </span>
-      <button type="button" onClick={shareTrip} className={QUIET_LINK_CLASS}>
+      <TapButton onClick={shareTrip} className={QUIET_LINK_CLASS}>
         {label}
-      </button>
+      </TapButton>
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>

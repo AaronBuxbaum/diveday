@@ -1,5 +1,10 @@
+import type { Page } from "@playwright/test";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
 import { measureTextContrast } from "./text-contrast";
+
+async function everyButtonTakesATap(page: Page) {
+  await expect(page.locator("[data-tap-waiting]").filter({ visible: true })).toHaveCount(0);
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} text contrast`, () => {
@@ -11,6 +16,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         async ({ page }, testInfo) => {
           await page.goto(route);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+          await everyButtonTakesATap(page);
           const report = await measureTextContrast(page);
           await testInfo.attach("rendered-contrast", {
             body: JSON.stringify(report, null, 2),
@@ -46,6 +52,7 @@ for (const colorScheme of ["light", "dark"] as const) {
                 .click();
               await expect(page.locator("input[data-empty]").first()).toBeVisible();
             }
+            await everyButtonTakesATap(page);
             const report = await measureTextContrast(page);
             await testInfo.attach("rendered-contrast", {
               body: JSON.stringify(report, null, 2),

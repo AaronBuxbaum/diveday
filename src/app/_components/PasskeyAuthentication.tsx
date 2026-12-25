@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/passkeys";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { browserSupportsPasskeys } from "@/features/accounts/passkeys";
 
@@ -30,8 +31,7 @@ export function PasskeyAuthentication({
   if (!supported) return null;
   return (
     <div>
-      <button
-        type="button"
+      <TapButton
         disabled={pending}
         className={buttonClass({ variant: "link", flush: true })}
         onClick={() => {
@@ -60,7 +60,7 @@ export function PasskeyAuthentication({
         }}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       {failed ? <FormStatus tone="danger">{errorLabel}</FormStatus> : null}
     </div>
   );
