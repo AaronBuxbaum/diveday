@@ -18,7 +18,7 @@ it("keeps the cash and its method on a seat when Stripe gives part of the deposi
   expect(await seatAfterAPartialStripeRefund(2_000)).toMatchObject({
     status: "partly_refunded",
     amountCents: DEPOSIT_CENTS - 1_000 + 2_000,
-    manualHeldCents: 2_000,
+    handHeldCents: 2_000,
     method: "cash",
   });
 });
@@ -27,7 +27,7 @@ it("names no method on a seat that holds only Stripe money", async () => {
   expect(await seatAfterAPartialStripeRefund(0)).toMatchObject({
     status: "partly_refunded",
     amountCents: DEPOSIT_CENTS - 1_000,
-    manualHeldCents: 0,
+    handHeldCents: 0,
     method: null,
   });
 });

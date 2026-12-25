@@ -109,6 +109,7 @@ const staffCopy = (keys, source, helpers) => ({
   required: () => spelledKeys(`${source}\n${helpers}`, keys),
   hook: "useStaffTranslations",
   provider: "StaffIntlProvider",
+  everyUseReachesAPage: true,
 });
 
 function offeredAbove(app, file, sources, copy) {
@@ -126,7 +127,8 @@ function resolveImport(root, importer, specifier, sources) {
   if (specifier.startsWith("@/")) base = path.join(root, "src", specifier.slice(2));
   else if (specifier.startsWith(".")) base = path.resolve(path.dirname(importer), specifier);
   if (!base) return null;
-  for (const candidate of [base, `${base}.tsx`, `${base}.ts`, path.join(base, "index.ts")]) {
+  const indexes = [path.join(base, "index.ts"), path.join(base, "index.tsx")];
+  for (const candidate of [base, `${base}.tsx`, `${base}.ts`, ...indexes]) {
     if (sources.has(candidate)) return candidate;
   }
   return null;
@@ -308,7 +310,7 @@ export async function providerProblems(root = process.cwd()) {
   const rel = (file) => path.relative(root, file).replaceAll(path.sep, "/");
   const sources = new Map(
     sourceFiles(path.join(root, "src"))
-      .filter((file) => !/\.test-support\.tsx?$/.test(file))
+      .filter((file) => !/\.test-support\.tsx?$/.test(file) && !rel(file).startsWith("src/test/"))
       .map((file) => [file, withoutComments(readFileSync(file, "utf8"))]),
   );
   const messages = (await loadMessages(root))["en-US"];
@@ -323,9 +325,15 @@ export async function providerProblems(root = process.cwd()) {
       graph,
       copy,
     )) {
-      if (!file.startsWith(app + path.sep)) continue;
-      routes++;
       const where = file === consumer ? rel(file) : `${rel(file)} (rendering ${rel(consumer)})`;
+      if (!file.startsWith(app + path.sep)) {
+        if (copy.everyUseReachesAPage)
+          problems.push(
+            `${where}: calls ${copy.hook}, and no page imports it by name; import it from its own file`,
+          );
+        continue;
+      }
+      routes++;
       if (!offered) {
         problems.push(
           `${where}: calls ${copy.hook} with no ${copy.provider} in any ancestor segment`,

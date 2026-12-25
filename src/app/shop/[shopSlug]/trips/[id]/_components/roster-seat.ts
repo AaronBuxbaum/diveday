@@ -35,7 +35,7 @@ function paymentMarkForSeat(
   const owedCents = partlyRefundedFare ? null : owedBeforeHandMark(paymentStatus, markFacts);
   return {
     paymentEntryId: markFacts?.paymentEntryId ?? null,
-    manualHeldCents: markFacts?.manualHeldCents ?? 0,
+    handHeldCents: markFacts?.handHeldCents ?? 0,
     owedCents,
     amountCents: partlyRefundedFare ? null : (owedCents ?? markFacts?.mark?.amountCents ?? null),
     currency: markCurrency,
@@ -223,7 +223,11 @@ function paymentStandingOf(
   const { locale, requiresPayment } = trip;
   const { readinessByBooking, paymentMarksByBooking, paymentMarkRetry, partyPreview } = rows;
   const paymentStatus = seatRow?.paymentStatus;
-  const paymentSourceCode = paymentSourceLine(paymentStatus, seatRow?.paymentProvider);
+  const paymentSourceCode = paymentSourceLine(
+    paymentStatus,
+    seatRow?.paymentProvider,
+    seatRow?.paidByHandToo ?? false,
+  );
   // The Paid mark's own record (batch 6 item 1): a counter payment says how
   // much, how, and who took it, where it used to say only "at the counter".
   const markFacts = paymentMarksByBooking?.get(booking.id) ?? null;
@@ -519,6 +523,7 @@ type RemovedSeatMoney = {
   name: string;
   paymentStatus: PaymentStatusValue | null | undefined;
   provider: string | null | undefined;
+  paidByHandToo: boolean;
   turnedAway: boolean;
   facts: PaymentMarkFacts | null;
   hasWindow: boolean;
@@ -542,10 +547,10 @@ export function removeConfirm(t: RosterRowContext["t"], seat: RemovedSeatMoney):
     text: t(`trips.roster.removeConfirm.${key}`, { name, amount }),
     choice: null,
   });
-  const byCard = provider === "stripe";
+  const byCard = provider === "stripe" && !seat.paidByHandToo;
   const heldCents = byCard
     ? (facts?.onlineHeldCents ?? null)
-    : (facts?.mark?.amountCents ?? facts?.manualHeldCents ?? null);
+    : (facts?.mark?.amountCents ?? facts?.handHeldCents ?? null);
   const currency = facts?.paymentCurrency ?? facts?.shopCurrency ?? "usd";
   const amount =
     heldCents && heldCents > 0
@@ -574,7 +579,11 @@ function removeConfirmFor(
   context: RosterRowContext,
   { person, booking }: RosterEntry,
   seatRow:
-    | { paymentStatus?: PaymentStatusValue | null; paymentProvider?: string | null }
+    | {
+        paymentStatus?: PaymentStatusValue | null;
+        paymentProvider?: string | null;
+        paidByHandToo?: boolean;
+      }
     | undefined,
   facts: PaymentMarkFacts | null,
 ): RemoveConfirm {
@@ -582,6 +591,7 @@ function removeConfirmFor(
     name: person.fullName,
     paymentStatus: seatRow?.paymentStatus,
     provider: seatRow?.paymentProvider,
+    paidByHandToo: seatRow?.paidByHandToo ?? false,
     turnedAway: booking.turnedAwayAt !== null,
     facts,
     hasWindow: context.trip.cancellationDeadline !== null,

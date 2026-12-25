@@ -71,7 +71,7 @@ describe("a seat whose invoice was settled in cash at the counter", () => {
       status: "paid",
       provider: "cash",
       amountCents: 10_000,
-      manualHeldCents: 0,
+      handHeldCents: 0,
     });
   });
 
@@ -82,7 +82,7 @@ describe("a seat whose invoice was settled in cash at the counter", () => {
     expect(await seat.row()).toMatchObject({
       status: "paid",
       amountCents: 13_500,
-      manualHeldCents: 12_000,
+      handHeldCents: 12_000,
     });
   });
 });

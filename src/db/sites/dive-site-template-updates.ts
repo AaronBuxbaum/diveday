@@ -337,7 +337,11 @@ export async function convertImportedSiteProseToUnit(
   });
 }
 
-export async function importGlobalDiveSiteTemplate(db: AppDb, shopId: string, templateId: string) {
+export async function importGlobalDiveSiteTemplate(
+  db: AppDb,
+  shopId: string,
+  globalSiteId: string,
+) {
   const [row] = await db
     .select({ template: globalDiveSites, version: globalDiveSiteVersions })
     .from(globalDiveSites)
@@ -348,7 +352,7 @@ export async function importGlobalDiveSiteTemplate(db: AppDb, shopId: string, te
         eq(globalDiveSiteVersions.version, globalDiveSites.currentVersion),
       ),
     )
-    .where(eq(globalDiveSites.id, templateId))
+    .where(eq(globalDiveSites.id, globalSiteId))
     .limit(1);
   if (!row) return null;
   // Every measure in the shop's own unit: the copy is

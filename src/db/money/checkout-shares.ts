@@ -76,15 +76,7 @@ export function seatShare(cents: SQL): SQL<number> {
   );
 }
 
-export const checkoutPaidThisSeat =
-  sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.providerRef} = ${fareCheckouts.stripeSessionId} and ${bookingPaymentEvents.provider} in ('stripe', 'mixed') and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`.mapWith(
-    asBoolean,
-  );
-
-export const checkoutStillHoldsSeatMoney =
-  sql`${checkoutBookingsOfEitherPurpose.refundedToSeatCents} < floor(${seatAskedCents} * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric / nullif(${fareCheckouts.totalCents}, 0))`.mapWith(
-    asBoolean,
-  );
+const checkoutPaidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.checkoutId} = ${fareCheckouts.id})`;
 
 export function handedBackSince(paidBy: SQL): SQL {
   return sql`exists (select 1 from booking_payment_events returned where returned.shop_id = ${bookings.shopId} and returned.booking_id = ${bookings.id} and returned.source_kind = 'decision' and returned.status = 'refunded' and exists (select 1 from booking_payment_events before where before.shop_id = returned.shop_id and before.booking_id = returned.booking_id and before.seq < returned.seq and ${paidBy} in (before.checkout_id, before.order_id)) and not exists (select 1 from booking_payment_events later where later.shop_id = returned.shop_id and later.booking_id = returned.booking_id and later.seq > returned.seq and ${paidBy} in (later.checkout_id, later.order_id)))`;

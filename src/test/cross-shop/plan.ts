@@ -3,7 +3,6 @@ import {
   type Param,
   SHOP_SLOT_NAMES,
   type TypedFill,
-  takesDb,
   takesShop,
 } from "./discover";
 
@@ -15,7 +14,7 @@ import {
  *   (`src/test/cross-shop/hand-filled.ts`) because its type cannot be read;
  * - `notShopScoped`: it takes no shop, and the tag above it says why;
  * - `notFillable`: it takes a shop, but a required parameter has a name the
- *   sweep does not know (listed in `missing`);
+ *   sweep does not know (listed in `missing`), so it needs a scene;
  * - `unclassified`: it takes no shop and carries no tag. The sweep fails on
  *   these, so a new function is covered or says why not;
  * - `staleTag`: it is tagged but takes a shop, or is called by hand.
@@ -79,15 +78,6 @@ export function classify(
   if (fn.tag) return { kind: "staleTag", fn };
   const missing = missingSlots(fn, fillable);
   return missing.length === 0 ? { kind: "swept", fn } : { kind: "notFillable", fn, missing };
-}
-
-/** Every exported function that takes a database handle, classified. */
-export function classifyAll(
-  functions: DbFunction[],
-  fillable: ReadonlySet<string>,
-  handFilled: ReadonlyMap<DbFunction, HandFill> = new Map(),
-): Verdict[] {
-  return functions.filter(takesDb).map((fn) => classify(fn, fillable, handFilled.get(fn)));
 }
 
 /** The values one call is made with: the caller's shop, and a value for each known name. */

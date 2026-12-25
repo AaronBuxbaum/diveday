@@ -12,7 +12,7 @@ import {
 export function unsupportedTripCreditSource(shopId: string, bookingId: string | AnyPgColumn) {
   return sql`(
     exists(select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${shopId} and ${bookingPaymentEvents.bookingId} = ${bookingId}
-      and (${bookingPaymentEvents.amountCents} > 0 or ${bookingPaymentEvents.manualHeldCents} > 0
+      and (${bookingPaymentEvents.amountCents} > 0
         or (${bookingPaymentEvents.provider} is not null and ${bookingPaymentEvents.provider} not in ('trip_credit', 'trip_credit_returned'))
         or (${bookingPaymentEvents.provider} is null and ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'partly_refunded', 'refunded'))))
     or exists(select 1 from ${checkoutBookingsOfEitherPurpose} where ${checkoutBookingsOfEitherPurpose.shopId} = ${shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookingId})

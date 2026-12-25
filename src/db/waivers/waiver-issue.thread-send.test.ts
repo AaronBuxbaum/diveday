@@ -245,6 +245,20 @@ describe("deliverWaiverBatch for seats", () => {
     expect(JSON.stringify(outcome)).not.toMatch(/\/ready\/|\/waivers\//);
   });
 
+  it("names a seat whose email went out, with nothing left to hand over", async () => {
+    configureMail();
+    const { db, shop, bookingId } = await seat();
+
+    const outcome = await deliverWaiverBatch(db, shop.id, {
+      bookingIds: [bookingId],
+      channel: "email",
+      actorPersonId: null,
+    });
+
+    expect(outcome.sent).toEqual(["Nora Quinn"]);
+    expect(outcome.links).toEqual([]);
+  });
+
   it("says whether the seat's record holds a number a text can reach (issue 3984)", async () => {
     configureMail();
     vi.stubEnv("SES_FROM_EMAIL", "");

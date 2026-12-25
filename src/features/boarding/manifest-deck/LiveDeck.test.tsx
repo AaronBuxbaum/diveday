@@ -298,14 +298,14 @@ describe("the live Deck", () => {
   describe("a note typed after a dive", () => {
     const NOTE = "Last seen at the mooring line";
 
-    async function typeNote(action: RollCallAction) {
+    async function typeNote(action: RollCallAction, note = NOTE) {
       const page = structuredClone(payload);
       page.manifests[0].checkpoint = "after_dive_1";
       render(live(action, { payload: page, checkpoint: "after_dive_1" }));
       openNora();
       await click(t("manifest.deck.exception"));
       fireEvent.change(screen.getByLabelText(t("manifest.rollCallNoteLabel")), {
-        target: { value: NOTE },
+        target: { value: note },
       });
     }
 
@@ -327,6 +327,14 @@ describe("the live Deck", () => {
       if (!screen.queryByLabelText(t("manifest.rollCallNoteLabel")))
         await click(t("manifest.deck.exception"));
       expect(screen.getByLabelText(t("manifest.rollCallNoteLabel"))).toHaveValue("");
+    });
+
+    it("sends no note when only spaces were typed", async () => {
+      const action = refused("error");
+      await typeNote(action, "   ");
+      await click(t("shared.offlineManifest.single.markNotBackAboard"));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(callArgs(action)[1].get("note")).toBeFalsy();
     });
 
     it("never goes with an aboard, which takes no note", async () => {

@@ -35,6 +35,7 @@ it("plans the reversal of the charge that paid the seat, in the seat's own curre
 
 it.each([
   ["money taken by hand", { provider: null }, "not_stripe"],
+  ["a card seat that also holds money taken by hand", { alsoByHand: true }, "not_stripe"],
   ["a card payment that names no charge", { providerRef: null }, "not_stripe"],
   ["a card payment of nothing", { amountCents: 0 }, "not_refundable"],
   ["a card payment of an unknown amount", { amountCents: null }, "not_refundable"],

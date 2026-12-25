@@ -293,14 +293,14 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
     ).toMatchInlineSnapshot(`
       {
         "faults": {
-          "a desk invoice misses the seat": 21,
+          "a desk invoice misses the seat": 17,
           "a repeated payment message lands a waiting payment twice": 2,
           "a return by hand is dropped while a payment waits": 7,
           "a waiting payment is still listed whole after its refund": 39,
           "a waiting payment's failed refund is lost": 2,
         },
-        "states": 443,
-        "steps": 800,
+        "states": 453,
+        "steps": 809,
       }
     `);
   }, 120_000);
@@ -336,15 +336,15 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
     ).toMatchInlineSnapshot(`
       {
         "faults": {
-          "a desk invoice misses the seat": 5,
+          "a desk invoice misses the seat": 3,
           "a desk invoice pays a seat its package paid": 6,
           "a failed refund is lost once something else pays the seat": 6,
           "a return by hand is dropped while a payment waits": 10,
           "a waiting payment is still listed whole after its refund": 6,
           "a waiting payment's failed refund is lost": 3,
         },
-        "states": 160,
-        "steps": 318,
+        "states": 166,
+        "steps": 325,
       }
     `);
   }, 120_000);
@@ -387,12 +387,6 @@ const SEAT_FAULTS: readonly {
   sourcesSay: number;
   package?: PackageUse;
 }[] = [
-  {
-    fault: "a desk invoice misses the seat",
-    order: ["pay deposit", "cash 2000 from ana", "pay invoice at the desk"],
-    wrong: ["shop holds 12000, app says 5000"],
-    sourcesSay: 5_000,
-  },
   {
     fault: "a desk invoice misses the seat",
     order: ["pay deposit", "refund deposit rest", "pay invoice at the desk"],
@@ -462,6 +456,7 @@ const SEATS_THAT_ADD_UP: readonly {
   holds: number;
   package?: PackageUse;
 }[] = [
+  { order: ["pay deposit", "cash 2000 from ana", "pay invoice at the desk"], holds: 12_000 },
   {
     order: ["cash 2000 from ana", "cancel ana", "pay invoice", "refund invoice rest"],
     holds: 2_000,

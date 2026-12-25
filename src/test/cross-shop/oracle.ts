@@ -62,9 +62,10 @@ export function stringsIn(value: unknown): Set<string> {
   const strings = new Set<string>();
   const visit = (node: unknown) => {
     if (typeof node === "string") strings.add(node);
-    else if (Array.isArray(node)) node.forEach(visit);
+    else if (Array.isArray(node) || node instanceof Set) node.forEach(visit);
+    else if (node instanceof Map) [...node].forEach(visit);
     else if (typeof node === "object" && node !== null && !(node instanceof Date)) {
-      Object.values(node).forEach(visit);
+      Object.entries(node).forEach(visit);
     }
   };
   visit(value);
