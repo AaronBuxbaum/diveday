@@ -1,6 +1,6 @@
 # voice
 
-The voice one (`scripts/check-voice.mjs`) refuses the mechanical half of the list in
+The voice one (`scripts/check-voice.mjs`, its word lists in `scripts/voice/`) refuses the mechanical half of the list in
 [docs/design/brand.md](../../design/brand.md)'s "What gives us away": a **prose em-dash** (one between
 two clauses of three or more words, or anywhere in a string carrying a sentence terminator), the
 **intensifiers** (*actually, genuinely, simply, quietly, truly, seamless, effortless, robust,

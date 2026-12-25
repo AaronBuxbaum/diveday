@@ -432,6 +432,7 @@ function shopCancellationRefundQuery(
         paymentStatus: bookingPayments.status,
         paidOnlyExtras: paidOnlyExtras.as("paid_only_extras"),
         provider: bookingPayments.provider,
+        alsoByHand: bookingPayments.alsoByHand,
         providerRef: bookingPayments.providerRef,
         owedReason: bookings.cancellationRefundOwedReason,
         owedBy: bookings.cancellationRefundOwedBy,
@@ -483,6 +484,7 @@ function toShopCancellationRefund({
   paymentStatus,
   paidOnlyExtras: onlyExtras,
   provider: _provider,
+  alsoByHand: _alsoByHand,
   providerRef: _providerRef,
   owedReason: _owedReason,
   owedBy: _owedBy,
@@ -512,6 +514,7 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
       paymentStatus: bookingPayments.status,
       paidOnlyExtras: paidOnlyExtras.as("paid_only_extras"),
       provider: bookingPayments.provider,
+      alsoByHand: bookingPayments.alsoByHand,
       providerRef: bookingPayments.providerRef,
       owedReason: bookings.cancellationRefundOwedReason,
       owedBy: bookings.cancellationRefundOwedBy,
@@ -544,6 +547,7 @@ function toOwedCancellationRefund({
   paymentStatus: _paymentStatus,
   paidOnlyExtras: _paidOnlyExtras,
   provider,
+  alsoByHand,
   providerRef,
   owedReason,
   owedBy,
@@ -551,7 +555,7 @@ function toOwedCancellationRefund({
 }: OwedSeatRefundRow): OwedCancellationRefund {
   return {
     ...row,
-    byCard: provider === "stripe" && providerRef !== null,
+    byCard: provider === "stripe" && !alsoByHand && providerRef !== null,
     // The mark is set whole (`bookings_owed_after_cancel_is_whole`), so a listed seat has both.
     reason: owedReason ?? "refund_failed",
     cancelledBy: owedBy ?? "diver",

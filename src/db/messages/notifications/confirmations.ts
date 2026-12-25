@@ -139,6 +139,7 @@ async function sendStoredBookingConfirmation(
         course: courses,
         /** Who took the money, when anyone has: "stripe" is a card checkout. */
         paymentProvider: bookingPayments.provider,
+        paidByHandToo: bookingPayments.alsoByHand,
         paidOnlyExtras,
       })
       .from(bookings)
@@ -255,11 +256,12 @@ async function sendStoredBookingConfirmation(
           trip: row.trip,
           course: row.course,
           participantType: row.booking.participantType,
-          chargesOnline: row.paymentProvider === "stripe" && !row.paidOnlyExtras,
+          chargesOnline:
+            row.paymentProvider === "stripe" && !row.paidByHandToo && !row.paidOnlyExtras,
           origin,
           // What the party's card checkout settled, for the lead.
           partyPaid:
-            row.paymentProvider === "stripe"
+            row.paymentProvider === "stripe" && !row.paidByHandToo
               ? await settledPartyPayment(tx, shopId, row.booking.id)
               : null,
         }),

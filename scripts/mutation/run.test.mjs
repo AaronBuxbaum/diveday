@@ -63,7 +63,6 @@ describe("runDrills", { timeout: 180_000 }, () => {
       killed: 4,
       survived: 2,
       uncompilable: 0,
-      accepted: 0,
       notTried: 0,
     });
   });
@@ -116,21 +115,6 @@ describe("runDrills", { timeout: 180_000 }, () => {
     expect(describeReport(report).blocking).toBe(true);
   });
 
-  it("refuses a bare mutation-ok before running anything", async () => {
-    const dir = scratch("bare", {
-      "bare.ts": "export const a = (x: number) => x > 1; // mutation-ok\n",
-    });
-    const { report } = await runDrills({
-      root: ROOT,
-      mode: "file",
-      files: [`${dir}/bare.ts`],
-      head: "bare",
-      policy: POLICY,
-    });
-    expect(report.notRun).toMatch(/^A bare `\/\/ mutation-ok` at .*bare\.ts:1/);
-    expect(describeReport(report).blocking).toBe(true);
-  });
-
   it("caps a run and reports what it did not try", async () => {
     const { report } = await runDrills({
       root: ROOT,
@@ -155,7 +139,7 @@ describe("describe", () => {
     timeBoxed: false,
     eligible: 2,
     tried: 2,
-    totals: { killed: 1, survived: 1, uncompilable: 0, accepted: 0, notTried: 0 },
+    totals: { killed: 1, survived: 1, uncompilable: 0, notTried: 0 },
   };
   const survivor = {
     line: 4,
@@ -172,7 +156,6 @@ describe("describe", () => {
     testFiles: [],
     killed: 1,
     survivors: [survivor],
-    accepted: [],
     uncompilable: 0,
   });
 

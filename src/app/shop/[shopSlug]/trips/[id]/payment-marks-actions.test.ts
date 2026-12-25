@@ -337,7 +337,7 @@ describe("a Paid mark the server refuses", () => {
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       id: before.id,
       amountCents: 12_000,
-      manualHeldCents: 12_000,
+      handHeldCents: 12_000,
       status: "paid",
     });
     expect(
@@ -376,7 +376,7 @@ describe("a Paid mark the server refuses", () => {
       expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
         status: "paid",
         amountCents: newAmount ? 12_000 : 9_000,
-        manualHeldCents: newAmount ? 12_000 : 9_000,
+        handHeldCents: newAmount ? 12_000 : 9_000,
       });
       expect(await redirectedTo(() => markPaymentAction(tripId, receipt))).toContain(
         "notice=invalid",
@@ -399,8 +399,8 @@ describe("a Paid mark the server refuses", () => {
         bookingId,
         status: "partly_refunded",
         amountCents: 7_000,
-        manualHeldCents: 7_000,
-        provider: "mixed",
+        handHeldCents: 7_000,
+        provider: "stripe",
         providerRef: "cs_card_already_returned",
         currency: "usd" as const,
         method: "cash",
@@ -417,8 +417,8 @@ describe("a Paid mark the server refuses", () => {
       expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
         status: postVersion ? "paid" : "partly_refunded",
         amountCents: postVersion ? 10_000 : 7_000,
-        manualHeldCents: postVersion ? 10_000 : 7_000,
-        provider: "mixed",
+        handHeldCents: postVersion ? 10_000 : 7_000,
+        alsoByHand: true,
         providerRef: "cs_card_already_returned",
       });
       expect(
@@ -437,10 +437,10 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "paid",
       amountCents: 12_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
       currency: "usd" as const,
       method: "cash",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: "cs_partial",
     });
     if (!before) throw new Error("payment missing");
@@ -452,9 +452,9 @@ describe("a Paid mark the server refuses", () => {
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "partly_refunded",
       amountCents: 9_000,
-      manualHeldCents: 4_000,
+      handHeldCents: 4_000,
       currency: "usd" as const,
-      provider: "mixed",
+      alsoByHand: true,
       providerRef: "cs_partial",
       method: "cash",
     });
@@ -600,10 +600,10 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "partly_refunded",
       amountCents: 7_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
       currency: "usd" as const,
       method: "cash",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: "cs_returned",
     });
     await signInAsPerson(owner);
@@ -613,8 +613,8 @@ describe("a Paid mark the server refuses", () => {
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
       currency: "usd" as const,
-      manualHeldCents: 0,
-      provider: "mixed",
+      handHeldCents: 0,
+      alsoByHand: true,
       providerRef: "cs_returned",
     });
     expect(
