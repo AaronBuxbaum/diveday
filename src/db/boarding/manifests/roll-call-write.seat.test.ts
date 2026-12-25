@@ -120,6 +120,20 @@ describe("a live review confirmation", () => {
     expect(await marks()).toEqual([]);
   });
 
+  it("is refused with only part of its original proof, whichever part that is", async () => {
+    const confirm = await confirmation();
+    for (const part of [
+      "reviewOriginalWitness",
+      "reviewOriginalSnapshotId",
+      "reviewOriginalMeetingDay",
+    ] as const) {
+      expect(
+        await seatMark({ clientEventId: crypto.randomUUID(), [part]: confirm[part] }),
+      ).toStrictEqual(refused);
+    }
+    expect(await marks()).toEqual([]);
+  });
+
   it("is refused where this shop's devices carry no proofs", async () => {
     const confirm = await confirmation();
     witnesses(false);
