@@ -37,6 +37,7 @@ import { notRehearsal } from "@/db/trips/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
 import { centsOrZero } from "@/lib/money/cents";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   checkoutKeptRatio,
@@ -94,8 +95,6 @@ export type MonthMoneyDetail = {
 };
 
 const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
-/** An order the shop still holds money on; a fully refunded one holds none. */
-const KEPT_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
 
 /** A month's UTC calendar bounds, or the given window when no month is named. */
 function payoutWindow(
@@ -178,7 +177,7 @@ export async function counterTaxIncluded(
       and(
         eq(orders.shopId, shopId),
         ne(orders.collection, "stripe_invoice"),
-        inArray(orders.status, [...KEPT_ORDER_STATUSES]),
+        inArray(orders.status, orderStatusesHoldingMoney),
         eq(orders.taxCents, 0),
         sql`coalesce((${orders.counterReceipt}->>'taxKnown')::boolean, false) = false`,
         gt(orders.amountPaidCents, 0),
@@ -281,7 +280,7 @@ function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: 
       .where(
         and(
           eq(orderLineItems.shopId, shopId),
-          inArray(orders.status, [...KEPT_ORDER_STATUSES]),
+          inArray(orders.status, orderStatusesHoldingMoney),
           gte(orders.paidAt, startUtc),
           lt(orders.paidAt, endUtc),
         ),

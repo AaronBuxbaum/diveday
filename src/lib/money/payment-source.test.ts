@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isCapturedPaymentStatus, paymentSourceLine } from "./payment-source";
+import {
+  capturedPaymentStatuses,
+  isCapturedPaymentStatus,
+  paymentSourceLine,
+} from "./payment-source";
 
 describe("isCapturedPaymentStatus", () => {
+  it("lists only statuses the payment column can hold", () => {
+    expect(capturedPaymentStatuses).toEqual(["deposit_paid", "paid", "partly_refunded"]);
+  });
+
   it("holds every state in which the shop is sitting on the diver's money", () => {
     expect(isCapturedPaymentStatus("paid")).toBe(true);
     expect(isCapturedPaymentStatus("deposit_paid")).toBe(true);
