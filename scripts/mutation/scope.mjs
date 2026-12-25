@@ -10,7 +10,7 @@
 //
 // A file in both is money: the money rules are the narrower ones. Tests, fixtures, seed data,
 // copy resolvers and type declarations are never in scope, and nor is anything outside
-// src/lib, src/db and src/features.
+// src/lib, src/db and src/features that the safety list does not name.
 //
 // As a command it reads changed paths on stdin, one per line, and prints the in-scope ones
 // (ci.yml's `changes` job answers `mutation` from it).
@@ -50,7 +50,8 @@ const MONEY_NAME =
 
 function codeFile(file) {
   return (
-    /^src\/(?:lib|db|features)\/.+\.tsx?$/.test(file) && !NOT_LOGIC.some((re) => re.test(file))
+    (SAFETY.has(file) || /^src\/(?:lib|db|features)\/.+\.tsx?$/.test(file)) &&
+    !NOT_LOGIC.some((re) => re.test(file))
   );
 }
 

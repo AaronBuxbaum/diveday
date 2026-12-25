@@ -76,7 +76,7 @@ describe("rawMessageProblems", () => {
       messages: { "en-US": { diver: { "trip.title": "Hi" }, staff: {} } },
     });
     expect(found).toEqual([
-      "found 1 .raw() keys, expected more than 20; the scan is broken",
+      "found 1 .raw() keys, expected more than 5; the scan is broken",
       "found no ICU-escaped message; the scan is broken",
     ]);
   });

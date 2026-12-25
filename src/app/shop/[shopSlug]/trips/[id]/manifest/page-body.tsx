@@ -115,25 +115,15 @@ export async function TripManifestPageBody({
   // A checkpoint this plan lacks leaves the address bar, never opening the dock.
   if (view.status === "stale") redirect(shopPath(shopSlug, "trips", tripId, "manifest"));
   const {
-    boatCheck,
     plannedDives,
     executedDives,
     liveDiveSites,
-    vessel,
     cancelled,
     completeManifests,
-    offlineRoster,
-    boatSafety,
     checkpoint,
     isDeparture,
     manifest,
-    emergencyReference,
-    rollCall,
-    boatPaper,
     checklistProps,
-    stage,
-    dockDesk,
-    paperIdentity,
     deckCounts,
   } = view;
   const species = manifestSpecies(locale, view.fieldGuides);
