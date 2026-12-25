@@ -31,6 +31,7 @@ import {
 import { seatChannels, tellSeat } from "@/db/trips/trip-rescheduled-seat";
 import type { SmsProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import { call, read, type Scene, scene } from "../scene";
 import { connection } from "./messages-inbox";
@@ -205,7 +206,7 @@ const seatNoticeScene = scene(
       meetingPoint: undefined,
       channels: {
         emailProvider: { send: async () => ({ status: "sent", providerMessageId: "swept" }) },
-        smsProvider: textAnyone,
+        smsProvider: openDoor(textAnyone),
         whatsApp: null,
         origin: "https://example.com",
       },
