@@ -1296,13 +1296,12 @@ export async function lockCourseFormSeatRows(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!snapshot) return null;
-  const enrollments =
-    snapshot.enrollmentId && snapshot.enrollmentId !== bookingId
-      ? await tx
-          .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
-          .from(bookings)
-          .where(and(eq(bookings.id, snapshot.enrollmentId), eq(bookings.shopId, shopId)))
-      : [];
+  const enrollments = await tx
+    .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
+    .from(bookings)
+    .where(
+      and(inArray(bookings.id, [snapshot.enrollmentId ?? []].flat()), eq(bookings.shopId, shopId)),
+    );
   const subjectIds = [
     ...new Set([snapshot, ...enrollments].map((booking) => booking.personId)),
   ].sort();
