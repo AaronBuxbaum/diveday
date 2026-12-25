@@ -44,6 +44,7 @@ import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { seatListPriceCents, seatPriceRiseCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { firstRow, mustSucceed } from "@/lib/platform/must-exist";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
@@ -410,7 +411,7 @@ async function moveBookingIn(
       fromOfferId: dateRequestLink.offerId,
       toOfferId: dateRequestOffer.offerId,
     });
-    if (!movedLink) throw new Error("locked date request booking link could not follow its move");
+    mustSucceed(movedLink, "the locked date request link to follow its seat");
   }
   // The diver's one open ask follows them: it is about their day, and the
   // new departure's crew is who answers it now. One the old crew already
@@ -482,7 +483,7 @@ async function moveBookingIn(
       ),
     );
 
-  const [person] = await tx
+  const moved = await tx
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
@@ -510,7 +511,7 @@ async function moveBookingIn(
   return {
     ok: true,
     personId: booking.personId,
-    personName: person?.fullName ?? "",
+    personName: firstRow(moved, "the diver on this seat").fullName,
     fromTripId: source.id,
     toTripId: target.id,
     previousStartsAt: source.startsAt,

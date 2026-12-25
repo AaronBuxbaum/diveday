@@ -248,8 +248,7 @@ export async function sendDueCheckoutRecoveries(
     // Re-checked just before sending: each Stripe lookup takes real time, and the batch-start
     // snapshots may be stale by this checkout's turn.
     const [freshTrip] = await freshEachTurn(
-      // mutation-ok: an id names one row
-      db.select({ status: trips.status }).from(trips).where(eq(trips.id, trip.id)).limit(1),
+      db.select({ status: trips.status }).from(trips).where(eq(trips.id, trip.id)),
     );
     if (freshTrip?.status !== "scheduled") {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
@@ -261,8 +260,7 @@ export async function sendDueCheckoutRecoveries(
         .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
         .from(checkoutBookingsOfEitherPurpose)
         .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
-        .where(and(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id), not(seatHeld)))
-        .limit(1), // mutation-ok: only the first row is read
+        .where(and(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id), not(seatHeld))),
     );
     if (freshlyCancelled) {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
@@ -285,8 +283,7 @@ export async function sendDueCheckoutRecoveries(
             eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
             ne(bookingPayments.status, "unpaid"),
           ),
-        )
-        .limit(1), // mutation-ok: only the first row is read
+        ),
     );
     if (freshlySettled) {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);

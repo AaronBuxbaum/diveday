@@ -175,11 +175,8 @@ async function grantOne(
         .select({ id: shops.id })
         .from(shops)
         .where(eq(shops.id, candidate.shopId))
-        // mutation-ok: lock contention cannot be provoked on PGlite's single connection; see the ADR
         .for("share", { noWait: true });
-      // mutation-ok: the eligibleReferrals recheck below refuses the same cases; this is defense in depth
-      if (!(await lockTripCreditPerson(tx, candidate.shopId, candidate.referrerPersonId)))
-        return "skipped";
+      await lockTripCreditPerson(tx, candidate.shopId, candidate.referrerPersonId);
       const [still] = await eligibleReferrals(tx, now, candidate.buddyBookingId);
       if (!still || still.referrerPersonId !== candidate.referrerPersonId) return "skipped";
       const balance = await tripCreditBalance(
