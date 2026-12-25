@@ -208,6 +208,7 @@ function markStillAssigned(event: CausalEvent, { byId, crewById }: OfflineAssign
 }
 
 async function laterLiveMarks(db: DbExecutor, stale: readonly DatedMark[]): Promise<CausalEvent[]> {
+  if (stale.length === 0) return [];
   const tripIds = [...new Set(stale.map(({ event }) => event.tripId))];
   const shopIds = [...new Set(stale.map(({ event }) => event.shopId))];
   const seatIds = [
@@ -216,7 +217,6 @@ async function laterLiveMarks(db: DbExecutor, stale: readonly DatedMark[]): Prom
   const crewIds = [
     ...new Set(stale.flatMap(({ event }) => (event.crewPersonId ? [event.crewPersonId] : []))),
   ];
-  if (!tripIds.length || !(seatIds.length || crewIds.length)) return [];
   return await db
     .select()
     .from(rollCallEventsBothSubjects)
@@ -312,8 +312,9 @@ function liveMarkAnswersUnknownDays(
   )
     return false;
   const subjectId = live.bookingId ?? (live.crewPersonId ? `crew:${live.crewPersonId}` : null);
-  if (!subjectId || !recountHasUnknownDay(recount, { ...live, subjectId })) return false;
   if (
+    !subjectId ||
+    !recountHasUnknownDay(recount, { ...live, subjectId }) ||
     stale.some(
       ({ event, day }) =>
         day === -1 &&
@@ -326,7 +327,7 @@ function liveMarkAnswersUnknownDays(
   )
     return false;
   const seat = live.bookingId ? byId.get(live.bookingId) : undefined;
-  const crew = live.crewPersonId ? crewById.get(`${live.tripId}:${live.crewPersonId}`) : undefined;
+  const crew = crewById.get(`${live.tripId}:${live.crewPersonId}`);
   return Boolean(
     (seat &&
       seat.shopId === live.shopId &&
