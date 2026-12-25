@@ -42,6 +42,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import {
+  deliveryAsStored,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -116,6 +117,10 @@ async function countReviewsReceived(
     .select({ n: count() })
     .from(tripReviews)
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, tripReviews.tripId), notRehearsal(tripsWithDeleted)),
+    )
     .where(
       and(
         eq(tripReviews.shopId, shopId),
@@ -143,7 +148,7 @@ async function countDateRequestsWaiting(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(interests)
+    .from(includingRehearsals(interests, "a date request names no departure"))
     .innerJoin(shops, eq(shops.id, interests.shopId))
     .where(
       and(
@@ -175,7 +180,7 @@ async function countIncidentsFiled(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(incidentReports)
+    .from(includingRehearsals(incidentReports, "a hand crushed on a training day is a real injury"))
     .where(
       and(
         eq(incidentReports.shopId, shopId),
@@ -197,6 +202,9 @@ async function countIncidentsFiled(
  * was recorded; a blank one is `null` and never fails the email (security
  * L3). Never the words.
  */
+const EVERY_EMERGENCY_READ =
+  "a read on a rehearsal still opened a real diver's words, and the owner hears of every one";
+
 async function readEmergencyReads(
   db: DbExecutor,
   shopId: string,
@@ -211,48 +219,52 @@ async function readEmergencyReads(
   const reads = count();
   const [rows, readers] = await queryAll(db, [
     () =>
-      db
-        .select({
-          params: activityEvents.params,
-          at: activityEvents.occurredAt,
-          departureTitle: tripsWithDeleted.title,
-          departureStartsAt: tripsWithDeleted.startsAt,
-        })
-        .from(activityEvents)
-        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
-        .where(
-          and(
-            eq(activityEvents.shopId, shopId),
-            eq(activityEvents.code, "medical_alert_emergency_read"),
-            gte(activityEvents.occurredAt, from),
-            lt(activityEvents.occurredAt, to),
-          ),
-        )
-        .orderBy(
-          activityEvents.occurredAt,
-          sql`${activityEvents.params}->>'diver'`,
-          activityEvents.id,
-        )
-        .limit(EMERGENCY_READS_LISTED),
+      includingRehearsals(
+        db
+          .select({
+            params: activityEvents.params,
+            at: activityEvents.occurredAt,
+            departureTitle: tripsWithDeleted.title,
+            departureStartsAt: tripsWithDeleted.startsAt,
+          })
+          .from(activityEvents)
+          .innerJoin(includingDeleted(tripsWithDeleted), departure)
+          .where(
+            and(
+              eq(activityEvents.shopId, shopId),
+              eq(activityEvents.code, "medical_alert_emergency_read"),
+              gte(activityEvents.occurredAt, from),
+              lt(activityEvents.occurredAt, to),
+            ),
+          )
+          .orderBy(
+            activityEvents.occurredAt,
+            sql`${activityEvents.params}->>'diver'`,
+            activityEvents.id,
+          )
+          .limit(EMERGENCY_READS_LISTED),
+        EVERY_EMERGENCY_READ,
+      ),
     // The same scope, counted per reader.
     () =>
-      db
-        .select({ reader: readerName, count: reads })
-        .from(activityEvents)
-        // An emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(includingRehearsals(includingDeleted(tripsWithDeleted)), departure)
-        .where(
-          and(
-            eq(activityEvents.shopId, shopId),
-            eq(activityEvents.code, "medical_alert_emergency_read"),
-            gte(activityEvents.occurredAt, from),
-            lt(activityEvents.occurredAt, to),
-          ),
-        )
-        .groupBy(activityEvents.actorPersonId)
-        .orderBy(desc(reads), readerName)
-        .limit(EMERGENCY_READERS_LISTED),
+      includingRehearsals(
+        db
+          .select({ reader: readerName, count: reads })
+          .from(activityEvents)
+          .innerJoin(includingDeleted(tripsWithDeleted), departure)
+          .where(
+            and(
+              eq(activityEvents.shopId, shopId),
+              eq(activityEvents.code, "medical_alert_emergency_read"),
+              gte(activityEvents.occurredAt, from),
+              lt(activityEvents.occurredAt, to),
+            ),
+          )
+          .groupBy(activityEvents.actorPersonId)
+          .orderBy(desc(reads), readerName)
+          .limit(EMERGENCY_READERS_LISTED),
+        EVERY_EMERGENCY_READ,
+      ),
   ]);
   if (readers.length === 0) return NO_EMERGENCY_READS;
   return {
@@ -320,7 +332,9 @@ export async function readWeeklyDigestFacts(
   // One readiness pass, shared with Today below so the two cannot disagree.
   const evidence = await inHorizonReadiness(db, shop.id, now);
   const thisWeekTrips = evidence.trips
-    .filter((trip) => trip.startsAt.getTime() < weeks.thisWeek.endUtc.getTime())
+    .filter(
+      (trip) => !trip.isRehearsal && trip.startsAt.getTime() < weeks.thisWeek.endUtc.getTime(),
+    )
     // This week's departures have a current booking ceiling, so seat counts
     // and the deal recommendation use the passenger places actually on sale.
     // Last week's report below keeps the capacity recorded for that history.
@@ -717,7 +731,7 @@ export async function sendWeeklyDigestForShop(
     );
     await db
       .update(weeklyDigestSends)
-      .set({ status: delivery.status })
+      .set({ status: deliveryAsStored(delivery).status })
       .where(eq(weeklyDigestSends.id, claim.id));
     if (delivery.status === "sent") summary.sent += 1;
     else summary.failed += 1;

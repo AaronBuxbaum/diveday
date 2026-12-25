@@ -48,6 +48,7 @@ import type { WorkOrderStatus } from "@/lib/gear/work-orders";
 import {
   type CourtesyProvider,
   type CustomerGearPiece,
+  deliveryAsStored,
   gearServiceDueText,
   type NotificationDelivery,
   type NotificationProvider,
@@ -90,10 +91,8 @@ type Delivered = {
   channel: CustomerGearNoticeChannelValue;
 };
 
-function noticeStatusOf(
-  delivery: NotificationDelivery | { status: "sent" | "failed" | "not_configured" },
-): Delivered["status"] {
-  return delivery.status;
+function noticeStatusOf(delivery: NotificationDelivery): Delivered["status"] {
+  return deliveryAsStored(delivery).status;
 }
 
 async function settleNotice(

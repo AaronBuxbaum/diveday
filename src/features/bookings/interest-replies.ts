@@ -17,6 +17,7 @@ import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import {
   type CourtesyProvider,
   charterQuoteLine,
+  deliveryAsStored,
   interestReplySubject,
   interestReplyText,
   type NotificationProvider,
@@ -174,15 +175,7 @@ async function transportReply(
     if (sent.status === "failed" && sent.errorCode === "invalid_notification") {
       return { channel: "email", delivery: "cannot_be_sent" };
     }
-    return {
-      channel: "email",
-      delivery:
-        sent.status === "sent"
-          ? { status: "sent", providerMessageId: sent.providerMessageId }
-          : sent.status === "not_configured"
-            ? { status: "not_configured" }
-            : { status: "failed", errorCode: sent.errorCode },
-    };
+    return { channel: "email", delivery: deliveryAsStored(sent) };
   }
   const senders =
     providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [input.shopId]));
@@ -196,15 +189,7 @@ async function transportReply(
     },
     { sms, whatsapp: senders.get(input.shopId) ?? null },
   );
-  return {
-    channel: sent.channel,
-    delivery:
-      sent.delivery.status === "sent"
-        ? { status: "sent", providerMessageId: sent.delivery.providerMessageId }
-        : sent.delivery.status === "not_configured"
-          ? { status: "not_configured" }
-          : { status: "failed", errorCode: sent.delivery.errorCode },
-  };
+  return { channel: sent.channel, delivery: deliveryAsStored(sent.delivery) };
 }
 
 async function settleReply(

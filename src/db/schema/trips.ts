@@ -367,8 +367,8 @@ export type TripRows = typeof trips | typeof tripsWithDeleted;
 
 export const includingDeleted = (table: typeof tripsWithDeleted) => table;
 
-/** A read that leaves the staff screens and means rehearsals too (20261012-rehearsal-departures). */
-export const includingRehearsals = <Rows extends TripRows>(table: Rows): Rows => table;
+/** A table, or a whole read, that leaves the staff screens and means rehearsals too (20261012-rehearsal-departures). */
+export const includingRehearsals = <Read>(read: Read, _why: string): Read => read;
 
 /** One real meeting window for a course or other multi-day session. */
 export const tripScheduleDays = pgTable(

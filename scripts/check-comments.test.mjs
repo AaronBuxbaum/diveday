@@ -43,6 +43,12 @@ describe("which comment lines count", () => {
     expect(countComments("// effect-ok", DECISIONS, "src/app/a/page.tsx")).toBe(1);
   });
 
+  it("leaves a guard the one-line sentence the rules index reads", () => {
+    const header = "/**\n * Refuses a thing.\n *\n * More about it.\n *\n * @guard a\n */\n";
+    expect(countComments(header, DECISIONS, "scripts/check-a.mjs")).toBe(1);
+    expect(countComments(header, DECISIONS, "scripts/helper.mjs")).toBe(3);
+  });
+
   it("leaves a check script's own registration lines uncounted, and nothing else like them", () => {
     const header = "// @guard comments\n// @rule domain\n// @guard-off the runner";
     expect(countComments(header, DECISIONS, "scripts/check-comments.mjs")).toBe(0);

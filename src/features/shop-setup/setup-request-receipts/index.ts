@@ -1,5 +1,6 @@
 import { getDb } from "@/db/client";
 import {
+  deliveryAsStored,
   notificationProviderFromEnvironment,
   notify,
   recipientLocale,
@@ -40,7 +41,7 @@ export async function sendSetupRequestReceipt(id: string): Promise<void> {
         },
         notificationProviderFromEnvironment(liveEnvironment(), { maxAttempts: 1 }),
       );
-      outcome = setupReceiptOutcome(delivery);
+      outcome = setupReceiptOutcome(deliveryAsStored(delivery));
     } catch {
       outcome = { status: "unknown", errorCode: "send_exception" };
     }

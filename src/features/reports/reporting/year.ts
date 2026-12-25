@@ -25,12 +25,13 @@ import {
   cards,
   diveSites,
   importedPaymentHistory,
+  includingDeleted,
   tripAssignments,
   tripDives,
   trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
-import { notRehearsal } from "@/db/trips/trips";
+import { noDepartureOrNotRehearsal, notRehearsal } from "@/db/trips/trips";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import type { MonthRef } from "@/lib/time/calendar";
@@ -427,6 +428,11 @@ export async function bookingLeadTimes(
     .sort((left, right) => left.isoWeekday - right.isoWeekday);
 }
 
+const issuedFromDeparture = and(
+  eq(tripsWithDeleted.id, cards.issuedFromTripId),
+  eq(tripsWithDeleted.shopId, cards.shopId),
+);
+
 /** The cards this shop issued in a window, by level. */
 export type CertifiedHere = {
   total: number;
@@ -448,10 +454,12 @@ export async function certifiedHere(
   const rows = await db
     .select({ level: levelCardLevel, count: count() })
     .from(cards)
+    .leftJoin(includingDeleted(tripsWithDeleted), issuedFromDeparture)
     .where(
       and(
         eq(cards.shopId, shopId),
         eq(cards.kind, "level"),
+        noDepartureOrNotRehearsal(tripsWithDeleted),
         isNotNull(cards.issuedByShopAt),
         isNull(cards.deletedAt),
         gte(cards.issuedByShopAt, window.startUtc),
@@ -488,10 +496,12 @@ export async function crewYearFacts(
       db
         .select({ personId: cards.issuedByPersonId, certified: count() })
         .from(cards)
+        .leftJoin(includingDeleted(tripsWithDeleted), issuedFromDeparture)
         .where(
           and(
             eq(cards.shopId, shopId),
             eq(cards.kind, "level"),
+            noDepartureOrNotRehearsal(tripsWithDeleted),
             isNotNull(cards.issuedByPersonId),
             isNull(cards.deletedAt),
             gte(cards.issuedByShopAt, from),

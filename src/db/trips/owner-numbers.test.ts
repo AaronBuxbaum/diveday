@@ -358,6 +358,40 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     });
     expect(facts.get(marcus)).toEqual({ certified: 3, daysAtSea: 2 });
   });
+
+  it("counts no card issued from a rehearsal", async () => {
+    const db = await unseededTestDb();
+    const shopId = await shopRow(db, "certified-in-practice");
+    const marcus = await person(db, shopId, "Marcus Webb");
+    const issuedFrom = async (tripId: string, student: string) =>
+      insertCard(db, {
+        shopId,
+        personId: await person(db, shopId, student),
+        level: "open_water",
+        status: "verified",
+        issuedByShopAt: new Date("2026-03-01T15:00:00Z"),
+        issuedByPersonId: marcus,
+        issuedFromTripId: tripId,
+      });
+    const at = "2026-03-01T13:00:00Z";
+    await issuedFrom(await trip(db, shopId, at), "Real Student");
+    await issuedFrom(
+      await trip(db, shopId, at, { isRehearsal: true, isPrivate: true }),
+      "Practice Student",
+    );
+
+    const year = {
+      startUtc: new Date("2026-01-01T05:00:00Z"),
+      endUtc: new Date("2027-01-01T05:00:00Z"),
+    };
+    expect(await certifiedHere(db, shopId, year)).toMatchObject({ total: 1 });
+    const facts = await crewYearFacts(db, shopId, {
+      timeZone: TZ,
+      year: 2026,
+      now: new Date("2026-08-01T12:00:00Z"),
+    });
+    expect(facts.get(marcus)?.certified).toBe(1);
+  });
 });
 
 describe("weatherCallsInWindow (item 27)", () => {

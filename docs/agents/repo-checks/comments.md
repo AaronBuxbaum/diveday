@@ -4,7 +4,7 @@
 
 Comments were 23% of `src`. Every agent that opens a file pays to read them, and a comment that justifies a workaround makes the pattern look intended, so the next agent copies it.
 
-Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`, a `<tag>-ok` in a file that tag's guard reads), and a line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision whose file exists under `docs/architecture/decisions` or `docs/product/human-decisions`.
+Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`, a `<tag>-ok` in a file that tag's guard reads), the one-line sentence a guard's header opens with, and a line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision whose file exists under `docs/architecture/decisions` or `docs/product/human-decisions`.
 
 The same diff holds history: the issue and PR numbers, ISO dates, review citations and names inside the comments of a changed file under `src`, `e2e` or `scripts` may not rise. The commit and the pull request carry who, when and which issue.
 
