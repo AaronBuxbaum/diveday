@@ -55,7 +55,6 @@ it("tells the owner on Monday about a real injury filed on a rehearsal departure
     })
     .returning({ id: incidentReports.id });
 
-  // The Safety page lists it, so the email and the app now disagree.
   const safetyPage = await listShopIncidentReports(
     db,
     shop.id,
