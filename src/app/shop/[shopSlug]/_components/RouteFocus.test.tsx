@@ -3,6 +3,7 @@ import { act, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { RouteFocus, SHOP_MAIN_ID } from "./RouteFocus";
 import { ArrivalSearch } from "./today/ArrivalSearch";
 
@@ -100,7 +101,7 @@ describe("RouteFocus", () => {
 
   it("lets Today's arrival search take the focus when the whole page lands at once", () => {
     navigateTo("/shop/blue-mantis/divers");
-    const { rerender, getByRole } = render(<Shell page={<h1>Divers</h1>} />);
+    const { rerender, getByRole } = renderStaff(<Shell page={<h1>Divers</h1>} />);
     getByRole("link", { name: "Divers" }).focus();
     navigate(
       "/shop/blue-mantis",
