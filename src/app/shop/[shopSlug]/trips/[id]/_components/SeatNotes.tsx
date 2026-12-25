@@ -66,10 +66,10 @@ export function SeatNotes({
         hiddenFields={{ bookingId }}
         resetKey={notes.length}
         rows={2}
+        t={t}
         copy={{
-          label: t("trips.roster.addNoteLabel"),
+          addLabel: t("trips.roster.addNoteLabel"),
           add: t("trips.roster.addPrivateNote"),
-          adding: t("words.busy.adding"),
         }}
       />
     </div>

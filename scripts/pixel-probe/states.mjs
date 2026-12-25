@@ -319,7 +319,7 @@ const asFunction = (fn) => fn.toString();
  * @param {number[]} options.candidates record indices (as `collectGeometry` numbered them)
  * @param {"full" | "ring"} options.mode `ring` only forces focus, to measure the ring's reach
  * @param {Set<number>} [options.hoverOnly] candidates never forced into focus: ones no
- *   keyboard focuses (`takesFocus` in analyze.mjs), whose forced ring is unreachable
+ *   keyboard focuses (`takesFocus` in ring-checks.mjs), whose forced ring is unreachable
  * @param {(what: string, ms: number, work: Promise<unknown>, degraded: unknown) => Promise<unknown>} options.bound
  *   the caller's renderer-bounded await (`withRendererBound` in the visual spec)
  * @param {number} options.callMs the bound on any one protocol step

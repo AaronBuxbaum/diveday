@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, seededTripId } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 signedInAsOwner();
 const t = staffTranslator("en-US");

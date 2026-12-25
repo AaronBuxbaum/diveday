@@ -5,7 +5,7 @@
  */
 
 import { canPerson } from "@/db/accounts/authz";
-import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/operations";
+import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/internal-notes";
 import { type CardRestoreOutcome, restoreCard } from "@/features/certifications/card-restore";
 import { restoreDiver } from "@/features/people/divers";
 import { type ActionContext, arrive, land } from "@/features/platform/server-action";

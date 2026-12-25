@@ -3,19 +3,16 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { TOTP_DRIFT_STEPS, TOTP_STEP_SECONDS, totpCode } from "../src/lib/accounts/totp";
 import { clearCourseForms } from "./course-form-only";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  bookASeatAndOpenThread,
   bookOpenWaterSession,
-  openThreadStep,
-  publicTripUrl,
   requireCourseForm,
   scheduleCrewedOpenWaterSession,
-  signOut,
-  tripPathByTitle,
   writeCourseForm,
-} from "./helpers";
+} from "./course-session-helpers";
+import { expect, signedInAsOwner, test } from "./fixtures";
+import { bookASeatAndOpenThread, openThreadStep, publicTripUrl, signOut } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
+import { tripPathByTitle } from "./trip-page-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 
 const copy = staffTranslator("en-US");

@@ -3,16 +3,18 @@ import {
   emergencyMedicalAlertStanding,
 } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { listTripBuddyTeams, planPartyTeams } from "@/db/boarding/buddy-teams";
+import { planPartyTeams } from "@/db/boarding/buddy-team-parties";
+import { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { rollCallOpenOnTrip } from "@/db/boarding/manifests";
 import {
   latestPreDepartureChecksForTrip,
   listChecklistItems,
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
+import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/internal-notes";
 import { departureKitRecord } from "@/db/safety/boat-safety";
-import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-report-reads";
+import { openMissingAlerts } from "@/db/safety/missing-diver-report";
 import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { listCatchUpSince } from "@/db/trips/trip-read-marks";
 import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";

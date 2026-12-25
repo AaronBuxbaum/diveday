@@ -3,8 +3,8 @@ import { crewSnapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fi
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+} from "./offline-manifest-latest-records";
+import type { OfflineRollCallEvent } from "./offline-manifests";
 import { offlineCausalContext } from "./roll-call-offline-causality";
 
 for (const role of ["diver", "crew"] as const) {

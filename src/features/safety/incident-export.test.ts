@@ -8,11 +8,11 @@ import {
   recordPreDepartureCheck,
 } from "@/db/boarding/pre-departure-check";
 import { createCard, reviewCard } from "@/db/boarding/readiness";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   addIncidentAddendum,
   fileIncidentReport,
   recordIncidentDraft,
-  startIncidentReport,
 } from "@/db/safety/incident-reports";
 import { activityEvents, waiverRecords, waiverTemplates } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";

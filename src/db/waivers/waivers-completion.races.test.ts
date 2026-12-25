@@ -21,13 +21,12 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import {
   closedCounterCode,
-  completeWaiver,
   doorNeedsDeskGuardian,
-  recordPersonEmergencyContact,
-  recordWaiverDraft,
   threadWaiverAwaitsPhysician,
   waiverLinkDoor,
-} from "./waivers-completion";
+} from "./waiver-doors";
+import { recordPersonEmergencyContact } from "./waiver-emergency-contacts";
+import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 const waiverContext = waiverContextFor(fileScopedShopContext());

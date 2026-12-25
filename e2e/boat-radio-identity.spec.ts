@@ -4,7 +4,8 @@ import { expect, test } from "./fixtures";
 
 const staff = staffTranslator("en-US");
 
-import { openDeckDetails, tripPathByTitle } from "./helpers";
+import { openDeckDetails } from "./deck-helpers";
+import { tripPathByTitle } from "./trip-page-helpers";
 
 const REEF = "Two-Tank Reef — Molasses & French";
 const BOAT = "Mantis I";

@@ -7,10 +7,12 @@ import {
 import type { NonEmptyList } from "@/lib/platform/non-empty-list";
 import { anOfflineDiver, anOfflineManifest } from "@/test/offline-manifest";
 import {
-  OFFLINE_FALLBACK_PARAM,
-  offlineFallbackReason,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
+} from "./offline-manifest-identity";
+import {
+  OFFLINE_FALLBACK_PARAM,
+  offlineFallbackReason,
   offlineTripHref,
 } from "./offline-manifests";
 

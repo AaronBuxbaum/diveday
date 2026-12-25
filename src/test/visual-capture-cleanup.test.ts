@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withTransitionsOff } from "../../e2e/visual-harness";
+import { withTransitionsOff } from "../../e2e/visual-settle";
 
 describe("withTransitionsOff", () => {
   it("does not call back into the page after a capture fails", async () => {

@@ -3,20 +3,18 @@ import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow, selectCrewByName } from "./helpers";
+import { seedFacts } from "./shop-facts";
 import {
   createTrip,
-  daysFromNow,
-  e2eNow,
   openAddAGuest,
   openNewGuestForm,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
   seededTripId,
-  selectCrewByName,
   tripPathByTitle,
-} from "./helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
 
 const requestWontCloseCopy = staffTranslator("en-US")("staffing.week.requestWontClose");
 const requestApprovedRatioOpenCopy = staffTranslator("en-US")(

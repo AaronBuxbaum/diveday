@@ -107,9 +107,9 @@ export function RequirementsSection({
               requirement={requirement}
               defaultLevel="open_water"
               labels={{
-                level: t("trips.requirements.minimumCertificationLabel"),
-                noLevel: t("trips.requirements.noCardRequired"),
-                nitrox: t("trips.requirements.nitrox"),
+                minimumCertificationLabel: t("trips.requirements.minimumCertificationLabel"),
+                noLevelRequired: t("trips.requirements.noCardRequired"),
+                nitroxCheckbox: t("trips.requirements.nitrox"),
               }}
               legend={t("trips.requirements.requiredSpecialtiesLegend")}
               legendClassName="mt-5"

@@ -14,11 +14,8 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { getDb } from "@/db/client";
 import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
-import {
-  getDiveSiteBySlug,
-  listDiveSiteBriefingExtras,
-  listUpcomingDeparturesForSite,
-} from "@/db/sites/dive-sites";
+import { listUpcomingDeparturesForSite } from "@/db/sites/dive-site-departures";
+import { getDiveSiteBySlug, listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";

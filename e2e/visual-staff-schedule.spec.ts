@@ -4,40 +4,33 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { weekStartOf } from "../src/lib/crew-and-boats/week-board";
 import { mustExist } from "../src/lib/platform/must-exist";
+import { manifestRow, openDeckDetails } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  addDiverFormPath,
-  createTrip,
   daysFromNow,
   e2eNow,
-  manifestRow,
   openCounterFor,
-  openDeckDetails,
   openMoreSettings,
-  openSeriesPage,
-  openTripAbout,
-  openTripAboutRow,
-  openTripFromBoard,
   publicTripUrl,
-  seededTripId,
   selectCrewByName,
-  tripPathByTitle,
 } from "./helpers";
 import { guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  openReefTrip,
-  REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+  addDiverFormPath,
+  createTrip,
+  openSeriesPage,
+  openTripAbout,
+  openTripAboutRow,
+  openTripFromBoard,
+  seededTripId,
+  tripPathByTitle,
+} from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
+import { liveRosterConfirmation, openReefTrip, REEF_TRIP } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

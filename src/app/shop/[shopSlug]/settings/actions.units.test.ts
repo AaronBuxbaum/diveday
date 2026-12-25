@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { diveSites } from "@/db/schema";
 import { getShopById, setShopDepthUnit } from "@/db/shop-setup/shops";
-import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/sites/dive-sites";
+import { importGlobalDiveSiteTemplate } from "@/db/sites/dive-site-template-updates";
+import { listGlobalDiveSiteTemplates } from "@/db/sites/dive-site-templates";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -15,8 +16,8 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/sites/dive-sites", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/sites/dive-sites")>();
+vi.mock("@/db/sites/dive-site-template-updates", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/sites/dive-site-template-updates")>();
   return {
     ...actual,
     convertImportedSiteProseToUnit: vi.fn(actual.convertImportedSiteProseToUnit),
@@ -107,7 +108,9 @@ describe("saving the depth unit and the catalog prose", () => {
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const site = await importedSiteInMeters(shop.id);
-      const { convertImportedSiteProseToUnit } = await import("@/db/sites/dive-sites");
+      const { convertImportedSiteProseToUnit } = await import(
+        "@/db/sites/dive-site-template-updates"
+      );
       vi.mocked(convertImportedSiteProseToUnit).mockRejectedValueOnce(new Error("boom"));
 
       await expect(saveUnitsAction(unitsForm({}))).rejects.toThrow("boom");

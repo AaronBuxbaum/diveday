@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, openTripFromBoard, openTripTab } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 import { eveningAnswer } from "./wire-shapes";
 
 const staff = staffTranslator("en-US");

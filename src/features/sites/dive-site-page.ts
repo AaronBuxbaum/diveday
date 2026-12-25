@@ -1,11 +1,8 @@
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import {
-  getDiveSite,
-  getDiveSiteTemplateUpdate,
-  listDiveSiteCreatures,
-  listUpcomingTripsForSite,
-} from "@/db/sites/dive-sites";
+import { listUpcomingTripsForSite } from "@/db/sites/dive-site-departures";
+import { getDiveSiteTemplateUpdate } from "@/db/sites/dive-site-template-updates";
+import { getDiveSite, listDiveSiteCreatures } from "@/db/sites/dive-sites";
 import { listTripDivesFor } from "@/db/trips/trips";
 
 /**

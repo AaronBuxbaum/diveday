@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: runs `extension/sample.js` itself: a classic script with no exports, so it is read and evaluated afresh for each agency.
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it } from "vitest";

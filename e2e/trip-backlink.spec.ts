@@ -1,5 +1,6 @@
+import { offlineCopySaved } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, seededTripId } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 signedInAsOwner();
 for (const width of [390, 1280]) {

@@ -15,7 +15,7 @@ import {
   listOpenAnytimeWindows,
   resolveInterestUnsubscribeToken,
   unsubscribeAnytimeInterestByToken,
-} from "./interests";
+} from "./interest-anytime";
 
 const visitor = { fullName: "Nora Quinn", email: "nora@example.com", phone: "+1-305-555-0199" };
 

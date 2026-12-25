@@ -13,8 +13,9 @@ import {
   openOnDevice,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { issueAndDeliverPersonWaiver } from "./waiver-issue";
-import { completeWaiver, threadWaiverKey } from "./waivers-completion";
+import { threadWaiverKey } from "./waiver-doors";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
+import { completeWaiver } from "./waivers-completion";
 import { recordInPersonWaiver } from "./waivers-in-person";
 import { issueWaiverRequest } from "./waivers-requests";
 

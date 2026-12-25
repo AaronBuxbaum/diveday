@@ -295,56 +295,126 @@ function nothingLeftOnCharge(
   return reversedTotal >= Math.min(mostRefundableCents, capturedTotalCents(checkout));
 }
 
-// length-ok: over the limit when the rule was set
-async function applyStripeChargeRefund(
+async function refundOrderCharge(
   db: DbExecutor,
+  order: Order,
   input: ExternalRefundInput,
-  lookup?: PaymentSourceLookup,
+  staleBefore: Date,
 ): Promise<ExternalRefundOutcome> {
-  const staleBefore =
-    input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
-  const target = await findStripePaymentTarget(
+  if (await ownRefundInFlight(db, order.shopId, { orderId: order.id }, staleBefore)) {
+    return { status: "deferred" };
+  }
+  // Failures since the event's instant come off under the order's lock.
+  const outcome = await applyStripeRefundedTotalToOrder(
     db,
-    { stripeAccountId: input.stripeAccountId, paymentIntentId: input.paymentIntentId },
-    lookup,
+    order,
+    input.amountRefundedCents,
+    input.occurredAt,
   );
-  if (target.kind === "none") return { status: "not_found" };
-  if (target.kind === "tip") {
-    return recordTipRefund(db, target.checkout, input.amountRefundedCents, input.occurredAt);
-  }
+  if (outcome.status === "refunded") return { status: "order_refunded", order: outcome.order };
+  if (outcome.status === "not_settled") return { status: "deferred" };
+  if (outcome.status === "not_paid") return { status: "not_found" };
+  return { status: "already_recorded" };
+}
 
-  if (target.kind === "order") {
-    const { order } = target;
-    if (await ownRefundInFlight(db, order.shopId, { orderId: order.id }, staleBefore)) {
-      return { status: "deferred" };
-    }
-    // Failures since the event's instant come off under the order's lock.
-    const outcome = await applyStripeRefundedTotalToOrder(
-      db,
-      order,
-      input.amountRefundedCents,
-      input.occurredAt,
+async function countRefundOnCheckout(
+  tx: AppTransaction,
+  current: BookingCheckout,
+  delta: number,
+): Promise<void> {
+  await tx
+    .update(checkoutsOfEitherPurpose)
+    .set({ refundedCents: current.refundedCents + delta })
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, current.id),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+      ),
     );
-    if (outcome.status === "refunded") return { status: "order_refunded", order: outcome.order };
-    if (outcome.status === "not_settled") return { status: "deferred" };
-    if (outcome.status === "not_paid") return { status: "not_found" };
-    return { status: "already_recorded" };
-  }
+  await recordCheckoutCollection(tx, current.shopId, current.id);
+  await enqueueCheckoutRefundEvent(
+    tx,
+    { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
+    delta,
+  );
+}
 
-  const { checkout } = target;
-  // A completion not handled yet: the refund has nothing to land on.
-  if (checkout.status === "pending") return { status: "deferred" };
-  // Retired here before it settled, then paid at Stripe anyway: the money
-  // waits on the Orders index as owed back, and a refund
-  // made in the dashboard is what pays it. Counted on the checkout only; no
-  // seat was ever marked paid from this session.
-  if (checkout.status === "expired" && checkout.paidAfterCloseCents !== null) {
-    return countPaidAfterCloseRefund(db, checkout.id, input, staleBefore);
-  }
-  // Retired here before it settled (a stale quote, a reschedule) — DiveDay
-  // never counted this money in, so there is nothing to count back out.
-  if (checkout.status !== "completed") return { status: "not_found" };
+async function takeRefundOffOnlySeat(
+  tx: AppTransaction,
+  current: BookingCheckout,
+  onlySeat: BookingPayment,
+  delta: number,
+): Promise<void> {
+  const { shopId, bookingId } = onlySeat;
+  const paidSeat = { shopId, bookingId, checkoutId: current.id };
+  const shareCents = await shareNotReturnedToSeat(tx, paidSeat);
+  await takeRefundOffSeat(tx, {
+    shopId,
+    bookingId,
+    from: { checkoutId: current.id },
+    cents: delta,
+    operation: "stripe_dashboard_refund",
+  });
+  await countRefundToSeat(tx, paidSeat, Math.min(delta, shareCents));
+  await recordCheckoutCollection(tx, current.shopId, current.id);
+}
 
+async function leaveRefundUnattributed(
+  tx: AppTransaction,
+  current: BookingCheckout,
+  input: ExternalRefundInput,
+  refund: {
+    delta: number;
+    holding: BookingPayment[];
+    cancelledSeatHolds: Awaited<ReturnType<typeof cancelledSeatHoldsWithMoney>>;
+    mayBeAnothers: boolean;
+  },
+): Promise<ExternalRefundOutcome> {
+  const { delta, holding, cancelledSeatHolds, mayBeAnothers } = refund;
+  const heldOnCancelledSeats = cancelledSeatHolds.reduce(
+    (total, hold) => total + hold.amountCents,
+    0,
+  );
+  if (!mayBeAnothers && holding.length === 0 && delta >= heldOnCancelledSeats) {
+    for (const hold of cancelledSeatHolds)
+      await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
+    // No seat of this checkout holds money from it any more: every seat was
+    // already refunded or released. There is nothing for staff to match it
+    // to, so it is counted on the checkout and not parked; a parked row
+    // here would sit on the Orders queue with no seat to offer for ever.
+    log("stripe_refund.checkout_nothing_held", "warn", {
+      shopId: current.shopId,
+      checkoutId: current.id,
+    });
+    return { status: "checkout_unattributed" };
+  }
+  // Counted on the checkout, matched to no seat — and parked, so that a
+  // human matches it and no seat of this charge is reversed on top of it
+  // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
+  // transaction, so the count and the hold land together.
+  await parkStripeReversal(tx, {
+    shopId: current.shopId,
+    target: { checkoutId: current.id },
+    chargeId: input.chargeId,
+    reason: "unattributed_refund",
+    amountRefundedCents: input.amountRefundedCents,
+    unattributedCents: delta,
+  });
+  log("stripe_refund.checkout_unattributed", "warn", {
+    shopId: current.shopId,
+    checkoutId: current.id,
+    seatsHolding: holding.length,
+    cancelledSeatHolds: cancelledSeatHolds.length,
+  });
+  return { status: "checkout_unattributed" };
+}
+
+async function refundCheckoutCharge(
+  db: DbExecutor,
+  checkout: BookingCheckout,
+  input: ExternalRefundInput,
+  staleBefore: Date,
+): Promise<ExternalRefundOutcome> {
   const covered = await db
     .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
     .from(checkoutBookingsOfEitherPurpose)
@@ -378,21 +448,7 @@ async function applyStripeChargeRefund(
     const delta = reversedTotal - current.refundedCents;
     if (delta <= 0) return { status: "already_recorded" };
 
-    await tx
-      .update(checkoutsOfEitherPurpose)
-      .set({ refundedCents: current.refundedCents + delta })
-      .where(
-        and(
-          eq(checkoutsOfEitherPurpose.id, current.id),
-          eq(checkoutsOfEitherPurpose.purpose, "fare"),
-        ),
-      );
-    await recordCheckoutCollection(tx, current.shopId, current.id);
-    await enqueueCheckoutRefundEvent(
-      tx,
-      { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
-      delta,
-    );
+    await countRefundOnCheckout(tx, current, delta);
 
     // The seats this session still holds money for, read under the seats' and the checkout's locks.
     const holding = await seatsHoldingMoneyFrom(tx, current, coveredIds);
@@ -425,57 +481,51 @@ async function applyStripeChargeRefund(
       await drawDownCancelledSeatHold(tx, current.shopId, onlyHold, delta);
       return { status: "checkout_refunded" };
     }
-    const heldOnCancelledSeats = cancelledSeatHolds.reduce(
-      (total, hold) => total + hold.amountCents,
-      0,
-    );
-    if (!mayBeAnothers && !onlySeat && delta >= heldOnCancelledSeats) {
-      for (const hold of cancelledSeatHolds)
-        await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
-      // No seat of this checkout holds money from it any more: every seat was
-      // already refunded or released. There is nothing for staff to match it
-      // to, so it is counted on the checkout and not parked; a parked row
-      // here would sit on the Orders queue with no seat to offer for ever.
-      log("stripe_refund.checkout_nothing_held", "warn", {
-        shopId: current.shopId,
-        checkoutId: current.id,
-      });
-      return { status: "checkout_unattributed" };
-    }
     if (mayBeAnothers || !onlySeat || others.length > 0 || cancelledSeatHolds.length > 0) {
-      // Counted on the checkout, matched to no seat — and parked, so that a
-      // human matches it and no seat of this charge is reversed on top of it
-      // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
-      // transaction, so the count and the hold land together.
-      await parkStripeReversal(tx, {
-        shopId: current.shopId,
-        target: { checkoutId: current.id },
-        chargeId: input.chargeId,
-        reason: "unattributed_refund",
-        amountRefundedCents: input.amountRefundedCents,
-        unattributedCents: delta,
+      return leaveRefundUnattributed(tx, current, input, {
+        delta,
+        holding,
+        cancelledSeatHolds,
+        mayBeAnothers,
       });
-      log("stripe_refund.checkout_unattributed", "warn", {
-        shopId: current.shopId,
-        checkoutId: current.id,
-        seatsHolding: holding.length,
-        cancelledSeatHolds: cancelledSeatHolds.length,
-      });
-      return { status: "checkout_unattributed" };
     }
-
-    const { shopId, bookingId } = onlySeat;
-    const paidSeat = { shopId, bookingId, checkoutId: current.id };
-    const shareCents = await shareNotReturnedToSeat(tx, paidSeat);
-    await takeRefundOffSeat(tx, {
-      shopId,
-      bookingId,
-      from: { checkoutId: current.id },
-      cents: delta,
-      operation: "stripe_dashboard_refund",
-    });
-    await countRefundToSeat(tx, paidSeat, Math.min(delta, shareCents));
-    await recordCheckoutCollection(tx, current.shopId, current.id);
+    await takeRefundOffOnlySeat(tx, current, onlySeat, delta);
     return { status: "checkout_refunded" };
   });
+}
+
+async function applyStripeChargeRefund(
+  db: DbExecutor,
+  input: ExternalRefundInput,
+  lookup?: PaymentSourceLookup,
+): Promise<ExternalRefundOutcome> {
+  const staleBefore =
+    input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
+  const target = await findStripePaymentTarget(
+    db,
+    { stripeAccountId: input.stripeAccountId, paymentIntentId: input.paymentIntentId },
+    lookup,
+  );
+  if (target.kind === "none") return { status: "not_found" };
+  if (target.kind === "tip") {
+    return recordTipRefund(db, target.checkout, input.amountRefundedCents, input.occurredAt);
+  }
+
+  if (target.kind === "order") return refundOrderCharge(db, target.order, input, staleBefore);
+
+  const { checkout } = target;
+  // A completion not handled yet: the refund has nothing to land on.
+  if (checkout.status === "pending") return { status: "deferred" };
+  // Retired here before it settled, then paid at Stripe anyway: the money
+  // waits on the Orders index as owed back, and a refund
+  // made in the dashboard is what pays it. Counted on the checkout only; no
+  // seat was ever marked paid from this session.
+  if (checkout.status === "expired" && checkout.paidAfterCloseCents !== null) {
+    return countPaidAfterCloseRefund(db, checkout.id, input, staleBefore);
+  }
+  // Retired here before it settled (a stale quote, a reschedule) — DiveDay
+  // never counted this money in, so there is nothing to count back out.
+  if (checkout.status !== "completed") return { status: "not_found" };
+
+  return refundCheckoutCharge(db, checkout, input, staleBefore);
 }

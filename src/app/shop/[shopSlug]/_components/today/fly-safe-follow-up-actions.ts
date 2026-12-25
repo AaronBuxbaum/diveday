@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { acknowledgeFlySafeFollowUp } from "@/db/safety/fly-safe-correction";
+import { acknowledgeFlySafeFollowUp } from "@/db/safety/fly-safe-follow-ups";
 import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
 

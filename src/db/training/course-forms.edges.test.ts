@@ -25,20 +25,21 @@ import {
 } from "@/test/rows";
 import { type CharterContext, charterContext, HOUR, markSeat } from "@/test/training-mark-context";
 import {
-  attachStandardCourseForms,
   courseFormResignImpact,
-  courseFormsAwaitingTextByCourse,
   createCourseForm,
-  getCourseFormsForBooking,
-  listCourseFormAgeBounds,
-  lockCourseFormSeatRows,
   recordCourseFormVersion,
-  recordPaperCourseForm,
   refileCourseFormRecords,
-  requiredCourseFormsForTrips,
-  setCourseFormRequirements,
 } from "./course-forms";
 import { BODY, signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import {
+  attachStandardCourseForms,
+  courseFormsAwaitingTextByCourse,
+  listCourseFormAgeBounds,
+  requiredCourseFormsForTrips,
+  setCourseFormRequirements,
+} from "./course-forms-requirements";
+import { lockCourseFormSeatRows, recordPaperCourseForm } from "./course-forms-sign";
 
 const fileCtx = fileScopedShopContext();
 

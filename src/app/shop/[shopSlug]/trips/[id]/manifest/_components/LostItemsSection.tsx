@@ -1,11 +1,10 @@
 import { lostItemRowAction, recordLostItemAction } from "@/app/actions/lost-items";
-import { LazyLostItemRow } from "@/components/lost-found/LazyLostItemRow";
-import { LostItemForm } from "@/components/lost-found/LostItemForm";
-
-import { lostItemFormCopy, lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
+import { LazyLostItemRow } from "@/app/shop/[shopSlug]/_components/lost-found/LazyLostItemRow";
+import { LostItemForm } from "@/app/shop/[shopSlug]/_components/lost-found/LostItemForm";
 import { SectionCard } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { listTripLostItems } from "@/features/day/lost-items";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
@@ -15,6 +14,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  */
 export async function LostItemsSection({
   t,
+  locale,
+  timeZone,
   shopId,
   tripId,
   open,
@@ -22,6 +23,8 @@ export async function LostItemsSection({
   paper = false,
 }: {
   t: StaffTranslator;
+  locale: string;
+  timeZone: string;
   shopId: string;
   tripId: string;
   /** The crew is heading in, or the departure is back (`leftAboardOpen`). */
@@ -33,7 +36,6 @@ export async function LostItemsSection({
   const items = await listTripLostItems(await getDb(), shopId, tripId);
   if (paper ? items.length === 0 : !open && items.length === 0) return null;
   const rowAction = lostItemRowAction.bind(null, tripId);
-  const rowCopy = lostItemRowCopy(t);
   return (
     <SectionCard
       id="found-aboard"
@@ -41,26 +43,22 @@ export async function LostItemsSection({
       title={t("desk.lostFound.heading")}
       description={t("desk.lostFound.lead")}
     >
-      {items.length > 0 ? (
-        <ul className="mb-4 divide-y divide-border">
-          {items.map((item) => (
-            <LazyLostItemRow
-              key={item.id}
-              item={item}
-              action={rowAction}
-              copy={rowCopy}
-              paper={paper}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {paper ? null : (
-        <LostItemForm
-          action={recordLostItemAction.bind(null, tripId)}
-          seats={seats}
-          copy={lostItemFormCopy(t)}
-        />
-      )}
+      <StaffIntlProvider
+        locale={locale}
+        timeZone={timeZone}
+        namespaces={["desk.lostFound", "shared.shopSections.more", "words.busy.recording"]}
+      >
+        {items.length > 0 ? (
+          <ul className="mb-4 divide-y divide-border">
+            {items.map((item) => (
+              <LazyLostItemRow key={item.id} item={item} action={rowAction} paper={paper} />
+            ))}
+          </ul>
+        ) : null}
+        {paper ? null : (
+          <LostItemForm action={recordLostItemAction.bind(null, tripId)} seats={seats} />
+        )}
+      </StaffIntlProvider>
     </SectionCard>
   );
 }

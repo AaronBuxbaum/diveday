@@ -7,7 +7,8 @@ import { createTrip, listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
-import { isUnresolvedMedicalHold, shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {

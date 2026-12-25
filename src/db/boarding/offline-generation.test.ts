@@ -11,7 +11,8 @@ import {
 } from "@/db/bookings/bookings";
 import { ensureDemoSailsToday } from "@/db/demo/demo-refresh";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import { boats, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { basePatch } from "@/db/trips/trip-revision.test-support";
 import {

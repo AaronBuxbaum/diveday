@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, ne, not, notInArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { addInternalNote, deleteInternalNote } from "@/db/platform/operations";
+import { addInternalNote, deleteInternalNote } from "@/db/platform/internal-notes";
 import { bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
 import { recordLostItem } from "@/features/day/lost-items/store";

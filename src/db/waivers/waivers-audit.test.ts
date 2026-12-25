@@ -16,6 +16,7 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { getWaiverForToken } from "./waiver-doors";
 import { recheckWaiverSeals } from "./waiver-seal-checks";
 import {
   getSignedWaiverForDiver,
@@ -24,7 +25,7 @@ import {
   listWaiverIntegrityAudit,
   WAIVER_INTEGRITY_PAGE_SIZE,
 } from "./waivers-audit";
-import { completeWaiver, getWaiverForToken } from "./waivers-completion";
+import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 // One seeded database for the file and a rolled-back transaction per test

@@ -6,7 +6,7 @@ import {
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifest-types";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 
 describe("offline manifest policy", () => {
   it("carries the implied flag through serialization", () => {

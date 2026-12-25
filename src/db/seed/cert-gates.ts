@@ -20,6 +20,31 @@ import { shopCrew } from "./crew-rows";
 import { paperRelease, signingNames } from "./paper-release";
 import { reviewedBy } from "./review";
 
+type CertGateContext = {
+  customers: { id: string }[];
+  siteByName: Map<string, typeof diveSites.$inferSelect>;
+  courseRows: (typeof courses.$inferSelect)[];
+  instructorId: string;
+  captainId: string | undefined;
+  /**
+   * Who has the wheel on the two-day Advanced Open Water course. Its second
+   * leg runs 08:00–16:00 local on the same day as
+   * `Two-Tank Reef — French Reef & Molasses`, so rostering the shop's one
+   * captain on both put him on two hulls at once — refused by `setTripCrew`,
+   * and reported by the standing-clash marker on the demo board. The charter keeps its usual
+   * crew; the course gets the owner.
+   */
+  ownerId: string;
+  divemasterId: string | undefined;
+  waiverTemplate: {
+    id: string;
+    title: string;
+    version: number;
+    materialGeneration: number;
+    body: string;
+  };
+};
+
 /**
  * **The four boats that say no, and the one that must not.**
  *
@@ -59,53 +84,33 @@ import { reviewedBy } from "./review";
  * scenarios — see `clock.ts`), and the only difference this scenario makes
  * to the fixture is the rows it adds itself.
  */
-// length-ok: over the limit when the rule was set
 export async function seedCertGates(
   db: DbExecutor,
   shopId: string,
-  ctx: {
-    customers: { id: string }[];
-    siteByName: Map<string, typeof diveSites.$inferSelect>;
-    courseRows: (typeof courses.$inferSelect)[];
-    instructorId: string;
-    captainId: string | undefined;
-    /**
-     * Who has the wheel on the two-day Advanced Open Water course. Its second
-     * leg runs 08:00–16:00 local on the same day as
-     * `Two-Tank Reef — French Reef & Molasses`, so rostering the shop's one
-     * captain on both put him on two hulls at once — refused by `setTripCrew`,
-     * and reported by the standing-clash marker on the demo board. The charter keeps its usual
-     * crew; the course gets the owner.
-     */
-    ownerId: string;
-    divemasterId: string | undefined;
-    waiverTemplate: {
-      id: string;
-      title: string;
-      version: number;
-      materialGeneration: number;
-      body: string;
-    };
-  },
+  ctx: CertGateContext,
 ): Promise<void> {
-  const { customers, siteByName, courseRows, instructorId, captainId, divemasterId, ownerId } = ctx;
+  await seedTopRungDiver(db, shopId, ctx.instructorId);
+  const tripDefs = gateTripDefs(ctx.courseRows, ctx.siteByName.get("USCGC Duane"));
+  const insertedTrips = await insertGateTrips(db, shopId, tripDefs);
+  await planGateTrips(db, shopId, insertedTrips, tripDefs, ctx.siteByName);
+  await crewGateTrips(db, shopId, insertedTrips, ctx);
+  await seatGateTrips(db, shopId, insertedTrips, tripDefs, ctx);
+}
 
-  // The two departures that carry a *site's* own gate need the Duane to exist;
-  // the rest name their site by the same string `siteByName` is keyed on.
-  const duane = siteByName.get("USCGC Duane");
-  const advancedCourse = courseRows.find((course) => course.title === "Advanced Open Water Diver");
+type GateTrip = typeof tripsWithDeleted.$inferSelect;
 
-  /**
-   * A diver whose card sits at the very top of the ladder and who holds no
-   * specialty card at all. Nothing about her rung can explain a refusal, so the
-   * one she gets on the Duane is unambiguously about the Deep card — the case
-   * `shared.tripAdmission.cards` exists for, and the one no seeded diver could
-   * produce before (every diver missing a Deep card was also short of the
-   * level, so the two sentences always rendered together).
-   *
-   * Booked on nothing, like Hana Kobayashi and for the same reason: carding her
-   * cannot flip any seeded trip's readiness, manifest, or Today queue.
-   */
+/**
+ * A diver whose card sits at the very top of the ladder and who holds no
+ * specialty card at all. Nothing about her rung can explain a refusal, so the
+ * one she gets on the Duane is unambiguously about the Deep card — the case
+ * `shared.tripAdmission.cards` exists for, and the one no seeded diver could
+ * produce before (every diver missing a Deep card was also short of the
+ * level, so the two sentences always rendered together).
+ *
+ * Booked on nothing, like Hana Kobayashi and for the same reason: carding her
+ * cannot flip any seeded trip's readiness, manifest, or Today queue.
+ */
+async function seedTopRungDiver(db: DbExecutor, shopId: string, reviewerId: string): Promise<void> {
   const [instructorDiver] = await db
     .insert(peopleWithRemoved)
     .values({
@@ -127,44 +132,51 @@ export async function seedCertGates(
     level: "instructor" as const,
     identifier: "DEMO-GATE-0001",
     status: "verified" as const,
-    ...reviewedBy(ctx.instructorId),
+    ...reviewedBy(reviewerId),
     createdAt: nextCreatedAt(),
   });
+}
 
-  type GateTripDef = {
-    title: string;
-    description: string;
-    startsAt: Date;
-    endsAt: Date;
-    capacity: number;
-    plannedDives: number;
-    siteName?: string;
-    courseId?: string;
-    /** The trip's own row — the site's inherent gate merges in at read time. */
-    minimumCertificationLevel: (typeof courses.$inferSelect)["minimumCertificationLevel"];
-    requiredSpecialties: DiveSpecialty[];
-    requiresNitrox: boolean;
-    /** Indexes into the seeded diver list — divers who *do* clear this gate. */
-    roster: number[];
-    /** Every meeting window, when a session meets on more than one day. */
-    days?: Array<{ startsAt: Date; endsAt: Date }>;
-  };
+type GateTripDef = {
+  title: string;
+  description: string;
+  startsAt: Date;
+  endsAt: Date;
+  capacity: number;
+  plannedDives: number;
+  siteName?: string;
+  courseId?: string;
+  coursePriceCents?: number | null;
+  /** The trip's own row — the site's inherent gate merges in at read time. */
+  minimumCertificationLevel: (typeof courses.$inferSelect)["minimumCertificationLevel"];
+  requiredSpecialties: DiveSpecialty[];
+  requiresNitrox: boolean;
+  /** Indexes into the seeded diver list — divers who *do* clear this gate. */
+  roster: number[];
+  /** Every meeting window, when a session meets on more than one day. */
+  days?: Array<{ startsAt: Date; endsAt: Date }>;
+};
 
-  /**
-   * Days 29-32 on purpose. Every seeded course session already claims a window
-   * of Marcus's (days 4, 8, 9-11, 12, 13, 15-17, 20-21, 26-27, and the far-out
-   * ones), and days 22 and 24 are reserved by specs that create their own
-   * Marcus-crewed session — 29 and 30 are clear of all of them. It also keeps
-   * these departures off the public schedule's first page and out of the
-   * current month's calendar, so they add a boat to the board without
-   * rearranging the surfaces a visitor sees first.
-   *
-   * Remaining-seat counts avoid the two the e2e fleet matches trips by: no
-   * seeded trip may read "3 spots left" but today's reef trip, none may leave
-   * six (a spec creates its own six-seat boat), and none may read Full but the
-   * wreck charter.
-   */
-  const tripDefs: GateTripDef[] = [
+/**
+ * Days 29-32 on purpose. Every seeded course session already claims a window
+ * of Marcus's (days 4, 8, 9-11, 12, 13, 15-17, 20-21, 26-27, and the far-out
+ * ones), and days 22 and 24 are reserved by specs that create their own
+ * Marcus-crewed session — 29 and 30 are clear of all of them. It also keeps
+ * these departures off the public schedule's first page and out of the
+ * current month's calendar, so they add a boat to the board without
+ * rearranging the surfaces a visitor sees first.
+ *
+ * Remaining-seat counts avoid the two the e2e fleet matches trips by: no
+ * seeded trip may read "3 spots left" but today's reef trip, none may leave
+ * six (a spec creates its own six-seat boat), and none may read Full but the
+ * wreck charter.
+ */
+function gateTripDefs(
+  courseRows: CertGateContext["courseRows"],
+  duane: typeof diveSites.$inferSelect | undefined,
+): GateTripDef[] {
+  const advancedCourse = courseRows.find((course) => course.title === "Advanced Open Water Diver");
+  return [
     ...(advancedCourse && duane
       ? [
           {
@@ -177,6 +189,7 @@ export async function seedCertGates(
             plannedDives: 3,
             siteName: "USCGC Duane",
             courseId: advancedCourse.id,
+            coursePriceCents: advancedCourse.priceCents,
             // The course's own catalog baseline, verbatim — the same rule
             // `createTrip` applies to any session. The Duane's AOW + Deep is
             // the site's rule for the dive and is deliberately *not* an
@@ -244,12 +257,14 @@ export async function seedCertGates(
       roster: [18, 19],
     },
   ];
+}
 
-  const tripDefSite = (index: number) => {
-    const name = tripDefs[index]?.siteName;
-    return name ? (siteByName.get(name)?.id ?? null) : null;
-  };
-  const insertedTrips = await db
+async function insertGateTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripDefs: readonly GateTripDef[],
+): Promise<GateTrip[]> {
+  return db
     .insert(tripsWithDeleted)
     .values(
       tripDefs.map((def) => ({
@@ -263,14 +278,23 @@ export async function seedCertGates(
         plannedDives: def.plannedDives,
         // Priced like the rest of the demo board:
         // the course session at its catalog price, a charter at a gated boat's.
-        priceCents:
-          def.courseId && advancedCourse?.id === def.courseId && advancedCourse.priceCents != null
-            ? null
-            : 12500,
+        priceCents: def.courseId && def.coursePriceCents != null ? null : 12500,
       })),
     )
     .returning();
+}
 
+async function planGateTrips(
+  db: DbExecutor,
+  shopId: string,
+  insertedTrips: readonly GateTrip[],
+  tripDefs: readonly GateTripDef[],
+  siteByName: CertGateContext["siteByName"],
+): Promise<void> {
+  const tripDefSite = (index: number) => {
+    const name = tripDefs[index]?.siteName;
+    return name ? (siteByName.get(name)?.id ?? null) : null;
+  };
   await db.insert(tripScheduleDays).values(
     insertedTrips.flatMap((trip, i) => {
       const def = tripDefs[i];
@@ -309,14 +333,21 @@ export async function seedCertGates(
       requiresPayment: false,
     })),
   );
+}
 
+async function crewGateTrips(
+  db: DbExecutor,
+  shopId: string,
+  insertedTrips: readonly GateTrip[],
+  { instructorId, captainId, divemasterId, ownerId }: CertGateContext,
+): Promise<void> {
   type CrewRow = { tripId: string; personId: string; tripRole: TripAssignmentRole };
   await shopCrew(db, shopId).values(
     insertedTrips.flatMap((trip): CrewRow[] => {
       if (trip.courseId) {
         return [
           { tripId: trip.id, personId: instructorId, tripRole: "instructor" as const },
-          // The owner, not the captain — see `ownerId` above. A course session
+          // The owner, not the captain — see `ownerId` in the context. A course session
           // still has somebody driving it, which is the thing the seeded
           // roster is careful about (`trips.ts`: "a boat with nobody
           // driving it").
@@ -339,7 +370,16 @@ export async function seedCertGates(
       ];
     }),
   );
+}
 
+async function seatGateTrips(
+  db: DbExecutor,
+  shopId: string,
+  insertedTrips: readonly GateTrip[],
+  tripDefs: readonly GateTripDef[],
+  ctx: CertGateContext,
+): Promise<void> {
+  const { customers, instructorId } = ctx;
   const insertedBookings = await db
     .insert(bookings)
     .values(

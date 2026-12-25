@@ -3,7 +3,7 @@ import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { listShopIncidentReports } from "@/db/safety/incident-reports";
+import { listShopIncidentReports } from "@/db/safety/incident-report-reads";
 import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEvents,

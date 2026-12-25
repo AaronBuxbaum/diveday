@@ -1,10 +1,20 @@
-import { PaperWaiverControl } from "@/components/PaperWaiverControl";
-import { paperWaiverCopy } from "@/components/paper-waiver-copy";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { PaperWaiverControl } from "@/app/shop/[shopSlug]/_components/PaperWaiverControl";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { markWaiverInPersonAction } from "../waiver-actions";
 import type { DiverProfile } from "./shared";
+
+const PAPER_RELEASE_WORDS = [
+  "shared.paperWaiver",
+  "shared.guardian.relationshipOption",
+  "words.busy.recording",
+  "words.dismiss.neverMind",
+  "divers.notices.waiverMedicalAttestation",
+  "divers.notices.waiverGuardianName",
+  "divers.notices.waiverIdentityUnconfirmed",
+  "divers.notices.waiverError",
+] as const;
 
 /**
  * "Mark signed on paper" on the diver's own record. A minor's release names its co-signer, measured
@@ -14,28 +24,30 @@ import type { DiverProfile } from "./shared";
 export function PaperReleaseForm({
   diver,
   personId,
-  t,
+  locale,
   timezone,
   defaultOpen,
 }: {
   diver: DiverProfile;
   personId: string;
-  t: StaffTranslator;
+  locale: string;
   timezone: string;
   defaultOpen: boolean;
 }) {
   return (
-    <PaperWaiverControl
-      action={markWaiverInPersonAction.bind(null, personId)}
-      copy={paperWaiverCopy(t, "diver")}
-      requiresGuardian={guardianSignatureRequired(
-        diver.person.dateOfBirth,
-        signingDate(nowDate(), timezone),
-        diver.minorDeclared,
-      )}
-      variant="secondary"
-      className=""
-      defaultOpen={defaultOpen}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={PAPER_RELEASE_WORDS}>
+      <PaperWaiverControl
+        action={markWaiverInPersonAction.bind(null, personId)}
+        surface="diver"
+        requiresGuardian={guardianSignatureRequired(
+          diver.person.dateOfBirth,
+          signingDate(nowDate(), timezone),
+          diver.minorDeclared,
+        )}
+        variant="secondary"
+        className=""
+        defaultOpen={defaultOpen}
+      />
+    </StaffIntlProvider>
   );
 }

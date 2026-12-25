@@ -4,15 +4,17 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import type { NoticeTone } from "@/components/ui/tone";
 import type { AppDb } from "@/db/client";
 import {
-  COURSE_FORM_MAX_AGE_MAX,
-  COURSE_FORM_MAX_AGE_MIN,
   type CourseFormImpact,
   type CourseFormSummary,
   courseUpcomingEnrollment,
-  listCourseFormAgeBounds,
-  listCourseFormRequirements,
   listCourseForms,
 } from "@/db/training/course-forms";
+import {
+  COURSE_FORM_MAX_AGE_MAX,
+  COURSE_FORM_MAX_AGE_MIN,
+  listCourseFormAgeBounds,
+  listCourseFormRequirements,
+} from "@/db/training/course-forms-requirements";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { courseFormAwaitingText } from "@/lib/training/course-forms";
 import { CourseSection } from "./CourseSection";

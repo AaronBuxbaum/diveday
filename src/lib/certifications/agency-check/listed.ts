@@ -1,19 +1,8 @@
-import {
-  type AgencyPageInput,
-  cardNumberOn,
-  type DiverRecord,
-  datesOn,
-  evidence,
-  hasCardNumber,
-  keptRecordWords,
-  MONTH_NAMES,
-  NAME_PART_LABELS,
-  RECORD_LINE_WORDS,
-  readAgencyPage,
-  recordPhrases,
-  SPLIT_NAME_EXTRA_WORDS,
-} from "./judge";
+import { type AgencyPageInput, type DiverRecord, readAgencyPage } from "./judge";
+import { NAME_PART_LABELS, SPLIT_NAME_EXTRA_WORDS } from "./name-lines";
+import { datesOn, hasCardNumber, MONTH_NAMES, RECORD_LINE_WORDS } from "./page-text";
 import { AGENCY_CHECKS } from "./query";
+import { cardNumberOn, evidence, keptRecordWords, recordPhrases } from "./record-words";
 import type { AgencyCheckVerdict } from "./verdict";
 import {
   type AgencyListedKind,

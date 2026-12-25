@@ -121,13 +121,8 @@ export function RecordComputerDives({
                 samples={dive.samples}
                 unit={feet ? "ft" : "m"}
                 className="mt-3 h-auto w-full"
-                labels={{
-                  stop: (stopMinutes) => t("recap.profile.stop", { minutes: stopMinutes }),
-                  max: t("recap.profile.max", {
-                    depth: depthText(t, dive.maxMeters, shop.depthUnit),
-                  }),
-                  minutes: t("recap.profile.axisMinutes"),
-                }}
+                deepest={depthText(t, dive.maxMeters, shop.depthUnit)}
+                t={t}
               />
             ) : null}
           </section>

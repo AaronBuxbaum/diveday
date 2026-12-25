@@ -1,5 +1,6 @@
 import { fieldOf } from "@/lib/platform/unknown-value";
-import type { OfflineManifestPayload, OfflineManifestSnapshotResponse } from "./offline-manifests";
+import type { OfflineManifestSnapshotResponse } from "./offline-manifest-identity";
+import type { OfflineManifestPayload } from "./offline-manifests";
 
 export function isOfflineManifestPayload(value: unknown): value is OfflineManifestPayload {
   return (

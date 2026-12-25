@@ -11,35 +11,13 @@ import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/compone
 import { RawImage } from "@/components/ui/RawImage";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { isBoatModeOn, setBoatMode } from "@/lib/platform/boat-mode";
 import { motionMs } from "@/lib/platform/motion";
 import { tellUsMailto, tellUsPath } from "@/lib/platform/tell-us";
 import { forgetThisDevice } from "./forget-device";
 
-export type ShopIdentityMenuCopy = {
-  // copy-type-ok: there when the rule was set
-  boatMode: string;
-  // copy-type-ok: there when the rule was set
-  language: string;
-  /** "Account settings": the reader's own sign-in page. */
-  // copy-type-ok: there when the rule was set
-  accountSettings: string;
-  // copy-type-ok: there when the rule was set
-  signOut: string;
-  // copy-type-ok: there when the rule was set
-  signOutConfirm: string;
-  // copy-type-ok: there when the rule was set
-  signOutPending: string;
-  /** "Send feedback": the row that opens a note to DiveDay support. */
-  // copy-type-ok: there when the rule was set
-  tellUs: string;
-  /** The note's subject, the shop's slug already in it. */
-  // copy-type-ok: there when the rule was set
-  tellUsSubject: string;
-  /** The body's opening line, with `{path}` where the page's path goes. */
-  // copy-type-ok: there when the rule was set
-  tellUsBody: string;
-};
+export type ShopIdentityMenuCopy = StaffMessages["shared"]["shopNav"];
 
 /**
  * Where "Tell us" writes to, and the shop it is about. Optional, so a test that

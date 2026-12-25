@@ -3,14 +3,11 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { createTrip, daysFromNow, tripPathByTitle } from "./helpers";
+import { daysFromNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  fitDiveSitePhotos,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-} from "./visual-harness";
+import { createTrip, tripPathByTitle } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS } from "./visual-budgets";
+import { capture, fitDiveSitePhotos, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 signedInAsOwner();

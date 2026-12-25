@@ -20,8 +20,8 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { currencyCode } from "./currency";
+import { deals } from "./deals";
 import { contactAddressCheck, emailCheck } from "./email-check";
-import { deals } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
 /**

@@ -25,13 +25,10 @@ import {
   shopStaffer,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { commitContactImport } from "@/test/words-wiring";
-import { issueAndDeliverPersonWaiver, issueAndDeliverWaiver } from "./waiver-issue";
-import {
-  completeWaiver,
-  getWaiverForToken,
-  recordWaiverDraft,
-  waiverLinkDoor,
-} from "./waivers-completion";
+import { getWaiverForToken, waiverLinkDoor } from "./waiver-doors";
+import { issueAndDeliverWaiver } from "./waiver-issue";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
+import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,

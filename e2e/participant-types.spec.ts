@@ -1,20 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  manifestRow,
-  openTripAboutRow,
-  openTripFromBoard,
-  openTripTab,
-  signInAsOwner,
-  signOut,
-} from "./helpers";
+import { daysFromNow, e2eNow, signInAsOwner, signOut } from "./helpers";
 import { guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
+import { createTrip, openTripAboutRow, openTripFromBoard, openTripTab } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

@@ -1,4 +1,4 @@
-import { buildIndex, isPainted, isVisible, visualLeft } from "./analyze.mjs";
+import { buildIndex, isPainted, isVisible, visualLeft } from "./page-index.mjs";
 
 const has = (el, classes) => {
   const tokens = new Set(String(el?.cls || "").split(/\s+/));

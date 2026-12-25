@@ -1,34 +1,36 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
-import { openIfClosed } from "./dom-helpers";
-import { expect, signedInAsOwner, test } from "./fixtures";
-import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
 import {
   bookOpenWaterSession,
-  createTrip,
-  daysFromNow,
-  findTripOnBoard,
+  requireCourseForm,
+  scheduleCrewedOpenWaterSession,
+  writeCourseForm,
+} from "./course-session-helpers";
+import {
   openBoatCheck,
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
+  personPanel,
+} from "./deck-helpers";
+import { openIfClosed } from "./dom-helpers";
+import { expect, signedInAsOwner, test } from "./fixtures";
+import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
+import { daysFromNow, signInAsOwner, signOut } from "./helpers";
+import { openRosterNotes } from "./roster-helpers";
+import {
+  createTrip,
+  findTripOnBoard,
   openRosterRow,
   openTripAboutRow,
   openTripActivity,
   openTripTab,
-  personPanel,
-  requireCourseForm,
-  scheduleCrewedOpenWaterSession,
   seatFromRoster,
-  signInAsOwner,
-  signOut,
   tripPathByTitle,
-  writeCourseForm,
-} from "./helpers";
-import { openRosterNotes } from "./roster-helpers";
+} from "./trip-page-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
-import { liveRosterConfirmation } from "./visual-harness";
+import { liveRosterConfirmation } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 const REEF = "Two-Tank Reef — Molasses & French";

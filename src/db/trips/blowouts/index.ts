@@ -9,13 +9,7 @@
  */
 
 /** Who may call a whole day off: the day blow-out page's gate (`requireShopSurface`'s `allow`). */
-export {
-  type BlowoutRefundMode,
-  callDayBlowout,
-  callTripBlowout,
-  resumeTripBlowout,
-  type SendSummary,
-} from "./call";
+export { callDayBlowout, callTripBlowout, resumeTripBlowout } from "./call";
 export {
   type BlowoutDiverState,
   type DayBlowoutDepartureRow,
@@ -29,3 +23,4 @@ export {
   type WeatherCalls,
   weatherCallsInWindow,
 } from "./reads";
+export type { BlowoutRefundMode, SendSummary } from "./send";

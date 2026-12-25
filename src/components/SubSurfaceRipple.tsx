@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { StaffMessages } from "@/i18n/staff-messages";
 
-// copy-type-ok: there when the rule was set
-export type SubSurfaceRippleCopy = { iconTitle: string; message: string };
+export type SubSurfaceRippleCopy = StaffMessages["shared"]["subSurfaceRipple"];
 
 /**
  * Plays a full-screen completion ripple the instant `complete` flips from

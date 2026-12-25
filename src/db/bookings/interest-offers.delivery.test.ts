@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { insertInterest, insertPerson } from "@/test/rows";
 
 const fileCtx = fileScopedShopContext();
@@ -19,17 +20,13 @@ const fileCtx = fileScopedShopContext();
  * test environment otherwise degrades to the composer fallback before either
  * question is asked.
  */
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
-  return { ...actual, sendNotification: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("@/db/messages/notifications");
+let email = fakeEmail();
+
 const { getCourseBySlug } = await import("@/features/training/courses/store");
 const { listBookableDivers } = await import("@/features/people/divers/store");
 const { capabilities, notificationSendQueue, interests, peopleWithRemoved } = await import(
@@ -101,15 +98,14 @@ async function answerToRequest(ctx: Awaited<ReturnType<typeof context>>, email: 
 }
 
 function sent(): Notification {
-  const call = vi.mocked(sendNotification).mock.calls.at(-1);
-  if (!call) throw new Error("nothing was sent");
-  return call[1];
+  const notification = email.sent.at(-1);
+  if (!notification) throw new Error("nothing was sent");
+  return notification;
 }
 
 describe("deliverSeatOffer", () => {
   beforeEach(() => {
-    vi.mocked(sendNotification).mockReset();
-    vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+    email = fakeEmail();
   });
 
   it("sends a cold invitation as commercial mail, with a working unsubscribe link for that diver", async () => {
@@ -117,12 +113,16 @@ describe("deliverSeatOffer", () => {
     const { interestId, personId } = await directInvitation(ctx);
 
     await expect(
-      deliverSeatOffer(ctx.db, {
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        tripId: ctx.trip.id,
-        interestId,
-      }),
+      deliverSeatOffer(
+        ctx.db,
+        {
+          shopId: ctx.shop.id,
+          shopSlug: ctx.shop.slug,
+          tripId: ctx.trip.id,
+          interestId,
+        },
+        email.provider,
+      ),
     ).resolves.toBe("sent");
 
     const notification = sent();
@@ -147,14 +147,18 @@ describe("deliverSeatOffer", () => {
       .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
-      deliverSeatOffer(ctx.db, {
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        tripId: ctx.trip.id,
-        interestId,
-      }),
+      deliverSeatOffer(
+        ctx.db,
+        {
+          shopId: ctx.shop.id,
+          shopSlug: ctx.shop.slug,
+          tripId: ctx.trip.id,
+          interestId,
+        },
+        email.provider,
+      ),
     ).resolves.toBe("fallback");
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(email.sent).toEqual([]);
   });
 
   it("does not email a cold invitation to a diver who opted out, and says so", async () => {
@@ -166,15 +170,19 @@ describe("deliverSeatOffer", () => {
       .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
-      deliverSeatOffer(ctx.db, {
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        tripId: ctx.trip.id,
-        interestId,
-      }),
+      deliverSeatOffer(
+        ctx.db,
+        {
+          shopId: ctx.shop.id,
+          shopSlug: ctx.shop.slug,
+          tripId: ctx.trip.id,
+          interestId,
+        },
+        email.provider,
+      ),
     ).resolves.toBe("opted_out");
 
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(email.sent).toEqual([]);
     // No link minted for a mail that never went.
     const tokens = await ctx.db
       .select({ personId: capabilities.personId })
@@ -196,12 +204,16 @@ describe("deliverSeatOffer", () => {
       .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
-      deliverSeatOffer(ctx.db, {
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        tripId: ctx.trip.id,
-        interestId,
-      }),
+      deliverSeatOffer(
+        ctx.db,
+        {
+          shopId: ctx.shop.id,
+          shopSlug: ctx.shop.slug,
+          tripId: ctx.trip.id,
+          interestId,
+        },
+        email.provider,
+      ),
     ).resolves.toBe("sent");
 
     const notification = sent();
@@ -226,7 +238,7 @@ describe("deliverSeatOffer", () => {
         tripId: ctx.trip.id,
         interestId,
       };
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("sent");
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("sent");
       return { ctx, input };
     }
 
@@ -242,9 +254,9 @@ describe("deliverSeatOffer", () => {
       const { ctx, input } = await sentOnce();
       const stamped = await stampOf(ctx, input.interestId);
 
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("already_sent");
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("already_sent");
 
-      expect(sendNotification).toHaveBeenCalledTimes(1);
+      expect(email.sent).toHaveLength(1);
       // The refusal neither mints another link nor moves the window forward.
       const tokens = await ctx.db
         .select()
@@ -269,12 +281,12 @@ describe("deliverSeatOffer", () => {
       };
 
       const outcomes = await Promise.all([
-        deliverSeatOffer(ctx.db, input),
-        deliverSeatOffer(ctx.db, input),
+        deliverSeatOffer(ctx.db, input, email.provider),
+        deliverSeatOffer(ctx.db, input, email.provider),
       ]);
 
       expect(outcomes.sort()).toEqual(["already_sent", "sent"]);
-      expect(sendNotification).toHaveBeenCalledTimes(1);
+      expect(email.sent).toHaveLength(1);
     });
 
     it("sends on the next submit when the last one's mail did not go, still marked contacted", async () => {
@@ -286,16 +298,13 @@ describe("deliverSeatOffer", () => {
         tripId: ctx.trip.id,
         interestId,
       };
-      vi.mocked(sendNotification).mockResolvedValueOnce({
-        status: "failed",
-        retryable: false,
-        errorCode: "rejected",
-      });
+      const refused = fakeEmail({ status: "failed", retryable: false, errorCode: "rejected" });
 
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("fallback");
+      await expect(deliverSeatOffer(ctx.db, input, refused.provider)).resolves.toBe("fallback");
+      expect(refused.sent).toHaveLength(1);
       expect(await stampOf(ctx, interestId)).toBeInstanceOf(Date);
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("sent");
-      expect(sendNotification).toHaveBeenCalledTimes(2);
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("sent");
+      expect(email.sent).toHaveLength(1);
     });
 
     it("keeps the window when the mail is queued for retry, so a staff retry cannot send a second", async () => {
@@ -307,11 +316,6 @@ describe("deliverSeatOffer", () => {
         tripId: ctx.trip.id,
         interestId,
       };
-      // The real send, so a thrown provider error lands on the retry queue.
-      const actual = await vi.importActual<typeof import("@/db/messages/notifications")>(
-        "@/db/messages/notifications",
-      );
-      vi.mocked(sendNotification).mockImplementation(actual.sendNotification);
       let calls = 0;
       const provider = {
         async send() {
@@ -337,10 +341,10 @@ describe("deliverSeatOffer", () => {
           .where(eq(interests.id, input.interestId));
 
       await at(23);
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("already_sent");
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("already_sent");
       await at(24);
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("sent");
-      expect(sendNotification).toHaveBeenCalledTimes(2);
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("sent");
+      expect(email.sent).toHaveLength(2);
     });
 
     it("leaves a reply to a diver's own date request unthrottled", async () => {
@@ -353,9 +357,9 @@ describe("deliverSeatOffer", () => {
         interestId,
       };
 
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("sent");
-      await expect(deliverSeatOffer(ctx.db, input)).resolves.toBe("sent");
-      expect(sendNotification).toHaveBeenCalledTimes(2);
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("sent");
+      await expect(deliverSeatOffer(ctx.db, input, email.provider)).resolves.toBe("sent");
+      expect(email.sent).toHaveLength(2);
     });
   });
 });

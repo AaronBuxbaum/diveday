@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { fakePromotions } from "@/test/fakes";
+import { fakeEmail, fakePromotions } from "@/test/fakes";
 import { insertInterest } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
@@ -15,20 +15,16 @@ const ctx = fileScopedShopContext();
  * before Stripe, the departure rows after it, the interest's own unsubscribe link,
  * and the 24-hour cold-send window a deal skips rather than fails on.
  */
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
-  return { ...actual, sendNotification: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("@/db/messages/notifications");
+let email = fakeEmail();
+
 const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
-const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");
+const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interest-anytime");
 const { deals, interests, peopleWithRemoved } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
@@ -57,13 +53,12 @@ async function context() {
 }
 
 function offered(): Notification[] {
-  return vi.mocked(sendNotification).mock.calls.map((call) => call[1]);
+  return email.sent;
 }
 
 describe("offerSeats with a discount", () => {
   beforeEach(() => {
-    vi.mocked(sendNotification).mockReset();
-    vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+    email = fakeEmail();
   });
 
   it("writes the promo pending before Stripe, then a departure row per diver, then sends", async () => {
@@ -92,7 +87,7 @@ describe("offerSeats with a discount", () => {
         interestIds: [joined.interestId],
         discount: { percent: 25 },
       },
-      undefined,
+      email.provider,
       promotions,
     );
 
@@ -156,7 +151,7 @@ describe("offerSeats with a discount", () => {
         interestIds: [joined.interestId],
         discount: { percent: 25 },
       },
-      undefined,
+      email.provider,
       fakePromotions(),
     );
 
@@ -197,7 +192,7 @@ describe("offerSeats with a discount", () => {
         interestIds: [taken.interestId, free.interestId],
         discount: { percent: 25 },
       },
-      undefined,
+      email.provider,
       fakePromotions(),
     );
 
@@ -222,12 +217,16 @@ describe("offerSeats with a discount", () => {
       declaration: { noCertification: true, nitrox: false },
     });
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [uncertified.interestId],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [uncertified.interestId],
+      },
+      email.provider,
+    );
 
     expect(outcome.results).toEqual([{ interestId: uncertified.interestId, delivery: "fallback" }]);
     expect(offered()).toHaveLength(0);
@@ -240,12 +239,16 @@ describe("offerSeats with a discount", () => {
     const joined = await askAnytime(db, { shopId: shop.id, ...nora, declaration: openWater });
     const promosBefore = (await db.select().from(deals)).length;
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [joined.interestId],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [joined.interestId],
+      },
+      email.provider,
+    );
 
     expect(outcome.deal).toBeUndefined();
     expect(outcome.results).toEqual([{ interestId: joined.interestId, delivery: "sent" }]);
@@ -265,8 +268,7 @@ describe("offerSeats with a discount", () => {
  */
 describe("offerSeats on a rehearsal", () => {
   beforeEach(() => {
-    vi.mocked(sendNotification).mockReset();
-    vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+    email = fakeEmail();
   });
 
   it.each([
@@ -297,7 +299,7 @@ describe("offerSeats on a rehearsal", () => {
         interestIds: [joined.interestId],
         discount,
       },
-      undefined,
+      email.provider,
       promotions,
     );
 

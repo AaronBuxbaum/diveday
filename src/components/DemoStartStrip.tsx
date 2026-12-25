@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
+import type { DiverMessages } from "@/i18n/messages";
 
 /**
  * The eyebrow's rung, spelled here rather than imported from `ShopPageHeader`:
@@ -13,12 +14,7 @@ import { useHydrated } from "@/components/use-hydrated";
 const EYEBROW_CLASS =
   "text-[0.6875rem] leading-normal font-bold tracking-[0.16em] uppercase text-primary";
 
-export interface DemoStartCopy {
-  // copy-type-ok: there when the rule was set
-  startTitle: string;
-  // copy-type-ok: there when the rule was set
-  dismissStarts: string;
-}
+export type DemoStartCopy = Pick<DiverMessages["demo"], "startTitle" | "dismissStarts">;
 
 /**
  * Dismissal is stored on the demo shop (a demo is minted per visitor), so it

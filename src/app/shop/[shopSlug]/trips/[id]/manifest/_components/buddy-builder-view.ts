@@ -1,8 +1,5 @@
-import {
-  type listTripBuddyTeams,
-  type PartyTeamPlan,
-  partyConfirmKey,
-} from "@/db/boarding/buddy-teams";
+import { type PartyTeamPlan, partyConfirmKey } from "@/db/boarding/buddy-team-parties";
+import type { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { partyLeftReasonText } from "@/i18n/buddy-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ManifestBuddyTeam, TripManifest } from "@/lib/boarding/manifest-types";

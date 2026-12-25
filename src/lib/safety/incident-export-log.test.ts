@@ -8,9 +8,9 @@ import {
 import {
   buildIncidentExport,
   hasRollCallEntries,
-  incidentExportContentHash,
   rosterChangeFromActivity,
 } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /**
  * **Seats changed after the boat was due out, and the reports the shop holds**.

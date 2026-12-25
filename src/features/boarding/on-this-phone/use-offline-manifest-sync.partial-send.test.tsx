@@ -1,3 +1,4 @@
+import { claimOfflineManifestSnapshot } from "@/lib/boarding/offline-manifest-identity";
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -8,10 +9,7 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
-import {
-  claimOfflineManifestSnapshot,
-  type OfflineManifestEnvelope,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { router } from "@/test/client-navigation";
 import { anOfflineManifestEnvelope, anOfflineRollCallEvent } from "@/test/offline-manifest";
 import { useOfflineManifestSync } from "./use-offline-manifest-sync";

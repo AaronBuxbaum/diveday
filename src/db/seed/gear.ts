@@ -9,6 +9,7 @@ import {
 } from "@/db/schema";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import {
+  type CalendarDate,
   calendarDateInTimezone,
   shiftCalendarDate,
   shiftCalendarDateMonths,
@@ -26,7 +27,6 @@ import { nowDate } from "@/lib/time/clock";
  * page have a live assignment to show. Dates are relative to the (frozen in
  * e2e) clock so every render is pixel-stable.
  */
-// length-ok: over the limit when the rule was set
 export async function seedGear(
   db: DbExecutor,
   shopId: string,
@@ -37,7 +37,6 @@ export async function seedGear(
   },
 ): Promise<void> {
   const today = calendarDateInTimezone(nowDate(), ctx.timezone);
-  const months = (count: number) => shiftCalendarDateMonths(today, count);
 
   const inserted = await db
     .insert(gearItems)
@@ -61,11 +60,22 @@ export async function seedGear(
     return unit.id;
   };
 
-  // Care history: regulators and BCDs on an annual bench cycle at staggered
-  // dates, tanks on VIP + hydro clocks and an O2 cleaning. AL80-03's
-  // inspection lands inside the due-soon window so the register shows the
-  // amber grammar without putting a row on Today; Reg #4's pull is recorded
-  // as the condition note that benched it.
+  await db.insert(gearServiceEvents).values(careHistory(shopId, today, idOf));
+
+  await reserveForTheWreck(db, shopId, ctx, idOf);
+}
+
+// Care history: regulators and BCDs on an annual bench cycle at staggered
+// dates, tanks on VIP + hydro clocks and an O2 cleaning. AL80-03's
+// inspection lands inside the due-soon window so the register shows the
+// amber grammar without putting a row on Today; Reg #4's pull is recorded
+// as the condition note that benched it.
+function careHistory(
+  shopId: string,
+  today: CalendarDate,
+  idOf: (label: string) => string,
+): (typeof gearServiceEvents.$inferInsert)[] {
+  const months = (count: number) => shiftCalendarDateMonths(today, count);
   const serviceRows: (typeof gearServiceEvents.$inferInsert)[] = [];
   const annual = (label: string, kind: "service" | "visual_inspection", monthsAgo: number) => {
     serviceRows.push({
@@ -151,11 +161,18 @@ export async function seedGear(
     servicedOn: shiftCalendarDate(today, -2),
     note: "Pulled from the wall — free-flow reported after the morning boat.",
   });
-  await db.insert(gearServiceEvents).values(serviceRows);
+  return serviceRows;
+}
 
-  // A few units already spoken for on the upcoming wreck trip, so the
-  // register's "where it is" column and that trip's prep page both have a
-  // live assignment to show from day one.
+// A few units already spoken for on the upcoming wreck trip, so the
+// register's "where it is" column and that trip's prep page both have a
+// live assignment to show from day one.
+async function reserveForTheWreck(
+  db: DbExecutor,
+  shopId: string,
+  ctx: Parameters<typeof seedGear>[2],
+  idOf: (label: string) => string,
+): Promise<void> {
   const wreck = ctx.tripRows.find((trip) => trip.title === "Wreck Trip — Spiegel Grove");
   if (!wreck) return;
   const wreckBookings = ctx.bookingRows

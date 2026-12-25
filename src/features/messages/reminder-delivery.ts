@@ -1,15 +1,15 @@
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import { issueBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordNotificationDelivery, sendNotification } from "@/db/messages/notifications";
 import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { correctFlySafeForBooking } from "@/db/safety/fly-safe-correction";
 import {
-  correctFlySafeForBooking,
   deliveryCarriesFigure,
   discardRefusedFlySafeExposure,
   prepareFlySafeExposure,
   rememberFlySafeTold,
-} from "@/db/safety/fly-safe-correction";
+} from "@/db/safety/fly-safe-told";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {

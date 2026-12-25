@@ -4,7 +4,7 @@ import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api
 import type {
   OfflineManifestSnapshotRequest,
   OfflineManifestSnapshotResponse,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-manifest-identity";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";
 

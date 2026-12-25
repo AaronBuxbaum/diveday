@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
-  canRecordOfflineStatus,
-  isOfflineManifestExpired,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
+} from "./offline-manifest-latest-records";
+import {
+  canRecordOfflineStatus,
+  isOfflineManifestExpired,
   offlineManifestAge,
   offlineManifestExpiresAt,
   offlineManifestFreshness,

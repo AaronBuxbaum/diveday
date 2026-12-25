@@ -2,10 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { subscribeManifestEvents } from "@/db/boarding/manifest-events";
 import { getTripManifest } from "@/db/boarding/manifests";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { cancelBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import {
   activityEvents,
@@ -29,8 +27,9 @@ import {
   markSeat,
   seatBlockerCodes,
 } from "@/test/training-mark-context";
-import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
 import { signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import { recordPaperCourseForm } from "./course-forms-sign";
 import { clearTrainingDive } from "./training-marks";
 
 // Each gate a reviewer found open.

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { RollCallEvidencePanel } from "./RollCallEvidencePanel";
+
+const t = staffTranslator("en-US");
 
 it("labels the shop's zone while retaining each original statement's attribution and raw instant", () => {
   const { container } = render(
@@ -9,12 +12,8 @@ it("labels the shop's zone while retaining each original statement's attribution
       checkpoint="departure"
       locale="en-US"
       timeZone="America/New_York"
-      copy={{
-        heading: "Check these marks",
-        unknownDay: "Unknown day",
-        unknownOrder: "Unknown order",
-        statuses: { boarded: "Aboard", not_boarded: "Not back aboard", cleared: "Taken back" },
-      }}
+      personName="Ana"
+      t={t}
       context={{
         conflict: true,
         orderingUnknown: false,
@@ -52,7 +51,7 @@ it("labels the shop's zone while retaining each original statement's attribution
   expect(times[0].textContent).toContain("10:00 AM EDT");
   expect(times[1].textContent).toContain("10:05 AM EDT");
   expect(screen.getByText(/Aboard reporter/).closest("li")).toHaveTextContent("Aboard");
-  expect(screen.getByText(/Missing reporter/).closest("li")).toHaveTextContent("Not back aboard");
+  expect(screen.getByText(/Missing reporter/).closest("li")).toHaveTextContent("Did not board");
 });
 
 it.each([
@@ -61,7 +60,10 @@ it.each([
 ] as const)(
   "keeps the at-risk statement first at %s regardless of input order",
   (checkpoint, risk, other) => {
-    const labels = { boarded: "Aboard", not_boarded: "Not aboard", cleared: "Taken back" };
+    const labels = {
+      boarded: "Aboard",
+      not_boarded: checkpoint === "departure" ? "Did not board" : "Not back aboard",
+    };
     const evidence = [
       {
         id: "a",
@@ -94,12 +96,8 @@ it.each([
         checkpoint={checkpoint}
         locale="en-US"
         timeZone="America/New_York"
-        copy={{
-          heading: "Check",
-          unknownDay: "Unknown day",
-          unknownOrder: "Unknown order",
-          statuses: labels,
-        }}
+        personName="Ana"
+        t={t}
         context={{
           conflict: true,
           orderingUnknown: true,
@@ -118,11 +116,11 @@ it.each([
     expect(rows()[0]).toContain(labels[risk]);
     expect(rows()[0]).toContain("At risk");
     expect(rows()[0]).toContain("Check now");
-    expect(rows()[1]).toContain("Taken back");
+    expect(rows()[1]).toContain("Mark taken back");
     expect(rows()[1]).toContain("Withdrawal");
     expect(rows()[2]).toContain(labels[other]);
-    expect(container.textContent).toContain("Unknown order");
-    expect(container.textContent).toContain("Unknown day");
+    expect(container.textContent).toContain(t("manifest.conflicts.unknownOrder"));
+    expect(container.textContent).toContain(t("manifest.conflicts.unknownDay"));
     const first = rows();
     rerender(panel([...evidence].reverse()));
     expect(rows()).toEqual(first);

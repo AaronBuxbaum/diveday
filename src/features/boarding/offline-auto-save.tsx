@@ -11,12 +11,12 @@ import {
   wipeOfflineMedicalAlerts,
 } from "@/features/boarding/offline";
 import {
-  type OfflineManifestPayload,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-manifest-identity";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";

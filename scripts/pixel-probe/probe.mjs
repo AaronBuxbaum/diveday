@@ -1,22 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import {
-  analyzeSnapshot,
-  analyzeStates,
-  buildIndex,
-  censusOf,
-  elementMeta,
-  isVisible,
-  ringCandidates,
-  ringReach,
-  SWEEP_CHECKS,
-  shortHash,
-  takesFocus,
-} from "./analyze.mjs";
+import { analyzeSnapshot } from "./analyze.mjs";
 import { atlasRunDirectory, claimAtlasSignature } from "./atlas.mjs";
+import { SWEEP_CHECKS } from "./catalogue.mjs";
+import { censusOf } from "./census.mjs";
 import { collectGeometry } from "./collect.mjs";
 import { cropRegion, loadRaw, writeClipShot, writeCrop } from "./crop.mjs";
+import { buildIndex, elementMeta, isVisible } from "./page-index.mjs";
+import { ringCandidates, takesFocus } from "./ring-checks.mjs";
 import { settlementContextFor } from "./settlements.mjs";
+import { shortHash } from "./signatures.mjs";
+import { analyzeStates, ringReach } from "./state-checks.mjs";
 import { STALLED, statePass } from "./states.mjs";
 
 /**

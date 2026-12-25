@@ -3,8 +3,6 @@ import { CAPTAIN_NAME } from "../src/db/seed/cast";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
-import { deckReceipt } from "./deck-receipt";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
   offlineCopySaved,
@@ -12,11 +10,16 @@ import {
   openDeckPerson,
   openManifestPerson,
   openOnThisPhone,
-  openTripFromBoard,
-  openTripTab,
   personPanel,
-} from "./helpers";
-import { IDENTITY_ROUTE, rewriteSavedOfflineRecord, savedOfflineRecordFor } from "./visual-harness";
+} from "./deck-helpers";
+import { deckReceipt } from "./deck-receipt";
+import { expect, signedInAsOwner, test } from "./fixtures";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import {
+  IDENTITY_ROUTE,
+  rewriteSavedOfflineRecord,
+  savedOfflineRecordFor,
+} from "./visual-offline-record";
 
 const SIT_OUT_NOTE = "Guest asked to sit out before departure.";
 

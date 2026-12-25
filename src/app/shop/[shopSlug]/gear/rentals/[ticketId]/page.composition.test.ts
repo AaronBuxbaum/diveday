@@ -6,7 +6,7 @@ import { gearReservations, orders, shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
 import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
-import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { SheetDocument } from "../../../print/_components/SheetDocument";

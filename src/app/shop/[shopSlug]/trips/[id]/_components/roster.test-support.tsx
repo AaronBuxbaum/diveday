@@ -273,6 +273,10 @@ export function renderRoster(options: RosterFixtureOptions) {
         "words.busy.restoring",
         "today.helpRequest",
         "today.paymentAction",
+        "shared.paperWaiver",
+        "shared.guardian.relationshipOption",
+        "words.busy.recording",
+        "trips.notices",
       ]}
     >
       <RosterSection {...rosterProps(options)} />

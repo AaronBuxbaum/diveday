@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { courseFormDisplayDigest } from "./course-forms";
+import { courseFormDisplayDigest } from "./course-forms-sign";
 
 vi.mock("@/lib/accounts/auth-secret", () => ({ authSecret: undefined }));
 

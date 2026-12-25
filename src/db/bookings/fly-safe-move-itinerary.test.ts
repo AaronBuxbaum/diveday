@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  correctFlySafeForPerson,
-  recordFlySafeTold,
-  sendFlySafeCorrections,
-} from "@/db/safety/fly-safe-correction";
+import { correctFlySafeForPerson, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import { bookings, notificationSendQueue, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { moveSeat } from "@/features/bookings/seat-diver";

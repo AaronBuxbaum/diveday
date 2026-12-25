@@ -3,16 +3,9 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  findTripOnBoard,
-  openThreadStep,
-  openTripAbout,
-  threadStatus,
-} from "./helpers";
+import { daysFromNow, e2eNow, openThreadStep, threadStatus } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { createTrip, findTripOnBoard, openTripAbout } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

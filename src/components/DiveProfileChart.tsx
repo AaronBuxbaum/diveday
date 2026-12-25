@@ -1,3 +1,4 @@
+import type { DiverTranslator } from "@/i18n/messages";
 import {
   CHART_POINT_LIMIT,
   type ProfileSample,
@@ -10,18 +11,6 @@ import { mustExist } from "@/lib/platform/must-exist";
 const WIDTH = 320;
 const HEIGHT = 164;
 const PAD = { left: 30, right: 8, top: 8, bottom: 34 };
-
-export type DiveProfileLabels = {
-  /** "Safety stop · 3 min", worded for the stop the samples actually hold. */
-  // copy-type-ok: there when the rule was set
-  stop: (minutes: number) => string;
-  /** "Max 59 ft" */
-  // copy-type-ok: there when the rule was set
-  max: string;
-  /** "min" */
-  // copy-type-ok: there when the rule was set
-  minutes: string;
-};
 
 /** The first round step of 5, 10, 15 or 30 that keeps a dive's time axis to about five labels. */
 function minuteStep(totalMinutes: number): number {
@@ -38,16 +27,18 @@ function minuteStep(totalMinutes: number): number {
  * `unit` picks the depth axis: feet for a diver's report in a US shop, meters for the staff import,
  * which asks for meters.
  */
-// length-ok: over the limit when the rule was set
 export function DiveProfileChart({
   samples: allSamples,
   unit,
-  labels,
+  deepest,
+  t,
   className,
 }: {
   samples: readonly ProfileSample[];
   unit: "ft" | "m";
-  labels: DiveProfileLabels;
+  /** The deepest point in the reader's own unit ("59 ft"). */
+  deepest: string;
+  t: DiverTranslator;
   className: string;
 }) {
   const stats = profileStats(allSamples);
@@ -57,7 +48,6 @@ export function DiveProfileChart({
   const tick = unit === "ft" ? 20 : 5;
   const axisMax = Math.max(tick, Math.ceil((stats.maxMeters * scale) / tick) * tick);
   const totalMinutes = Math.max(1, stats.durationSeconds / 60);
-  const step = minuteStep(totalMinutes);
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const x = (seconds: number) => PAD.left + (seconds / 60 / totalMinutes) * plotW;
@@ -70,11 +60,6 @@ export function DiveProfileChart({
     .join(" ");
   const last = mustExist(samples.at(-1), "the last profile sample");
   const area = `${line} L${x(last.seconds).toFixed(1)} ${y(0).toFixed(1)} L${x(0).toFixed(1)} ${y(0).toFixed(1)} Z`;
-  const depthTicks = Array.from({ length: axisMax / tick + 1 }, (_, i) => i * tick);
-  const minuteTicks = Array.from(
-    { length: Math.floor(totalMinutes / step) + 1 },
-    (_, i) => i * step,
-  );
   const stop = stats.safetyStop;
   const stopY = y(5);
   const stopMinutes = stop ? Math.round((stop.toSeconds - stop.fromSeconds) / 60) : 0;
@@ -89,51 +74,8 @@ export function DiveProfileChart({
       className={className}
       focusable="false"
     >
-      {depthTicks.map((depth) => {
-        const gy = PAD.top + (depth / axisMax) * plotH;
-        return (
-          <g key={depth}>
-            <line
-              x1={PAD.left}
-              x2={WIDTH - PAD.right}
-              y1={gy}
-              y2={gy}
-              className="stroke-border"
-              strokeWidth={depth === 0 ? 1.2 : 0.6}
-              strokeDasharray={depth === 0 ? undefined : "2 3"}
-            />
-            <text
-              x={PAD.left - 5}
-              y={gy + 3}
-              textAnchor="end"
-              className="fill-muted text-[8px] tabular-nums"
-            >
-              {depth}
-            </text>
-          </g>
-        );
-      })}
-      {minuteTicks.map((minute) => (
-        <g key={minute}>
-          <line
-            x1={x(minute * 60)}
-            x2={x(minute * 60)}
-            y1={PAD.top}
-            y2={PAD.top + plotH}
-            className="stroke-border"
-            strokeWidth={0.5}
-            strokeDasharray="1 4"
-          />
-          <text
-            x={x(minute * 60)}
-            y={HEIGHT - 20}
-            textAnchor="middle"
-            className="fill-muted text-[8px] tabular-nums"
-          >
-            {minute}
-          </text>
-        </g>
-      ))}
+      <DepthAxis axisMax={axisMax} tick={tick} plotH={plotH} />
+      <MinuteAxis totalMinutes={totalMinutes} plotH={plotH} x={x} />
       {/* Keep translated unit captions separate from the zero-minute tick. */}
       <text
         x={PAD.left + plotW / 2}
@@ -141,7 +83,7 @@ export function DiveProfileChart({
         textAnchor="middle"
         className="fill-muted text-[8px]"
       >
-        {labels.minutes}
+        {t("recap.profile.axisMinutes")}
       </text>
       {/* The safety stop: a band the line rests in near 5 m, found in the samples. */}
       {stop ? (
@@ -178,7 +120,7 @@ export function DiveProfileChart({
         textAnchor={maxAnchorEnd ? "end" : "start"}
         className="fill-foreground text-[8px] font-semibold"
       >
-        {labels.max}
+        {t("recap.profile.max", { depth: deepest })}
       </text>
       {stop ? (
         <text
@@ -187,9 +129,82 @@ export function DiveProfileChart({
           textAnchor={stopX > WIDTH / 2 ? "end" : "start"}
           className="fill-success-strong text-[7px] font-medium"
         >
-          {labels.stop(stopMinutes)}
+          {t("recap.profile.stop", { minutes: stopMinutes })}
         </text>
       ) : null}
     </svg>
+  );
+}
+
+function DepthAxis({ axisMax, tick, plotH }: { axisMax: number; tick: number; plotH: number }) {
+  const depthTicks = Array.from({ length: axisMax / tick + 1 }, (_, i) => i * tick);
+  return (
+    <>
+      {depthTicks.map((depth) => {
+        const gy = PAD.top + (depth / axisMax) * plotH;
+        return (
+          <g key={depth}>
+            <line
+              x1={PAD.left}
+              x2={WIDTH - PAD.right}
+              y1={gy}
+              y2={gy}
+              className="stroke-border"
+              strokeWidth={depth === 0 ? 1.2 : 0.6}
+              strokeDasharray={depth === 0 ? undefined : "2 3"}
+            />
+            <text
+              x={PAD.left - 5}
+              y={gy + 3}
+              textAnchor="end"
+              className="fill-muted text-[8px] tabular-nums"
+            >
+              {depth}
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+function MinuteAxis({
+  totalMinutes,
+  plotH,
+  x,
+}: {
+  totalMinutes: number;
+  plotH: number;
+  x: (seconds: number) => number;
+}) {
+  const step = minuteStep(totalMinutes);
+  const minuteTicks = Array.from(
+    { length: Math.floor(totalMinutes / step) + 1 },
+    (_, i) => i * step,
+  );
+  return (
+    <>
+      {minuteTicks.map((minute) => (
+        <g key={minute}>
+          <line
+            x1={x(minute * 60)}
+            x2={x(minute * 60)}
+            y1={PAD.top}
+            y2={PAD.top + plotH}
+            className="stroke-border"
+            strokeWidth={0.5}
+            strokeDasharray="1 4"
+          />
+          <text
+            x={x(minute * 60)}
+            y={HEIGHT - 20}
+            textAnchor="middle"
+            className="fill-muted text-[8px] tabular-nums"
+          >
+            {minute}
+          </text>
+        </g>
+      ))}
+    </>
   );
 }

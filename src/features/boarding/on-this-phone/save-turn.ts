@@ -13,8 +13,8 @@ import {
   claimOfflineManifestSnapshot,
   fetchOfflineManifestShopSlug,
   OFFLINE_MANIFEST_STALE_READ,
-  type OfflineManifestPayload,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-manifest-identity";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { failureMessage, queueCounts, type SyncCard } from "./sync-card";
 
 type SaveRequest = { silent: boolean };

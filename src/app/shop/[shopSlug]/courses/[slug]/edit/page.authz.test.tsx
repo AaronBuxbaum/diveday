@@ -56,9 +56,11 @@ vi.mock("@/db/training/course-codes", () => ({
 }));
 vi.mock("@/db/training/course-forms", () => ({
   listCourseForms: vi.fn(async () => []),
+  courseUpcomingEnrollment: vi.fn(async () => ({ students: 0, sessions: 0 })),
+}));
+vi.mock("@/db/training/course-forms-requirements", () => ({
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
-  courseUpcomingEnrollment: vi.fn(async () => ({ students: 0, sessions: 0 })),
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),

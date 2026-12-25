@@ -5,7 +5,7 @@ import { courseFormVersions } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop, shopCounterLock } from "@/test/postgres-shop";
 import { insertCourse } from "@/test/rows";
-import { attachStandardCourseForms } from "./course-forms";
+import { attachStandardCourseForms } from "./course-forms-requirements";
 
 /**
  * Two courses synced at once in one shop.
