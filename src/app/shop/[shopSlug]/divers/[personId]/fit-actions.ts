@@ -1,13 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/gear/rental-fit";
 import { defineAction, land } from "@/features/platform/server-action";
-import { can, isStaff } from "@/lib/accounts/authz";
 import { rentalFitTextFields } from "@/lib/gear/rental-fit-text";
 import { suitFlagsFromPost } from "@/lib/gear/rentals";
-import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
+import { overrideFitGate } from "../diver-gates";
+import { backTo, diverBound, refuseAt, requireDiverActionContext } from "./action-helpers";
 
 const needsStaffFitSchema = z.object({
   needed: z.string().optional(),
@@ -33,6 +32,7 @@ const profileSchema = z.object({
 
 export const saveProfileAction = defineAction({
   gate: "staff",
+  asks: overrideFitGate,
   bound: diverBound,
   run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-fit", "fit");
@@ -44,12 +44,7 @@ export const saveProfileAction = defineAction({
     // are the captain and a deckhand must not end up on a napkin. Changing a fit
     // that already exists is the in-water judgement call, and stays gated.
     const existing = await getRentalFit(db, staff.user.shopId, personId);
-    if (
-      existing &&
-      !(await canPerson(db, staff.user.shopId, staff.user.personId, "overrideGearRequest"))
-    ) {
-      return land(backTo(base, "not-authorized-fit", "fit"));
-    }
+    if (existing && !(await ctx.allowed())) return refuseAt(ctx, base, "fit");
     const parsed = profileSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(backTo(base, "invalid", "fit"));
     const saved = await recordRentalFit(db, {
@@ -91,21 +86,16 @@ export const saveProfileAction = defineAction({
  */
 export const setNeedsStaffFitAction = defineAction({
   gate: "staff",
+  asks: overrideFitGate,
   bound: diverBound,
   run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-fit", "fit");
     const { base, db, staff, personId } = context;
-    const roles = await loadActiveStaffRoles(db, staff.user.shopId, staff.user.personId);
-    if (!roles || !isStaff(roles)) {
-      return land(backTo(base, "not-authorized-fit", "fit"));
-    }
     const parsed = needsStaffFitSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(backTo(base, "invalid", "fit"));
     const needed = parsed.data.needed === "on";
     // Hiding the button is the page layer; this is the server layer ADR 20260824-migrate-staff-auth-to-better-auth asks for.
-    if (!needed && !can(roles, "overrideGearRequest")) {
-      return land(backTo(base, "not-authorized-fit", "fit"));
-    }
+    if (!needed && !(await ctx.allowed())) return refuseAt(ctx, base, "fit");
     const saved = await setNeedsStaffFit(db, {
       shopId: staff.user.shopId,
       personId,

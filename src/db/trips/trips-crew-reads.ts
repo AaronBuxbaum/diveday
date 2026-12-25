@@ -7,7 +7,7 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { mayCrew, STAFF_ROLES } from "@/lib/accounts/authz";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -80,6 +80,10 @@ export async function listStaff(
     byId.set(person.id, entry);
   }
   return [...byId.values()];
+}
+
+export async function listCrewableStaff(db: AppDb, shopId: string) {
+  return (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
 }
 
 /** SQL rank of a per-trip role: captain, divemaster, instructor, other crew, then unspecified. */

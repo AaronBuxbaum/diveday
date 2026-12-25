@@ -7,22 +7,16 @@ import {
   dismissSetupLine,
   readWebsiteForSetup,
 } from "@/features/shop-setup/website-setup";
-
-const siteForm = z.object({ site: z.string().max(500).default("") });
-const lineForm = z.object({ key: z.string().max(64).default("") });
+import { SETUP_GATES } from "../action-gates";
 
 /** **Set up from the website** (ADR 20261018-claude-assists; the `setup` assist). */
-const gate = [
-  {
-    allow: "manageShopSettings",
-    refusal: { notice: "settings-not-authorized" },
-  },
-] as const;
+const siteForm = z.object({ site: z.string().max(500).default("") });
+const lineForm = z.object({ key: z.string().max(64).default("") });
 
 const tabOf = (ctx: ActionContext) => `${ctx.path("settings", "import")}?what=website`;
 
 export const readWebsiteSetupAction = defineAction({
-  gate,
+  gate: SETUP_GATES,
   input: siteForm,
   run: async (ctx, { site }) => {
     const outcome = await readWebsiteForSetup(ctx.db, { shopId: ctx.shopId, site });
@@ -31,7 +25,7 @@ export const readWebsiteSetupAction = defineAction({
 });
 
 export const acceptSetupLineAction = defineAction({
-  gate,
+  gate: SETUP_GATES,
   input: lineForm,
   run: async (ctx, { key }) => {
     const outcome = await acceptSetupLine(ctx.db, {
@@ -46,7 +40,7 @@ export const acceptSetupLineAction = defineAction({
 });
 
 export const dismissSetupLineAction = defineAction({
-  gate,
+  gate: SETUP_GATES,
   input: lineForm,
   run: async (ctx, { key }) => {
     const dismissed = await dismissSetupLine(ctx.db, ctx.shopId, key);

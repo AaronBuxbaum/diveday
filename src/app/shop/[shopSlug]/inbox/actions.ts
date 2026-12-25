@@ -2,21 +2,24 @@
 
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import {
   deleteStrangerInboundMessage,
   getInboundMessage,
   markInboundAnswered,
   reopenInboundMessage,
 } from "@/db/messages/inbound-messages";
-import { requireStaffSession } from "@/features/accounts/session";
 import { markMessageRunningLate } from "@/features/boarding/running-late";
 import { parseForm } from "@/features/platform/form-parse";
-import { defineAction, land } from "@/features/platform/server-action";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import {
+  type ActionContext,
+  defineAction,
+  land,
+  type WeighingContext,
+} from "@/features/platform/server-action";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
+import { inboxStaffGate } from "./inbox-gates";
 
 /** A row's "⋯" posts its message id, and Done/Reopen says which. */
 const messageForm = z.object({ messageId: z.string().default(""), done: z.string().optional() });
@@ -30,12 +33,9 @@ const lateForm = z.object({
 });
 
 /** The shared live-staff and shop-binding gate for inbox writes. */
-async function requireInboxActionContext() {
-  const session = await requireStaffSession();
-  const inbox = shopPath(session.user.shopSlug, "inbox");
-  const db = await getDb();
-  if (!(await loadActiveStaffRoles(db, session.user.shopId, session.user.personId))) notFound();
-  return { session, inbox, db };
+async function requireInboxActionContext(ctx: ActionContext & WeighingContext) {
+  if (!(await ctx.allowed())) notFound();
+  return { session: ctx.session, inbox: ctx.path("inbox"), db: ctx.db };
 }
 
 /**
@@ -45,8 +45,9 @@ async function requireInboxActionContext() {
  */
 export const deleteInboxMessageAction = defineAction({
   gate: "staff",
+  weighs: inboxStaffGate,
   run: async (ctx, _input) => {
-    const { session, inbox, db } = await requireInboxActionContext();
+    const { session, inbox, db } = await requireInboxActionContext(ctx);
 
     // A posted id is caller-controlled, so it is narrowed before it reaches a `uuid` comparison —
     // an unparseable one would otherwise be a 500 rather than a refusal (src/lib/platform/uuid.ts).
@@ -62,8 +63,9 @@ export const deleteInboxMessageAction = defineAction({
 /** **Mark a message done, or put it back on the worklist** (the row's "⋯"). */
 export const setInboxMessageDoneAction = defineAction({
   gate: "staff",
+  weighs: inboxStaffGate,
   run: async (ctx, _input) => {
-    const { session, inbox, db } = await requireInboxActionContext();
+    const { session, inbox, db } = await requireInboxActionContext(ctx);
 
     const parsed = parseForm(doneMessageForm, ctx.form);
     const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
@@ -85,8 +87,9 @@ export const setInboxMessageDoneAction = defineAction({
  */
 export const markInboxSenderLateAction = defineAction({
   gate: "staff",
+  weighs: inboxStaffGate,
   run: async (ctx, _input) => {
-    const { session, inbox, db } = await requireInboxActionContext();
+    const { session, inbox, db } = await requireInboxActionContext(ctx);
 
     const parsed = parseForm(lateForm, ctx.form);
     const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;

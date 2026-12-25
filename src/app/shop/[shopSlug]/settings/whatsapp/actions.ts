@@ -1,6 +1,5 @@
 "use server";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import {
   disconnectShopWhatsAppAccount,
   getShopWhatsAppAccount,
@@ -9,7 +8,6 @@ import {
   whatsAppProviderForAccount,
 } from "@/db/messages/whatsapp-accounts";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   completeWhatsAppSignup,
   courtesyTemplateCopy,
@@ -18,7 +16,7 @@ import {
 } from "@/features/messages/whatsapp-signup";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
-import { defineAction } from "@/features/platform/server-action";
+import { type ActionContext, defineAction } from "@/features/platform/server-action";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES, type DiverLocale, toDiverLocale } from "@/i18n/settings";
 import {
@@ -26,8 +24,8 @@ import {
   metaLanguageCode,
   whatsAppRecipient,
 } from "@/lib/messages/notifications";
-import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
+import { MESSAGING_GATES } from "../action-gates";
 
 /**
  * Connect, test, and disconnect a shop's own WhatsApp Business sender (docs ADR
@@ -76,13 +74,8 @@ const testSchema = z.object({
   testPhone: single(z.string().trim().min(1).max(40), ""),
 });
 
-async function settingsPath(): Promise<{ shopId: string; personId: string; path: string }> {
-  const session = await requireStaffSession();
-  return {
-    shopId: session.user.shopId,
-    personId: session.user.personId,
-    path: shopPath(session.user.shopSlug, "settings", "whatsapp"),
-  };
+function whatsAppContext({ db, shopId, path }: ActionContext) {
+  return { db, shopId, path: path("settings", "whatsapp") };
 }
 
 /**
@@ -98,13 +91,9 @@ const done: NoticeRedirect<Notice | WhatsAppConnectRefusal | WhatsAppSignupOutco
  * and subscribe the number, provision the courtesy template, and store the result sealed.
  */
 export const completeWhatsAppSignupAction = defineAction({
-  gate: "staff",
+  gate: MESSAGING_GATES,
   run: async (ctx, _input) => {
-    const { shopId, personId, path } = await settingsPath();
-    const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
-      done(path, "not-authorized");
-    }
+    const { db, shopId, path } = whatsAppContext(ctx);
 
     const config = whatsAppSignupConfigFromEnvironment();
     if (!config) done(path, "signup-unavailable");
@@ -146,13 +135,9 @@ export const completeWhatsAppSignupAction = defineAction({
 
 /** Send one real template message to a number the staff member controls. */
 export const testWhatsAppAction = defineAction({
-  gate: "staff",
+  gate: MESSAGING_GATES,
   run: async (ctx, _input) => {
-    const { shopId, personId, path } = await settingsPath();
-    const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
-      done(path, "not-authorized");
-    }
+    const { db, shopId, path } = whatsAppContext(ctx);
 
     const parsed = parseForm(testSchema, ctx.form);
     if (!parsed.ok) done(path, "invalid");
@@ -187,13 +172,9 @@ export const testWhatsAppAction = defineAction({
 });
 
 export const disconnectWhatsAppAction = defineAction({
-  gate: "staff",
+  gate: MESSAGING_GATES,
   run: async (ctx, _input) => {
-    const { shopId, personId, path } = await settingsPath();
-    const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
-      done(path, "not-authorized");
-    }
+    const { db, shopId, path } = whatsAppContext(ctx);
     const removed = await disconnectShopWhatsAppAccount(db, shopId);
     done(path, removed ? "disconnected" : "no-account");
   },

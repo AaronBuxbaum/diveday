@@ -9,7 +9,12 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getMergedIntoPersonId } from "@/db/people/people";
 import { diverRecordIsClear } from "@/features/people/diver-record";
-import { type ActionContext, arrive, land } from "@/features/platform/server-action";
+import {
+  type ActionContext,
+  type AskingContext,
+  arrive,
+  land,
+} from "@/features/platform/server-action";
 import { isStaff } from "@/lib/accounts/authz";
 import { type NoticeArg, noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -45,7 +50,15 @@ export function backTo<Code extends string>(
 ) {
   // The anchor rides on the path so `noticeUrl` keeps the query ahead of it;
   // `form` and `card` drop out of the query entirely when there is none.
-  return noticeUrl(`${base}${form ? (FORM_ANCHORS[form] ?? "") : ""}`, notice, { form, card });
+  return noticeUrl(formAt(base, form), notice, { form, card });
+}
+
+function formAt(base: string, form: string | undefined): string {
+  return `${base}${form ? (FORM_ANCHORS[form] ?? "") : ""}`;
+}
+
+export function refuseAt(ctx: AskingContext, base: string, form: string): never {
+  return ctx.refuse(formAt(base, form), { form });
 }
 
 /**

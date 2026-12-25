@@ -17,7 +17,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
-import { CREWING_ROLES, mayCrew, STAFF_ROLES } from "@/lib/accounts/authz";
+import { CREWING_ROLES, STAFF_ROLES } from "@/lib/accounts/authz";
 import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
@@ -30,7 +30,7 @@ import {
   crewWithRollCallHistory,
   lockTripForCrewChange,
 } from "./trips-crew-guards";
-import { listStaff } from "./trips-crew-reads";
+import { listCrewableStaff, type listStaff } from "./trips-crew-reads";
 
 /** A bare id leaves the per-trip role alone; the object form sets it, and `null` clears it. */
 export type TripCrewMemberInput = string | { personId: string; tripRole?: TripCrewRole | null };
@@ -126,7 +126,7 @@ export async function setTripCrew(
   personIds: readonly TripCrewMemberInput[],
   options: CrewChangeOptions = {},
 ): Promise<boolean> {
-  const staff = (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
+  const staff = await listCrewableStaff(db, shopId);
   const requested = personIds.filter((entry) =>
     staff.some((s) => s.person.id === crewInputPersonId(entry)),
   );

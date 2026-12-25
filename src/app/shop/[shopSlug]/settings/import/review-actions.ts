@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import {
   commitGearImport,
@@ -25,6 +24,7 @@ import {
 import { firstRow } from "@/lib/platform/must-exist";
 import { MAX_IMPORT_BYTES } from "@/lib/records/import";
 import { mapImportColumns, parseImportColumnMapping } from "@/lib/records/import-column-mapping";
+import { importGate } from "../action-gates";
 
 export type FileImportReview = {
   error?: string;
@@ -36,12 +36,12 @@ export type FileImportReview = {
 /** Both stages reauthorize, remap raw bytes and reparse; no client-prepared facts are trusted. */
 export const reviewExistingImportAction = defineAnswer({
   gate: "staff",
+  weighs: importGate,
   takes: "args",
   input: z.tuple([z.instanceof(FormData), z.boolean().optional()]),
   run: async (ctx, [form, commit = false]): Promise<FileImportReview> => {
     const { db, session } = ctx;
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "importShopData")))
-      return { error: "not_authorized" };
+    if (!(await ctx.allowed())) return { error: "not_authorized" };
     const kind = form.get("kind");
     const files = form.getAll("file");
     const mappings = parseImportColumnMapping(form.get("mappings"));

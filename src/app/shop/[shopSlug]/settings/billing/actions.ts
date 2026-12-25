@@ -1,10 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   billingConfigFromEnvironment,
   billingProviderFromEnvironment,
@@ -21,12 +18,13 @@ import {
   snapshotShopPricing,
 } from "@/features/money/shop-subscriptions";
 import { parseForm } from "@/features/platform/form-parse";
-import { defineAction, land } from "@/features/platform/server-action";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { freeTimeEndsAt } from "@/lib/money/billing/standing";
 import type { ShopCurrency } from "@/lib/money/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
+import { BILLING_GATES } from "../action-gates";
 
 /**
  * The two doors out to Stripe from Settings > Billing (ADR 20261007-subscription-billing): Checkout
@@ -46,17 +44,7 @@ type BillingContext = {
   currency: ShopCurrency;
 };
 
-/**
- * The owner gate, re-read from live roles on every call — a server action can be invoked without
- * its page, so the page having rendered proves nothing.
- */
-async function requireBillingOwner(): Promise<BillingContext> {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  const allowed = await canPerson(db, session.user.shopId, session.user.personId, "manageBilling");
-  if (!allowed) {
-    redirect(noticeUrl(shopPath(session.user.shopSlug), "billing-not-authorized"));
-  }
+async function billingContext({ session, db }: ActionContext): Promise<BillingContext> {
   const shop = await getShopById(db, session.user.shopId);
   if (!shop) redirect(noticeUrl(shopPath(session.user.shopSlug), "billing-not-authorized"));
   return {
@@ -87,9 +75,9 @@ function refuse(slug: string, notice: BillingNotice): never {
  * DiveDay granted, if one is running.
  */
 export const startBillingCheckoutAction = defineAction({
-  gate: "staff",
+  gate: BILLING_GATES,
   run: async (ctx, _input) => {
-    const context = await requireBillingOwner();
+    const context = await billingContext(ctx);
     if (context.isDemo) refuse(context.slug, "demo");
     const provider = billingProviderFromEnvironment();
     const origin = publicAppUrl();
@@ -173,9 +161,9 @@ export const startBillingCheckoutAction = defineAction({
  * straight on the cancel confirmation for the shop's live subscription.
  */
 export const openBillingPortalAction = defineAction({
-  gate: "staff",
+  gate: BILLING_GATES,
   run: async (ctx, _input) => {
-    const context = await requireBillingOwner();
+    const context = await billingContext(ctx);
     if (context.isDemo) refuse(context.slug, "demo");
     const provider = billingProviderFromEnvironment();
     const origin = publicAppUrl();

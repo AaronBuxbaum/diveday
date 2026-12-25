@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { defineAnswer } from "@/features/platform/server-action";
 import {
   commitContactImport,
@@ -15,6 +14,7 @@ import { prepareContactImport } from "@/lib/records/import";
 import { parseManualImportMapping } from "@/lib/records/import-manual-mapping";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { importGate } from "../action-gates";
 
 /** The pasted or uploaded CSV, as text the client read off the file. */
 const contactsForm = z.object({
@@ -45,12 +45,13 @@ export type ImportActionState =
  */
 export const importContactsAction = defineAnswer({
   gate: "staff",
+  weighs: importGate,
   takes: "state",
   input: contactsForm,
   invalid: (): ImportActionState => ({ status: "error", code: "invalid_mapping" }),
   run: async (ctx, form): Promise<ImportActionState> => {
     const { db, shopId, personId } = ctx;
-    if (!(await canPerson(db, shopId, personId, "importShopData"))) {
+    if (!(await ctx.allowed())) {
       return { status: "error", code: "not_owner_or_manager" };
     }
     const manual = form.manual ? parseManualImportMapping(form.manual) : undefined;
@@ -87,11 +88,12 @@ type ImportPreview =
 
 export const previewContactImportAction = defineAnswer({
   gate: "staff",
+  weighs: importGate,
   input: contactsForm,
   invalid: (): ImportPreview => ({ status: "error" }),
   run: async (ctx, form): Promise<ImportPreview> => {
-    const { db, shopId, personId } = ctx;
-    if (!(await canPerson(db, shopId, personId, "importShopData"))) return { status: "error" };
+    const { db, shopId } = ctx;
+    if (!(await ctx.allowed())) return { status: "error" };
     const manual = form.manual ? parseManualImportMapping(form.manual) : undefined;
     if (manual === null) return { status: "error" };
     const shop = await ctx.shop();

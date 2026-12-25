@@ -2,7 +2,6 @@
 
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -27,6 +26,7 @@ import { noticeUrl } from "@/lib/platform/staff-notices";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { parseLines } from "@/lib/training/courses";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
+import { editCourseGate } from "../../course-gates";
 import { readCoursePhotos, readCourseSections, refuseBrokenDepths } from "./course-content-checks";
 import {
   type CourseContentValue,
@@ -45,15 +45,14 @@ import {
 
 export const saveCourseContentAction = defineAnswer({
   gate: "staff",
+  asks: editCourseGate,
   bound: z.string(),
   run: async (ctx, _input, slug) => {
     const { session: staff, db, form: formData } = ctx;
     const base = ctx.path("courses", slug, "edit");
     const courses = ctx.path("courses");
 
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "editCourseTemplates"))) {
-      redirect(`${base}?error=not-authorized`);
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(`${base}?error=not-authorized`);
     const course = await getCourseBySlug(db, staff.user.shopId, slug);
     if (!course) redirect(noticeUrl(courses, "invalid"));
     // Loaded before parsing, not after: the shop's own currency is what decides
@@ -225,13 +224,12 @@ async function persistCourseContent(input: {
  */
 export const pullCourseTemplateUpdatesAction = defineAction({
   gate: "staff",
+  asks: editCourseGate,
   bound: z.object({ slug: z.string(), mode: z.string() }),
   run: async (ctx, _input, { slug, mode }) => {
     const { session: staff, db, shopSlug } = ctx;
     const base = ctx.path("courses", slug, "edit");
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "editCourseTemplates"))) {
-      redirect(`${base}?error=not-authorized`);
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(`${base}?error=not-authorized`);
     const course = await getCourseBySlug(db, staff.user.shopId, slug);
     if (!course) redirect(noticeUrl(ctx.path("courses"), "invalid"));
 
@@ -261,11 +259,12 @@ export const pullCourseTemplateUpdatesAction = defineAction({
  */
 export const setCourseVisibilityAction = defineAnswer({
   gate: "staff",
+  asks: editCourseGate,
   bound: z.object({ slug: z.string(), courseId: z.string() }),
   run: async (ctx, _input, { slug, courseId }): Promise<void> => {
-    const { db, shopId, personId } = ctx;
-    if (!(await canPerson(db, shopId, personId, "editCourseTemplates"))) {
-      redirect(`${ctx.path("courses", slug, "edit")}?error=not-authorized`);
+    const { db, shopId } = ctx;
+    if (!(await ctx.allowed())) {
+      return ctx.refuse(`${ctx.path("courses", slug, "edit")}?error=not-authorized`);
     }
     const live = await getCourseBySlug(db, shopId, slug);
     if (!live || live.id !== courseId) notFound();

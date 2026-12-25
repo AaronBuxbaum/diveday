@@ -9,24 +9,17 @@ import {
 } from "@/db/boarding/pre-departure-check";
 import {
   type ActionContext,
-  type ActionGates,
   defineAction,
   land,
   reasonNotice,
 } from "@/features/platform/server-action";
-
-const gate: ActionGates = [
-  {
-    allow: "manageSafetyChecklist",
-    refusal: { landing: ["settings"], notice: "not-authorized" },
-  },
-];
+import { checklistGate } from "./checklist-gate";
 
 const back = (ctx: ActionContext) => ctx.path("safety-checklist");
 const invalid = (ctx: ActionContext) => land(back(ctx), "checklist-item-invalid");
 
 export const addChecklistItemAction = defineAction({
-  gate,
+  gate: checklistGate,
   input: z.object({ label: z.string().trim().min(1).max(200) }),
   invalid,
   run: async (ctx, { label }) => {
@@ -43,7 +36,7 @@ export const addChecklistItemAction = defineAction({
 const itemSchema = z.object({ itemId: z.uuid() });
 
 export const deleteChecklistItemAction = defineAction({
-  gate,
+  gate: checklistGate,
   input: itemSchema,
   invalid,
   run: async (ctx, { itemId }) => {
@@ -62,7 +55,7 @@ export const deleteChecklistItemAction = defineAction({
  * the list whole, and a short shop list makes that cheaper than a dedicated single-row move.
  */
 export const moveChecklistItemAction = defineAction({
-  gate,
+  gate: checklistGate,
   input: itemSchema.extend({ direction: z.enum(["up", "down"]) }),
   invalid,
   run: async (ctx, { itemId, direction }) => {

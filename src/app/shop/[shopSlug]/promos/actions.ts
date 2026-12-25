@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   createShopPromoCode,
@@ -10,41 +9,26 @@ import {
   retryShopPromoCode,
   setShopPromoEnabled,
 } from "@/db/money/shop-promos";
-import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import { checkbox, formValue, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
+import {
+  type ActionContext,
+  defineAction,
+  land,
+  reasonNotice,
+} from "@/features/platform/server-action";
 import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { PROMO_SCOPES } from "@/lib/money/promo-codes";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { promoGates } from "./promo-gates";
 
 /**
  * Promo codes discount real money on the shop's own Stripe account, so they are owner/manager work
  * like the rest of payment settings (H-20260724-staff-role-reach, ADR 20260724-role-authorization)
  * — re-checked against live roles here, not just hidden from the nav.
  */
-async function requirePromoManager() {
-  const session = await requireStaffSession();
-  const allowed = await canPerson(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-    "managePaymentSettings",
-  );
-  // `shopPath`, not a template: the slug rides in on the session but is still
-  // an ordinary string being spliced into a redirect target, and every segment
-  // it builds is escaped (src/lib/platform/staff-notices.ts).
-  const promos = shopPath(session.user.shopSlug, "promos");
-  if (!allowed) revalidateAndRedirect(promos, noticeUrl(promos, "not-authorized"));
-  // Promo codes switched off (the Features page): the codes section is gone,
-  // so a hand-built post lands on Discounts having minted or changed nothing.
-  if (!(await shopHasFeatureOn(await getDb(), session.user.shopId, "promoCodes"))) {
-    revalidateAndRedirect(promos);
-  }
-  return { session, promos };
+function promoContext(ctx: ActionContext) {
+  return { session: ctx.session, promos: ctx.path("promos") };
 }
 
 /**
@@ -94,10 +78,10 @@ const promoWindowForm = z.object({ startsAt: formValue(), expiresAt: formValue()
 const promoIdForm = z.object({ promoId: text(), enable: checkbox("true") });
 
 export const createPromoAction = defineAction({
-  gate: "staff",
+  gate: promoGates,
   input: promoWindowForm,
   run: async (ctx, window) => {
-    const { session, promos } = await requirePromoManager();
+    const { session, promos } = promoContext(ctx);
 
     const parsed = promoFormSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(promos, "invalid");
@@ -124,10 +108,10 @@ export const createPromoAction = defineAction({
 });
 
 export const setPromoEnabledAction = defineAction({
-  gate: "staff",
+  gate: promoGates,
   input: promoIdForm,
   run: async (ctx, { promoId, enable }) => {
-    const { session, promos } = await requirePromoManager();
+    const { session, promos } = promoContext(ctx);
     if (!promoId) return land(promos, "invalid");
     const changed = await setShopPromoEnabled(ctx.db, session.user.shopId, promoId, enable);
     return land(promos, changed ? (enable ? "enabled" : "disabled") : "invalid");
@@ -136,10 +120,10 @@ export const setPromoEnabledAction = defineAction({
 
 /** Re-run Stripe creation for a `failed` code, unchanged from how it was entered. */
 export const retryPromoAction = defineAction({
-  gate: "staff",
+  gate: promoGates,
   input: promoIdForm,
   run: async (ctx, { promoId }) => {
-    const { session, promos } = await requirePromoManager();
+    const { session, promos } = promoContext(ctx);
     if (!promoId) return land(promos, "invalid");
     const outcome = await retryShopPromoCode(ctx.db, session.user.shopId, promoId);
     return land(
@@ -155,10 +139,10 @@ export const retryPromoAction = defineAction({
 
 /** Remove a code that never went live — `pending` or `failed` only. */
 export const deletePromoAction = defineAction({
-  gate: "staff",
+  gate: promoGates,
   input: promoIdForm,
   run: async (ctx, { promoId }) => {
-    const { session, promos } = await requirePromoManager();
+    const { session, promos } = promoContext(ctx);
     if (!promoId) return land(promos, "invalid");
     const db = ctx.db;
     const existing = await getShopPromoCodeById(db, session.user.shopId, promoId);
@@ -195,10 +179,10 @@ export const deletePromoAction = defineAction({
 
 /** Undo a promo delete from the land-then-undo toast. */
 export const restorePromoAction = defineAction({
-  gate: "staff",
+  gate: promoGates,
   input: promoWindowForm,
   run: async (ctx, window) => {
-    const { session, promos } = await requirePromoManager();
+    const { session, promos } = promoContext(ctx);
 
     const parsed = promoFormSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(promos, "restore-failed");

@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/money/orders";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
@@ -41,6 +40,7 @@ import {
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { rentalInvoiceGate } from "../gear-gates";
 import {
   CONFIRM_FIELD_PREFIX,
   counterRentalFormPath,
@@ -92,6 +92,7 @@ const cardSeenLanding = z.object({ personId: text(), from: text(), until: text()
  */
 export const createCounterRentalAction = defineAction({
   gate: "staff",
+  asks: rentalInvoiceGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const { session } = ctx;
@@ -117,9 +118,7 @@ export const createCounterRentalAction = defineAction({
     if (!payment) return land(form, "needs-payment");
     const wantsInvoice = payment === "invoice";
     if (wantsInvoice) {
-      if (!(await canPerson(db, shop.id, session.user.personId, "manageOrders"))) {
-        return land(form, "not-authorized");
-      }
+      if (!(await ctx.allowed())) return ctx.refuse(form);
       if (!canAcceptPayments(await getShopStripeAccount(db, shop.id))) {
         return land(form, "payment-not-connected");
       }
