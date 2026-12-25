@@ -493,14 +493,13 @@ describe("places excused from a fixed limit", () => {
     expect(found.loosens).toBe(1);
   });
 
-  it("lets a tag move between files, fall, or be a drill's own", () => {
+  it("lets a tag move between files, or fall", () => {
     const moved = report({
       changes: [change("src/a.ts", "D"), change("src/b.ts", "A")],
       before: texts({ "src/a.ts": tag }),
       after: texts({ "src/b.ts": tag }),
     });
     expect(moved.loosens).toBe(0);
-    expect(excuses("src/a.ts", "x(); // mutation-ok: nothing reads it")).toEqual([]);
     expect(excuses("scripts/check-effects.test.mjs", tag)).toEqual([]);
     expect(excuses("docs/a.md", tag)).toEqual([]);
   });

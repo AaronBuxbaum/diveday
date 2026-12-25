@@ -13,8 +13,8 @@ the next agent to copy it.
 
 - **A change adds no comment lines under `src`, `e2e` or `scripts`** (`pnpm check:repo comments`). A split or a
   move may carry existing comments along; delete the ones the code already says.
-- **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`,
-  `mutation-ok: <why>`), the one-line sentence a guard's header opens with, and one line citing the id of an ADR (`20261119-offline-roll-call-review`) or
+- **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`), the one-line
+  sentence a guard's header opens with, and one line citing the id of an ADR (`20261119-offline-roll-call-review`) or
   H- decision (`H-20260815-no-legacy`) that exists, for a constraint code cannot express (held: comments).
 - **A change adds no excuse from a rule, whichever tool reads it** (`pnpm check:repo excuses`): no `<tag>-ok`,
   `biome-ignore`, `@ts-ignore` or `diveday:allow-*`. Hard is not a reason. Do what the rule asks, or use

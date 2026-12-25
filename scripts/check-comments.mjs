@@ -51,7 +51,6 @@ const FILES_EACH_TAGS_GUARD_READS = {
   "no-shop": HELD_BY_PRODUCT_GUARDS,
   "harness-mock": HELD_BY_TEST_GUARDS,
 };
-const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 const DECISION_DIRS = ["docs/architecture/decisions", "docs/product/human-decisions"];
 const ISSUE = /(?<![\w&/])#\d{2,6}\b|\bissues?\s+\d{2,6}\b/gi;
@@ -81,10 +80,6 @@ export function decisionIds(root = process.cwd()) {
  * @returns {string[]}
  */
 export function commentLines(source) {
-  return comments(source).map(({ text }) => text);
-}
-
-function comments(source) {
   const out = [];
   let inBlock = false;
   for (const line of source.split("\n")) {
@@ -93,10 +88,10 @@ function comments(source) {
       if (inBlock) {
         const close = rest.indexOf("*/");
         if (close === -1) {
-          out.push({ text: rest, slashes: false });
+          out.push(rest);
           rest = "";
         } else {
-          out.push({ text: rest.slice(0, close), slashes: false });
+          out.push(rest.slice(0, close));
           rest = rest.slice(close + 2);
           inBlock = false;
         }
@@ -106,7 +101,7 @@ function comments(source) {
       const lineComment = rest.search(/(?:^|[\s;,)}])\/\/(?!\/)/);
       if (block === -1 && lineComment === -1) break;
       if (lineComment !== -1 && (block === -1 || lineComment < block)) {
-        out.push({ text: rest.slice(rest.indexOf("//", lineComment) + 2), slashes: true });
+        out.push(rest.slice(rest.indexOf("//", lineComment) + 2));
         break;
       }
       rest = rest.slice(rest.indexOf("/*", block) + 2);
@@ -130,11 +125,10 @@ const tagsAnException = (file, text) =>
 export function countComments(source, decisions, file) {
   let count = 0;
   let sentence = REGISTERED.test(file ?? "") ? headerSentence(source) : "";
-  for (const { text, slashes } of comments(source)) {
+  for (const text of commentLines(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (DIRECTIVE.test(text) || registersAGuard(file, text) || tagsAnException(file, text))
       continue;
-    if (slashes && SLASH_COMMENT_DRILL_EXCUSE.test(text)) continue;
     if (sentence && text.replace(/^\s*\*/, "").trim() === sentence) {
       sentence = "";
       continue;

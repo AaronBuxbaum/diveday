@@ -31,7 +31,7 @@ Read down the left column: *if this goes wrong*, the guardrail in the middle is 
 | A rule is only right for the examples someone thought of | **Rule tests** (property tests): the computer generates thousands of divers, trips, payments and roll-call taps and checks statements like "booking never refuses someone boarding would clear", "a refund never exceeds what was paid", "replaying roll-call taps in any order gives the same answer" | every pull request |
 | One shop sees another shop's data | **Cross-shop sweep**: every database function that takes a shop is called as a second shop with the demo shop's ids, and fails if any of the demo shop's rows or marked names come back or change. The same call made as the demo shop must reach the demo shop's rows, so a call that proves nothing fails too. A function that takes no shop is named with its reason, or the sweep fails. A scan of every staff page checks it asks whether the shop in the address is the signed-in shop. The risk card names any change that makes a query mention the shop in fewer places | every pull request |
 | Two things happen at once (the last seat, two sign-ins, two payments) | Real-Postgres tests race real database transactions; for seats and offline roll call they stop the code at every database step, and `pnpm formal` checks every order in a model | every pull request that touches the database; nightly |
-| A safety file loses test coverage | A changed line may not leave a branch untested, and every safety file keeps 80% of its branches tested | every pull request |
+| A safety file loses test coverage | A test takes every branch of every safety file | every pull request |
 | A diver's or shop's data survives an erasure, or is missing from an export | Erasure and export coverage tests: every table and column is exported, folded in or excluded on purpose | every pull request |
 | The database change breaks what is live, or loses data | The migration check, the real-Postgres migration test, and the risk card naming any migration that removes a table or column | every pull request |
 | A page looks wrong | Screenshots at phone and desktop width, compared to the last merged baseline. **This one is Aaron's.** | every pull request |
@@ -77,8 +77,7 @@ These are the holes. Each is something a person would otherwise have to catch.
 4. **Breakage drills are a sample.** They only break lines a pull request changed (a moved file
    only on lines whose text changed), only in money and safety files under `src/lib`, `src/db` and
    `src/features`, and at most 150 breaks per run, so a very large change is partly untried (the
-   card says "tried 150 of 412"). Older lines carry a written
-   excuse (`mutation-ok`), and a wrong one is a hole; no change may add another without a decision of Aaron's.
+   card says "tried 150 of 412"). No comment excuses a line.
    Money and safety code in a route, a page or a component is never broken on purpose (the card
    says so by name), and files outside the two lists are not drilled at all. A break that makes a
    test hang counts as caught, and some breaks change no behavior (a default that is never read),

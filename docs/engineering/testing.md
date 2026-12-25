@@ -20,7 +20,7 @@ every other section stands.
 | Browser | Playwright, `e2e/*.spec.ts` | the [critical journeys](#critical-journeys) and the flows a change touches: the happy path plus the refusals that protect safety or money; found by role and message key | exact wording, layout, edge cases a rules test can carry |
 | Screenshots | reg-suit + S3, `e2e/visual-*.spec.ts` | a surface's populated and trouble states, per [captures.md](../../.claude/skills/e2e-and-visual/captures.md): light at phone and desktop, dark at desktop only, plus print ([ADR 20260729](../architecture/decisions/20260729-reg-suit-visual-regression.md)) | proving behavior |
 | Repo checks | `pnpm check:repo` (`scripts/check-*.mjs`) and the Vitest `guards` project | every rule that reads source: "every X has Y", no raw colour, one way imports | a single page's markup |
-| Coverage floors | `@vitest/coverage-v8`, ci.yml's `coverage-floors` ([below](#coverage-floors)) | every branch a change touches in a safety file, and 80% of each file | a coverage target for the rest of the tree |
+| Coverage floors | `@vitest/coverage-v8`, ci.yml's `coverage-floors` ([below](#coverage-floors)) | every branch of every safety file, taken by a test | a coverage target for the rest of the tree |
 | Risk card | `scripts/risk-card.mjs`, ci.yml's `risk-card` ([guardrails.md](guardrails.md)) | the plain-words verdict on a stack: which areas changed, what protects them, what needs a person | blocking a merge (the jobs it reports on do that) |
 | Breakage drills | `pnpm mutate` (`scripts/mutation/`), ci.yml's `mutation-diff` and weekly `mutation.yml` ([below](#breakage-drills)) | a test going red when a changed money or safety line is broken on purpose | proving a whole file correct; files outside money and safety |
 | Nightly and weekly | `simulate-day.yml`, `persona-bots.yml`, ci.yml's schedule | a whole shop day, persona walks, real Postgres against what other branches merged | blocking a PR |
@@ -670,12 +670,10 @@ files: every non-test `src/lib` and `src/db` file the `dive-domain-expert` patte
 `refunds`, `promo-caps` and `account-security` (`scripts/coverage-safety-files.mjs`). CI's six unit shards run with
 `--coverage.enabled --reporter=blob`; the `coverage-floors` job merges the blobs (`vitest run
 --merge-reports --coverage.enabled`, no second test run) and runs `node scripts/coverage-floors.mjs`.
-It fails when a changed line leaves a branch no test takes, when a file has more untested branches than
-`main` recorded, or when a file has fewer than 80% of its
-branches tested ([the check](../agents/repo-checks/coverage-floors.md)). No number is stored and no tag
-excuses a branch. On a pull request that changed none of the safety files, their tests or the shared
+It fails when a safety file has one branch no test takes ([the check](../agents/repo-checks/coverage-floors.md)).
+No number is stored and no tag excuses a branch. On a pull request that changed none of the safety files, their tests or the shared
 harness (`scripts/coverage-relevant.mjs`, the `changes` job's `safety` output) the shards run without
-coverage and the job is skipped; a push to main always runs both, and holds the 80% alone. The merged
+coverage and the job is skipped; a push to main always runs both. The merged
 report is the `coverage-report` artifact. Locally: `pnpm coverage:floors` (a full unit run). ADR
 [20261015-coverage-and-mutation-testing](../architecture/decisions/20261015-coverage-and-mutation-testing.md).
 
@@ -696,8 +694,7 @@ While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survi
 
 The fix for a survivor is a test that fails when that line is wrong. When a break cannot change
 behavior, write the line so the break is impossible: type the value so it cannot be missing, or delete
-the guard nothing reaches. Older lines carry `// mutation-ok: <why>`, which the result lists; a change
-may not add one ([excuses](../agents/repo-checks/excuses.md)). Logging calls, types, imports, SQL templates and object keys are never broken.
+the guard nothing reaches. No comment excuses a line. Logging calls, types, imports, SQL templates and object keys are never broken.
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
