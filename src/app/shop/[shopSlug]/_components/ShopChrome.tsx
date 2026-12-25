@@ -29,7 +29,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META, demoRoleFor } from "@/lib/demo/demo-roles";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { nowDate } from "@/lib/time/clock";
@@ -124,18 +124,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     ];
   }
 
-  let currentRole: "owner" | "instructor" | "divemaster" | "captain" | "diver" = "diver";
-  if (session?.user) {
-    if (session.user.roles.includes("owner") || session.user.roles.includes("manager")) {
-      currentRole = "owner";
-    } else if (session.user.roles.includes("instructor")) {
-      currentRole = "instructor";
-    } else if (session.user.roles.includes("divemaster")) {
-      currentRole = "divemaster";
-    } else if (session.user.roles.includes("captain")) {
-      currentRole = "captain";
-    }
-  }
+  const currentRole = demoRoleFor(session?.user?.roles ?? []);
 
   // Staff, not merely this shop's session.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;

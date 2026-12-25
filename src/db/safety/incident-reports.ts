@@ -10,6 +10,7 @@ import {
   incidentReportPeople,
   incidentReports,
 } from "@/db/schema";
+import { isStaff } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import {
   INCIDENT_SHORT_TEXT_MAX,
@@ -255,7 +256,7 @@ export async function addIncidentPerson(
       row.bookingId = seat.id;
     } else if (subject.kind === "staff") {
       const roles = await loadActiveStaffRoles(tx, input.shopId, subject.personId);
-      if (!roles || roles.every((role) => role === "diver")) {
+      if (!isStaff(roles ?? undefined)) {
         return { ok: false, reason: "subject_not_found" } as const;
       }
       row.personId = subject.personId;

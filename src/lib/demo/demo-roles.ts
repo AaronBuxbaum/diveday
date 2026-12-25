@@ -1,5 +1,6 @@
 import { DEMO_CAST } from "@/content/sample-day";
 import type { DiverMessageKey } from "@/i18n/messages";
+import type { Role } from "@/lib/accounts/authz";
 
 /**
  * The five demo roles a visitor can experience DiveDay as. Shared between the
@@ -24,3 +25,16 @@ export const DEMO_ROLE_KEYS: Record<DemoRoleId, { title: DiverMessageKey }> = {
   captain: { title: "demo.roles.captain.title" },
   diver: { title: "demo.roles.diver.title" },
 };
+
+const WORN_BY: readonly (readonly [Role, DemoRoleId])[] = [
+  ["owner", "owner"],
+  ["manager", "owner"],
+  ["instructor", "instructor"],
+  ["divemaster", "divemaster"],
+  ["captain", "captain"],
+];
+
+/** Which demo role the switcher shows as worn by someone holding these roles. */
+export function demoRoleFor(roles: readonly Role[]): DemoRoleId {
+  return WORN_BY.find(([held]) => roles.includes(held))?.[1] ?? "diver";
+}

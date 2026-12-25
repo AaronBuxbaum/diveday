@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES, can, PERMISSIONS, type Permission, type Role } from "./authz";
+import {
+  ALL_ROLES,
+  AUDIENCES,
+  type Audience,
+  can,
+  isAmong,
+  PERMISSIONS,
+  type Permission,
+  type Role,
+} from "./authz";
 
 const MATRIX: Record<string, readonly Role[]> = {
   addDiver: [
@@ -77,6 +86,21 @@ const MATRIX: Record<string, readonly Role[]> = {
   retireMedicalRefusal: ["owner", "manager"],
   viewShopActivity: ["owner", "manager"],
   viewShopReports: ["owner", "manager"],
+  grantTripCredit: ["owner", "manager"],
+  followEveryCoursePulse: ["owner", "manager"],
+  followTaughtCoursePulse: ["instructor"],
+  recordDrysuitExperience: ["owner", "manager", "instructor", "assistant_instructor", "divemaster"],
+  clearAnyDrysuitExperience: ["owner", "manager"],
+  decideIncidentRecord: ["owner"],
+  subscribeShopCalendar: ["owner", "manager"],
+  demoMagicSignIn: ["owner"],
+  seeWholeToday: ["owner", "manager"],
+};
+
+const TOLD: Record<Audience, readonly Role[]> = {
+  seatSold: ["owner", "manager"],
+  afterHoursPing: ["owner", "manager"],
+  weeklyDigest: ["owner"],
 };
 
 const NOBODY_PASSES_WITHOUT_ROLES: readonly string[] = [];
@@ -115,4 +139,24 @@ describe("who may do what", () => {
       }
     }
   });
+});
+
+describe("who is told", () => {
+  it("has a row here for every audience", () => {
+    expect(Object.keys(AUDIENCES).sort()).toEqual(Object.keys(TOLD).sort());
+  });
+
+  it.each(["seatSold", "afterHoursPing", "weeklyDigest"] as const)(
+    "%s is exactly its roles, any one of them enough",
+    (audience) => {
+      for (const first of ALL_ROLES) {
+        for (const second of ALL_ROLES) {
+          expect(isAmong([first, second], audience)).toBe(
+            TOLD[audience].includes(first) || TOLD[audience].includes(second),
+          );
+        }
+      }
+      expect(isAmong([], audience)).toBe(false);
+    },
+  );
 });
