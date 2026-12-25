@@ -1,0 +1,5 @@
+interface:
+  display_name: "ketchup-video"
+  short_description: "pstack: ketchup video"
+policy:
+  allow_implicit_invocation: false

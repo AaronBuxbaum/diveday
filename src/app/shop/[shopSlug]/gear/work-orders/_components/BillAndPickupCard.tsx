@@ -94,7 +94,6 @@ function readyLine(
  * message and the bill, on a customer's ticket only — a ticket on the shop's own unit has nobody to
  * tell and nobody to bill, so the card is not drawn.
  */
-// length-ok: over the limit when the rule was set
 export async function BillAndPickupCard({
   db,
   shop,
@@ -119,26 +118,18 @@ export async function BillAndPickupCard({
 }) {
   if (!workOrder.personId || workOrder.deletedAt) return null;
 
-  const { readyNotice, bill, connected, canBill, customerHasEmail } = await billAndPickupFacts(db, {
+  const facts = await billAndPickupFacts(db, {
     shopId: shop.id,
     workOrderId: workOrder.id,
     personId: workOrder.personId,
     viewerPersonId,
   });
+  const { readyNotice, bill } = facts;
   const outcome = noticeFromParam(notice, NOTICES);
-  const say = (form: CardNotice["form"]) =>
-    outcome?.form === form ? (
-      <FormStatus tone={outcome.tone} className="mt-3">
-        {sayWords(t, outcome)}
-      </FormStatus>
-    ) : null;
-
-  const isReady = workOrder.status === "ready";
   const ready = readyNotice
     ? readyLine(readyNotice, t, formatShortDate(readyNotice.createdAt, locale, shop.timezone))
     : null;
   const total = formatMoneyCents(totalCents, shop.currency, locale);
-  const mayBillAgain = workOrderBillAllowsAnother(bill?.status ?? null);
   const showBill = lineCount > 0 || bill !== null;
 
   return (
@@ -146,107 +137,28 @@ export async function BillAndPickupCard({
       <SectionCard title={t("benchFollowUp.card.title")} padding="lg">
         <div className="space-y-8">
           {ready || workOrder.status !== "picked_up" ? (
-            <section aria-labelledby="ready-message-heading">
-              <h3 id="ready-message-heading" className="font-semibold">
-                {t("benchFollowUp.ready.heading")}
-              </h3>
-              <p
-                className={`mt-1 text-sm ${ready?.tone === "warning" ? "text-warning-strong" : "text-muted"}`}
-              >
-                {ready
-                  ? ready.text
-                  : isReady
-                    ? t("benchFollowUp.ready.notSent")
-                    : t("benchFollowUp.ready.pending")}
-              </p>
-              {isReady ? (
-                <form action={resendReadyNoticeAction} className="mt-3">
-                  <input type="hidden" name="workOrderId" value={workOrder.id} />
-                  <SubmitButton
-                    pendingLabel={t("words.busy.sending")}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {readyNotice ? t("benchFollowUp.ready.resend") : t("benchFollowUp.ready.send")}
-                  </SubmitButton>
-                </form>
-              ) : null}
-              {say("ready")}
-            </section>
+            <ReadySection
+              workOrder={workOrder}
+              ready={ready}
+              resend={readyNotice !== null}
+              outcome={outcome}
+              t={t}
+            />
           ) : (
-            say("ready")
+            <Outcome form="ready" {...{ outcome, t }} />
           )}
 
           {showBill ? (
-            <section aria-labelledby="bill-heading">
-              <h3 id="bill-heading" className="font-semibold">
-                {t("benchFollowUp.bill.heading")}
-              </h3>
-              <p className="mt-1 tabular-nums">
-                {t("benchFollowUp.bill.total", { amount: total })}
-              </p>
-              {bill ? (
-                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-                  <Badge tone={ORDER_STATUS_TABLE[bill.status].tone}>
-                    {t(ORDER_STATUS_TABLE[bill.status].labelKey)}
-                  </Badge>
-                  <span>
-                    {bill.collection === "stripe_invoice"
-                      ? t("benchFollowUp.bill.sent", {
-                          date: formatShortDate(bill.sentAt, locale, shop.timezone),
-                        })
-                      : paidAtCounterLine(t, {
-                          collection: bill.collection,
-                          date: formatShortDate(bill.sentAt, locale, shop.timezone),
-                        })}
-                  </span>
-                  <Link
-                    href={shopPath(shop.slug, "orders", bill.orderId)}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    {t("benchFollowUp.bill.openOrder")}
-                  </Link>
-                </p>
-              ) : null}
-              {!mayBillAgain || lineCount === 0 ? null : workOrder.status === "picked_up" ? (
-                <details className="group mt-3" open={outcome?.form === "bill" || undefined}>
-                  <summary
-                    className={buttonClass({
-                      variant: "link",
-                      size: "sm",
-                      flush: true,
-                      className:
-                        "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-                    })}
-                  >
-                    {t("workOrders.detail.recordPayment")}
-                    <DisclosureCaret direction="down" className="group-open:rotate-180" />
-                  </summary>
-                  <div className="mt-2">
-                    <CounterPaymentControls workOrderId={workOrder.id} t={t} />
-                  </div>
-                </details>
-              ) : (
-                <div className="mt-3">
-                  <CounterPaymentControls workOrderId={workOrder.id} t={t} />
-                </div>
-              )}
-              {!mayBillAgain || lineCount === 0 || !connected ? null : !canBill ? (
-                <p className="mt-2 text-sm text-muted">{t("benchFollowUp.bill.ownerOnly")}</p>
-              ) : !customerHasEmail ? (
-                <p className="mt-2 text-sm text-muted">{t("benchFollowUp.bill.needsEmail")}</p>
-              ) : (
-                <form action={sendWorkOrderBillAction} className="mt-3">
-                  <input type="hidden" name="workOrderId" value={workOrder.id} />
-                  <SubmitButton
-                    pendingLabel={t("words.busy.sending")}
-                    className={buttonClass({ size: "sm" })}
-                  >
-                    {bill ? t("benchFollowUp.bill.sendAgain") : t("benchFollowUp.bill.send")}
-                  </SubmitButton>
-                </form>
-              )}
-              {say("bill")}
-            </section>
+            <BillSection
+              workOrder={workOrder}
+              facts={facts}
+              lineCount={lineCount}
+              total={total}
+              shop={shop}
+              outcome={outcome}
+              locale={locale}
+              t={t}
+            />
           ) : null}
         </div>
       </SectionCard>
@@ -271,5 +183,161 @@ function CounterPaymentControls({ workOrderId, t }: { workOrderId: string; t: St
         </form>
       ))}
     </div>
+  );
+}
+
+function ReadySection({
+  workOrder,
+  ready,
+  resend,
+  outcome,
+  t,
+}: {
+  workOrder: WorkOrder;
+  ready: ReturnType<typeof readyLine> | null;
+  resend: boolean;
+  outcome: CardOutcome;
+  t: StaffTranslator;
+}) {
+  const isReady = workOrder.status === "ready";
+  return (
+    <section aria-labelledby="ready-message-heading">
+      <h3 id="ready-message-heading" className="font-semibold">
+        {t("benchFollowUp.ready.heading")}
+      </h3>
+      <p
+        className={`mt-1 text-sm ${ready?.tone === "warning" ? "text-warning-strong" : "text-muted"}`}
+      >
+        {ready
+          ? ready.text
+          : isReady
+            ? t("benchFollowUp.ready.notSent")
+            : t("benchFollowUp.ready.pending")}
+      </p>
+      {isReady ? (
+        <form action={resendReadyNoticeAction} className="mt-3">
+          <input type="hidden" name="workOrderId" value={workOrder.id} />
+          <SubmitButton
+            pendingLabel={t("words.busy.sending")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {resend ? t("benchFollowUp.ready.resend") : t("benchFollowUp.ready.send")}
+          </SubmitButton>
+        </form>
+      ) : null}
+      <Outcome form="ready" {...{ outcome, t }} />
+    </section>
+  );
+}
+
+function BillSection({
+  workOrder,
+  facts,
+  lineCount,
+  total,
+  shop,
+  outcome,
+  locale,
+  t,
+}: {
+  workOrder: WorkOrder;
+  facts: PickupFacts;
+  lineCount: number;
+  total: string;
+  shop: { slug: string; timezone: string };
+  outcome: CardOutcome;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  const { bill, connected, canBill, customerHasEmail } = facts;
+  const mayBillAgain = workOrderBillAllowsAnother(bill?.status ?? null);
+  return (
+    <section aria-labelledby="bill-heading">
+      <h3 id="bill-heading" className="font-semibold">
+        {t("benchFollowUp.bill.heading")}
+      </h3>
+      <p className="mt-1 tabular-nums">{t("benchFollowUp.bill.total", { amount: total })}</p>
+      {bill ? (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <Badge tone={ORDER_STATUS_TABLE[bill.status].tone}>
+            {t(ORDER_STATUS_TABLE[bill.status].labelKey)}
+          </Badge>
+          <span>
+            {bill.collection === "stripe_invoice"
+              ? t("benchFollowUp.bill.sent", {
+                  date: formatShortDate(bill.sentAt, locale, shop.timezone),
+                })
+              : paidAtCounterLine(t, {
+                  collection: bill.collection,
+                  date: formatShortDate(bill.sentAt, locale, shop.timezone),
+                })}
+          </span>
+          <Link
+            href={shopPath(shop.slug, "orders", bill.orderId)}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("benchFollowUp.bill.openOrder")}
+          </Link>
+        </p>
+      ) : null}
+      {!mayBillAgain || lineCount === 0 ? null : workOrder.status === "picked_up" ? (
+        <details className="group mt-3" open={outcome?.form === "bill" || undefined}>
+          <summary
+            className={buttonClass({
+              variant: "link",
+              size: "sm",
+              flush: true,
+              className: "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+            })}
+          >
+            {t("workOrders.detail.recordPayment")}
+            <DisclosureCaret direction="down" className="group-open:rotate-180" />
+          </summary>
+          <div className="mt-2">
+            <CounterPaymentControls workOrderId={workOrder.id} t={t} />
+          </div>
+        </details>
+      ) : (
+        <div className="mt-3">
+          <CounterPaymentControls workOrderId={workOrder.id} t={t} />
+        </div>
+      )}
+      {!mayBillAgain || lineCount === 0 || !connected ? null : !canBill ? (
+        <p className="mt-2 text-sm text-muted">{t("benchFollowUp.bill.ownerOnly")}</p>
+      ) : !customerHasEmail ? (
+        <p className="mt-2 text-sm text-muted">{t("benchFollowUp.bill.needsEmail")}</p>
+      ) : (
+        <form action={sendWorkOrderBillAction} className="mt-3">
+          <input type="hidden" name="workOrderId" value={workOrder.id} />
+          <SubmitButton
+            pendingLabel={t("words.busy.sending")}
+            className={buttonClass({ size: "sm" })}
+          >
+            {bill ? t("benchFollowUp.bill.sendAgain") : t("benchFollowUp.bill.send")}
+          </SubmitButton>
+        </form>
+      )}
+      <Outcome form="bill" {...{ outcome, t }} />
+    </section>
+  );
+}
+
+type PickupFacts = Awaited<ReturnType<typeof billAndPickupFacts>>;
+type CardOutcome = CardNotice | undefined;
+
+function Outcome({
+  form,
+  outcome,
+  t,
+}: {
+  form: CardNotice["form"];
+  outcome: CardOutcome;
+  t: StaffTranslator;
+}) {
+  if (outcome?.form !== form) return null;
+  return (
+    <FormStatus tone={outcome.tone} className="mt-3">
+      {sayWords(t, outcome)}
+    </FormStatus>
   );
 }

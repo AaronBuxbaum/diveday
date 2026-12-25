@@ -34,9 +34,6 @@ one conflicted with every other, and resolving them afterwards by hand is the sa
 thirteen times with none of the context that produced it. On a stack each layer already contains the
 layers below, so those files merge **once, while the change is being written**.
 
-It also removes the ratchet problem: a baseline written on layer 4 already counts layer 3's work, so
-`--absorb` is for genuine merges from outside the stack rather than for your own previous ticket.
-
 Every PR body names its position, because a reviewer arriving from a notification has no other way
 to find the bottom:
 

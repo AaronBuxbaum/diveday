@@ -1,4 +1,5 @@
 import {
+  keepStreamAlive,
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   subscribeManifestEvents,
@@ -6,7 +7,6 @@ import {
 import { getTripWithBooked } from "@/db/trips/trips";
 import { staffApiRoute } from "@/features/platform/staff-api-route";
 import { log } from "@/lib/platform/log";
-import { keepStreamAlive } from "@/lib/platform/stream-lifetime";
 import { uuidParam } from "@/lib/platform/uuid";
 
 // Node runtime, not Edge: the shared LISTEN client (src/db/boarding/manifest-events.ts)

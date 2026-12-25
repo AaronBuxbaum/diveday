@@ -9,6 +9,8 @@ import type {
 import { IncidentReportsSection } from "./IncidentReportsSection";
 import { TimelineEntryText } from "./TimelineEntryText";
 
+const staff = staffTranslator("en-US");
+
 /**
  * The departure log's last section and its seat-change lines. The facts are the export's
  * (`src/lib/safety/incident-export-log.test.ts`); this pins the words on the page.
@@ -60,7 +62,7 @@ describe("IncidentReportsSection", () => {
     expect(container.textContent).toMatch(
       /Draft not filed, started by Sal Rivera on Oct\s12, 10:00\sAM\sEDT\./,
     );
-    const link = screen.getByRole("link", { name: "Kind and severity not stated yet" });
+    const link = screen.getByRole("link", { name: staff("incidentExport.reportUnsorted") });
     expect(link.getAttribute("href")).toBe("/shop/blue-mantis/trips/trip-1/incidents/report-1");
   });
 
@@ -84,9 +86,7 @@ describe("IncidentReportsSection", () => {
 
   it("states that there is none rather than leaving the section blank", () => {
     renderSection([]);
-    expect(
-      screen.getByText("No incident report has been started for this departure."),
-    ).toBeTruthy();
+    expect(screen.getByText(staff("incidentExport.reportsEmpty"))).toBeTruthy();
   });
 
   it("speaks Spanish", () => {

@@ -2,10 +2,12 @@
 
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STAFF_MESSAGES } from "@/i18n/staff-messages";
+import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "@/lib/certifications/cert-check-extension";
 import { renderStaff } from "@/test/staff-intl";
 import { CertCheckTry } from "./CertCheckTry";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/useCertCheckExtension")>()),
@@ -46,7 +48,7 @@ describe("CertCheckTry", () => {
   it("runs nothing on a copy older than DiveDay needs", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", "1.2.0");
     renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
-    expect(screen.getByRole("button", { name: "Run the checks" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("settings.certChecks.run") })).toBeDisabled();
   });
 
   it("says how each sample lookup and the PADI tab went, and sends that to DiveDay with no person in it", async () => {
@@ -74,10 +76,10 @@ describe("CertCheckTry", () => {
     renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("settings.certChecks.run") }));
     });
 
-    const samples = screen.getByRole("list", { name: "Sample lookups" });
+    const samples = screen.getByRole("list", { name: staff("settings.certChecks.samples") });
     expect(samples.querySelectorAll("li")[0]).toHaveTextContent("SSIPassed");
     expect(samples.querySelectorAll("li")[1]).toHaveTextContent(
       "NAUIFailedSend this to DiveDay below.",
@@ -85,7 +87,7 @@ describe("CertCheckTry", () => {
     expect(samples.querySelectorAll("li")[2]).toHaveTextContent("GUENot in this copy");
     // GUE is not in this copy's list, so it was never sent.
     expect(vi.mocked(requestDryRun).mock.calls.map(([agency]) => agency)).toEqual(["ssi", "naui"]);
-    expect(screen.getByText("Signed in")).toBeVisible();
+    expect(screen.getByText(staff("settings.certChecks.signedIn"))).toBeVisible();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: COPY.send })));
     expect(screen.getByText(COPY.sent)).toBeVisible();
@@ -119,7 +121,7 @@ describe("CertCheckTry", () => {
     vi.mocked(sendCertCheckTryReportAction).mockResolvedValue({ ok: false });
     renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("settings.certChecks.run") }));
     });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: COPY.send })));
     expect(screen.getByRole("button", { name: COPY.send })).toBeEnabled();
@@ -133,12 +135,13 @@ describe("CertCheckTry", () => {
     vi.mocked(requestPadiSession).mockClear();
     renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("settings.certChecks.run") }));
     });
     expect(requestDryRun).not.toHaveBeenCalled();
     expect(requestPadiSession).not.toHaveBeenCalled();
-    const samples = screen.getByRole("list", { name: "Sample lookups" });
-    for (const item of samples.querySelectorAll("li")) expect(item).toHaveTextContent("No answer");
+    const samples = screen.getByRole("list", { name: staff("settings.certChecks.samples") });
+    for (const item of samples.querySelectorAll("li"))
+      expect(item).toHaveTextContent(staff("settings.certChecks.noAnswer"));
   });
 
   it("fails a sample whose agency's site Chrome keeps the extension off, and says what to do next", async () => {
@@ -160,15 +163,17 @@ describe("CertCheckTry", () => {
     vi.mocked(requestPadiSession).mockResolvedValue("no_access");
     renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("settings.certChecks.run") }));
     });
-    const items = screen.getByRole("list", { name: "Sample lookups" }).querySelectorAll("li");
+    const items = screen
+      .getByRole("list", { name: staff("settings.certChecks.samples") })
+      .querySelectorAll("li");
     expect(items[0]).toHaveTextContent("SSIPassed");
     expect(items[1]).toHaveTextContent(
       "NAUIFailedChrome keeps the extension off NAUI’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
     );
     expect(items[2]).toHaveTextContent("GUEFailedSend this to DiveDay below.");
-    expect(screen.getByText("Not allowed on PADI’s site")).toBeVisible();
+    expect(screen.getByText(staff("settings.certChecks.noAccess"))).toBeVisible();
     expect(
       screen.getByText(
         "Chrome keeps the extension off PADI’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",

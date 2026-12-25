@@ -5,6 +5,8 @@ import { assembleCrewSheet } from "@/features/crew-and-boats/crew-sheet/rules";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { CrewMonth } from "./CrewMonth";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const rows = assembleCrewSheet({
@@ -26,7 +28,7 @@ const rows = assembleCrewSheet({
 describe("CrewMonth", () => {
   it("counts each person's month and shows no money", () => {
     render(<CrewMonth rows={rows} t={staffTranslator("en-US")} />);
-    expect(screen.getByRole("region", { name: "Crew month" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: staff("reports.crewMonth.heading") })).toBeTruthy();
     const cells = screen.getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells).toEqual(["Ana Reyes", "1", "2", "3", "4"]);
   });

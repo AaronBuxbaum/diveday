@@ -2,8 +2,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlatformComponent } from "@/features/platform/platform-status";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { StatusReport, StatusReportFallback } from "./StatusReport";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -41,7 +44,9 @@ describe("StatusReport", () => {
   it("answers the question in the heading when everything is up", () => {
     renderReport("ok", HEALTHY);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everything is running");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      diver("marketing.status.headline.ok"),
+    );
   });
 
   it("says the app is serving and the database is not, rather than one blended verdict", () => {
@@ -49,13 +54,13 @@ describe("StatusReport", () => {
     renderReport("degraded", DB_GONE);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Part of DiveDay is not working",
+      diver("marketing.status.headline.degraded"),
     );
     const rows = screen.getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("The app");
-    expect(rows[0]).toHaveTextContent("Running");
-    expect(rows[1]).toHaveTextContent("The database");
-    expect(rows[1]).toHaveTextContent("Not answering");
+    expect(rows[0]).toHaveTextContent(diver("marketing.status.component.serving"));
+    expect(rows[0]).toHaveTextContent(diver("marketing.status.state.up"));
+    expect(rows[1]).toHaveTextContent(diver("marketing.status.component.database"));
+    expect(rows[1]).toHaveTextContent(diver("marketing.status.state.down"));
   });
 
   it("states when it checked, in words rather than in a fresh-looking layout", () => {
@@ -70,7 +75,7 @@ describe("StatusReport", () => {
     for (const mark of document.querySelectorAll("svg")) {
       expect(mark).toHaveAttribute("aria-hidden", "true");
     }
-    expect(screen.getByText("Not answering")).toBeInTheDocument();
+    expect(screen.getByText(diver("marketing.status.state.down"))).toBeInTheDocument();
   });
 
   it("tells a reader where to write when the page and their experience disagree", () => {

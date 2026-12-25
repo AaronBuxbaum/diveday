@@ -3,9 +3,12 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
+import { diverTranslator } from "@/i18n/messages";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { RentalFitForm } from "./RentalFitForm";
+
+const diver = diverTranslator("en-US");
 
 const emptyFit: DiverRentalFit = {
   rentsBcd: false,
@@ -81,14 +84,18 @@ describe("RentalFitForm gear source", () => {
 
   it("starts on I need everything with the full set ticked, as before", () => {
     renderSource(null);
-    expect(screen.getByRole("radio", { name: "I need everything" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: diver("rental.gearSource.everything") }),
+    ).toBeChecked();
     expect(screen.getByRole("checkbox", { name: /^BCD/ })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Rent a wetsuit" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: diver("rental.suitChoices.rents_wetsuit") }),
+    ).toBeChecked();
   });
 
   it("All my own unticks every piece and picks the diver's own suit in one tap", async () => {
     renderSource(null);
-    await userEvent.click(screen.getByRole("radio", { name: "All my own" }));
+    await userEvent.click(screen.getByRole("radio", { name: diver("rental.gearSource.own") }));
     for (const piece of [/^BCD/, /^Regulator/, /^Mask/, /^Fins/]) {
       expect(screen.getByRole("checkbox", { name: piece })).not.toBeChecked();
     }
@@ -97,22 +104,26 @@ describe("RentalFitForm gear source", () => {
 
   it("opens on All my own for a saved fit that rents nothing, and I need everything puts the set back", async () => {
     renderSource({ ...emptyFit });
-    expect(screen.getByRole("radio", { name: "All my own" })).toBeChecked();
-    await userEvent.click(screen.getByRole("radio", { name: "I need everything" }));
+    expect(screen.getByRole("radio", { name: diver("rental.gearSource.own") })).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("radio", { name: diver("rental.gearSource.everything") }),
+    );
     expect(screen.getByRole("checkbox", { name: /^BCD/ })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Rent a wetsuit" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: diver("rental.suitChoices.rents_wetsuit") }),
+    ).toBeChecked();
   });
 
   it("moves to Some of it when the diver changes a single piece", async () => {
     renderSource(null);
     await userEvent.click(screen.getByRole("checkbox", { name: /^BCD/ }));
-    expect(screen.getByRole("radio", { name: "Some of it" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: diver("rental.gearSource.some") })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: /^Regulator/ })).toBeChecked();
   });
 
   it("is not asked on a course whose fee includes gear", () => {
     renderSource(null, { nitroxCompatible: false, includedRentalKinds: ["bcd", "regulator"] });
-    expect(screen.queryByRole("radio", { name: "All my own" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: diver("rental.gearSource.own") })).toBeNull();
   });
 
   it("offers the diver's own suit either way, and ours only when the shop rents it", () => {

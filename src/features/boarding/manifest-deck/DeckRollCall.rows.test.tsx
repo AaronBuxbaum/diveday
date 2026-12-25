@@ -9,6 +9,7 @@ import {
   view,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { rollCallLabel } from "@/lib/boarding/manifests";
 import type {
   OfflineManifestEnvelope,
@@ -19,6 +20,8 @@ import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { OfflineRecordReceipt, OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -34,7 +37,7 @@ function deck(current: OfflineTripView = view(), ctx: OfflineTripControls = cont
 }
 
 function open(name: string) {
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
@@ -74,12 +77,12 @@ describe("one tap on the Deck", () => {
     const saving = screen.getByRole("button", { name: ctx.t("words.busy.saving") });
     expect(saving).toBeDisabled();
     expect(saving).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeDisabled();
     await act(async () => settle(false));
     const again = screen.getByRole("button", { name: "Record Priya Shah aboard" });
     expect(again).toBeEnabled();
     expect(again).toHaveAttribute("aria-busy", "false");
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeEnabled();
     expect(screen.getByRole("alert")).toHaveTextContent(
       ctx.t("shared.offlineManifest.single.record.genericError"),
     );
@@ -101,8 +104,8 @@ describe("one tap on the Deck", () => {
       ctx.t("shared.offlineManifest.single.record.genericError"),
     );
     expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeEnabled();
-    expect(screen.queryByText("Aboard recorded")).toBeNull();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeEnabled();
+    expect(screen.queryByText(staff("manifest.deck.savedAboard"))).toBeNull();
   });
 
   it("buzzes three times on a refusal and once on a receipt", async () => {
@@ -164,7 +167,7 @@ describe("one tap on the Deck", () => {
       fireEvent.click(screen.getByRole("button", { name: "Record Marcus Reed aboard" })),
     );
     expect(statements(ctx)).toStrictEqual([[{ bookingId: "b-marcus" }, { status: "boarded" }]]);
-    expect(screen.getByText("Aboard recorded")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
   });
 
   it("drops an aboard or an undo pressed under two fingers", async () => {
@@ -218,12 +221,12 @@ describe("one tap on the Deck", () => {
     const saving = screen.getByRole("button", { name: ctx.t("words.busy.saving") });
     expect(saving).toBeDisabled();
     expect(saving).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Next person" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.next") })).toBeDisabled();
     await act(async () => settle(false));
     expect(screen.getByRole("button", { name: "Undo Priya Shah’s record" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Next person" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.next") })).toBeEnabled();
     expect(screen.getByRole("alert")).toBeVisible();
-    expect(screen.getByText("Aboard recorded")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
   });
 
   it("refuses an undo on an expired copy", async () => {
@@ -354,7 +357,7 @@ describe("who still needs counting", () => {
       fireEvent.click(screen.getByRole("button", { name: "Record Dana Divemaster aboard" })),
     );
     expect(statements(ctx)).toStrictEqual([[{ crewPersonId: "crew-dana" }, { status: "boarded" }]]);
-    expect(screen.getByText("Aboard recorded")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Undo Dana Divemaster’s record" })),
     );
@@ -402,7 +405,7 @@ describe("a diver blocked at the dock", () => {
     expect(statements(ctx)).toStrictEqual([
       [{ bookingId: "b-priya" }, { status: "boarded", physicalPresenceOnly: true }],
     ]);
-    expect(screen.getByText("Aboard recorded")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
     expect(screen.getByRole("button", { name: "Undo Priya Shah’s record" })).toBeVisible();
   });
 
@@ -596,8 +599,8 @@ describe("a person whose count needs review", () => {
       await act(async () =>
         fireEvent.click(screen.getByRole("button", { name: `Record ${name} aboard` })),
       );
-      expect(screen.getByText("Aboard recorded")).toBeVisible();
-      expect(screen.getByRole("button", { name: "Review reports" })).toBeVisible();
+      expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
+      expect(screen.getByRole("button", { name: staff("manifest.deck.review") })).toBeVisible();
       expect(screen.queryByRole("button", { name: `Undo ${name}’s record` })).toBeNull();
     },
   );
@@ -616,13 +619,13 @@ describe("the exception sheet inside the Deck", () => {
     if (!field) throw new Error("observation field missing");
     fireEvent.change(field, { target: { value: "2026-08-01T08:30" } });
     open(name);
-    fireEvent.click(screen.getByRole("button", { name: "Not aboard…" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.exception") }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: mark })));
     expect(statements(ctx)[0].slice(0, 2)).toStrictEqual([
       subject,
       { status: "not_boarded", occurredAt: "2026-08-01T12:30:00.000Z" },
     ]);
-    expect(screen.getByText("Staying ashore recorded")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.savedAshore"))).toBeVisible();
     expect(screen.getByRole("heading", { name })).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -630,9 +633,11 @@ describe("the exception sheet inside the Deck", () => {
   it("shows only the guest's own row for a guest who shares an index with crew", () => {
     deck();
     open("Priya Shah");
-    fireEvent.click(screen.getByRole("button", { name: "Not aboard…" }));
-    expect(screen.getByRole("button", { name: "Mark not boarded" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mark not aboard" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.exception") }));
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.markNotBoarded") }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: staff("manifest.crewMarkNotAboard") })).toBeNull();
   });
 
   it.each([
@@ -643,16 +648,18 @@ describe("the exception sheet inside the Deck", () => {
     ctx.record = vi.fn(outcome);
     deck(view(), ctx);
     open("Priya Shah");
-    fireEvent.click(screen.getByRole("button", { name: "Not aboard…" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.exception") }));
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Mark not boarded" })),
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("shared.offlineManifest.single.markNotBoarded") }),
+      ),
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
       ctx.t("shared.offlineManifest.single.record.genericError"),
     );
-    expect(screen.queryByText("Staying ashore recorded")).toBeNull();
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeEnabled();
+    expect(screen.queryByText(staff("manifest.deck.savedAshore"))).toBeNull();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeEnabled();
   });
 
   it("holds the deck while the exception saves", async () => {
@@ -661,13 +668,15 @@ describe("the exception sheet inside the Deck", () => {
     ctx.record = vi.fn(() => new Promise<false>((resolve) => (settle = resolve)));
     deck(view(), ctx);
     open("Priya Shah");
-    fireEvent.click(screen.getByRole("button", { name: "Not aboard…" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.exception") }));
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Mark not boarded" })),
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("shared.offlineManifest.single.markNotBoarded") }),
+      ),
     );
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeDisabled();
     await act(async () => settle(false));
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeEnabled();
   });
 });
 
@@ -732,6 +741,6 @@ describe("the home screen and More", () => {
       <DeckRollCall view={current} controls={{ ...ctx, selectedMeetingDay: 1 }} details={null} />,
     );
     expect(screen.queryByRole("heading", { name: "Priya Shah" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Start roll call" })).toBeVisible();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.start") })).toBeVisible();
   });
 });

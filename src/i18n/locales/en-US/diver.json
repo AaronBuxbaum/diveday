@@ -4459,6 +4459,11 @@
       "body": "The conditions hold is off, and {tripTitle} goes ahead on {date} at {time}. See you there.",
       "seeTrip": "See the trip"
     },
+    "tripBackOn": {
+      "subject": "Back on: {tripTitle}",
+      "body": "We’re running {tripTitle} after all, on {date} at {time}. Your seat is still yours. If you can’t make it anymore, reply and tell us.",
+      "seeTrip": "See the trip"
+    },
     "tripMinimumNotMet": {
       "subject": "Trip canceled: {tripTitle}",
       "body": "We run {tripTitle} on {date} with at least {minimum, plural, one {# diver} other {# divers}}, and it had {booked, plural, one {# booking} other {# bookings}} by the time we said we’d decide, so it’s off. Your seat is released, and there’s nothing you need to do.",
@@ -4785,7 +4790,8 @@
       "blowout": "{shopName}: we canceled {tripTitle} on {date}.{money, select, refunded { Your refund is on its way.} returned { Your credit is back.} owed { We’ll sort out your refund.} other {}} Other days: {url}",
       "minimumNotMet": "{shopName}: {tripTitle} on {date} didn’t reach its minimum, so it’s canceled. Other days: {url}",
       "conditionsHold": "{shopName}: {tripTitle} on {date}, {time} is on a conditions hold. Your seat is held while the crew makes the call: {url}",
-      "going": "{shopName}: the hold is off. {tripTitle} goes ahead {date}, {time}: {url}"
+      "going": "{shopName}: the hold is off. {tripTitle} goes ahead {date}, {time}: {url}",
+      "backOn": "{shopName}: {tripTitle} is back on for {date}, {time}. Your seat is still yours: {url}"
     },
     "whatsappTemplate": {
       "body": "Hi! An update from '{{1}}': '{{2}}' Reply here with any questions.",
@@ -4854,6 +4860,7 @@
       "subjectRefused": "{shopName}: You couldn’t be added to {tripTitle}, {when}",
       "subjectRoleChanged": "{shopName}: New role on {tripTitle}, {when}",
       "subjectCalledOff": "{shopName}: {tripTitle}, {when}, is called off",
+      "subjectBackOn": "{shopName}: {tripTitle}, {when}, is back on",
       "subjectTimeMoved": "{shopName}: {tripTitle} now leaves {when}",
       "subjectMany": "Your boats at {shopName} changed",
       "intro": "Your boats at {shopName} changed:",
@@ -4865,6 +4872,7 @@
       "roleChanged": "Your role on {tripTitle}, {when}, is now {role}.",
       "roleChangedNoRole": "Your role on {tripTitle}, {when}, changed.",
       "calledOff": "{tripTitle}, {when}, was called off. You’re not needed for it.",
+      "backOn": "{tripTitle}, {when}, is back on. You’re needed for it after all.",
       "timeMoved": "{tripTitle} now leaves {when}, not {previousWhen}.",
       "asRole": "You’re on as {role}.",
       "roles": {

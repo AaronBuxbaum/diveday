@@ -105,7 +105,7 @@ describe("a message from a stranger", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "More for the message from Unknown sender" }),
     );
-    expect(screen.queryByRole("link", { name: "Reply by email" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("inbox.replyByEmail") })).toBeNull();
   });
 
   it("shows the address as muted words, and offers the reply in its open view", async () => {
@@ -118,13 +118,13 @@ describe("a message from a stranger", () => {
       screen.getByRole("button", { name: "More for the message from Unknown sender" }),
     );
     const reply = new URL(
-      screen.getByRole("link", { name: "Reply by email" }).getAttribute("href") ?? "",
+      screen.getByRole("link", { name: t("inbox.replyByEmail") }).getAttribute("href") ?? "",
     );
     expect(reply.searchParams.get("subject")).toContain(MESSAGE.subject);
     expect(reply.searchParams.get("body")).toContain(`> ${MESSAGE.body}`);
     // The one link starts a reply in the staffer's own mail app.
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Reply by email" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("inbox.replyByEmail") })).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:marta.keller@example.net?subject="),
     );
@@ -135,7 +135,7 @@ describe("a message from a stranger", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "More for the message from Unknown sender" }),
     );
-    expect(screen.getByRole("link", { name: "Reply by email" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("inbox.replyByEmail") })).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:marta%2Bboats@example.net?subject="),
     );
@@ -219,7 +219,7 @@ describe("marking a message done", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "More for the message from Priya Sharma" }),
     );
-    const back = screen.getByRole("button", { name: "Move back to waiting" });
+    const back = screen.getByRole("button", { name: t("inbox.done.reopen") });
     expect(back.closest("form")?.querySelector('input[name="done"]')).toHaveValue("false");
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
   });
@@ -346,7 +346,7 @@ describe("a message from somebody with a boat to catch", () => {
     const mark = screen.getByRole("button", {
       name: "Mark Diego Alvarez running late for Night Dive",
     });
-    expect(mark).toHaveTextContent("Mark running late");
+    expect(mark).toHaveTextContent(t("inbox.late.action"));
     // The message and the chosen seat are posted: the server finds the person
     // and refuses any seat the message was not about.
     const fields = [...(mark.closest("form")?.querySelectorAll("input") ?? [])].map((input) => [
@@ -412,7 +412,7 @@ describe("a message from somebody with two boats to catch", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "More for the message from Diego Alvarez" }),
     );
-    expect(screen.queryByRole("button", { name: "Mark running late" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("inbox.late.action") })).toBeNull();
     for (const seat of [NIGHT, DAWN]) {
       const mark = screen.getByRole("button", {
         name: new RegExp(`^Mark Diego Alvarez running late for ${seat.title}, `),
@@ -471,7 +471,7 @@ describe("a message asking to move a seat", () => {
     const move = screen.getByRole("link", {
       name: "Move Priya Sharma’s seat on Two-Tank Reef to another departure",
     });
-    expect(move).toHaveTextContent("Move to another departure");
+    expect(move).toHaveTextContent(t("inbox.move"));
     expect(move).toHaveAttribute(
       "href",
       `/shop/blue-mantis/trips/${SEAT.tripId}#move-booking-${SEAT.bookingId}`,

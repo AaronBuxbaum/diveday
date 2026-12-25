@@ -1,4 +1,3 @@
-// source-read-ok: there when the rule was set
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -9,7 +8,6 @@ import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { routeSource } from "@/test/route-source";
 import {
   redirectedTo,
   SEEDED_OWNER_EMAIL,
@@ -24,10 +22,6 @@ import "@/test/harness";
 import { anElement } from "@/test/element-of";
 
 const ctx = fileScopedShopContext();
-
-const DECLARATION = routeSource(import.meta.dirname, "page.tsx")
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/\/\/.*$/gm, "");
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;
@@ -63,10 +57,7 @@ function everyElement(node: unknown, found: Element[] = []): Element[] {
 }
 
 describe("the blank release page", () => {
-  it("keeps the editor's gate: the release is owner and manager work", async () => {
-    expect(DECLARATION).toContain(
-      'allow: "manageWaiverTemplates",\n  refusal: { notice: "waivers-not-authorized" },',
-    );
+  it("sends a shop with no published release back to write one", async () => {
     expect(everyElement(await blankRelease()).length).toBeGreaterThan(0);
     await ctx.db
       .update(waiverTemplates)

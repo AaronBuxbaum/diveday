@@ -3,7 +3,14 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MonthMoneyDetail as Detail } from "@/features/reports/report-lines/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { BuddyReferrerLines, MoneyByLine, MonthFootnotes } from "./MonthMoneyDetail";
+import {
+  BuddyReferrerLines,
+  MoneyByLine,
+  MonthDetailLines,
+  MonthFootnotes,
+  MonthPayouts,
+  QuietMonth,
+} from "./MonthMoneyDetail";
 
 afterEach(cleanup);
 
@@ -36,7 +43,7 @@ function detail(over: Partial<Detail> = {}): Detail {
 describe("the money-out lines", () => {
   it("sit in the Money in, by line section, in the order refunded, discounted, fees", () => {
     render(<MoneyByLine detail={detail()} t={t} money={money} />);
-    const section = screen.getByRole("region", { name: "Money in, by line" });
+    const section = screen.getByRole("region", { name: t("reports.byLine.heading") });
     expect(within(section).getByText("Refunded $40.00 of this month’s payments")).toBeTruthy();
     expect(within(section).getByText("Discount codes took $25.00 off")).toBeTruthy();
     expect(within(section).getByText("Stripe fees $31.00, on this month’s payouts")).toBeTruthy();
@@ -164,4 +171,38 @@ describe("who brought the month's buddy seats", () => {
     );
     expect(screen.queryByRole("link")).toBeNull();
   });
+});
+
+it("reads the month and edits nothing: the bookkeeper's settings live in Settings", () => {
+  const month = detail({
+    payouts: [
+      {
+        id: "payout",
+        amountCents: 90_000,
+        currency: "usd",
+        status: "paid",
+        arrivalDate: new Date("2026-08-12T12:00:00Z"),
+        coveredFrom: null,
+        coveredTo: null,
+        feeCents: 3_100,
+        failureCode: null,
+      },
+    ],
+  });
+  const report = { partnerReferredSeats: 2, buddyReferredSeats: 1 };
+  render(
+    <>
+      <MonthDetailLines report={report} detail={month} t={t} money={money} />
+      <MoneyByLine detail={month} t={t} money={money} />
+      <MonthFootnotes taxCents={500} t={t} money={money} />
+      <BuddyReferrerLines detail={month} t={t} shopSlug="blue-mantis" />
+      <MonthPayouts detail={month} t={t} locale="en-US" timeZone="America/New_York" />
+      <QuietMonth title="Quiet month" detail={month} t={t} money={money} />
+    </>,
+  );
+  expect(screen.getByRole("list")).toBeTruthy();
+  expect(screen.getByText("Quiet month")).toBeTruthy();
+  for (const role of ["textbox", "checkbox", "button", "form"]) {
+    expect(screen.queryAllByRole(role)).toEqual([]);
+  }
 });

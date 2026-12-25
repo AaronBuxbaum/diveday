@@ -3,10 +3,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { signTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import { noSpecialty } from "@/test/admission-refusals";
 import { DiverFormStatus, NoticeBanner } from "./NoticeBanner";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -314,6 +317,6 @@ describe("DiverFormStatus", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     cleanup();
     renderStatus("profile-saved");
-    expect(screen.getByRole("status")).toHaveTextContent("Rental fit profile saved");
+    expect(screen.getByRole("status")).toHaveTextContent(staff("divers.notices.profileSaved"));
   });
 });

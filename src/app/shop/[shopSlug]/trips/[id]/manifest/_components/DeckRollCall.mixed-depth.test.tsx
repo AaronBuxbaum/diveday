@@ -2,10 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { DeckRollCall } from "./DeckRollCall";
 import { diver, renderList } from "./diver-roll-call.test-support";
+
+const staff = staffTranslator("en-US");
 
 beforeAll(loadLiveDeckWords);
 afterEach(cleanup);
@@ -48,12 +51,13 @@ it("shows the complete roster's mixed-training advisory before routine recording
   expect(warning).toBeVisible();
   expect(warning.closest("details")).toBeNull();
   expect(
-    warning.compareDocumentPosition(screen.getByRole("button", { name: "Start roll call" })) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    warning.compareDocumentPosition(
+      screen.getByRole("button", { name: staff("manifest.deck.start") }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(screen.getByText("Existing safety notice")).toBeVisible();
   expect(context.rollCall).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Intro Student" }));
   fireEvent.click(screen.getByRole("button", { name: context.t("manifest.deck.exception") }));
   expect(screen.getAllByText(context.t("manifest.mixedTrainingDepthWarning"))).toHaveLength(1);

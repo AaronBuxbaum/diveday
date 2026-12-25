@@ -23,24 +23,30 @@ const received: StatusCardWorkOrder = { id: "wo-1", status: "received", outcome:
 describe("WorkOrderStatusCard", () => {
   it("captions its buttons as moves, in one labelled group of buttons", () => {
     render(<WorkOrderStatusCard workOrder={received} subject="customer" readOnly={false} t={t} />);
-    const group = screen.getByRole("group", { name: "Move to" });
+    const group = screen.getByRole("group", { name: t("workOrders.detail.moveTo") });
     const buttons = within(group).getAllByRole("button");
     expect(buttons.length).toBeGreaterThan(1);
     // A move is never drawn as a pressed segment: nothing is aria-pressed or a radio.
     for (const button of buttons) expect(button).not.toHaveAttribute("aria-pressed");
     expect(screen.queryByRole("radio")).toBeNull();
     // The current status is not one of the moves.
-    expect(within(group).queryByRole("button", { name: "Received" })).toBeNull();
+    expect(
+      within(group).queryByRole("button", { name: t("workOrders.status.received") }),
+    ).toBeNull();
   });
 
   it("says where the ticket is as a pill in the row, and fills no move (A29)", () => {
     render(<WorkOrderStatusCard workOrder={received} subject="customer" readOnly={false} t={t} />);
-    const group = screen.getByRole("group", { name: "Move to" });
-    expect(within(group).getByText("Received").closest("button")).toBeNull();
+    const group = screen.getByRole("group", { name: t("workOrders.detail.moveTo") });
+    expect(within(group).getByText(t("workOrders.status.received")).closest("button")).toBeNull();
     expect(within(group).getByRole("button", { name: "In progress" })).toBeVisible();
-    expect(within(group).queryByRole("button", { name: "Waiting on parts" })).toBeNull();
-    fireEvent.click(within(group).getByRole("button", { name: "Other moves" }));
-    const move = within(group).getByRole("button", { name: "Waiting on parts" });
+    expect(
+      within(group).queryByRole("button", { name: t("workOrders.status.waiting_on_parts") }),
+    ).toBeNull();
+    fireEvent.click(within(group).getByRole("button", { name: t("workOrders.detail.otherMoves") }));
+    const move = within(group).getByRole("button", {
+      name: t("workOrders.status.waiting_on_parts"),
+    });
     expect(move.closest("form")).toHaveFormValues({
       workOrderId: "wo-1",
       status: "waiting_on_parts",

@@ -15,7 +15,7 @@ import { RentalCardSeen } from "./RentalCardSeen";
 import { RentalPersonStep } from "./RentalPersonStep";
 import { RegisterRentOutPanel } from "./RentOutPanel";
 import "@/test/harness";
-import { anElement, callComponent } from "@/test/element-of";
+import { anElement, callComponent, drawnInPlace } from "@/test/element-of";
 import { record, text } from "@/test/narrow";
 
 const ctx = fileScopedShopContext();
@@ -60,7 +60,7 @@ async function panelFor(personId: string): Promise<unknown> {
       locale: "en-US",
     }),
   );
-  return callComponent(anElement(shell.props.children));
+  return drawnInPlace(await callComponent(anElement(shell.props.children)), new Set(["RentStep"]));
 }
 
 async function cardHolderWithoutSignedWaiver() {

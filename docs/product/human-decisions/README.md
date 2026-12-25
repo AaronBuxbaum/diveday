@@ -55,7 +55,7 @@ and run the command again.
 | --- | --- | --- | --- |
 | H-20260724-certification-levels-agency-rules | In progress | 2026-11-03 | Which certification levels, agency rules, and Discover Scuba Diver rules define a course booking? |
 | H-20260724-channel-sends-booking-waiver | In progress | 2026-10-14 | Which channel sends booking and waiver notifications, and what consent, copy, timing, and sender… |
-| H-20260724-contact-importer-trust-prior | Implemented | 2026-07-24 | Should the contact importer trust a prior shop's own waiver acceptance — including its… |
+| H-20260724-contact-importer-trust-prior | Implemented | 2026-12-24 | Should the contact importer trust a prior shop's own waiver acceptance — including its… |
 | H-20260724-contact-importer-trust-shop | Implemented | 2026-07-24 | Should the contact importer trust what a shop already had in its own system… |
 | H-20260724-corporate-footing-diveday-operate | Deferred | 2026-11-11 | Corporate footing for DiveDay: operate inside the owner's existing Pseudorandom LLC (S-corp election; current… |
 | H-20260724-current-typed-name-explicit | Deferred | 2026-11-10 | Is the current typed name + explicit consent + timestamp sufficient for the intended… |
@@ -225,6 +225,8 @@ and run the command again.
 | H-20261220-reply-keywords-by-text | Implemented | 2026-12-20 | May a texted C cancel a seat? |
 | H-20261220-text-owners-missing-diver | Implemented | 2026-12-19 | Does a missing-diver alarm ring the owners' phones? |
 | H-20261223-base-fee-per-currency | Implemented | 2026-12-23 | What is the percent plan's monthly base fee in a currency other than dollars? |
+| H-20261224-back-on-notices | Implemented | 2026-12-24 | Who hears that a called-off departure is back on? |
+| H-20261224-late-removal-refund | Implemented | 2026-12-24 | Is a paid diver refunded when the shop removes them after the deadline? |
 
 <!-- human-decision-index:end -->
 

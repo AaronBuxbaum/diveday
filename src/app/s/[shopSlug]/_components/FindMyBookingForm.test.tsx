@@ -2,7 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
+import { diverTranslator } from "@/i18n/messages";
 import { FindMyBookingForm } from "./FindMyBookingForm";
+
+const diver = diverTranslator("en-US");
 
 vi.mock("../actions", () => ({ requestFindMyBookingAction: vi.fn() }));
 
@@ -25,7 +28,10 @@ describe("FindMyBookingForm", () => {
       </DiverIntlProvider>,
     );
     const box = screen.getByRole("textbox", { name: "Email", hidden: true });
-    const submit = screen.getByRole("button", { name: "Send my link", hidden: true });
+    const submit = screen.getByRole("button", {
+      name: diver("findMyBooking.submit"),
+      hidden: true,
+    });
     expect(submit).toHaveClass("min-h-12", "text-base");
     expect(box).toHaveClass("min-h-12", "text-base");
     expect(box).not.toHaveClass("min-h-11");

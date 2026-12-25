@@ -38,6 +38,7 @@ export function shopVoiceOf(notification: Notification): string | null {
     case "trip_recap":
     case "trip_conditions_hold":
     case "trip_going":
+    case "trip_back_on":
     case "trip_minimum_not_met":
     case "trip_blowout":
     case "booking_cancelled":

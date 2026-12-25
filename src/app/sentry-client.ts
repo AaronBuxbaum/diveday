@@ -1,8 +1,8 @@
 import { redactBreadcrumb, redactEvent, SENTRY_DATA_COLLECTION } from "@/app/observability";
+import { runWhenIdle } from "@/components/run-when-idle";
 import { deferSentry } from "@/features/platform/sentry-browser";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
-import { runWhenIdle } from "@/lib/platform/run-when-idle";
 
 export const browserSentry =
   SENTRY_DSN && typeof window !== "undefined"

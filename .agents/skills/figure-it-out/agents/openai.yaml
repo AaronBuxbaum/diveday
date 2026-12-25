@@ -1,0 +1,5 @@
+interface:
+  display_name: "figure-it-out"
+  short_description: "pstack: figure it out"
+policy:
+  allow_implicit_invocation: false

@@ -9,6 +9,8 @@ import { CourseAdmission, CourseHero, courseHeroDate } from "./CourseHero";
 import { CourseFaqs, CourseGallery, CourseSchedule } from "./CourseSections";
 import { CourseSessions, courseFootBar } from "./CourseSessions";
 
+const diver = diverTranslator("en-US");
+
 /**
  * The course hero's price is a *list* price, so it follows `shops.currency` — a Cozumel shop quotes
  * pesos and a Tokyo shop quotes whole yen (task 35, docs ADR 20260731-shop-currency).
@@ -231,7 +233,7 @@ describe("CourseHero private course", () => {
     );
 
     expect(screen.getByText(/Private course available/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ask the shop" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("course.privateAsk") })).toHaveAttribute(
       "href",
       "#get-in-touch",
     );
@@ -250,8 +252,10 @@ describe("CourseHero private course", () => {
       />,
     );
 
-    expect(screen.getByText("Private course available")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Ask the shop" })).not.toBeInTheDocument();
+    expect(screen.getByText(diver("course.privateAvailable"))).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: diver("course.privateAsk") }),
+    ).not.toBeInTheDocument();
   });
 
   it("calls a private intro a session, since a taster is not a course", () => {
@@ -265,8 +269,8 @@ describe("CourseHero private course", () => {
       />,
     );
 
-    expect(screen.getByText("Private session available")).toBeInTheDocument();
-    expect(screen.queryByText("Private course available")).not.toBeInTheDocument();
+    expect(screen.getByText(diver("course.privateSessionAvailable"))).toBeInTheDocument();
+    expect(screen.queryByText(diver("course.privateAvailable"))).not.toBeInTheDocument();
   });
 
   it("says nothing when the course has no private price", () => {
@@ -451,7 +455,7 @@ describe("CourseSessions featured date", () => {
 
     // The open date owns the featured slot, labelled so the slot never claims
     // the full earlier date doesn't exist…
-    expect(screen.getByText("Next open date")).toBeInTheDocument();
+    expect(screen.getByText(diver("course.nextOpenDate"))).toBeInTheDocument();
     expect(screen.queryByText("Next date")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Enroll on this date" })).toHaveAttribute(
       "href",

@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { navigateTo } from "@/test/client-navigation";
 import { renderDiver } from "@/test/intl";
 import { ScheduleFilters } from "./ScheduleFilters";
+
+const diver = diverTranslator("en-US");
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
@@ -27,7 +31,9 @@ function filters(canDiveFilter: string | null = "open_water") {
 describe("the filter form's layout", () => {
   it("is a column below sm, every control the form's width", () => {
     const { container } = filters();
-    const row = screen.getByRole("combobox", { name: "Trip type" }).closest("[id] > div");
+    const row = screen
+      .getByRole("combobox", { name: diver("schedule.filters.tripType") })
+      .closest("[id] > div");
 
     expect(row).toBe(container.querySelector("form > div[id] > div"));
     expect(row).toHaveClass("flex", "flex-wrap", "max-sm:flex-col", "max-sm:items-stretch");
@@ -35,12 +41,14 @@ describe("the filter form's layout", () => {
 
   it("keeps all four controls in that one column", () => {
     filters();
-    const row = screen.getByRole("combobox", { name: "Trip type" }).closest("[id] > div");
+    const row = screen
+      .getByRole("combobox", { name: diver("schedule.filters.tripType") })
+      .closest("[id] > div");
 
     for (const control of [
-      screen.getByRole("combobox", { name: "Existing certification" }),
-      screen.getByRole("combobox", { name: "How many of you?" }),
-      screen.getByRole("checkbox", { name: "Hide what needs more" }),
+      screen.getByRole("combobox", { name: diver("schedule.filters.canDive") }),
+      screen.getByRole("combobox", { name: diver("schedule.filters.partySize") }),
+      screen.getByRole("checkbox", { name: diver("schedule.filters.hideAboveLevel") }),
     ]) {
       expect(control.closest("[id] > div")).toBe(row);
     }
@@ -54,7 +62,7 @@ describe("the filter form's layout", () => {
 describe("the More filters toggle", () => {
   it("opens and closes the panel it controls", () => {
     filters(null);
-    const toggle = screen.getByRole("button", { name: "Filter trips" });
+    const toggle = screen.getByRole("button", { name: diver("schedule.filters.disclosure") });
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
 
     expect(panel).not.toBeNull();
@@ -68,10 +76,9 @@ describe("the More filters toggle", () => {
 
   it("starts open while a filter is set", () => {
     filters("open_water");
-    expect(screen.getByRole("button", { name: "Filter trips" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: diver("schedule.filters.disclosure") }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 });
 
@@ -88,7 +95,7 @@ describe("the collapsed filter selection", () => {
         canDiveLevels={["open_water", "advanced_open_water"]}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "Filter trips" });
+    const toggle = screen.getByRole("button", { name: diver("schedule.filters.disclosure") });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Fun dive · Has space")).toBeInTheDocument();
@@ -98,14 +105,16 @@ describe("the collapsed filter selection", () => {
     expect(new FormData(form ?? undefined).get("lens")).toBe("wrecks");
     expect(new FormData(form ?? undefined).get("tripType")).toBe("fun_dive");
     fireEvent.click(toggle);
-    expect(screen.getByRole("combobox", { name: "How many of you?" })).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: diver("schedule.filters.partySize") })).toHaveValue(
+      "",
+    );
   });
 });
 
 it("offers the party count inside the filters and bounds it to eight", () => {
   filters(null);
-  fireEvent.click(screen.getByRole("button", { name: "Filter trips" }));
-  const count = screen.getByRole("combobox", { name: "How many of you?" });
+  fireEvent.click(screen.getByRole("button", { name: diver("schedule.filters.disclosure") }));
+  const count = screen.getByRole("combobox", { name: diver("schedule.filters.partySize") });
   expect(count).toBeVisible();
   expect(
     screen.getAllByRole("option").filter((option) => option.closest("select") === count),

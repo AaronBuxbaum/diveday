@@ -2,8 +2,11 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { PullToRefresh } from "./PullToRefresh";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -54,14 +57,14 @@ describe("PullToRefresh", () => {
     // Pull down by 150px (damped value will exceed threshold 60px)
     fireEvent.pointerMove(root, { clientY: 160 });
 
-    expect(screen.getByText("Release to sync")).toBeInTheDocument();
+    expect(screen.getByText(staff("checkIn.pullToRefresh.release"))).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.pointerUp(root);
     });
 
     expect(onRefresh).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Syncing…")).toBeInTheDocument();
+    expect(screen.getByText(staff("checkIn.pullToRefresh.refreshing"))).toBeInTheDocument();
 
     await act(async () => {
       resolveRefresh();

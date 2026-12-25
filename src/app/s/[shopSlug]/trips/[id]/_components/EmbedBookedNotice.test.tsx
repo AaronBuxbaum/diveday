@@ -2,6 +2,7 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { aPerson } from "@/test/diver-profile";
 import { renderDiver } from "@/test/intl";
 import { aBooking } from "@/test/roster";
@@ -9,6 +10,8 @@ import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { EmbedBookedNotice } from "./EmbedBookedNotice";
 import type { Confirmed } from "./types";
+
+const diver = diverTranslator("en-US");
 
 const shop = aShop({
   id: "shop-1",
@@ -158,15 +161,11 @@ describe("EmbedBookedNotice", () => {
     expect(screen.queryByText(/on its way by email/)).toBeNull();
     cleanup();
     renderNotice({ mailState: "confirmation" });
-    expect(screen.getByText("Your confirmation is on its way by email.")).toBeVisible();
+    expect(screen.getByText(diver("booking.confirmationOnTheWay"))).toBeVisible();
     expect(screen.queryByText(/waiver/i)).toBeNull();
     cleanup();
     renderNotice({ mailState: "confirmationWithWaiver" });
-    expect(
-      screen.getByText(
-        "Your confirmation is on its way by email. Signing your waiver is its first step.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(diver("booking.confirmationWithWaiverOnTheWay"))).toBeVisible();
     expect(screen.queryByText(/Two emails/)).toBeNull();
   });
 

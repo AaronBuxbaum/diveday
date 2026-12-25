@@ -89,7 +89,7 @@ describe("the missing are named, not just counted", () => {
   });
   it("names each not-back-aboard diver", () => {
     renderPanel();
-    const list = screen.getByRole("list", { name: "Who is not back aboard" });
+    const list = screen.getByRole("list", { name: t("manifest.notBackAboardListLabel") });
     expect(within(list).getByText("Priya Sharma")).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe("the missing are named, not just counted", () => {
       notBackAboardDivers: [],
       notBackAboardCrew: [{ id: "p-9", fullName: "Keiko Tanaka" }],
     });
-    const list = screen.getByRole("list", { name: "Who is not back aboard" });
+    const list = screen.getByRole("list", { name: t("manifest.notBackAboardListLabel") });
     expect(within(list).getByText("Keiko Tanaka (crew)")).toBeInTheDocument();
     expect(screen.getByText(t("manifest.crewNotBackAboard", { count: 1 }))).toBeInTheDocument();
   });
@@ -118,7 +118,7 @@ describe("the missing are named, not just counted", () => {
       completeness: completeness({ crewReason: "crew_not_back_aboard" }),
       notBackAboardCrew: [{ id: "p-9", fullName: "Keiko Tanaka" }],
     });
-    const list = screen.getByRole("list", { name: "Who is not back aboard" });
+    const list = screen.getByRole("list", { name: t("manifest.notBackAboardListLabel") });
     expect(
       within(list)
         .getAllByRole("listitem")
@@ -132,14 +132,14 @@ describe("the missing are named, not just counted", () => {
       summary: summary({ notBoarded: 0, notBackAboard: 0, boarded: 3 }),
       notBackAboardDivers: [],
     });
-    expect(screen.queryByRole("list", { name: "Who is not back aboard" })).toBeNull();
+    expect(screen.queryByRole("list", { name: t("manifest.notBackAboardListLabel") })).toBeNull();
   });
 
   it("names the missing before the first result of the checkpoint lands", () => {
     // The count row holds off until roll call has started. This list must not
     // inherit that gate: the one row it names is a person in the water.
     renderPanel({ summary: summary({ boarded: 0, awaiting: 2 }) });
-    expect(screen.getByRole("list", { name: "Who is not back aboard" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: t("manifest.notBackAboardListLabel") })).toBeTruthy();
   });
 });
 
@@ -543,7 +543,7 @@ describe("a missing person's chip opens them on the roll call", () => {
       />,
     );
     fireEvent.click(screen.getAllByRole("button", { name: t("manifest.deck.review") })[0]);
-    return screen.getByRole("list", { name: "Who is not back aboard" });
+    return screen.getByRole("list", { name: t("manifest.notBackAboardListLabel") });
   }
 
   it("opens the diver, with their sheet open", () => {

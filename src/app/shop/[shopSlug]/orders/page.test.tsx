@@ -47,7 +47,7 @@ const ctx = fileScopedShopContext();
 // and request headers) are stubbed and nothing else.
 
 import { isValidElement } from "react";
-import { anElement, callComponent } from "@/test/element-of";
+import { anElement, callComponent, drawnInPlace } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
 import type { Props } from "@/test/server-tree";
 import OrdersIndexPage from "./page";
@@ -76,27 +76,22 @@ async function sessionFor(role: Role): Promise<{ db: AppDb; session: DiveDaySess
 
 /** The page, rendered for whatever `?…` a test wants to put to it. */
 /** The back-office queues, rendered in place so the tree walkers can read them. */
-const QUEUES = new Set<unknown>(Object.values(await import("./_components/OwedMoneyQueues")));
-
-function expandQueues(node: unknown): unknown {
-  if (Array.isArray(node)) return node.map(expandQueues);
-  if (!isValidElement<Props>(node)) return node;
-  const element = node;
-  if (QUEUES.has(element.type)) {
-    return expandQueues(callComponent(element));
-  }
-  return {
-    ...element,
-    props: { ...element.props, children: expandQueues(element.props.children) },
-  };
-}
+const DRAWN = new Set([
+  ...Object.keys(await import("./_components/OwedMoneyQueues")),
+  "OrdersLedgerSection",
+  "LedgerToolbar",
+  "NarrowedTo",
+  "NoOrders",
+  "ImportedHistory",
+]);
 
 async function renderWith(searchParams: Record<string, string> = {}) {
-  return expandQueues(
+  return drawnInPlace(
     await OrdersIndexPage({
       params: Promise.resolve({ shopSlug: SHOP_SLUG }),
       searchParams: Promise.resolve(searchParams),
     }),
+    DRAWN,
   );
 }
 

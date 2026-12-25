@@ -447,7 +447,9 @@ describe("reinstateTrip onto a hull now in the yard", () => {
     if (!trip) throw new Error("trip missing");
     await calledOff(trip.id);
     await db.update(boats).set({ outOfServiceUntil: "2030-12-13" }).where(eq(boats.id, boat.id));
-    expect(await reinstateTrip(db, shop.id, trip.id)).toEqual({
+    expect(
+      await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null }),
+    ).toEqual({
       ok: false,
       reason: "boat_out_of_service",
       on: "2030-12-13",
@@ -468,7 +470,9 @@ describe("reinstateTrip onto a hull now in the yard", () => {
     });
     if (!trip) throw new Error("liveaboard missing");
     await calledOff(trip.id);
-    expect(await reinstateTrip(db, shop.id, trip.id)).toEqual({
+    expect(
+      await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null }),
+    ).toEqual({
       ok: false,
       reason: "boat_out_of_service",
       on: "2030-12-10",
@@ -493,7 +497,9 @@ describe("reinstateTrip onto a hull now in the yard", () => {
     await calledOff(course.id);
     // The window grows over the second Saturday only.
     await db.update(boats).set({ outOfServiceUntil: "2030-12-14" }).where(eq(boats.id, boat.id));
-    expect(await reinstateTrip(db, shop.id, course.id)).toEqual({
+    expect(
+      await reinstateTrip(db, { shopId: shop.id, tripId: course.id, actorPersonId: null }),
+    ).toEqual({
       ok: false,
       reason: "boat_out_of_service",
       on: "2030-12-14",
@@ -503,7 +509,11 @@ describe("reinstateTrip onto a hull now in the yard", () => {
   it("puts back a departure the yard misses, and clears the call-off date", async () => {
     const { db, shop, trip } = await hullInTheYard();
     await calledOff(trip.id);
-    const outcome = await reinstateTrip(db, shop.id, trip.id);
+    const outcome = await reinstateTrip(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      actorPersonId: null,
+    });
     expect(outcome.ok).toBe(true);
     expect(await statusOf(trip.id)).toEqual({ status: "scheduled", cancelledAt: null });
   });
@@ -511,7 +521,11 @@ describe("reinstateTrip onto a hull now in the yard", () => {
   it("answers a second tap on a departure already back without asking the yard", async () => {
     const { db, shop, boat, trip } = await hullInTheYard();
     await db.update(boats).set({ outOfServiceFrom: "2030-12-03" }).where(eq(boats.id, boat.id));
-    const outcome = await reinstateTrip(db, shop.id, trip.id);
+    const outcome = await reinstateTrip(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      actorPersonId: null,
+    });
     expect(outcome.ok).toBe(true);
     expect((await statusOf(trip.id))?.status).toBe("scheduled");
   });

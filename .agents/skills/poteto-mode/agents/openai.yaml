@@ -1,0 +1,5 @@
+interface:
+  display_name: "poteto-mode"
+  short_description: "pstack: poteto mode"
+policy:
+  allow_implicit_invocation: false

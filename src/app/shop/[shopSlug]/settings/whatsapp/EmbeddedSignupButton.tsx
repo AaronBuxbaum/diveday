@@ -1,29 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { useFacebookSdk } from "@/components/use-facebook-sdk";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
-import type { FacebookSdk, SignupAction } from "./signup-types";
+import type { SignupAction } from "./signup-types";
 
 /**
  * Launches Meta's **Embedded Signup** popup (docs ADR 20260802-whatsapp-embedded-signup) and hands
  * the one-time code and the account and phone-number ids it returns to a server action, which does
  * the token exchange; nothing sensitive is minted or held in the browser.
  */
-
-declare global {
-  interface Window {
-    FB?: FacebookSdk;
-    fbAsyncInit?: () => void;
-  }
-}
-
-const SDK_SRC = "https://connect.facebook.net/en_US/sdk.js";
-const SDK_ELEMENT_ID = "facebook-jssdk";
-
-/** Pinned to the same Graph version the send path uses. */
-const SDK_GRAPH_VERSION = "v23.0";
 
 export function EmbeddedSignupButton({
   appId,
@@ -39,63 +27,17 @@ export function EmbeddedSignupButton({
 }) {
   const t = useStaffTranslations();
   const connectLabel = t(connected ? "whatsapp.signup.reconnect" : "whatsapp.signup.connect");
-  const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // Meta sends the ids and the code through two different channels that can
   // land in either order, so both are held until the pair is complete.
   const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    // The ids arrive by postMessage rather than in the login callback.
-    function onMessage(event: MessageEvent) {
-      if (
-        event.origin !== "https://www.facebook.com" &&
-        event.origin !== "https://web.facebook.com"
-      ) {
-        return;
-      }
-      try {
-        const parsed = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        if (parsed?.type !== "WA_EMBEDDED_SIGNUP") return;
-        if (parsed.event === "FINISH" || parsed.event === "FINISH_ONLY_WABA") {
-          sessionRef.current = {
-            wabaId: parsed.data?.waba_id,
-            phoneNumberId: parsed.data?.phone_number_id,
-          };
-        }
-      } catch {
-        // A non-JSON message from Facebook is not ours to interpret.
-      }
-    }
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (window.FB) {
-      setReady(true);
-      return;
-    }
-    window.fbAsyncInit = () => {
-      window.FB?.init({
-        appId,
-        autoLogAppEvents: true,
-        xfbml: false,
-        version: SDK_GRAPH_VERSION,
-      });
-      setReady(true);
-    };
-    if (document.getElementById(SDK_ELEMENT_ID)) return;
-    const script = document.createElement("script");
-    script.id = SDK_ELEMENT_ID;
-    script.src = SDK_SRC;
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    document.body.appendChild(script);
-  }, [appId]);
+  // The ids arrive by postMessage rather than in the login callback.
+  const ready = useFacebookSdk(appId, (data) => {
+    const finished = finishedSignup(data);
+    if (finished) sessionRef.current = finished;
+  });
 
   function launch() {
     setNotice(null);
@@ -155,4 +97,16 @@ export function EmbeddedSignupButton({
 function setField(form: HTMLFormElement, name: string, value: string) {
   const field = form.elements.namedItem(name);
   if (field instanceof HTMLInputElement) field.value = value;
+}
+
+function finishedSignup(data: unknown): { wabaId?: string; phoneNumberId?: string } | null {
+  try {
+    const parsed = typeof data === "string" ? JSON.parse(data) : data;
+    if (parsed?.type !== "WA_EMBEDDED_SIGNUP") return null;
+    if (parsed.event !== "FINISH" && parsed.event !== "FINISH_ONLY_WABA") return null;
+    return { wabaId: parsed.data?.waba_id, phoneNumberId: parsed.data?.phone_number_id };
+  } catch {
+    // A non-JSON message from Facebook is not ours to interpret.
+    return null;
+  }
 }

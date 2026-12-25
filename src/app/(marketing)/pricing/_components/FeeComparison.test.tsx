@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { FeeComparison } from "./FeeComparison";
+
+const diver = diverTranslator("en-US");
 
 const renderIt = () =>
   renderDiver(
@@ -20,7 +24,9 @@ afterEach(cleanup);
 describe("FeeComparison", () => {
   it("takes each percent off the whole $30,000, the same amount in both columns", () => {
     renderIt();
-    expect(screen.getAllByText("Free").length).toBeGreaterThan(1);
+    expect(
+      screen.getAllByText(diver("marketing.pricing.compare.lines.free")).length,
+    ).toBeGreaterThan(1);
     expect(screen.queryByRole("switch")).toBeNull();
     const booking = screen.getByRole("row", { name: /Booking fee/ });
     expect(booking.textContent).toContain("6% ($1,800)");
@@ -29,9 +35,13 @@ describe("FeeComparison", () => {
     const ota = screen.getByRole("row", { name: /OTA booking fee/ });
     expect(ota.textContent).toContain("2% ($222)");
     expect(screen.getByText(/Assumes 37% of bookings/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Source: Arival" }).getAttribute("href")).toBe(
-      "https://arival.travel/article/direct-bookings-dive-otas-rise/",
-    );
-    expect(screen.getByText("(estimated)")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: diver("marketing.pricing.compare.otaSource") })
+        .getAttribute("href"),
+    ).toBe("https://arival.travel/article/direct-bookings-dive-otas-rise/");
+    expect(
+      screen.getByText(diver("marketing.pricing.compare.systems.fareharbor.estimated")),
+    ).toBeTruthy();
   });
 });

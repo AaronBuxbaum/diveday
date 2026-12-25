@@ -19,7 +19,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
 - **A guard is spawned by `scripts/check-repo.mjs`** or it never runs; `pnpm check:repo agents` fails on
   one that is not in the table, and on any of `AGENTS.md`, `docs/agents/working-rules.md` or this
   file's opening line naming a different count than the table holds (`scripts/agent-layer.mjs`).
-- **Limits are fixed.** No guard stores a count in a shared file. A place that breaks a limit says so in its own file, `// <name>-ok: <why>`, read by `scripts/exception-tags.mjs`; a tag with no reason or with nothing to excuse is refused.
+- **Limits are fixed.** No guard stores a count in a shared file. A place that breaks a limit says so in its own file, `// <name>-ok: <why>`, read by `scripts/exception-tags.mjs`; a tag with no reason or with nothing to excuse is refused, and so is any new one ([excuses](excuses.md)).
 - **The agent layer is checked** (`scripts/check-agents.mjs`): every skill has frontmatter whose
   `name` matches its directory and a `description` (the only part every session pays for), a skill
   linked in from `.agents/skills/` included; every local skill is in `.claude/skills/README.md` and

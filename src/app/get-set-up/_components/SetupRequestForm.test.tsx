@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { SetupRequestForm } from "./SetupRequestForm";
+
+const diver = diverTranslator("en-US");
 
 vi.mock("../actions", () => ({ submitSetupRequestAction: vi.fn() }));
 
@@ -34,15 +38,17 @@ describe("SetupRequestForm, which system", () => {
 
   it("asks which one only after a booking system or dive-shop software", () => {
     renderForm();
-    expect(screen.queryByText("Which one?")).toBeNull();
+    expect(screen.queryByText(diver("marketing.setUp.whichSystem"))).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "paper" } });
-    expect(screen.queryByText("Which one?")).toBeNull();
+    expect(screen.queryByText(diver("marketing.setUp.whichSystem"))).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "booking_system" } });
-    expect(screen.getByText("Which one?")).toBeInTheDocument();
+    expect(screen.getByText(diver("marketing.setUp.whichSystem"))).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "FareHarbor" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "Another one" })).toHaveAttribute("value", "");
+    expect(
+      screen.getByRole("radio", { name: diver("marketing.setUp.anotherSystem") }),
+    ).toHaveAttribute("value", "");
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "spreadsheet" } });
     expect(screen.queryByRole("radio", { name: "FareHarbor" })).toBeNull();

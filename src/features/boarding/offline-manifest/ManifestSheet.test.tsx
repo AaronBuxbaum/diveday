@@ -3,12 +3,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { instance } from "@/test/narrow";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestSheet, SHEET_EXPIRY_CHECK_MS } from "./ManifestSheet";
 import { controls, diver, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/features/boarding/offline", () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -330,7 +333,7 @@ describe("OfflineManifestSheet", () => {
 
   it("goes back to the roll call from its own door, which is off the sheet", () => {
     const { sheet, onBack } = renderSheet();
-    const back = screen.getByRole("button", { name: "Back to the roll call" });
+    const back = screen.getByRole("button", { name: staff("shared.offlineManifest.sheet.back") });
     expect(sheet.contains(back)).toBe(false);
     fireEvent.click(back);
     expect(onBack).toHaveBeenCalledOnce();
@@ -596,7 +599,9 @@ describe("OfflineTripScreen's paper door", () => {
   it("swaps the screen for the sheet, so no roll-call control is on the printed page", () => {
     renderScreen(savedCopy());
     fireEvent.click(screen.getByText("More", { selector: "summary" }));
-    fireEvent.click(screen.getByRole("button", { name: "Print this saved copy" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.sheet.door") }),
+    );
     expect(document.querySelector(".paper-sheet")).not.toBeNull();
     expect(document.querySelector("[data-roll-call-surface]")).toBeNull();
   });
@@ -608,7 +613,9 @@ describe("OfflineTripScreen's paper door", () => {
       }),
     );
     fireEvent.click(screen.getByText("More", { selector: "summary" }));
-    expect(screen.queryByRole("button", { name: "Print this saved copy" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.sheet.door") }),
+    ).toBeNull();
     // Ctrl+P on it prints one line, never the expired roster: the page holds
     // a print-only frame, so on paper it is that frame (`ScreenNotPrinted`).
     const onPaper = document.querySelector(".paper-sheet-frame[data-paper-print-only]");
@@ -626,7 +633,7 @@ describe("OfflineTripScreen's paper door", () => {
         priya.medicalAlert = { text: ALERT_WORDS };
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
     fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
     fireEvent.click(screen.getByRole("button", { name: controls().t("manifest.deck.exception") }));
     const facts = screen.getByText(controls().t("manifest.diverFactsSummary"), { exact: true });

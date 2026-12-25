@@ -2,6 +2,7 @@
 
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { aSpecialtyCard } from "@/test/cards";
 import { aRentalFit } from "@/test/diver-profile";
 import { instance } from "@/test/narrow";
@@ -10,6 +11,8 @@ import { aSeatReadiness } from "@/test/seat-readiness";
 import { entry, fixtures, renderRoster, seatFacts } from "./roster.test-support";
 import { rowReasonLines } from "./roster-row-reasons";
 import type { RentalFitByBooking } from "./types";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -44,11 +47,7 @@ describe("a diver in a drysuit with no drysuit card", () => {
       rentalFit: drysuitFit(true),
     });
 
-    expect(
-      screen.getByText(
-        "Dives dry with no drysuit certification on file. Not a block: ask about their drysuit experience (if you have seen them dive dry, record it on their record), or plan an orientation before the first dive.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(staff("shared.rentalFit.drysuitCardMissing"))).toBeInTheDocument();
     // The advisory is not a blocker, so the seat is still cleared.
     expect(screen.queryByText("Blocked")).toBeNull();
   });
@@ -223,7 +222,7 @@ describe("an unanswered referral under a cleared release", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.queryByRole("region", { name: "Before boarding" })).toBeNull();
+    expect(screen.queryByRole("region", { name: staff("trips.folio.beforeBoarding") })).toBeNull();
     const line = screen.getByText(/Referred to a physician on/);
     expect(line).toBeVisible();
     expect(line.textContent).toMatch(/Aug\s1; re-signed with no physician clearance on file/);
