@@ -33,6 +33,7 @@ import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-
 import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/boarding/roll-call";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { type RollCallIntent, rollCallIntentKey } from "@/lib/boarding/roll-call-causality";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { logOfflineRetractionSignals } from "./build";
 import {
@@ -119,7 +120,7 @@ export type Tap = {
 export type AdmittedSubject<Refusal extends string> = {
   subject: Pick<EventColumns, "subjectKind" | "bookingId" | "crewPersonId">;
   /** The device's signed capture, or null when it carried none. */
-  witness: { meetingGeneration: number; frontier: string[] } | null;
+  witness: { snapshotId: string; meetingGeneration: number; frontier: string[] } | null;
   liveRecountVerified: boolean;
   physicalPresenceOnly?: boolean;
   meetingGeneration: number;
@@ -204,8 +205,6 @@ async function storedRollCallEvent(
       observedEvidenceIds: rollCallEventsBothSubjects.observedEvidenceIds,
       reconcilesEvidence: rollCallEventsBothSubjects.reconcilesEvidence,
       captureContext: rollCallEventsBothSubjects.captureContext,
-      retractsEventId: rollCallEventsBothSubjects.retractsEventId,
-      source: rollCallEventsBothSubjects.source,
       offlineMeetingGeneration: rollCallEventsBothSubjects.offlineMeetingGeneration,
       offlineAssignmentGeneration: rollCallEventsBothSubjects.offlineAssignmentGeneration,
       offlineCrewAssignmentId: rollCallEventsBothSubjects.offlineCrewAssignmentId,
@@ -214,38 +213,12 @@ async function storedRollCallEvent(
     .where(
       and(
         eq(rollCallEventsBothSubjects.shopId, shopId),
-        eq(rollCallEventsBothSubjects.clientEventId, clientEventId),
+        eq(rollCallEventsBothSubjects.clientEventId, clientEventId.toLowerCase()),
       ),
     )
     .limit(1);
   if (!existing) return undefined;
-  let captured = existing.captureContext;
-  if (captured === null && existing.source === "offline" && existing.retractsEventId) {
-    // Retained queues named client IDs. The validated exact FK can recover
-    // that relation, never a meeting day or observation from a clock.
-    const [target] = await tx
-      .select({ clientEventId: rollCallEventsBothSubjects.clientEventId })
-      .from(rollCallEventsBothSubjects)
-      .where(
-        and(
-          eq(rollCallEventsBothSubjects.id, existing.retractsEventId),
-          eq(rollCallEventsBothSubjects.shopId, shopId),
-          eq(rollCallEventsBothSubjects.tripId, existing.tripId),
-          eq(rollCallEventsBothSubjects.checkpoint, existing.checkpoint),
-          existing.subjectKind === "seat"
-            ? and(
-                markKindIs(rollCallEventsBothSubjects, "seat"),
-                eq(rollCallEventsBothSubjects.bookingId, markSubjectId(existing)),
-              )
-            : and(
-                markKindIs(rollCallEventsBothSubjects, "crew"),
-                eq(rollCallEventsBothSubjects.crewPersonId, markSubjectId(existing)),
-              ),
-        ),
-      )
-      .limit(1);
-    captured = { retractsClientEventId: target?.clientEventId ?? undefined };
-  }
+  const captured = existing.captureContext;
   return {
     id: existing.id,
     offlineMeetingGeneration: existing.offlineMeetingGeneration,
@@ -398,10 +371,11 @@ function replayQuestions<Input extends RollCallMarkInput, Refusal extends string
   source: "live" | "offline",
 ) {
   const ask = async () => {
-    if (!input.clientEventId) return null; // mutation-ok: no row is stored under a missing id
+    if (!input.clientEventId) return null;
     const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
+    if (!stored) return null;
     const verdict = replayVerdict(stored, replaySubjectOf(input, side), "roll_call_events");
-    return stored && verdict ? { stored, verdict } : null; // mutation-ok: a verdict comes back exactly when a row is stored
+    return { stored, verdict };
   };
   return {
     answered: async (): Promise<
@@ -508,7 +482,7 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
     ...input,
     retractsEventId: retraction.eventId,
   });
-  const [event] = await tx
+  const inserted = await tx
     .insert(rollCallEventsBothSubjects)
     .values({
       ...ready.evidence,
@@ -526,8 +500,8 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
       captureContext: {
         ...rawRollCallCapture(input),
         ...(source === "live" && admitted.liveRecountVerified ? { liveRecountVerified: true } : {}),
-        ...(source === "offline" && witness && input.offlineSnapshotId
-          ? { offlineSnapshotId: input.offlineSnapshotId, offlineWitnessFrontier: witness.frontier }
+        ...(source === "offline" && witness
+          ? { offlineSnapshotId: witness.snapshotId, offlineWitnessFrontier: witness.frontier }
           : {}),
         // Personal blocker reasons live only in readinessBlockers, whose
         // erasure sweep removes them. Capture context keeps retry intent.
@@ -540,7 +514,7 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
       occurredAt,
     })
     .returning({ id: rollCallEventsBothSubjects.id });
-  if (!event) throw new Error("writeRollCallMark: insert returned no row"); // mutation-ok: an insert of one row returns it or throws
+  const event = firstRow(inserted, "the roll-call mark just written");
 
   await refreshCausalRollCall(tx, causalSubject);
   const finished = await admitted.afterWrite();
@@ -558,11 +532,10 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
   await pauseRecapOnMissingAfterDive(tx, { ...input, checkpoint });
   // An after-dive mark can arrive hours late, after the desk released a seat whose diver is
   // still in the water.
-  // mutation-ok: without a released seat the reclaim matches no row
   if (ready.releasedSeat) {
     await reclaimReleasedSeat(tx, {
       ...trip,
-      ...ready.releasedSeat,
+      seat: ready.releasedSeat,
       recordedByPersonId: staffId,
       occurredAt,
       // Two facts, two trail lines: "the boat carried somebody the desk had

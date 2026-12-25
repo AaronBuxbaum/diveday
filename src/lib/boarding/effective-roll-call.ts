@@ -40,18 +40,17 @@ export function projectEffectiveRollCalls<T extends EffectiveRollCallStatement>(
   rows: readonly T[],
   isEligible: (row: T) => boolean,
 ): Map<string, RollCallProjection> {
-  const scopes = new Map<string, T[]>();
+  const scopes = new Map<string, { subject: string; checkpoint: string; rows: T[] }>();
   for (const row of rows) {
     if (!isEligible(row)) continue;
-    const key = JSON.stringify([row.subject, row.checkpoint]);
-    const scope = scopes.get(key) ?? [];
-    scope.push(row);
+    const { subject, checkpoint } = row;
+    const key = JSON.stringify([subject, checkpoint]);
+    const scope = scopes.get(key) ?? { subject, checkpoint, rows: [] };
+    scope.rows.push(row);
     scopes.set(key, scope);
   }
   const result = new Map<string, RollCallProjection>();
-  for (const scope of scopes.values()) {
-    const first = scope[0];
-    if (!first) continue;
+  for (const { subject, checkpoint, rows: scope } of scopes.values()) {
     const evidence = scope.map((row) => ({ ...row, status: row.statementStatus ?? row.status }));
     const unknownWithdrawals = evidence.filter((row) => row.day < 0 && row.status === "cleared");
     for (const day of new Set(evidence.map((row) => row.day))) {
@@ -59,8 +58,8 @@ export function projectEffectiveRollCalls<T extends EffectiveRollCallStatement>(
         [...evidence.filter((row) => row.day === day), ...unknownWithdrawals].map((row) => row.id),
       );
       result.set(
-        effectiveRollCallKey(first.subject, first.checkpoint, day),
-        foldEffectiveRollCallEvidence(evidence, first.checkpoint, () => true, eligible),
+        effectiveRollCallKey(subject, checkpoint, day),
+        foldEffectiveRollCallEvidence(evidence, checkpoint, () => true, eligible),
       );
     }
   }

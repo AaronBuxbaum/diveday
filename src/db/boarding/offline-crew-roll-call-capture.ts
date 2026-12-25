@@ -4,7 +4,7 @@ import {
   verifyRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
-import { offlineFrontierMatches } from "./offline-roll-call-frontier";
+import { offlineFrontierMatches, standingFrontier } from "./offline-roll-call-frontier";
 import {
   manifestRollCallReads,
   recountApplies,
@@ -54,20 +54,20 @@ export async function liveCrewCaptureValid(
     checkpoint: input.checkpoint,
     meetingDay: proof.meetingDay,
   });
-  const frontier =
-    causal.contexts.get(`crew:${input.personId.toLowerCase()}/${input.checkpoint}`)
-      ?.observedEvidenceIds ?? [];
+  const frontier = standingFrontier(causal, `crew:${input.personId}`, input.checkpoint);
   return (
     !!witness &&
     witness.meetingGeneration === input.meetingGeneration &&
     witness.originalPersonId === input.incarnation.toLowerCase() &&
-    JSON.stringify([...frontier].sort()) === JSON.stringify(witness.frontier)
+    JSON.stringify(frontier) === JSON.stringify(witness.frontier)
   );
 }
 
 /** Verify an offline crew witness before its capture can be considered for replay. */
-export function offlineCrewWitness(input: CrewContext, proof?: Proof) {
-  if (!proof) return null;
+export function offlineCrewWitness(
+  input: CrewContext,
+  proof: { [Part in keyof Proof]: Proof[Part] | undefined },
+) {
   const witness = verifyRollCallWitness(proof.witness, {
     shopId: input.shopId,
     tripId: input.tripId,
@@ -106,9 +106,6 @@ export async function offlineCrewFrontierValid(
     })
   )
     return false;
-  const current =
-    causal.contexts.get(`crew:${input.personId.toLowerCase()}/${input.checkpoint}`)
-      ?.observedEvidenceIds ?? [];
   return offlineFrontierMatches(db, {
     shopId: input.shopId,
     tripId: input.tripId,
@@ -117,7 +114,7 @@ export async function offlineCrewFrontierValid(
     subject: { personId: input.personId },
     snapshotId: input.snapshotId,
     captured: input.captured,
-    current,
+    current: standingFrontier(causal, `crew:${input.personId}`, input.checkpoint),
     observed: input.observed,
   });
 }
