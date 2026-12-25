@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
-import { PublishRelease, type PublishReleaseCopy } from "./PublishRelease";
+import { renderStaff } from "@/test/staff-intl";
+import { PublishRelease } from "./PublishRelease";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/waivers"));
 
@@ -13,30 +15,20 @@ beforeEach(() => navigateTo("/shop/blue-mantis/waivers"));
 
 afterEach(cleanup);
 
-/**
- * The words the server composes. Values, not keys: this component is handed
- * finished sentences because staff copy never crosses to the client.
- */
-const COPY: PublishReleaseCopy = {
-  choiceLegend: "This edit is",
-  correction: "A correction — wording only",
-  correctionDetail: "Every standing signature stays current.",
-  material: "A material change",
-  materialDetail: "Asks all 27 standing signatures to sign again. 4 divers board within 7 days.",
-  correctionQuestions: "A correction: questions only",
-  correctionQuestionsDetail:
-    "Every standing signature stays current. Those divers are not asked the new questions until they sign again.",
-  materialQuestions: "A material change: everyone answers the new questions",
-  materialQuestionsDetail:
-    "Asks all 27 standing signatures to sign again and answer the new questions. 4 divers board within 7 days.",
-  action: "Publish",
-  confirm: "Publish — 27 sign again",
-  pending: "Publishing…",
+const t = staffTranslator("en-US");
+const COPY = {
+  choiceLegend: t("waiversStaff.publish.choiceLegend"),
+  correction: t("waiversStaff.publish.correction"),
+  correctionQuestions: t("waiversStaff.publish.correctionQuestions"),
+  correctionQuestionsDetail: t("waiversStaff.publish.correctionQuestionsDetail"),
+  materialQuestionsDetail: `${t("waiversStaff.publish.materialQuestionsDetail", { count: 27 })} ${t("waiversStaff.publish.materialBoarding", { count: 4, days: 7 })}`,
+  action: t("waiversStaff.publish.action"),
+  confirm: t("waiversStaff.publish.confirm", { count: 27 }),
 };
 
 function renderPublish(standingSignatures: boolean, questionsOnly = false) {
   const submitted = vi.fn();
-  const view = render(
+  const view = renderStaff(
     // A real `<form>`, because what these tests are about is whether the form
     // can be submitted — `checkValidity()` and the submit button's own `type`
     // are both meaningless outside one.
@@ -48,8 +40,9 @@ function renderPublish(standingSignatures: boolean, questionsOnly = false) {
       }}
     >
       <PublishRelease
-        copy={COPY}
-        standingSignatures={standingSignatures}
+        atRisk={
+          standingSignatures ? { divers: 27, boardingSoon: 4 } : { divers: 0, boardingSoon: 0 }
+        }
         questionsOnly={questionsOnly}
       />
     </form>,

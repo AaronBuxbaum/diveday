@@ -49,21 +49,8 @@ export async function BlankReleasePageBody({
           body={current.body}
           questionnaire={questionnaireForJurisdiction(shop.jurisdiction)}
           shopQuestions={current.questions}
-          copy={{
-            version: String(t.raw("waiversStaff.blank.version")),
-            medicalHeading: t("waiversStaff.blank.medicalHeading"),
-            yes: t("waiversStaff.blank.yes"),
-            no: t("waiversStaff.blank.no"),
-            followUp: String(t.raw("waiversStaff.blank.followUp")),
-            shopHeading: t("waiversStaff.blank.shopHeading", { shop: shop.name }),
-            signatureHeading: t("waiversStaff.blank.signatureHeading"),
-            printedName: t("waiversStaff.blank.printedName"),
-            diverSignature: t("waiversStaff.blank.diverSignature"),
-            guardianName: t("waiversStaff.blank.guardianName"),
-            guardianSignature: t("waiversStaff.blank.guardianSignature"),
-            guardianNote: t("waiversStaff.blank.guardianNote"),
-            date: t("waiversStaff.blank.date"),
-          }}
+          shopName={shop.name}
+          t={t}
         />
       </ShopSheet>
     </SheetDocument>

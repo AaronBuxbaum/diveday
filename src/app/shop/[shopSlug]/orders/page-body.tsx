@@ -1,33 +1,22 @@
-import Link from "next/link";
+import { StaffListPagination } from "@/app/shop/[shopSlug]/_components/StaffListPagination";
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
-import { EmptyState } from "@/components/EmptyState";
 import { FlashParams } from "@/components/FlashParams";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { Badge } from "@/components/ui/badge";
-import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
-import {
-  getOrdersIndex,
-  ORDER_DEFAULT_RANGE_DAYS,
-  ORDER_STATUSES,
-} from "@/features/money/orders-index";
+import { getOrdersIndex } from "@/features/money/orders-index";
 import { requestLocale } from "@/i18n/request";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { staffTranslator } from "@/i18n/staff-messages";
-import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
-import { StaffListPagination } from "../_components/StaffListPagination";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { ImportedHistoryTable } from "./_components/ImportedHistoryTable";
 import { newOrderDoorFor } from "./_components/NewOrderPanel";
 import { OrdersAddPanel } from "./_components/OrdersAddPanel";
 import { InvoiceDoor, OrdersHeader } from "./_components/OrdersHeader";
-import { OrdersLedger } from "./_components/OrdersLedger";
-import { OrdersSeatLines } from "./_components/OrdersSeatLines";
-import { OrdersToolbar } from "./_components/OrdersToolbar";
+import { type OrdersIndex, OrdersLedgerSection } from "./_components/OrdersLedgerSection";
 import { OwedLine } from "./_components/OwedLine";
 import { MoneyOwedQueues } from "./_components/OwedMoneyQueues";
 import { PaymentsSetupCard } from "./_components/PaymentsSetupCard";
@@ -35,16 +24,12 @@ import { PayoutLines } from "./_components/PayoutLines";
 import { PurchasePanel } from "./_components/PurchasePanel";
 import { RecordedPurchaseDaySummary } from "./_components/RecordedPurchaseDaySummary";
 import { stuckPaymentOperationsPanel } from "./_components/stuck-payment-operations";
-import { orderLedgerDays } from "./_lib/order-ledger-days";
 import { ORDERS_INDEX_NOTICES as NOTICES } from "./_lib/orders-index-notices";
 import type { OrdersSearch } from "./_lib/orders-search";
-import { type OrdersHrefOverrides, orderIndexFilter, ordersIndexHref } from "./order-index-filter";
-
-const TOOLBAR_WORDS = ["orders.index.filters", "orders.index.pagination.total"] as const;
+import { orderIndexFilter, ordersHrefFor } from "./order-index-filter";
 
 /** The day ledger groups orders with the date, count and currency-specific
  * subtotal in each header; imported history remains a separate disclosure. */
-// length-ok: over the limit when the rule was set
 export async function OrdersIndexPageBody({
   surface: { session, db, shop },
   params: { shopSlug },
@@ -55,6 +40,11 @@ export async function OrdersIndexPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   // Page and CSV use the same URL filter so they describe the same orders.
+  const reading = orderIndexFilter(
+    { status, personId, q, tripId, seats, from, to, range },
+    shop.timezone,
+    nowDate(),
+  );
   const {
     filter: orderFilter,
     range: selectedRange,
@@ -62,26 +52,12 @@ export async function OrdersIndexPageBody({
     query: trimmedQuery,
     tripId: tripFilter,
     personId: personFilter,
-    seats: seatsFilter,
-  } = orderIndexFilter(
-    { status, personId, q, tripId, seats, from, to, range },
-    shop.timezone,
-    nowDate(),
-  );
+  } = reading;
   const showAll = selectedRange === "all";
   const customRange = selectedRange === "custom";
 
   // DB-backed permissions gate each reconciliation, creation and export read.
-  const {
-    paymentsConnected,
-    can,
-    backOffice: { stuckPaymentOperations, payouts, ...queues },
-    ledger,
-    importedHistoryPage,
-    filteredPersonName,
-    filteredTripTitle,
-    purchaseDay,
-  } = await getOrdersIndex(db, shop, session.user.personId, {
+  const index = await getOrdersIndex(db, shop, session.user.personId, {
     filter: orderFilter,
     receiptDay: search.receiptDay,
     page: Number.parseInt(page ?? "", 10),
@@ -102,31 +78,15 @@ export async function OrdersIndexPageBody({
     personFilter,
     tripFilter,
   });
+  const { paymentsConnected, can, ledger, importedHistoryPage, purchaseDay } = index;
+  const { stuckPaymentOperations, payouts, ...queues } = index.backOffice;
   const canReconcilePayments = can.reconcilePayments;
   const canExportOrders = can.exportOrders;
   const door = newOrderDoorFor(shopSlug, search.add, can.manageOrders, paymentsConnected);
   const banner = door.adding ? null : noticeFromParam(door.refusal ?? notice, NOTICES);
   // Reuse one permission-gated door in both the header and empty state.
   const newOrderDoor = door.href && <InvoiceDoor href={door.href} t={t} />;
-  const orderPage = ledger.page;
   const hasImportedHistory = Boolean(importedHistoryPage && importedHistoryPage.total > 0);
-
-  const hrefWith = (overrides: OrdersHrefOverrides, path = "orders") =>
-    ordersIndexHref(
-      shopSlug,
-      {
-        status,
-        personId: personFilter,
-        q: trimmedQuery,
-        tripId: tripFilter,
-        seats: seatsFilter,
-        from,
-        to,
-        range,
-      },
-      overrides,
-      path,
-    );
 
   const hasFilters = [
     statusFilter,
@@ -139,12 +99,8 @@ export async function OrdersIndexPageBody({
     customRange,
     range === "recent",
   ].some(Boolean);
-  const clearHref = `/shop/${shopSlug}/orders`;
-
-  const days = orderLedgerDays(ledger.groups, { timezone: shop.timezone, locale, t, shopSlug });
-
   // Avoid an empty toolbar until there are orders, history, or active filters.
-  const showToolbar = hasFilters || orderPage.total > 0 || hasImportedHistory;
+  const showToolbar = hasFilters || ledger.page.total > 0 || hasImportedHistory;
 
   return (
     <StaffPage width="full">
@@ -210,131 +166,59 @@ export async function OrdersIndexPageBody({
       <PayoutLines payouts={payouts} locale={locale} timeZone={shop.timezone} t={t} />
       {canExportOrders ? <OwedLine db={db} shop={shop} locale={locale} t={t} /> : null}
 
-      {showToolbar ? (
-        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={TOOLBAR_WORDS}>
-          <OrdersToolbar
-            q={trimmedQuery ?? ""}
-            status={statusFilter ?? ""}
-            range={selectedRange}
-            from={from ?? ""}
-            to={to ?? ""}
-            personId={personFilter}
-            tripId={tripFilter}
-            clearHref={hasFilters ? clearHref : undefined}
-            statuses={ORDER_STATUSES.map((value) => ({
-              value,
-              label: ORDER_STATUS_TABLE[value]?.labelKey
-                ? t(ORDER_STATUS_TABLE[value].labelKey)
-                : value,
-            }))}
-            recentDays={ORDER_DEFAULT_RANGE_DAYS}
-            total={orderPage.total}
-          />
-        </StaffIntlProvider>
-      ) : null}
-
-      {personFilter && filteredPersonName ? (
-        <p className="mt-4 text-sm text-muted">
-          {t("orders.index.filteredByDiver", { name: filteredPersonName })}
-        </p>
-      ) : null}
-
-      {tripFilter && filteredTripTitle ? (
-        <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
-          <span>{t("orders.index.filteredByTrip", { title: filteredTripTitle })}</span>
-          <Link
-            href={`/shop/${shopSlug}/trips/${tripFilter}`}
-            className="font-medium text-primary hover:underline"
-          >
-            {t("orders.index.openFilteredTrip")}
-          </Link>
-        </p>
-      ) : null}
-
-      <OrdersSeatLines
-        db={db}
-        shopId={shop.id}
-        filter={orderFilter}
-        seats={seatsFilter}
-        hrefFor={(seatFilter) => hrefWith({ seats: seatFilter })}
-        t={t}
+      <OrdersLedgerSection
+        {...{ db, shop, search, reading, index, hasFilters, showToolbar, newOrderDoor, locale, t }}
       />
-
-      {days.length === 0 && (hasFilters || !hasImportedHistory) ? (
-        // Offer setup or a first order when truly empty; filtered results get a clear action.
-        <EmptyState
-          title={hasFilters ? t("orders.index.emptyFiltered") : t("orders.index.emptyAll")}
-          action={
-            hasFilters ? (
-              <Link
-                href={clearHref}
-                scroll={false}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("orders.index.filters.clear")}
-              </Link>
-            ) : paymentsConnected ? (
-              newOrderDoor
-            ) : null
-          }
-          className="mt-8"
+      {importedHistoryPage && importedHistoryPage.total > 0 ? (
+        <ImportedHistory
+          page={importedHistoryPage}
+          open={Boolean(importedPage)}
+          hrefFor={(target) => ordersHrefFor(shopSlug, search, reading)({ importedPage: target })}
+          {...{ shopSlug, locale, t }}
         />
-      ) : days.length > 0 ? (
-        <OrdersLedger days={days} className="mt-8" />
-      ) : null}
-
-      <StaffListPagination
-        t={t}
-        pagination={orderPage}
-        href={(target) => hrefWith({ page: target })}
-      />
-
-      {/* Export every matching page as a browser download. */}
-      {canExportOrders && days.length > 0 ? (
-        <p className="mt-2 text-end text-sm">
-          <a
-            href={hrefWith({}, "orders/download")}
-            className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
-          >
-            {t("orders.index.downloadCsv")}
-          </a>
-        </p>
-      ) : null}
-
-      {hasImportedHistory && importedHistoryPage ? (
-        <section aria-label={t("orders.index.importedHistory.sectionLabel")} className="mt-10">
-          <LedgerGroup
-            as="h2"
-            label={t("orders.index.importedHistory.heading")}
-            folded={!importedPage}
-            meta={
-              <span className="inline-flex items-center gap-2">
-                {t("orders.index.importedHistory.pagination.total", {
-                  count: importedHistoryPage.total,
-                })}
-                <Badge tone="neutral" size="sm">
-                  {t("orders.index.importedHistory.unverified")}
-                </Badge>
-              </span>
-            }
-          >
-            <p className="mt-2 max-w-3xl text-sm text-muted">
-              {t("orders.index.importedHistory.detail")}
-            </p>
-            <ImportedHistoryTable
-              rows={importedHistoryPage.rows}
-              shopSlug={shopSlug}
-              locale={locale}
-              t={t}
-            />
-            <StaffListPagination
-              t={t}
-              pagination={importedHistoryPage}
-              href={(target) => hrefWith({ importedPage: target })}
-            />
-          </LedgerGroup>
-        </section>
       ) : null}
     </StaffPage>
+  );
+}
+
+function ImportedHistory({
+  page,
+  open,
+  hrefFor,
+  shopSlug,
+  locale,
+  t,
+}: {
+  page: NonNullable<OrdersIndex["importedHistoryPage"]>;
+  open: boolean;
+  hrefFor: (page: number) => string;
+  shopSlug: string;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <section aria-label={t("orders.index.importedHistory.sectionLabel")} className="mt-10">
+      <LedgerGroup
+        as="h2"
+        label={t("orders.index.importedHistory.heading")}
+        folded={!open}
+        meta={
+          <span className="inline-flex items-center gap-2">
+            {t("orders.index.importedHistory.pagination.total", {
+              count: page.total,
+            })}
+            <Badge tone="neutral" size="sm">
+              {t("orders.index.importedHistory.unverified")}
+            </Badge>
+          </span>
+        }
+      >
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          {t("orders.index.importedHistory.detail")}
+        </p>
+        <ImportedHistoryTable rows={page.rows} shopSlug={shopSlug} locale={locale} t={t} />
+        <StaffListPagination t={t} pagination={page} href={hrefFor} />
+      </LedgerGroup>
+    </section>
   );
 }

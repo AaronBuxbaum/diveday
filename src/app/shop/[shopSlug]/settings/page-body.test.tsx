@@ -1,6 +1,3 @@
-// source-read-ok: there when the rule was set
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -19,6 +16,7 @@ import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { CONNECTION_PROVIDERS, CONNECTION_STATES } from "@/features/shop-setup/connections/rules";
 import type { Role } from "@/lib/accounts/authz";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { SETTINGS_FRAGMENTS } from "@/lib/platform/settings-fragments";
 import { fileScopedShopContext } from "@/test/db";
 import {
   ariaLabelsIn,
@@ -45,7 +43,7 @@ const settingsModule = await import("./page-body");
 const settingsRowsModule = await import("./_components/SettingsRows");
 
 import { isValidElement } from "react";
-import { anElement, callComponent } from "@/test/element-of";
+import { anElement, callComponent, drawnInPlace } from "@/test/element-of";
 import { Redirected, signInAsPerson } from "@/test/harness";
 import { record, text } from "@/test/narrow";
 import type { Props } from "@/test/server-tree";
@@ -100,9 +98,14 @@ async function renderSettings(
 const GROUP_COMPONENTS = new Set<unknown>(
   Object.values(await import("./_components/groups/groups")),
 );
+const DATA_GROUP_PARTS = new Set([
+  "MediaDeletionsOwed",
+  "ProcessorErasuresOwed",
+  "ConnectionsList",
+]);
 
 async function expandGroups(node: unknown): Promise<ReactElement> {
-  return anElement(await expand(node));
+  return anElement(drawnInPlace(await expand(node), DATA_GROUP_PARTS));
 }
 
 async function expand(node: unknown): Promise<unknown> {
@@ -167,17 +170,7 @@ describe("deep links into settings", () => {
     // needs nothing to reveal it.
     const groups = new Set<string>(SETTINGS_GROUPS.map((group) => group.id));
 
-    const linked = new Set<string>();
-    for (const file of await readdirDeep("src")) {
-      if (!/\.tsx?$/.test(file) || file.includes(".test.")) continue;
-      const source = await readFile(file, "utf8");
-      for (const [, fragment] of source.matchAll(/\/settings#([A-Za-z-]+)/g)) linked.add(fragment);
-    }
-    // A guard on the guard: if the scan finds nothing, the assertion below is
-    // vacuously true and this test is worthless.
-    expect(linked.size).toBeGreaterThan(0);
-
-    for (const fragment of linked) {
+    for (const fragment of SETTINGS_FRAGMENTS) {
       if (groups.has(fragment)) continue;
       expect(openable, `${fragment} has no row that opens on its fragment`).toContain(fragment);
       expect(anchored, `${fragment} has no target inside a row`).toContain(fragment);
@@ -568,18 +561,6 @@ describe("the page's footer", () => {
     expect(footer?.props.className).not.toMatch(/(^|\s)m[ty]-/);
   });
 });
-
-/** Every file under `dir`, recursively — the scan the deep-link test walks. */
-async function readdirDeep(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const out: string[] = [];
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...(await readdirDeep(full)));
-    else out.push(full);
-  }
-  return out;
-}
 
 /** The section ids the pane renders, in order. */
 function renderedSectionIds(node: unknown, found: string[] = []): string[] {

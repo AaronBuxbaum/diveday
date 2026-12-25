@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  type Dispatch,
   type ReactNode,
+  type RefObject,
   useCallback,
-  useEffect,
-  useEffectEvent,
   useId,
   useReducer,
   useRef,
@@ -23,6 +23,7 @@ import {
   StickyFormActions,
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
+import { useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
@@ -121,154 +122,46 @@ type CounterRentalCartProps = {
 };
 
 /** **Rent out's gear, bill and payment**, as one client island inside the page's form. */
-// length-ok: over the limit when the rule was set
-export function CounterRentalCart({
-  groups,
-  coreKinds,
-  setPrice,
-  days,
-  currency,
-  locale,
-  step,
-  fillOptions,
-  payments,
-  paymentNote,
-  invoiceExtras,
-  notice,
-  nitroxFillMethod,
-  canUseNitrox,
-  refusal = null,
-  restoreKept = null,
-}: CounterRentalCartProps) {
+export function CounterRentalCart(props: CounterRentalCartProps) {
+  const { groups, coreKinds, setPrice, currency, locale, fillOptions } = props;
+  const { payments, paymentNote, invoiceExtras, notice, canUseNitrox, restoreKept = null } = props;
   const t = useStaffTranslations();
   const billId = useId();
   const reviewRef = useRef<HTMLDivElement>(null);
   const [invoiceAddressInvalid, setInvoiceAddressInvalid] = useState(false);
   const keptAnchor = useRef<HTMLInputElement>(null);
   const [cart, changeCart] = useReducer(rentalCartReducer, setPrice, emptyCart);
-  const { ids: pickedIds, prices, setFigure, payment, fills, confirmed } = cart;
+  const { ids: pickedIds, payment } = cart;
 
   const byId = new Map(groups.flatMap((group) => group.units.map((unit) => [unit.id, unit])));
 
-  const restore = useEffectEvent(() => {
+  const restore = () => {
     if (!restoreKept) return;
     const kept = readKeptCart(restoreKept, (id) => byId.has(id));
     if (!kept) return;
     const fillValues = fillOptions.map((option) => option.value);
     changeCart({ type: "restored", kept, fillValues });
-  });
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!restoreKept) return;
-    restore();
-    const form = keptAnchor.current?.closest("form");
-    let frame = 0;
-    const onReset = () => {
-      cancelAnimationFrame(frame);
-      // effect-ok: over the limit when the rule was set
-      frame = requestAnimationFrame(() => restore());
-    };
-    form?.addEventListener("reset", onReset);
-    return () => {
-      cancelAnimationFrame(frame);
-      form?.removeEventListener("reset", onReset);
-    };
-  }, [restoreKept]);
-  const picked = pickedIds.flatMap((id) => byId.get(id) ?? []);
-  const asSet =
-    setPrice !== null &&
-    isOneCoreSet(
-      coreKinds,
-      picked.map((unit) => unit.kind),
-    );
-  const priceOf = (unit: PickerUnit) => prices[unit.id] ?? unit.price;
-  const totalCents =
-    (asSet ? centsOf(setFigure, currency) : 0) +
-    picked
-      .filter((unit) => !(asSet && coreKinds.includes(unit.kind)))
-      .reduce((sum, unit) => sum + centsOf(priceOf(unit), currency), 0);
-  const total = formatMoneyCents(totalCents, currency, locale);
-  const symbol = currencySymbol(currency, locale);
+  };
+  useKeptForm(keptAnchor, { key: restoreKept, restoring: true, restore });
+  const reading = readRentalCart(cart, { byId, coreKinds, setPrice, currency, canUseNitrox });
+  const { picked } = reading;
+  const total = formatMoneyCents(reading.totalCents, currency, locale);
   const count = t("counterRentals.new.items", { count: picked.length });
   const toggle = (id: string) => changeCart({ type: "toggled", id });
-  const rawFillOf = (unit: PickerUnit) => fills[unit.id] ?? "";
-  // Keep an earlier EANx choice visible in the draft, but never submit it or
-  // silently replace it with air after the selected person loses eligibility.
-  const fillOf = (unit: PickerUnit) => {
-    const raw = rawFillOf(unit);
-    return !canUseNitrox && isEnrichedFill(Number(raw)) ? "" : raw;
-  };
-  // Save the supported cart before per-row fields use up the 80-name draft.
-  const keptPicked = picked.slice(0, RENTAL_UNITS_MAX);
-  const rowError = (unit: PickerUnit) => counterRentalRowError(unit, refusal, rawFillOf(unit));
-  const updateInvoiceAddress = useCallback(() => {
+  const checkInvoiceAddress = useCallback((fields: HTMLElement | null) => {
+    if (!fields) return;
     setInvoiceAddressInvalid(
-      Boolean(reviewRef.current?.querySelector('input[name^="customerAddress"]:invalid')),
+      Boolean(fields.querySelector('input[name^="customerAddress"]:invalid')),
     );
   }, []);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (payment === "invoice") updateInvoiceAddress();
-  }, [payment, updateInvoiceAddress]);
-  const needsPrice = (raw: string) =>
-    raw.trim() === "" || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100_000;
   const needsReview =
     picked.length > 0 &&
-    (!payment ||
-      (payment !== "none" &&
-        ((asSet && needsPrice(setFigure)) ||
-          picked.some(
-            (unit) => !(asSet && coreKinds.includes(unit.kind)) && needsPrice(priceOf(unit)),
-          ))) ||
-      picked.some(
-        (unit) =>
-          (unit.fillAria && !fillOf(unit)) || (unit.confirmLabel && !confirmed.includes(unit.id)),
-      ) ||
+    (rentalCartIncomplete(cart, reading, coreKinds) ||
       (payment === "invoice" && invoiceAddressInvalid));
-  const goToReview = () => {
-    const target =
-      reviewRef.current?.querySelector<HTMLElement>(
-        "input:invalid, select:invalid, textarea:invalid",
-      ) ?? reviewRef.current;
-    target?.scrollIntoView?.({ block: "center" });
-    target?.focus();
-  };
 
   return (
     <>
-      <input
-        ref={keptAnchor}
-        type="hidden"
-        name={CART_UNITS_FIELD}
-        value={keptPicked.map((unit) => unit.id).join(" ")}
-      />
-      <input type="hidden" name={CART_PAYMENT_FIELD} value={payment ?? ""} />
-      <input type="hidden" name={CART_SET_PRICE_FIELD} value={setFigure} />
-      <input
-        type="hidden"
-        name={CART_FILLS_FIELD}
-        value={JSON.stringify(
-          Object.fromEntries(
-            keptPicked.filter((unit) => unit.fillAria).map((unit) => [unit.id, rawFillOf(unit)]),
-          ),
-        )}
-      />
-      <input
-        type="hidden"
-        name={CART_CONFIRMED_FIELD}
-        value={keptPicked
-          .filter((unit) => confirmed.includes(unit.id))
-          .map((unit) => unit.id)
-          .join(" ")}
-      />
-      {keptPicked.map((unit) => (
-        <input
-          key={unit.id}
-          type="hidden"
-          name={`${CART_PRICE_FIELD_PREFIX}${unit.id}`}
-          value={priceOf(unit)}
-        />
-      ))}
+      <KeptCartFields anchor={keptAnchor} cart={cart} reading={reading} />
       <CounterRentalPicker groups={groups} pickedIds={pickedIds} toggle={toggle} />
 
       <div
@@ -281,7 +174,7 @@ export function CounterRentalCart({
             event.target instanceof HTMLInputElement &&
             event.target.name.startsWith("customerAddress")
           )
-            updateInvoiceAddress();
+            checkInvoiceAddress(event.currentTarget);
         }}
       >
         <SectionCard title={t("counterRentals.new.pickedHeading")}>
@@ -289,74 +182,22 @@ export function CounterRentalCart({
             <p className="text-sm text-muted">{t("counterRentals.new.billEmpty")}</p>
           ) : (
             <div className="flex flex-col gap-6">
-              <ul
-                aria-label={t("counterRentals.new.pickedHeading")}
-                id={billId}
-                className="divide-y divide-border"
-              >
-                {asSet ? (
-                  <li className="flex min-h-14 items-center gap-3 py-2">
-                    <p className="min-w-0 flex-1 text-sm font-medium">
-                      {t("counterRentals.new.setPrice", { count: days })}
-                    </p>
-                    <input
-                      type="number"
-                      name={SET_PRICE_FIELD}
-                      required={payment !== null && payment !== "none"}
-                      max={payment === "none" ? undefined : 100_000}
-                      min={0}
-                      step={step}
-                      value={setFigure}
-                      onChange={(event) =>
-                        changeCart({ type: "setPriced", figure: event.currentTarget.value })
-                      }
-                      aria-label={t("counterRentals.new.setPrice", { count: days })}
-                      placeholder={symbol}
-                      className={PRICE_BOX_CLASS}
-                    />
-                    <span aria-hidden="true" className="size-11 shrink-0" />
-                  </li>
-                ) : null}
-                {picked.map((unit) => (
-                  <CounterRentalPickedItem
-                    key={unit.id}
-                    unit={unit}
-                    inSet={asSet && coreKinds.includes(unit.kind)}
-                    price={priceOf(unit)}
-                    fill={fillOf(unit)}
-                    rawFill={rawFillOf(unit)}
-                    retainedFill={
-                      !canUseNitrox && isEnrichedFill(Number(rawFillOf(unit)))
-                        ? fillOptions.find((option) => option.value === rawFillOf(unit))?.label
-                        : undefined
-                    }
-                    canUseNitrox={canUseNitrox}
-                    confirmed={confirmed.includes(unit.id)}
-                    hintId={`${billId}-fill-hint`}
-                    {...{ payment, symbol, step, fillOptions, nitroxFillMethod }}
-                    error={rowError(unit)}
-                    onPrice={(price) => changeCart({ type: "priced", id: unit.id, price })}
-                    onFill={(fill) => changeCart({ type: "filled", id: unit.id, fill })}
-                    onConfirm={(on) => changeCart({ type: "confirmed", id: unit.id, on })}
-                    onRemove={() => toggle(unit.id)}
-                  />
-                ))}
-                {picked.some((unit) => unit.fillAria !== null) && (
-                  <li id={`${billId}-fill-hint`} className="py-2 text-base text-muted">
-                    {canUseNitrox
-                      ? t("counterRentals.new.fillHint")
-                      : t("counterRentals.new.fillUnavailable")}
-                  </li>
-                )}
-                <li className="flex min-h-12 items-center gap-3 pt-3">
-                  <p className="flex-1 font-medium">{t("counterRentals.new.total")}</p>
-                  <p className={FIGURE_INLINE_CLASS}>{total}</p>
-                  <span aria-hidden="true" className="size-11 shrink-0" />
-                </li>
-              </ul>
+              <CartLines
+                billId={billId}
+                cart={cart}
+                changeCart={changeCart}
+                reading={reading}
+                total={total}
+                offer={props}
+              />
 
               <CounterRentalPayment
-                {...{ payment, payments, paymentNote, invoiceExtras }}
+                {...{ payment, payments, paymentNote }}
+                invoiceExtras={
+                  <div ref={checkInvoiceAddress} className="contents">
+                    {invoiceExtras}
+                  </div>
+                }
                 setPayment={(chosen) => changeCart({ type: "paymentChosen", payment: chosen })}
               />
             </div>
@@ -364,31 +205,14 @@ export function CounterRentalCart({
         </SectionCard>
       </div>
 
-      <StickyFormActions>
-        <p className="me-auto text-base" aria-live="polite">
-          <span className="font-medium">{count}</span>
-          {picked.length > 0 ? <span className="tabular-nums text-muted"> · {total}</span> : null}
-        </p>
-        {notice}
-        {needsReview ? (
-          <button
-            type="button"
-            disabled={picked.length === 0 || picked.some((unit) => unit.blocked !== null)}
-            className={buttonClass()}
-            onClick={goToReview}
-          >
-            {t("counterRentals.new.review")}
-          </button>
-        ) : (
-          <SubmitButton
-            pendingLabel={t("counterRentals.new.submitting")}
-            disabled={picked.length === 0 || picked.some((unit) => unit.blocked !== null)}
-            className={buttonClass()}
-          >
-            {t("counterRentals.new.submit")}
-          </SubmitButton>
-        )}
-      </StickyFormActions>
+      <CartActions
+        count={count}
+        total={total}
+        picked={picked}
+        needsReview={needsReview}
+        notice={notice}
+        goToReview={() => focusUnanswered(reviewRef.current)}
+      />
     </>
   );
 }
@@ -656,4 +480,308 @@ function CounterRentalPickedItem({
       ) : null}
     </li>
   );
+}
+
+function SetPriceRow({
+  days,
+  step,
+  symbol,
+  payment,
+  figure,
+  onFigure,
+}: {
+  days: number;
+  step: string;
+  symbol: string;
+  payment: RentalPayment | null;
+  figure: string;
+  onFigure: (figure: string) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <li className="flex min-h-14 items-center gap-3 py-2">
+      <p className="min-w-0 flex-1 text-sm font-medium">
+        {t("counterRentals.new.setPrice", { count: days })}
+      </p>
+      <input
+        type="number"
+        name={SET_PRICE_FIELD}
+        required={payment !== null && payment !== "none"}
+        max={payment === "none" ? undefined : 100_000}
+        min={0}
+        step={step}
+        value={figure}
+        onChange={(event) => onFigure(event.currentTarget.value)}
+        aria-label={t("counterRentals.new.setPrice", { count: days })}
+        placeholder={symbol}
+        className={PRICE_BOX_CLASS}
+      />
+      <span aria-hidden="true" className="size-11 shrink-0" />
+    </li>
+  );
+}
+
+function CartActions({
+  count,
+  total,
+  picked,
+  needsReview,
+  notice,
+  goToReview,
+}: {
+  count: string;
+  total: string;
+  picked: PickerUnit[];
+  needsReview: boolean;
+  notice: ReactNode;
+  goToReview: () => void;
+}) {
+  const t = useStaffTranslations();
+  const blocked = picked.length === 0 || picked.some((unit) => unit.blocked !== null);
+  return (
+    <StickyFormActions>
+      <p className="me-auto text-base" aria-live="polite">
+        <span className="font-medium">{count}</span>
+        {picked.length > 0 ? <span className="tabular-nums text-muted"> · {total}</span> : null}
+      </p>
+      {notice}
+      {needsReview ? (
+        <button type="button" disabled={blocked} className={buttonClass()} onClick={goToReview}>
+          {t("counterRentals.new.review")}
+        </button>
+      ) : (
+        <SubmitButton
+          pendingLabel={t("counterRentals.new.submitting")}
+          disabled={blocked}
+          className={buttonClass()}
+        >
+          {t("counterRentals.new.submit")}
+        </SubmitButton>
+      )}
+    </StickyFormActions>
+  );
+}
+
+type RentalCart = ReturnType<typeof emptyCart>;
+
+function readRentalCart(
+  cart: RentalCart,
+  {
+    byId,
+    coreKinds,
+    setPrice,
+    currency,
+    canUseNitrox,
+  }: {
+    byId: ReadonlyMap<string, PickerUnit>;
+    coreKinds: GearItemKind[];
+    setPrice: string | null;
+    currency: string;
+    canUseNitrox: boolean;
+  },
+) {
+  const picked = cart.ids.flatMap((id) => byId.get(id) ?? []);
+  const asSet =
+    setPrice !== null &&
+    isOneCoreSet(
+      coreKinds,
+      picked.map((unit) => unit.kind),
+    );
+  const priceOf = (unit: PickerUnit) => cart.prices[unit.id] ?? unit.price;
+  const totalCents =
+    (asSet ? centsOf(cart.setFigure, currency) : 0) +
+    picked
+      .filter((unit) => !(asSet && coreKinds.includes(unit.kind)))
+      .reduce((sum, unit) => sum + centsOf(priceOf(unit), currency), 0);
+  const rawFillOf = (unit: PickerUnit) => cart.fills[unit.id] ?? "";
+  // Keep an earlier EANx choice visible in the draft, but never submit it or
+  // silently replace it with air after the selected person loses eligibility.
+  const fillOf = (unit: PickerUnit) => {
+    const raw = rawFillOf(unit);
+    return !canUseNitrox && isEnrichedFill(Number(raw)) ? "" : raw;
+  };
+  return { picked, asSet, priceOf, totalCents, rawFillOf, fillOf };
+}
+
+type RentalCartReading = ReturnType<typeof readRentalCart>;
+
+function needsPrice(raw: string): boolean {
+  const price = Number(raw);
+  return raw.trim() === "" || !Number.isFinite(price) || price < 0 || price > 100_000;
+}
+
+function rentalCartIncomplete(
+  { payment, setFigure, confirmed }: RentalCart,
+  { picked, asSet, priceOf, fillOf }: RentalCartReading,
+  coreKinds: GearItemKind[],
+): boolean {
+  return (
+    !payment ||
+    (payment !== "none" &&
+      ((asSet && needsPrice(setFigure)) ||
+        picked.some(
+          (unit) => !(asSet && coreKinds.includes(unit.kind)) && needsPrice(priceOf(unit)),
+        ))) ||
+    picked.some(
+      (unit) =>
+        (unit.fillAria && !fillOf(unit)) || (unit.confirmLabel && !confirmed.includes(unit.id)),
+    )
+  );
+}
+
+function KeptCartFields({
+  anchor,
+  cart: { payment, setFigure, confirmed },
+  reading: { picked, priceOf, rawFillOf },
+}: {
+  anchor: RefObject<HTMLInputElement | null>;
+  cart: RentalCart;
+  reading: RentalCartReading;
+}) {
+  // Save the supported cart before per-row fields use up the 80-name draft.
+  const keptPicked = picked.slice(0, RENTAL_UNITS_MAX);
+  return (
+    <>
+      <input
+        ref={anchor}
+        type="hidden"
+        name={CART_UNITS_FIELD}
+        value={keptPicked.map((unit) => unit.id).join(" ")}
+      />
+      <input type="hidden" name={CART_PAYMENT_FIELD} value={payment ?? ""} />
+      <input type="hidden" name={CART_SET_PRICE_FIELD} value={setFigure} />
+      <input
+        type="hidden"
+        name={CART_FILLS_FIELD}
+        value={JSON.stringify(
+          Object.fromEntries(
+            keptPicked.filter((unit) => unit.fillAria).map((unit) => [unit.id, rawFillOf(unit)]),
+          ),
+        )}
+      />
+      <input
+        type="hidden"
+        name={CART_CONFIRMED_FIELD}
+        value={keptPicked
+          .filter((unit) => confirmed.includes(unit.id))
+          .map((unit) => unit.id)
+          .join(" ")}
+      />
+      {keptPicked.map((unit) => (
+        <input
+          key={unit.id}
+          type="hidden"
+          name={`${CART_PRICE_FIELD_PREFIX}${unit.id}`}
+          value={priceOf(unit)}
+        />
+      ))}
+    </>
+  );
+}
+
+function CartLines({
+  billId,
+  cart,
+  changeCart,
+  reading,
+  total,
+  offer,
+}: {
+  billId: string;
+  cart: RentalCart;
+  changeCart: Dispatch<RentalCartChange>;
+  reading: RentalCartReading;
+  total: string;
+  offer: CartOffer;
+}) {
+  const t = useStaffTranslations();
+  const { setFigure, payment, confirmed } = cart;
+  const { picked, asSet, priceOf, rawFillOf, fillOf } = reading;
+  const {
+    coreKinds,
+    days,
+    currency,
+    locale,
+    step,
+    fillOptions,
+    nitroxFillMethod,
+    canUseNitrox,
+    refusal,
+  } = offer;
+  const symbol = currencySymbol(currency, locale);
+  return (
+    <ul
+      aria-label={t("counterRentals.new.pickedHeading")}
+      id={billId}
+      className="divide-y divide-border"
+    >
+      {asSet ? (
+        <SetPriceRow
+          days={days}
+          step={step}
+          symbol={symbol}
+          payment={payment}
+          figure={setFigure}
+          onFigure={(figure) => changeCart({ type: "setPriced", figure })}
+        />
+      ) : null}
+      {picked.map((unit) => (
+        <CounterRentalPickedItem
+          key={unit.id}
+          unit={unit}
+          inSet={asSet && coreKinds.includes(unit.kind)}
+          price={priceOf(unit)}
+          fill={fillOf(unit)}
+          rawFill={rawFillOf(unit)}
+          retainedFill={
+            !canUseNitrox && isEnrichedFill(Number(rawFillOf(unit)))
+              ? fillOptions.find((option) => option.value === rawFillOf(unit))?.label
+              : undefined
+          }
+          canUseNitrox={canUseNitrox}
+          confirmed={confirmed.includes(unit.id)}
+          hintId={`${billId}-fill-hint`}
+          {...{ payment, symbol, step, fillOptions, nitroxFillMethod }}
+          error={counterRentalRowError(unit, refusal ?? null, rawFillOf(unit))}
+          onPrice={(price) => changeCart({ type: "priced", id: unit.id, price })}
+          onFill={(fill) => changeCart({ type: "filled", id: unit.id, fill })}
+          onConfirm={(on) => changeCart({ type: "confirmed", id: unit.id, on })}
+          onRemove={() => changeCart({ type: "toggled", id: unit.id })}
+        />
+      ))}
+      {picked.some((unit) => unit.fillAria !== null) && (
+        <li id={`${billId}-fill-hint`} className="py-2 text-base text-muted">
+          {canUseNitrox
+            ? t("counterRentals.new.fillHint")
+            : t("counterRentals.new.fillUnavailable")}
+        </li>
+      )}
+      <li className="flex min-h-12 items-center gap-3 pt-3">
+        <p className="flex-1 font-medium">{t("counterRentals.new.total")}</p>
+        <p className={FIGURE_INLINE_CLASS}>{total}</p>
+        <span aria-hidden="true" className="size-11 shrink-0" />
+      </li>
+    </ul>
+  );
+}
+
+type RentalCartChange = Parameters<typeof rentalCartReducer>[1];
+type CartOffer = Pick<
+  CounterRentalCartProps,
+  | "coreKinds"
+  | "days"
+  | "currency"
+  | "locale"
+  | "step"
+  | "fillOptions"
+  | "nitroxFillMethod"
+  | "canUseNitrox"
+  | "refusal"
+>;
+
+function focusUnanswered(review: HTMLElement | null) {
+  const target =
+    review?.querySelector<HTMLElement>("input:invalid, select:invalid, textarea:invalid") ?? review;
+  target?.scrollIntoView?.({ block: "center" });
+  target?.focus();
 }

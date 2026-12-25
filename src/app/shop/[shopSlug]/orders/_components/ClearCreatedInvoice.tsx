@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
+import { useForgetOnLanding } from "@/components/use-kept-form";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowMs } from "@/lib/time/clock";
 import { INVOICE_FORM, readRetainedInvoice } from "../_lib/retained-invoice";
 
 /** A successful create has landed on its order; this session's submitted draft is finished. */
 export function ClearCreatedInvoice({ scope, receipt }: { scope: string; receipt: string }) {
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!isUuid(receipt)) return;
+  useForgetOnLanding(isUuid(receipt) ? `${scope}.${receipt}` : null, () => {
     try {
       const key = keptTypedKey(INVOICE_FORM, scope);
       const draft = readRetainedInvoice(window.sessionStorage.getItem(key), nowMs());
@@ -18,6 +16,6 @@ export function ClearCreatedInvoice({ scope, receipt }: { scope: string; receipt
     } catch {
       /* Nothing persisted. */
     }
-  }, [scope, receipt]);
+  });
   return null;
 }

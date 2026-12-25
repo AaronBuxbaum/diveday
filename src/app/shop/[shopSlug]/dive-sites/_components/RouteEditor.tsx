@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { MapEmbed } from "@/components/MapEmbed";
 import { RouteWaypoint } from "@/components/RouteWaypoint";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { useFormFieldInput } from "@/components/use-form-field-input";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   DEFAULT_ROUTE_ZOOM,
@@ -19,7 +20,6 @@ import {
 } from "@/lib/sites/dive-site-route";
 
 /** Draw a route on the site's terrain view. */
-// length-ok: over the limit when the rule was set
 export function RouteEditor({
   initialPoints,
   initialLabel,
@@ -48,30 +48,15 @@ export function RouteEditor({
 
   // Read the sibling uncontrolled coordinate fields so new sites can draw
   // before saving; SiteFormShell restores them after a refused submit.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = rootRef.current?.closest("form");
-    if (!form) return;
-    const latField = form.elements.namedItem("forecastLatitude");
-    const lngField = form.elements.namedItem("forecastLongitude");
-    if (!(latField instanceof HTMLInputElement) || !(lngField instanceof HTMLInputElement)) return;
-    const read = () => {
-      const lat = Number.parseFloat(latField.value);
-      const lng = Number.parseFloat(lngField.value);
-      setCoordinates(
-        Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-          ? { lat, lng }
-          : null,
-      );
-    };
-    read();
-    latField.addEventListener("input", read);
-    lngField.addEventListener("input", read);
-    return () => {
-      latField.removeEventListener("input", read);
-      lngField.removeEventListener("input", read);
-    };
-  }, []);
+  useFormFieldInput(rootRef, ["forecastLatitude", "forecastLongitude"], ([typedLat, typedLng]) => {
+    const lat = Number.parseFloat(typedLat ?? "");
+    const lng = Number.parseFloat(typedLng ?? "");
+    setCoordinates(
+      Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+        ? { lat, lng }
+        : null,
+    );
+  });
 
   const full = points.length >= MAX_ROUTE_POINTS;
 
@@ -87,16 +72,6 @@ export function RouteEditor({
     ]);
   }
 
-  const count = Math.min(points.length, MAX_ROUTE_POINTS);
-  const status =
-    count === MAX_ROUTE_POINTS
-      ? t("diveSites.form.route.status.full", { count })
-      : count === 0
-        ? t("diveSites.form.route.status.empty")
-        : count === 1
-          ? t("diveSites.form.route.status.one")
-          : t("diveSites.form.route.status.some", { count });
-
   return (
     // The form's route section supplies the legend (ADR 20260827-the-shops-shelves).
     <div ref={rootRef}>
@@ -105,97 +80,14 @@ export function RouteEditor({
 
       {coordinates ? (
         <>
-          <div className="overflow-hidden rounded-lg border border-border">
-            <MapEmbed
-              title={t("diveSites.form.route.mapAriaLabel")}
-              latitude={coordinates.lat}
-              longitude={coordinates.lng}
-              zoom={zoom}
-              className="h-[calc(18rem+4rem)]"
-            >
-              <button
-                type="button"
-                aria-label={t("diveSites.form.route.mapAriaLabel")}
-                onClick={addPoint}
-                className="absolute inset-0 h-full w-full cursor-crosshair rounded-t-lg focus-visible:focus-ring-inset"
-              />
-              <svg
-                viewBox="0 0 100 100"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-                aria-hidden="true"
-                preserveAspectRatio="none"
-              >
-                {hasRoute(points) ? (
-                  <path
-                    d={routePathD(points)}
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2.25"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ) : null}
-              </svg>
-              {byPlace(points, (point, index) => (
-                <RouteWaypoint
-                  point={point}
-                  className={`border-surface ${
-                    index === 0
-                      ? "bg-primary"
-                      : index === points.length - 1
-                        ? "bg-accent"
-                        : "bg-surface"
-                  }`}
-                />
-              ))}
-            </MapEmbed>
-          </div>
+          <RouteMap coordinates={coordinates} zoom={zoom} points={points} onPoint={addPoint} />
 
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            <p className="me-auto text-sm text-muted" aria-live="polite">
-              {status}
-            </p>
-            <span className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted">
-                {t("diveSites.form.route.zoomLabel")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(MIN_ROUTE_ZOOM, z - 1))}
-                disabled={zoom <= MIN_ROUTE_ZOOM}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("diveSites.form.route.zoomOut")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(MAX_ROUTE_ZOOM, z + 1))}
-                disabled={zoom >= MAX_ROUTE_ZOOM}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("diveSites.form.route.zoomIn")}
-              </button>
-            </span>
-            <span className="flex items-center gap-5">
-              <button
-                type="button"
-                onClick={() => setPoints((current) => current.slice(0, -1))}
-                disabled={points.length === 0}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("diveSites.form.route.undo")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPoints([])}
-                disabled={points.length === 0}
-                className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
-              >
-                {t("diveSites.form.route.clear")}
-              </button>
-            </span>
-          </div>
+          <RouteControls
+            count={points.length}
+            zoom={zoom}
+            setZoom={setZoom}
+            setPoints={setPoints}
+          />
         </>
       ) : (
         // Nested in a section, so use the compact shared empty state.
@@ -222,6 +114,134 @@ export function RouteEditor({
           />
         </Field>
       </FieldGrid>
+    </div>
+  );
+}
+
+function RouteMap({
+  coordinates,
+  zoom,
+  points,
+  onPoint,
+}: {
+  coordinates: { lat: number; lng: number };
+  zoom: number;
+  points: RoutePoint[];
+  onPoint: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="overflow-hidden rounded-lg border border-border">
+      <MapEmbed
+        title={t("diveSites.form.route.mapAriaLabel")}
+        latitude={coordinates.lat}
+        longitude={coordinates.lng}
+        zoom={zoom}
+        className="h-[calc(18rem+4rem)]"
+      >
+        <button
+          type="button"
+          aria-label={t("diveSites.form.route.mapAriaLabel")}
+          onClick={onPoint}
+          className="absolute inset-0 h-full w-full cursor-crosshair rounded-t-lg focus-visible:focus-ring-inset"
+        />
+        <svg
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+          preserveAspectRatio="none"
+        >
+          {hasRoute(points) ? (
+            <path
+              d={routePathD(points)}
+              fill="none"
+              stroke="var(--accent)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.25"
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null}
+        </svg>
+        {byPlace(points, (point, index) => (
+          <RouteWaypoint
+            point={point}
+            className={`border-surface ${
+              index === 0 ? "bg-primary" : index === points.length - 1 ? "bg-accent" : "bg-surface"
+            }`}
+          />
+        ))}
+      </MapEmbed>
+    </div>
+  );
+}
+
+function RouteControls({
+  count,
+  zoom,
+  setZoom,
+  setPoints,
+}: {
+  count: number;
+  zoom: number;
+  setZoom: Dispatch<SetStateAction<number>>;
+  setPoints: Dispatch<SetStateAction<RoutePoint[]>>;
+}) {
+  const t = useStaffTranslations();
+  const shown = Math.min(count, MAX_ROUTE_POINTS);
+  const status =
+    shown === MAX_ROUTE_POINTS
+      ? t("diveSites.form.route.status.full", { count: shown })
+      : shown === 0
+        ? t("diveSites.form.route.status.empty")
+        : shown === 1
+          ? t("diveSites.form.route.status.one")
+          : t("diveSites.form.route.status.some", { count: shown });
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+      <p className="me-auto text-sm text-muted" aria-live="polite">
+        {status}
+      </p>
+      <span className="flex items-center gap-2">
+        <span className="text-sm font-medium text-muted">
+          {t("diveSites.form.route.zoomLabel")}
+        </span>
+        <button
+          type="button"
+          onClick={() => setZoom((z) => Math.max(MIN_ROUTE_ZOOM, z - 1))}
+          disabled={zoom <= MIN_ROUTE_ZOOM}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("diveSites.form.route.zoomOut")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom((z) => Math.min(MAX_ROUTE_ZOOM, z + 1))}
+          disabled={zoom >= MAX_ROUTE_ZOOM}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("diveSites.form.route.zoomIn")}
+        </button>
+      </span>
+      <span className="flex items-center gap-5">
+        <button
+          type="button"
+          onClick={() => setPoints((current) => current.slice(0, -1))}
+          disabled={count === 0}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("diveSites.form.route.undo")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setPoints([])}
+          disabled={count === 0}
+          className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
+        >
+          {t("diveSites.form.route.clear")}
+        </button>
+      </span>
     </div>
   );
 }

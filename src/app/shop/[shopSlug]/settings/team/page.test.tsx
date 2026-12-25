@@ -19,6 +19,7 @@ const ctx = fileScopedShopContext();
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
 
 import { callable } from "@/test/callable";
+import { drawnInPlace } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
 import { AddCredentialDisclosure } from "./_components/AddCredentialDisclosure";
 import TeamSettingsPage from "./page";
@@ -70,9 +71,11 @@ function submitButtons(node: unknown, found: ReactElement<HostProps>[] = []) {
   return found;
 }
 
+const ROW_PARTS = new Set(["RolesSaved", "AccountActions"]);
+
 /** A staff row's own tree, rendered one level: `StaffRow` is a plain function of its props. */
 function rowTree(row: ReactElement<StaffRowProps>, member: StaffMember = row.props.member) {
-  return callable(row.type)({ ...row.props, member });
+  return drawnInPlace(callable(row.type)({ ...row.props, member }), ROW_PARTS);
 }
 
 async function renderTeam(searchParams: Record<string, string> = {}) {
