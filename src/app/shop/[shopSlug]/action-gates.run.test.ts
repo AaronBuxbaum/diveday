@@ -25,6 +25,7 @@ import {
   seededStaffPersonId,
 } from "@/test/staff-session";
 import { hideFirstRunAction } from "./_components/today/first-run-actions";
+import { createBoatAction, deleteBoatAction, updateBoatAction } from "./boats/actions";
 import { recordDrysuitExperienceAction } from "./divers/[personId]/card-actions";
 import { exportAction, exportCsvAction } from "./divers/[personId]/computer-dives/computer-actions";
 import { saveProfileAction, setNeedsStaffFitAction } from "./divers/[personId]/fit-actions";
@@ -43,6 +44,11 @@ import { testBackupAction } from "./settings/export/actions";
 import { importContactsAction, previewContactImportAction } from "./settings/import/actions";
 import { suggestAddressAction } from "./settings/shop-actions";
 import { testWhatsAppAction } from "./settings/whatsapp/actions";
+import {
+  createTripLensAction,
+  deleteTripLensAction,
+  updateTripLensAction,
+} from "./trip-tags/actions";
 
 const { markShopSetupHidden, retryMediaDeletion } = vi.hoisted(() => ({
   markShopSetupHidden: vi.fn(async () => undefined),
@@ -404,5 +410,33 @@ describe("seeing a diver dive dry", () => {
       .set({ deletedAt: nowDate() })
       .where(eq(peopleWithRemoved.id, diver.id));
     expect(await recorded(diver.id)).toBe(landing(diver.id, "not-recordable"));
+  });
+});
+
+describe("the boats and the trip tags", () => {
+  const settings = () => `/shop/${ctx.shop.slug}/settings?notice=not-authorized`;
+
+  describe.each([
+    ["createBoatAction", createBoatAction],
+    ["updateBoatAction", updateBoatAction],
+    ["deleteBoatAction", deleteBoatAction],
+  ])("%s", (_name, action) => {
+    eachRole("manageBoats", async (admitted) => {
+      const to = await redirectedTo(() => action(form({})));
+      expect(to === settings()).toBe(!admitted);
+      expect(to.includes("notice=boat-invalid")).toBe(admitted);
+    });
+  });
+
+  describe.each([
+    ["createTripLensAction", createTripLensAction],
+    ["updateTripLensAction", updateTripLensAction],
+    ["deleteTripLensAction", deleteTripLensAction],
+  ])("%s", (_name, action) => {
+    eachRole("manageTripTags", async (admitted) => {
+      const to = await redirectedTo(() => action(form({})));
+      expect(to === settings()).toBe(!admitted);
+      expect(to.includes("notice=lens-invalid")).toBe(admitted);
+    });
   });
 });
