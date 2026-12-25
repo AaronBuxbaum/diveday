@@ -8,6 +8,7 @@ import {
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { mayCrew } from "@/lib/accounts/authz";
+import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -76,7 +77,8 @@ export async function readStaffingWeek({
     viewer: {
       personId: session.user.personId,
       isCrew: mayCrew(session.user.roles),
-      holdsInstructorRole: session.user.roles.includes("instructor"),
+      holdsInstructorRole:
+        inWaterCrewRole({ tripRole: null, shopRoles: session.user.roles }) === "instructor",
     },
     now,
     people: view.staff.map((member) => ({

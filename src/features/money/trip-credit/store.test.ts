@@ -24,7 +24,7 @@ import { setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop, insertTrip } from "@/test/rows";
+import { insertShop, insertStaff, insertTrip } from "@/test/rows";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
@@ -315,6 +315,16 @@ it("refuses erased beneficiaries, disabled staff, currency changes, and foreign 
     await grantTripCredit(db, { ...grant, attemptId: randomUUID(), shopId: other.id }),
   ).toMatchObject({ ok: false, reason: "not_found" });
   expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(10_000);
+});
+
+it("refuses a grant from staff who are neither an owner nor a manager", async () => {
+  const { db, shop, diver, grant } = await fixture();
+  const desk = await insertStaff(db, shop.id, ["desk", "instructor", "captain"]);
+  expect(await grantTripCredit(db, { ...grant, actorPersonId: desk.id })).toEqual({
+    ok: false,
+    reason: "not_authorized",
+  });
+  expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(0);
 });
 
 it("rejects source payments even after they were reset to unpaid", async () => {

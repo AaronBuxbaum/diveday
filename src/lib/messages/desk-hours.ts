@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/accounts/authz";
+import { isAmong, type Role } from "@/lib/accounts/authz";
 import { addCalendarDays, utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
@@ -71,7 +71,7 @@ export function deskClosedSince(at: Date, timeZone: string, hours: DeskHours): D
  * the desk's messages; off for crew, who did not ask to hear about them.
  */
 export function afterHoursPingWanted(choice: boolean | null, roles: readonly Role[]): boolean {
-  return choice ?? (roles.includes("owner") || roles.includes("manager"));
+  return choice ?? isAmong(roles, "afterHoursPing");
 }
 
 /** `"HH:MM"` as a time input submits it, to minutes after midnight. */

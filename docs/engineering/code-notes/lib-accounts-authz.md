@@ -44,6 +44,22 @@ Every one includes the front desk, which records these same facts at the counter
 - `overrideCertBlock`: seat someone in the water past a missing card, the roles that set a trip's gate (ADR 20261007-participant-types). The boarding gate still asks for the card.
 - `overrideGearRequest`: overwrite a diver's stated rental fit, an in-water judgement call (ADR 20260724-gear-fit-fallback). Any staff may still substitute and flag for fitting.
 
+- `grantTripCredit`: credit is the shop's money, so the accountable roles.
+- `followEveryCoursePulse`, `followTaughtCoursePulse`: owners and managers open any course departure's preparation summary and release anyone's follow-up; an instructor, only on a departure they teach. `followup-store.ts` reads both rows inside its write.
+- `recordDrysuitExperience`: the people who lead dives and would have watched one; `clearAnyDrysuitExperience` lets an owner or manager clear a note that is not theirs (the recorder may clear their own).
+- `decideIncidentRecord`: discarding a draft and holding a report take it off the ordinary path, so the owner alone.
+- `subscribeShopCalendar`: the whole-shop feed is a rolling export of the operation. Every staff role may subscribe to their own assignments. Losing the row revokes the live feed.
+- `demoMagicSignIn`: in a demo shop, only the owner's account signs in by link.
+- `seeWholeToday`: every other role sees the Today rows its kind's audience names (`KIND_AUDIENCE`).
+
+## Who is told
+
+`AUDIENCES` names who gets a message unless they say otherwise: `seatSold` and `afterHoursPing` to owners and managers, `weeklyDigest` to owners. Nothing in it opens a door. `SHOP_OWNER` is the role a shop may never be left without.
+
+## What the lint rule reads
+
+`roleRules` refuses `owner`, `manager` and `desk` tested under any name. The other role names are also jobs on a departure and kinds of booking, so it refuses those only beside the asker's roles (`role`, `roles`, `…user.roles`, `actorRoles`) or inside a literal list asked about them. It cannot see a role list held in a named constant, passed to a function, or written in a query.
+
 ## readMedicalClearanceDocument
 
 **Open the physician's evaluation a shop stored against a medical

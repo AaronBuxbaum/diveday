@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
+import { isAmong } from "@/lib/accounts/authz";
 import {
   type NotificationProvider,
   publicAppUrl,
@@ -75,10 +76,6 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
     .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id);
 }
 
-function seatSoldRecipient(roles: readonly string[]): boolean {
-  return roles.includes("owner") || roles.includes("manager");
-}
-
 function seatSoldEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
@@ -106,7 +103,7 @@ export async function readSeatSoldEmailChoice(
   const person = (await staffLogins(db, input.shopId)).find(
     (login) => login.personId === input.personId,
   );
-  if (!person || !seatSoldRecipient(person.roles)) return null;
+  if (!person || !isAmong(person.roles, "seatSold")) return null;
   const [row] = await db
     .select({ choice: userAccounts.seatSoldEmail })
     .from(userAccounts)
@@ -176,7 +173,7 @@ export async function sendSeatSoldAlerts(
 
     const declined = await seatSoldDeclined(db, shop.id);
     const recipients = (await staffLogins(db, shop.id)).filter(
-      (person) => seatSoldRecipient(person.roles) && !declined.has(person.personId),
+      (person) => isAmong(person.roles, "seatSold") && !declined.has(person.personId),
     );
     const shown = sold.slice(0, SHOWN_DEPARTURES);
     const moreSeats = sold.slice(SHOWN_DEPARTURES).reduce((sum, row) => sum + Number(row.seats), 0);

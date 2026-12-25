@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_ROLE_IDS, DEMO_ROLE_KEYS, DEMO_ROLE_META } from "./demo-roles";
+import { DEMO_ROLE_IDS, DEMO_ROLE_KEYS, DEMO_ROLE_META, demoRoleFor } from "./demo-roles";
 
 /**
  * The in-app switcher and the landing page's picker both read this roster, so
@@ -21,5 +21,21 @@ describe("the demo roster", () => {
       const keys = DEMO_ROLE_KEYS[id];
       expect(keys.title).toBe(`demo.roles.${id}.title`);
     }
+  });
+});
+
+describe("the demo role someone is shown wearing", () => {
+  it.each([
+    [["owner"], "owner"],
+    [["manager"], "owner"],
+    [["captain", "manager"], "owner"],
+    [["captain", "instructor"], "instructor"],
+    [["captain", "divemaster"], "divemaster"],
+    [["captain"], "captain"],
+    [["desk"], "diver"],
+    [["assistant_instructor", "crew"], "diver"],
+    [[], "diver"],
+  ] as const)("shows %j as %s", (roles, shown) => {
+    expect(demoRoleFor(roles)).toBe(shown);
   });
 });

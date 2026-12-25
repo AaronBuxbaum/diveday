@@ -206,9 +206,9 @@ export function countInWaterCrew(members: Iterable<TripCrewAssignment>): InWater
   let instructorCount = 0;
   let assistantCount = 0;
   for (const member of members) {
-    const role = inWaterCrewRole(member);
-    if (role === "instructor") instructorCount += 1;
-    else if (role === "certified_assistant") assistantCount += 1;
+    const rung = inWaterCrewRole(member);
+    if (rung === "instructor") instructorCount += 1;
+    else if (rung === "certified_assistant") assistantCount += 1;
   }
   return { instructorCount, assistantCount };
 }

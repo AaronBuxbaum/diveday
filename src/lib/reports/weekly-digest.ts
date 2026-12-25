@@ -1,4 +1,4 @@
-import { can, type Role } from "@/lib/accounts/authz";
+import { can, isAmong, type Role } from "@/lib/accounts/authz";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/messages/send-window";
 import {
@@ -72,7 +72,7 @@ export function isWeeklyDigestDue(now: Date, timeZone: string): boolean {
 
 /** Their own answer, else their role's default: on for an owner, off for everyone else. */
 export function weeklyDigestWanted(choice: boolean | null, roles: readonly Role[]): boolean {
-  return choice ?? roles.includes("owner");
+  return choice ?? isAmong(roles, "weeklyDigest");
 }
 
 /**
