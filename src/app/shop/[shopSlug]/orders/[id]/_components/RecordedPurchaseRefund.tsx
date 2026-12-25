@@ -6,6 +6,7 @@ import type { Order } from "@/db/schema";
 import type { purchaseRefundHistory } from "@/features/money/recorded-purchases";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { currencyFractionDigits, minorToMajor } from "@/lib/money/money";
+import { orderHoldsMoney } from "@/lib/money/order-status";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { recordPurchaseRefundAction } from "../../purchase-actions";
 
@@ -39,9 +40,7 @@ export function RecordedPurchaseRefund({
           {formatMoneyCents(order.counterReceipt.tipCents, order.currency, locale)}
         </p>
       ) : null}
-      {canRefund &&
-      ["paid", "partly_refunded"].includes(order.status) &&
-      order.amountPaidCents > 0 ? (
+      {canRefund && orderHoldsMoney(order.status) && order.amountPaidCents > 0 ? (
         <details>
           <summary
             className={buttonClass({

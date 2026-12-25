@@ -50,7 +50,7 @@ describe("money on the trip page", () => {
    * one `paid` again. `setBookingPayment` trusts its caller, so it lands.
    *
    * Three consequences, none of them cosmetic: reported revenue rises on money
-   * that was returned (`COLLECTED_PAYMENT_STATUSES`), the row stops pointing at
+   * that was returned (`capturedPaymentStatuses`), the row stops pointing at
    * the real Stripe refund, and the seat re-enters
    * the owed-refund read (`src/db/platform/unfinished.ts`) — whose own docstring calls a `paid` row
    * on a cancelled trip "the obvious way to get this wrong".

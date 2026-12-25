@@ -36,6 +36,7 @@ import {
   spendableCount,
   spendableCountForTrip,
 } from "@/lib/money/dive-packages";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -177,25 +178,16 @@ export async function grantPackageEntitlements(
 }
 
 /**
- * The order statuses under which a package's unspent dives still stand: the
- * money is held, or part of it is. A full refund (`refunded`) takes the unspent
- * dives back with it; a partial one leaves them, because a goodwill refund is
- * not a cancellation and the desk decides which it was. Reports' "dives owed"
- * reads the same list, so the liability and what a diver can spend agree.
- */
-const BACKED_PACKAGE_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
-
-/**
- * Whether the order an entitlement was bought on still backs it: paid or
- * partly refunded, and no card dispute on it lost. A lost dispute is money
- * Stripe took back without touching the order's status (ADR
- * 20261009-stripe-reversals-reach-diveday), so it is asked of the dispute rows;
- * an open one is not enough, since the shop may yet win it. Needs `orders`
- * joined on the entitlement's `order_id`.
+ * Whether the order an entitlement was bought on still backs it: it holds money, all of
+ * it or part (a goodwill refund is not a cancellation, and the desk decides which it
+ * was), and no card dispute on it was lost. A lost dispute is money Stripe took back
+ * without touching the order's status (ADR 20261009-stripe-reversals-reach-diveday), so
+ * it is asked of the dispute rows; an open one is not enough, since the shop may yet win
+ * it. Needs `orders` joined on the entitlement's `order_id`.
  */
 export function packageOrderStillBacks(): SQL {
   return allOf(
-    inArray(orders.status, [...BACKED_PACKAGE_ORDER_STATUSES]),
+    inArray(orders.status, orderStatusesHoldingMoney),
     sql`not exists (select 1 from ${paymentDisputes} where ${paymentDisputes.orderId} = ${orders.id} and ${paymentDisputes.shopId} = ${orders.shopId} and ${paymentDisputes.status} = 'lost')`,
   );
 }

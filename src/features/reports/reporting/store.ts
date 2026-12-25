@@ -41,6 +41,8 @@ import { notRehearsal, type RealDepartures, realDepartures } from "@/db/trips/tr
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
 
@@ -57,20 +59,6 @@ import type { MonthlyReportInput, ReportTrip } from "./rules";
  * apart.
  */
 export const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
-/**
- * Payment states that represent money actually collected (a deposit is partial,
- * but real).
- *
- * `partly_refunded` belongs here, and the reason is the whole of why this
- * constant is safe: what is summed is `amount_cents`, and that column holds
- * **what the shop still has**, not what it once charged. A partial refund
- * lowers it by exactly the amount that went back (`applyOrderUpdate`,
- * src/db/money/orders/), so revenue subtracts the refunded money by arithmetic
- * rather than by inferring it from a status word. Leaving the state out
- * instead would have taken the *retained* portion to zero as well — a shop
- * that handed back $30 of a $200 charge would have reported $0 for that seat.
- */
-const COLLECTED_PAYMENT_STATUSES = ["paid", "deposit_paid", "partly_refunded"] as const;
 
 /**
  * **The month's trip spine**: every trip `where` admits, with its capacity and
@@ -272,7 +260,7 @@ async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: RealD
 
 // Money collected on this month's trips. The base is each booking's current
 // payment row, which correctly covers full payments, deposits not yet topped
-// up, full refunds (excluded — the row leaves `COLLECTED_PAYMENT_STATUSES`),
+// up, full refunds (excluded — the row leaves `capturedPaymentStatuses`),
 // partial refunds (counted at what is left, because `amount_cents` is the
 // retained figure), and staff manual marks.
 // `bookings`/`bookingPayments` carry their own (independently-writable)
@@ -291,7 +279,7 @@ async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: Real
       and(
         inWindow,
         eq(bookingPayments.shopId, shopId),
-        inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES]),
+        inArray(bookingPayments.status, capturedPaymentStatuses),
       ),
     )
     .groupBy(tripsWithDeleted.id);
@@ -398,7 +386,7 @@ const seatHoldsMoney = (shopId: string) =>
   and(
     eq(bookingPayments.bookingId, bookings.id),
     eq(bookingPayments.shopId, shopId),
-    inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES]),
+    inArray(bookingPayments.status, capturedPaymentStatuses),
   );
 
 // The seat's row holds every payment's money, so the tax and pass-through line
@@ -456,7 +444,7 @@ async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow
         // went back, and dropping the status entirely would report a
         // part-refunded invoice as no revenue at all rather than as less of
         // it.
-        inArray(orders.status, ["paid", "partly_refunded"]),
+        inArray(orders.status, orderStatusesHoldingMoney),
         gt(orders.amountPaidCents, 0),
         not(
           exists(
@@ -499,7 +487,7 @@ async function invoiceBookingAmountsByTrip(
       and(
         inWindow,
         eq(orders.shopId, shopId),
-        inArray(orders.status, ["paid", "partly_refunded"]),
+        inArray(orders.status, orderStatusesHoldingMoney),
         seatHoldsMoneyFrom(orders.id),
       ),
     )
@@ -531,7 +519,7 @@ async function standaloneOrderRevenueBetween(
       and(
         eq(orders.shopId, shopId),
         isNull(orders.bookingId),
-        inArray(orders.status, ["paid", "partly_refunded"]),
+        inArray(orders.status, orderStatusesHoldingMoney),
         gt(orders.amountPaidCents, 0),
         gte(orders.paidAt, startUtc),
         lt(orders.paidAt, endUtc),
