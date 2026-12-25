@@ -153,6 +153,13 @@ export function handTakings(
 
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
 
+const SENDS_BACK: ReadonlySet<PaymentEventOperation> = new Set<PaymentEventOperation>([
+  "order_refunded",
+  "cancellation_refund",
+  "shop_cancellation_refund",
+  "stripe_dashboard_refund",
+]);
+
 export function returnedCents(
   newestFirst: readonly (SeatEntry & { operation: PaymentEventOperation })[],
 ): number {
@@ -161,7 +168,7 @@ export function returnedCents(
     const gaveBack =
       seatHeldCents(newestFirst.slice(at + 1)) - seatHeldCents(newestFirst.slice(at));
     if (operation === "refund_failed") returned += gaveBack;
-    else if (status === "refunded" || status === "partly_refunded")
+    else if (status === "refunded" || status === "partly_refunded" || SENDS_BACK.has(operation))
       returned += Math.max(0, gaveBack);
   }
   return returned;

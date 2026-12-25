@@ -450,6 +450,18 @@ describe("returnedCents", () => {
       ],
       7_000,
     ],
+    ...(
+      [
+        "order_refunded",
+        "cancellation_refund",
+        "shop_cancellation_refund",
+        "stripe_dashboard_refund",
+      ] as const
+    ).map((operation): [string, Entry[], number] => [
+      `counts ${operation} on a seat its package keeps paid`,
+      [balance, checkout("balance", 0, { operation })],
+      7_000,
+    ]),
     [
       "counts all the seat held when staff hand it back",
       [deposit, balance, decided("refunded")],

@@ -1,9 +1,12 @@
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { countDivesSpentOnBooking } from "@/db/money/dive-packages";
-import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import { bookings, divePackageEntitlements } from "@/db/schema";
+import { getBookingPayment, listBookingPaymentEvents, setSeatSource } from "@/db/money/payments";
+import { returnedOnSeats } from "@/db/money/seat-sources";
+import { listUnfinished } from "@/db/platform/unfinished";
+import { bookings, divePackageEntitlements, tripsWithDeleted } from "@/db/schema";
 import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -12,6 +15,7 @@ import {
   DEPOSIT_CENTS,
   FARE_CENTS,
   GEAR_CENTS,
+  type MoneyWorld,
   openMoneyWorld,
   REST_CENTS,
 } from "@/test/seat-money-world";
@@ -41,7 +45,22 @@ async function anaHoldsAPackage() {
   };
 }
 
-type Seat = Awaited<ReturnType<typeof anaHoldsAPackage>>["seat"];
+type Ana = Awaited<ReturnType<typeof anaHoldsAPackage>>;
+type Seat = Ana["seat"];
+
+async function paymentBlockers({ shopId, tripId, seatIds }: MoneyWorld) {
+  await upsertTripRequirements(ctx.db, {
+    shopId,
+    tripId,
+    requiresWaiver: false,
+    minimumCertificationLevel: null,
+    requiredSpecialties: [],
+    requiresNitrox: false,
+    requiresPayment: true,
+  });
+  const readiness = await getBookingReadiness(ctx.db, shopId, seatIds.ana);
+  return readiness?.blockers.map(({ code }) => code).filter((code) => code.startsWith("payment"));
+}
 
 const settle = (seat: Seat) => {
   advanceClock();
@@ -129,14 +148,144 @@ describe("package dives on a seat that already has a payment", () => {
 });
 
 describe("package dives and a refunded seat", () => {
-  async function gearRefundedUnderThePackage() {
+  const IN_STRIPE = (world: MoneyWorld) => world.refundGear(ctx.db);
+  const IN_DIVEDAY = (world: MoneyWorld) => world.refundGearInDiveDay(ctx.db);
+
+  async function gearPaidUnderThePackage() {
     const ana = await anaHoldsAPackage();
     await ana.world.payForGear(ctx.db);
     await settle(ana.seat);
-    await ana.world.refundGear(ctx.db);
-    expect(await ana.payment()).toMatchObject({ status: "refunded" });
     return ana;
   }
+
+  async function gearRefundedUnderThePackage(refund = IN_STRIPE) {
+    const ana = await gearPaidUnderThePackage();
+    await refund(ana.world);
+    return ana;
+  }
+
+  it.each([
+    ["in Stripe", IN_STRIPE],
+    ["in DiveDay", IN_DIVEDAY],
+    [
+      "in Stripe, one part after another",
+      async (world: MoneyWorld) => {
+        await world.refundGear(ctx.db, 1_000);
+        await world.refundGear(ctx.db, GEAR_CENTS);
+      },
+    ],
+  ])("stays paid by its dives when the gear is refunded %s", async (_where, refund) => {
+    const { world, seat, payment, divesSpent } = await gearRefundedUnderThePackage(refund);
+    expect(await payment()).toMatchObject({
+      status: "paid",
+      amountCents: 0,
+      provider: "dive_package",
+    });
+    expect(await divesSpent()).toBe(DIVES_ON_THE_DAY);
+    expect(await paymentBlockers(world)).toEqual([]);
+    const [newest] = await listBookingPaymentEvents(ctx.db, seat.shopId, seat.bookingId);
+    expect(newest).toMatchObject({
+      operation: expect.stringContaining("refund"),
+      sourceHeldCents: 0,
+    });
+    expect(await returnedOnSeats(ctx.db, seat.shopId, [seat.bookingId])).toEqual(
+      new Map([[seat.bookingId, GEAR_CENTS]]),
+    );
+  });
+
+  it("holds the gear money again when its refund fails, and still boards", async () => {
+    const { world, seat, payment } = await gearRefundedUnderThePackage();
+    await world.gearRefundFailed(ctx.db);
+    expect(await payment()).toMatchObject({ status: "paid", ...GEAR_MONEY });
+    expect(await paymentBlockers(world)).toEqual([]);
+    await release(seat);
+    expect(await payment()).toMatchObject({ status: "deposit_paid", ...GEAR_MONEY });
+    expect(await paymentBlockers(world)).toEqual(["payment_due"]);
+  });
+
+  it("is unpaid once its dives go back after the gear refund", async () => {
+    const { world, seat, payment } = await gearRefundedUnderThePackage();
+    await release(seat);
+    expect(await payment()).toMatchObject({ status: "unpaid", provider: null });
+    expect(await paymentBlockers(world)).toEqual(["payment_due"]);
+  });
+
+  it.each([
+    [
+      "after",
+      async (ana: Ana) => {
+        await IN_STRIPE(ana.world);
+        await release(ana.seat);
+      },
+    ],
+    [
+      "before",
+      async (ana: Ana) => {
+        await release(ana.seat);
+        await IN_STRIPE(ana.world);
+      },
+    ],
+  ])(
+    "holds only gear money when the refund fails and the dives went back %s it",
+    async (_when, end) => {
+      const ana = await gearPaidUnderThePackage();
+      await end(ana);
+      await ana.world.gearRefundFailed(ctx.db);
+      expect(await ana.payment()).toMatchObject({ status: "deposit_paid", ...GEAR_MONEY });
+      expect(await paymentBlockers(ana.world)).toEqual(["payment_due"]);
+    },
+  );
+
+  it.each([
+    ["no package", async () => {}],
+    [
+      "dives that went back",
+      async ({ seat }: Ana) => {
+        await settle(seat);
+        await release(seat);
+      },
+    ],
+    [
+      "dives for part of the day",
+      async ({ seat, world }: Ana) => {
+        await settle(seat);
+        await ctx.db
+          .update(tripsWithDeleted)
+          .set({ plannedDives: DIVES_ON_THE_DAY + 1 })
+          .where(eq(tripsWithDeleted.id, world.tripId));
+      },
+    ],
+  ])("reads refunded with %s", async (_why, dives) => {
+    const ana = await anaHoldsAPackage();
+    await ana.world.payForGear(ctx.db);
+    await dives(ana);
+    await IN_STRIPE(ana.world);
+    expect(await ana.payment()).toMatchObject({ status: "refunded", amountCents: 0 });
+    expect(await paymentBlockers(ana.world)).toEqual(["payment_refunded"]);
+  });
+
+  it("records the refund on a cancelled seat", async () => {
+    const { world, seat, payment } = await gearPaidUnderThePackage();
+    await ctx.db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(eq(bookings.id, seat.bookingId));
+    await IN_STRIPE(world);
+    expect(await payment()).toMatchObject({ status: "refunded", amountCents: 0 });
+  });
+
+  it("stays paid by its dives when an online deposit's refund fails, and lists it as owed", async () => {
+    const { world, payment } = await gearPaidUnderThePackage();
+    await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+    await IN_STRIPE(world);
+    await world.chargeRefunded(ctx.db, "deposit", DEPOSIT_CENTS);
+    expect(await payment()).toMatchObject({ status: "paid", provider: "dive_package" });
+    await world.refundFailed(ctx.db, "deposit", { id: "re_deposit", cents: DEPOSIT_CENTS });
+    expect(await payment()).toMatchObject({ status: "paid", provider: "dive_package" });
+    expect(await listUnfinished(ctx.db, world.shopId, "failed_refund")).toMatchObject([
+      { amountCents: DEPOSIT_CENTS },
+    ]);
+  });
 
   it("spends them again when the call-off gave them back after the refund", async () => {
     const { seat, payment, divesSpent } = await gearRefundedUnderThePackage();
@@ -148,8 +297,7 @@ describe("package dives and a refunded seat", () => {
   });
 
   it("spends none when nothing was called off", async () => {
-    const { seat, divesSpent } = await gearRefundedUnderThePackage();
-    await release(seat);
+    const { seat, divesSpent } = await releasedThenRefunded();
     await settleConfirmed(seat);
     expect(await divesSpent()).toBe(0);
   });

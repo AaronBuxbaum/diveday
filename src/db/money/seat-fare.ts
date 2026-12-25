@@ -100,6 +100,17 @@ export async function heldForExtrasAlone(
   return seat?.extrasAlone ?? false;
 }
 
+export async function receiptsPayOnlyExtras(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [seat] = await db
+    .select({ receiptsHoldOnlyExtras })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  return seat?.receiptsHoldOnlyExtras ?? false;
+}
+
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "handHeldCents">;
 
 function handHeldCents(seat: SeatMoney | null): number | null {

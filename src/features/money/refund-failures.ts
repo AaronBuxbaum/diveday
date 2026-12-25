@@ -9,6 +9,7 @@ import {
   waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
+import { receiptsPayOnlyExtras } from "@/db/money/seat-fare";
 import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
@@ -305,14 +306,19 @@ async function putFailedRefundBack(
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
   const { handHeldCents, method } = seat ?? { handHeldCents: 0, method: null };
+  const status = statusAfterFailedRefund(
+    await seatEntriesNewestFirst(tx, { shopId, bookingId }),
+    change,
+  );
+  const fareUnpaid =
+    status === "paid" &&
+    handHeldCents === 0 &&
+    (await receiptsPayOnlyExtras(tx, { shopId, bookingId }));
   await setSeatSource(tx, {
     source: change,
     shopId,
     bookingId,
-    status: statusAfterFailedRefund(
-      await seatEntriesNewestFirst(tx, { shopId, bookingId }),
-      change,
-    ),
+    status: fareUnpaid ? "deposit_paid" : status,
     method: handHeldCents > 0 ? method : null,
     currency,
     provider,

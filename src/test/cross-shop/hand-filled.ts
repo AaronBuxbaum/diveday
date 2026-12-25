@@ -21,6 +21,7 @@ import {
   depositBalancesFor,
   startBalanceCheckout,
 } from "@/db/money/checkouts/balance";
+import { diveCoveringTheDay } from "@/db/money/dive-packages";
 import {
   giveBackEmptiedCheckout,
   spendParkedRefund,
@@ -33,7 +34,7 @@ import {
 import { setSeatSource } from "@/db/money/payments";
 import { takeOffWhatCameBack } from "@/db/money/refunds/repeated-refund";
 import { seatHeldFromCheckout, seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
-import { heldForExtrasAlone, seatFareCovered } from "@/db/money/seat-fare";
+import { heldForExtrasAlone, receiptsPayOnlyExtras, seatFareCovered } from "@/db/money/seat-fare";
 import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { handedBackBeforeReopening } from "@/db/money/seat-sources";
 import { resolveMediaDeletion } from "@/db/platform/media-deletions";
@@ -268,6 +269,8 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
     ],
   ],
   [heldForExtrasAlone, (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }]],
+  [diveCoveringTheDay, (p) => [p.shop.id, p.values.handedBackBookingId]],
+  [receiptsPayOnlyExtras, (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }]],
   [staffRemovedSeat, (p) => [{ shopId: p.shop.id, bookingId: p.values.emptiedBookingId }]],
   [
     takeRefundOffSeat,

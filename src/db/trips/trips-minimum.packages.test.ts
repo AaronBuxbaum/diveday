@@ -117,15 +117,18 @@ describe("a refunded seat on a departure called off and reinstated", () => {
     expect(await divesSpent()).toBe(DIVES_ON_THE_DAY);
   }
 
-  it.each(["before", "after"] as const)(
+  it.each([
+    ["before", "unpaid"],
+    ["after", "refunded"],
+  ] as const)(
     "spends the dives again when the gear money went back %s the call-off",
-    async (when) => {
+    async (when, status) => {
       await gearBesidePackage();
       if (when === "before") await world.refundGear(ctx.db);
       await callOffByCrew();
       if (when === "after") await world.refundGear(ctx.db);
       expect(await divesSpent()).toBe(0);
-      expect(await anasPayment()).toMatchObject({ status: "refunded" });
+      expect(await anasPayment()).toMatchObject({ status });
       await reinstate();
       expect(await divesSpent()).toBe(DIVES_ON_THE_DAY);
       expect(await anasPayment()).toMatchObject({ status: "paid", provider: "dive_package" });
