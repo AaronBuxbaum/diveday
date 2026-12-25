@@ -23,7 +23,7 @@ import {
   recapPhotos,
   tripReviews,
 } from "@/db/schema/index";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { seedRollCallEvidence } from "@/db/seed";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import {
@@ -50,8 +50,8 @@ export async function personIdByName(db: AppDb, shopId: string, fullName: string
   return row.id;
 }
 
-/** A diver with a row in every table the sweep touches. */
-export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop }) {
+/** A diver booked on an open departure, and the two staff who act on the seat. */
+async function bookElena(db: AppDb, shop: TestShop) {
   const ownerId = await personIdByName(db, shop.id, "Dana Reyes");
   const captainId = await personIdByName(db, shop.id, "Sal Moretti");
 
@@ -92,7 +92,13 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     .update(bookings)
     .set({ diveIntent: "easing_back", reEntryAsk: "deck_word" })
     .where(eq(bookings.id, bookingId));
+  return { db, shop, diver, ownerId, captainId, trip, bookingId };
+}
 
+type ElenaSeat = Awaited<ReturnType<typeof bookElena>>;
+
+async function addPromo(seat: ElenaSeat) {
+  const { db, shop, ownerId, trip } = seat;
   // A last-minute deal that went out to her, and the recipient log's copy of
   // the address it was sent to. Inserted by hand because
   // `sendLastMinutePromo` would send real messages; the row is what matters.
@@ -111,6 +117,11 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     })
     .returning({ id: deals.id });
   if (!promo) throw new Error("promo insert failed");
+  return promo.id;
+}
+
+async function signImportedWaiver(seat: ElenaSeat) {
+  const { db, shop, bookingId } = seat;
   const issued = await issueWaiverRequest(db, {
     shopId: shop.id,
     bookingId,
@@ -129,7 +140,11 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     importSourceDocumentUrl: `${BLOB}/waivers/elena-release.pdf`,
     importSourceMedicalDocumentUrl: `${BLOB}/waivers/elena-medical.pdf`,
   });
+  return issued.recordId;
+}
 
+async function addCardsAndRentalFit(seat: ElenaSeat) {
+  const { db, shop, diver } = seat;
   await insertCard(
     db,
     { shopId: shop.id, personId: diver.id },
@@ -196,7 +211,10 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     weightPreference: fitWeight.parse("12 lb"),
     note: "Elena prefers a longer hose",
   });
+}
 
+async function addDayHistory(seat: ElenaSeat) {
+  const { db, shop, diver, ownerId, captainId, trip, bookingId } = seat;
   await db.insert(internalNotes).values({
     shopId: shop.id,
     personId: diver.id,
@@ -264,6 +282,10 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     comment: "Elena here — Sal was wonderful, ask for him by name!",
     publishedAt: erasureNow,
   });
+}
+
+async function addPaidOrderAndPhoto(seat: ElenaSeat) {
+  const { db, shop, diver, ownerId, trip, bookingId } = seat;
   // The connected account the orders below were created on. A real order can
   // only exist on one, and the processor erasure re-proves the account still
   // belongs to this shop before it fires a delete at it — so a fixture that
@@ -292,6 +314,10 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     imageUrl: `${BLOB}/recap/elena-1.jpg`,
     caption: "Elena and a turtle",
   });
+}
+
+async function addSentAndQueuedMail(seat: ElenaSeat) {
+  const { db, shop, bookingId } = seat;
   await db.insert(notificationDeliveries).values({
     shopId: shop.id,
     bookingId,
@@ -375,6 +401,10 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
       nextAttemptAt: erasureNow,
     },
   ]);
+}
+
+async function addLinksAndInterests(seat: ElenaSeat, promoId: string) {
+  const { db, shop, diver, trip, bookingId } = seat;
   await db.insert(capabilities).values({
     shopId: shop.id,
     personId: diver.id,
@@ -402,7 +432,7 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
   // The deal went out on her departure row, copied from her last-minute interest.
   await db
     .update(interests)
-    .set({ promoId: promo.id, parentInterestId: listInterest.id, offeredAt: erasureNow })
+    .set({ promoId, parentInterestId: listInterest.id, offeredAt: erasureNow })
     .where(and(eq(interests.personId, diver.id), eq(interests.scope, "departure")));
   await db.insert(capabilities).values({
     purpose: "interest_unsubscribe",
@@ -434,18 +464,21 @@ export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop 
     phone: "+1 305 555 0142",
     experienceLevel: "certified",
     timing: "any weekend in September",
+    // i18n-exempt: what the fixture diver typed into the inquiry form
     message: "Elena here — is the advanced course running?",
   });
+  return elenaInquiry.id;
+}
 
-  return {
-    db,
-    shop,
-    diver,
-    ownerId,
-    captainId,
-    bookingId,
-    trip,
-    waiverId: issued.recordId,
-    elenaInquiryId: elenaInquiry.id,
-  };
+/** A diver with a row in every table the sweep touches. */
+export async function erasableDiverIn({ db, shop }: { db: AppDb; shop: TestShop }) {
+  const seat = await bookElena(db, shop);
+  const promoId = await addPromo(seat);
+  const waiverId = await signImportedWaiver(seat);
+  await addCardsAndRentalFit(seat);
+  await addDayHistory(seat);
+  await addPaidOrderAndPhoto(seat);
+  await addSentAndQueuedMail(seat);
+  const elenaInquiryId = await addLinksAndInterests(seat, promoId);
+  return { ...seat, waiverId, elenaInquiryId };
 }
