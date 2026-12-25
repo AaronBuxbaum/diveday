@@ -5,6 +5,7 @@ import { personRoles, trips } from "@/db/schema";
 import { callDayBlowout, listDayBlowoutDepartures } from "@/db/trips/blowouts";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { ALL_ROLES, can, type Permission, type Role } from "@/lib/accounts/authz";
+import { rentalFitSizeText } from "@/lib/gear/rental-fit-text";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo, signInAsPerson } from "@/test/harness";
 import {
@@ -101,10 +102,15 @@ describe("a day's weather call", () => {
     vi.mocked(listDayBlowoutDepartures).mockResolvedValueOnce([
       {
         id: ID,
+        title: "Two-tank reef",
         startsAt: new Date("2099-01-02T15:00:00Z"),
+        endsAt: new Date("2099-01-02T19:00:00Z"),
         status: "scheduled",
+        booked: 0,
         calledOff: false,
         rollCallStarted: false,
+        unsent: 0,
+        crew: [],
       },
     ]);
     const to = await redirectedTo(() => callDayBlowoutAction("2099-01-02", form({ tripId: ID })));
@@ -137,7 +143,11 @@ describe("a diver's rental fit", () => {
 
   eachRole("overrideGearRequest", async (admitted) => {
     const diver = await owner();
-    await recordRentalFit(ctx.db, { shopId: ctx.shop.id, personId: diver, bcdSize: "M" });
+    await recordRentalFit(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: diver,
+      bcdSize: rentalFitSizeText.parse("M"),
+    });
     const to = await redirectedTo(() => saveProfileAction(diver, form({ bcdSize: "L" })));
     expect(to === refusal(diver)).toBe(!admitted);
   });
@@ -152,7 +162,11 @@ describe("a diver's rental fit", () => {
 
   eachRole("overrideGearRequest", async (admitted) => {
     const diver = await owner();
-    await recordRentalFit(ctx.db, { shopId: ctx.shop.id, personId: diver, bcdSize: "M" });
+    await recordRentalFit(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: diver,
+      bcdSize: rentalFitSizeText.parse("M"),
+    });
     expect(await landsWith(() => setNeedsStaffFitAction(diver, form({ needed: "on" })))).toBe(
       "fit-flagged",
     );
