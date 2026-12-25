@@ -239,7 +239,6 @@ function useDeviceList({
     onRoundSuperseded: tenant.onRoundSuperseded,
     onRoundLanded: tenant.onRoundLanded,
   });
-  // A new object for each verification, so the list is read again under the shop it confirmed.
   const verified = useMemo(
     () => ({ revision: verifiedTenantRevision, shopSlugRef: verifiedTenantSlugRef }),
     [verifiedTenantRevision, verifiedTenantSlugRef],

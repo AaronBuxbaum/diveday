@@ -195,7 +195,6 @@ it.each([
   expect((await loadOfflineManifest(tripId))?.events).toMatchObject([{ syncStatus: "pending" }]);
 });
 
-/** Answers the send with `results`, after `meanwhile` has happened on this phone. */
 function answerAfter(meanwhile: () => Promise<unknown>, results: object[]) {
   server.use(
     http.post("/api/offline-manifests/sync", async () => {

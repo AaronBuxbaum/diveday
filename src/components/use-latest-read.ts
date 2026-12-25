@@ -12,19 +12,19 @@ export function onReconnect(again: () => void): () => void {
  * signal aborts once a newer run starts or the reader leaves. A null `read` reads nothing.
  */
 export function useLatestRead(
-  read: ((overtaken: AbortSignal, first: boolean) => void) | null,
+  read: ((overtaken: AbortSignal) => void) | null,
   subscribe?: (again: () => void) => () => void,
 ): void {
   useEffect(() => {
     if (!read) return;
     let run = new AbortController();
-    const start = (first: boolean) => {
+    const start = () => {
       run.abort();
       run = new AbortController();
-      read(run.signal, first);
+      read(run.signal);
     };
-    start(true);
-    const unsubscribe = subscribe?.(() => start(false));
+    start();
+    const unsubscribe = subscribe?.(start);
     return () => {
       run.abort();
       unsubscribe?.();

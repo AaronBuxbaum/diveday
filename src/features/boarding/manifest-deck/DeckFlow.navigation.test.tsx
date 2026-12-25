@@ -430,7 +430,6 @@ describe("an observation time", () => {
   });
 });
 
-/** Says whether the Deck is holding this person's record against a double tap. */
 function HoldProbe() {
   return <output aria-label="record hold">{useDeckMutation()?.held ? "held" : "free"}</output>;
 }

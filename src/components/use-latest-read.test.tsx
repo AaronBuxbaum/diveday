@@ -8,8 +8,8 @@ type Read = Parameters<typeof useLatestRead>[0];
 afterEach(cleanup);
 
 function reader() {
-  const runs: { signal: AbortSignal; first: boolean }[] = [];
-  const read = (signal: AbortSignal, first: boolean) => void runs.push({ signal, first });
+  const runs: { signal: AbortSignal }[] = [];
+  const read = (signal: AbortSignal) => void runs.push({ signal });
   return { runs, read };
 }
 
@@ -17,9 +17,9 @@ describe("useLatestRead", () => {
   it("reads as it appears and again on each reconnect, dropping the run before", () => {
     const { runs, read } = reader();
     renderHook(() => useLatestRead(read, onReconnect));
-    expect(runs.map((run) => run.first)).toEqual([true]);
+    expect(runs).toHaveLength(1);
     window.dispatchEvent(new Event("online"));
-    expect(runs.map((run) => run.first)).toEqual([true, false]);
+    expect(runs).toHaveLength(2);
     expect(runs.map((run) => run.signal.aborted)).toEqual([true, false]);
   });
 
@@ -42,7 +42,7 @@ describe("useLatestRead", () => {
     expect(before.runs).toHaveLength(1);
     rerender({ read: after.read });
     expect(before.runs[0]?.signal.aborted).toBe(true);
-    expect(after.runs.map((run) => run.first)).toEqual([true]);
+    expect(after.runs).toHaveLength(1);
   });
 
   it("subscribes to nothing while there is nothing to read", () => {
