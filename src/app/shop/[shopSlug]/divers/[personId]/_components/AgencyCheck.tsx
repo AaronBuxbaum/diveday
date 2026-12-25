@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  AgencyCheckHost,
-  type AgencyCheckHostAction,
-  type AgencyListedHostAction,
-} from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
+import { AgencyCheckHost } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
 import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckRow";
-import type { AgencyCheckAgencyCopy } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
+import type {
+  AgencyCheckHostAction,
+  AgencyListedHostAction,
+} from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-state";
 import { buttonClass } from "@/components/ui/button";
 import { useCertCheckExtension } from "@/components/useCertCheckExtension";
 import type {
@@ -26,7 +25,7 @@ export function AgencyCheck({
   awaiting,
   action,
   addListed,
-  copy,
+  agencyLink,
   offNote,
   missing,
   locale,
@@ -52,7 +51,7 @@ export function AgencyCheck({
     previous: AgencyListedAddResult,
     formData: FormData,
   ) => Promise<AgencyListedAddResult>;
-  copy: AgencyCheckAgencyCopy;
+  agencyLink: { label: string; href: string };
   /** The shop's switch keeps this agency's check off (H-20261014-padi-divechek): who can turn it on. */
   offNote?: string;
   /** "Add a birth date to check with NAUI", and where to add it: the record lacks what the lookup types. */
@@ -80,8 +79,6 @@ export function AgencyCheck({
         : null,
     [query, card.certificationId, card.cardType, card.kind, card.fullName, card.lastCheck],
   );
-  const agency = query?.agency;
-  const copies = useMemo(() => (agency ? { [agency]: copy } : {}), [agency, copy]);
   const hostAction = useMemo<AgencyCheckHostAction>(
     () => (_person, previous, formData) => action(previous, formData),
     [action],
@@ -93,8 +90,8 @@ export function AgencyCheck({
 
   const link = (
     <span className="flex">
-      <a href={copy.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-        {copy.link}
+      <a href={agencyLink.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+        {agencyLink.label}
       </a>
     </span>
   );
@@ -118,7 +115,6 @@ export function AgencyCheck({
     <AgencyCheckHost
       action={hostAction}
       addListedAction={hostAddListed}
-      copies={copies}
       toastPlacement="inline"
       locale={locale}
       timeZone={timeZone}

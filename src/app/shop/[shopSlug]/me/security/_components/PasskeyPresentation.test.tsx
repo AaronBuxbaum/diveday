@@ -46,6 +46,26 @@ for (const locale of ["en-US", "es-ES"] as const) {
       expect(initial.textContent).not.toContain(t("settings.security.passkeys.unavailable"));
     });
 
+    it("keeps the add form's place before and after the check, so nothing below it moves", () => {
+      supportsPasskeys.mockReturnValue(false);
+      const section = (
+        <PasskeySection
+          locked={false}
+          passkeys={[]}
+          locale={locale}
+          timeZone="America/New_York"
+          t={t}
+        />
+      );
+      const initial = document.createElement("div");
+      initial.innerHTML = renderToString(section);
+      const { container } = render(section);
+      for (const page of [initial, container]) {
+        expect(page.querySelector("form input[name=name]")).not.toBeNull();
+        expect(page.querySelector("form button[type=submit]")).toBeDisabled();
+      }
+    });
+
     it("keeps the password fallback when the browser capability check fails", () => {
       supportsPasskeys.mockReturnValue(false);
       render(

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components/shared";
 import { buttonClass } from "@/components/ui/button";
 import type { CardToValidate } from "@/features/certifications/agency-processing";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate } from "@/lib/time/format";

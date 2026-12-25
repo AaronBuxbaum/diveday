@@ -1,7 +1,7 @@
 import { useReducer, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
-import type { StaffMessages } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";
 import type { ComputerLogbookProvider } from "@/lib/after-the-dive/computer-import";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -15,8 +15,8 @@ import {
   NO_FILES,
 } from "./computer-csv-mapping";
 
-type Copy = StaffMessages["computerDives"];
-const guides: Partial<Record<ComputerLogbookProvider, string>> = {
+const GUIDES: Record<ComputerLogbookProvider, string | null> = {
+  generic: null,
   oceanic: "https://www.oceanicworldwide.com/faqs/",
   padi: "https://www.padi.com/scuba-diving-mobile-apps",
   ssi: "https://www.divessi.com/en/blog/blog/blog/scubapro-logtrak-myssi-app-integration-10251.html",
@@ -78,38 +78,31 @@ export function useImportSource() {
 }
 
 type Setup = ReturnType<typeof useImportSource>;
-export function LogbookSource({
-  source,
-  copy,
-  disabled,
-}: {
-  source: Setup;
-  copy: Copy;
-  disabled: boolean;
-}) {
-  const guide = guides[source.provider];
+export function LogbookSource({ source, disabled }: { source: Setup; disabled: boolean }) {
+  const t = useStaffTranslations();
+  const guide = GUIDES[source.provider];
   return (
     <div className="space-y-3">
-      <Field label={copy.provider} htmlFor="computer-provider">
+      <Field label={t("computerDives.provider")} htmlFor="computer-provider">
         <select
           id="computer-provider"
           value={source.provider}
           disabled={disabled}
           className={controlClass}
           onChange={(event) => {
-            const next = keysOf(copy.providers).find((known) => known === event.target.value);
+            const next = keysOf(GUIDES).find((known) => known === event.target.value);
             if (next) source.setProvider(next);
           }}
         >
-          {keysOf(copy.providers).map((provider) => (
+          {keysOf(GUIDES).map((provider) => (
             <option key={provider} value={provider}>
-              {copy.providers[provider].label}
-              {provider === "generic" ? "" : ` · ${copy.beta}`}
+              {t(`computerDives.providers.${provider}.label`)}
+              {provider === "generic" ? "" : ` · ${t("computerDives.beta")}`}
             </option>
           ))}
         </select>
       </Field>
-      <p className="text-sm text-muted">{copy.providers[source.provider].hint}</p>
+      <p className="text-sm text-muted">{t(`computerDives.providers.${source.provider}.hint`)}</p>
       {guide ? (
         <a
           href={guide}
@@ -117,25 +110,17 @@ export function LogbookSource({
           rel="noreferrer"
           className={buttonClass({ variant: "link", size: "sm", flush: true })}
         >
-          {copy.providerGuide}
+          {t("computerDives.providerGuide")}
         </a>
       ) : null}
-      <p className="text-sm text-muted">{copy.betaHint}</p>
+      <p className="text-sm text-muted">{t("computerDives.betaHint")}</p>
     </div>
   );
 }
 
-export function CsvMapping({
-  source,
-  copy,
-  disabled,
-}: {
-  source: Setup;
-  copy: Copy;
-  disabled: boolean;
-}) {
+export function CsvMapping({ source, disabled }: { source: Setup; disabled: boolean }) {
+  const t = useStaffTranslations();
   const { mapping, dispatch } = source;
-  const headers = mapping?.read.at === "read" ? mapping.read.headers : [];
   return (
     <div className="space-y-4">
       <ChoiceRow
@@ -144,51 +129,19 @@ export function CsvMapping({
         disabled={disabled}
         onChange={(event) => source.toggleMapping(event.target.checked)}
       >
-        {copy.mapCsv}
+        {t("computerDives.mapCsv")}
       </ChoiceRow>
       {mapping ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted">{copy.mappingHint}</p>
-          {mapping.read.at === "reading" ? <p role="status">{copy.mappingReading}</p> : null}
+          <p className="text-sm text-muted">{t("computerDives.mappingHint")}</p>
+          {mapping.read.at === "reading" ? (
+            <p role="status">{t("computerDives.mappingReading")}</p>
+          ) : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {MAPPED_FIELDS.map((field) => (
-              <Field
-                key={field}
-                label={copy.mapping[field]}
-                htmlFor={`csv-${field}`}
-                error={
-                  field === "date" && mapping.read.at === "refused" ? copy.mappingError : undefined
-                }
-                description={
-                  field === "date"
-                    ? copy.mappingDateHint
-                    : field === "utcOffset"
-                      ? copy.mappingOffsetHint
-                      : undefined
-                }
-              >
-                <select
-                  id={`csv-${field}`}
-                  className={controlClass}
-                  disabled={disabled || !headers.length}
-                  required={field === "date"}
-                  value={mapping.columns[field] ?? ""}
-                  onChange={(event) =>
-                    dispatch({ type: "columnMapped", field, header: event.target.value })
-                  }
-                >
-                  <option value="">
-                    {field === "date" ? copy.mappingChoose : copy.mappingNone}
-                  </option>
-                  {headers.map((header) => (
-                    <option key={header} value={header}>
-                      {header}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <ColumnField key={field} {...{ field, mapping, dispatch, disabled }} />
             ))}
-            <Field label={copy.mapping.dateFormat} htmlFor="csv-date-format">
+            <Field label={t("computerDives.mapping.dateFormat")} htmlFor="csv-date-format">
               <select
                 id="csv-date-format"
                 className={controlClass}
@@ -201,16 +154,16 @@ export function CsvMapping({
                     dispatch({ type: "unitsChosen", units: { dateFormat: next } });
                 }}
               >
-                <option value="">{copy.mapping.chooseFormat}</option>
+                <option value="">{t("computerDives.mapping.chooseFormat")}</option>
                 {(["iso", "dmy", "mdy"] as const).map((format) => (
                   <option key={format} value={format}>
-                    {copy.mapping[format]}
+                    {t(`computerDives.mapping.${format}`)}
                   </option>
                 ))}
               </select>
             </Field>
             {mapping.columns.duration ? (
-              <Field label={copy.mapping.durationUnit} htmlFor="csv-duration-unit">
+              <Field label={t("computerDives.mapping.durationUnit")} htmlFor="csv-duration-unit">
                 <select
                   id="csv-duration-unit"
                   className={controlClass}
@@ -223,14 +176,14 @@ export function CsvMapping({
                       dispatch({ type: "unitsChosen", units: { durationUnit: next } });
                   }}
                 >
-                  <option value="">{copy.mapping.chooseUnit}</option>
-                  <option value="seconds">{copy.mapping.seconds}</option>
-                  <option value="minutes">{copy.mapping.minutes}</option>
+                  <option value="">{t("computerDives.mapping.chooseUnit")}</option>
+                  <option value="seconds">{t("computerDives.mapping.seconds")}</option>
+                  <option value="minutes">{t("computerDives.mapping.minutes")}</option>
                 </select>
               </Field>
             ) : null}
             {mapping.columns.maxDepth ? (
-              <Field label={copy.mapping.depthUnit} htmlFor="csv-depth-unit">
+              <Field label={t("computerDives.mapping.depthUnit")} htmlFor="csv-depth-unit">
                 <select
                   id="csv-depth-unit"
                   className={controlClass}
@@ -243,16 +196,69 @@ export function CsvMapping({
                       dispatch({ type: "unitsChosen", units: { depthUnit: next } });
                   }}
                 >
-                  <option value="">{copy.mapping.chooseUnit}</option>
-                  <option value="m">{copy.mapping.m}</option>
-                  <option value="ft">{copy.mapping.ft}</option>
+                  <option value="">{t("computerDives.mapping.chooseUnit")}</option>
+                  <option value="m">{t("computerDives.mapping.m")}</option>
+                  <option value="ft">{t("computerDives.mapping.ft")}</option>
                 </select>
               </Field>
             ) : null}
           </div>
-          {!source.valid ? <p className="text-sm text-muted">{copy.mappingRequired}</p> : null}
+          {!source.valid ? (
+            <p className="text-sm text-muted">{t("computerDives.mappingRequired")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function ColumnField({
+  field,
+  mapping,
+  dispatch,
+  disabled,
+}: {
+  field: (typeof MAPPED_FIELDS)[number];
+  mapping: NonNullable<Setup["mapping"]>;
+  dispatch: Setup["dispatch"];
+  disabled: boolean;
+}) {
+  const t = useStaffTranslations();
+  const headers = mapping.read.at === "read" ? mapping.read.headers : [];
+  return (
+    <Field
+      label={t(`computerDives.mapping.${field}`)}
+      htmlFor={`csv-${field}`}
+      error={
+        field === "date" && mapping.read.at === "refused"
+          ? t("computerDives.mappingError")
+          : undefined
+      }
+      description={
+        field === "date"
+          ? t("computerDives.mappingDateHint")
+          : field === "utcOffset"
+            ? t("computerDives.mappingOffsetHint")
+            : undefined
+      }
+    >
+      <select
+        id={`csv-${field}`}
+        className={controlClass}
+        disabled={disabled || !headers.length}
+        required={field === "date"}
+        value={mapping.columns[field] ?? ""}
+        onChange={(event) => dispatch({ type: "columnMapped", field, header: event.target.value })}
+      >
+        <option value="">
+          {field === "date" ? t("computerDives.mappingChoose") : t("computerDives.mappingNone")}
+        </option>
+        {headers.map((header) => (
+          <option key={header} value={header}>
+            {header}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }

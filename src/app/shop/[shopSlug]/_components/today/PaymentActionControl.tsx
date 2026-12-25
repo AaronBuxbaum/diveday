@@ -7,52 +7,14 @@ import { ActionResultNotice } from "@/app/shop/[shopSlug]/_components/today/Acti
 import { Copyable } from "@/components/Copyable";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
-export type PaymentActionCopy = {
-  // copy-type-ok: there when the rule was set
-  copyLink: string;
-  // copy-type-ok: there when the rule was set
-  linkCopied: string;
-  // copy-type-ok: there when the rule was set
-  copyFailed: string;
-  // copy-type-ok: there when the rule was set
-  resendInvoice: string;
-  // copy-type-ok: there when the rule was set
-  resending: string;
-  // copy-type-ok: there when the rule was set
-  invoiceResent: string;
-  errors: {
-    // copy-type-ok: there when the rule was set
-    notFound: string;
-    // copy-type-ok: there when the rule was set
-    notOpen: string;
-    // copy-type-ok: there when the rule was set
-    notConfigured: string;
-    // copy-type-ok: there when the rule was set
-    failed: string;
-    // copy-type-ok: there when the rule was set
-    rateLimited: string;
-  };
-};
-
-function CopyLinkButton({
-  hostedInvoiceUrl,
-  copy,
-}: {
-  hostedInvoiceUrl: string;
-  copy: PaymentActionCopy;
-}) {
-  return (
-    <Copyable
-      layout="inline"
-      className="shrink-0"
-      value={hostedInvoiceUrl}
-      copyLabel={copy.copyLink}
-      copiedLabel={copy.linkCopied}
-      failedLabel={copy.copyFailed}
-    />
-  );
-}
+const ERROR_KEYS = {
+  not_found: "today.paymentAction.errors.notFound",
+  not_open: "today.paymentAction.errors.notOpen",
+  not_configured: "today.paymentAction.errors.notConfigured",
+  failed: "today.paymentAction.errors.failed",
+} as const;
 
 /**
  * The Today queue's in-place fix for a `payment_due` row that was actually
@@ -66,41 +28,46 @@ function CopyLinkButton({
 export function PaymentActionControl({
   orderId,
   hostedInvoiceUrl,
-  copy,
 }: {
   orderId: string;
   hostedInvoiceUrl: string | null;
-  copy: PaymentActionCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(resendInvoiceAction, IDLE_INVOICE_RESEND_STATE);
-  const errorCopy = {
-    not_found: copy.errors.notFound,
-    not_open: copy.errors.notOpen,
-    not_configured: copy.errors.notConfigured,
-    failed: copy.errors.failed,
-    rate_limited: copy.errors.rateLimited,
-  } as const;
+  const errorMessage =
+    state.status !== "error"
+      ? undefined
+      : state.reason === "rate_limited"
+        ? t("shared.limits.sendLimit", { thing: "invoices" })
+        : t(ERROR_KEYS[state.reason]);
 
   return (
     <div className="flex flex-col items-end gap-1 sm:text-end">
       <div className="flex flex-wrap justify-end gap-2">
         {hostedInvoiceUrl ? (
-          <CopyLinkButton hostedInvoiceUrl={hostedInvoiceUrl} copy={copy} />
+          <Copyable
+            layout="inline"
+            className="shrink-0"
+            value={hostedInvoiceUrl}
+            copyLabel={t("today.paymentAction.copyLink")}
+            copiedLabel={t("today.paymentAction.linkCopied")}
+            failedLabel={t("today.paymentAction.copyFailed")}
+          />
         ) : null}
         <form action={formAction} className="flex sm:inline-flex">
           <input type="hidden" name="orderId" value={orderId} />
           <SubmitButton
-            pendingLabel={copy.resending}
+            pendingLabel={t("today.paymentAction.resending")}
             className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
           >
-            {copy.resendInvoice}
+            {t("today.paymentAction.resendInvoice")}
           </SubmitButton>
         </form>
       </div>
       <ActionResultNotice
         status={state.status}
-        sentMessage={copy.invoiceResent}
-        errorMessage={state.status === "error" ? errorCopy[state.reason] : undefined}
+        sentMessage={t("today.paymentAction.invoiceResent")}
+        errorMessage={errorMessage}
       />
     </div>
   );
