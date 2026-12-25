@@ -1,3 +1,4 @@
+import { toEmail } from "@/lib/people/email";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { mustExist } from "@/lib/platform/must-exist";
 
@@ -50,10 +51,11 @@ export const DEMO_EMAIL_DOMAIN = "demo.invalid";
  * domain, or any subdomain of it. Anchored so a lookalike registrable domain
  * (`demo.invalid.example.com`, `notdemo.invalid`) does not match.
  */
-export function isDemoAccountEmail(email: string): boolean {
+export function isDemoAccountEmail(typed: string): boolean {
+  const email = toEmail(typed);
   const at = email.lastIndexOf("@");
   if (at < 1) return false;
-  const domain = email.slice(at + 1).toLowerCase();
+  const domain = email.slice(at + 1);
   return domain === DEMO_EMAIL_DOMAIN || domain.endsWith(`.${DEMO_EMAIL_DOMAIN}`);
 }
 

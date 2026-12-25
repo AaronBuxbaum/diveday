@@ -39,6 +39,7 @@ seating a diver (`bookings`), and the day's queue (`src/features/day/today/`).
 - An offline copy is encrypted, freshness-labelled, expiring and never an editable roster; every
   seat tap writes an event and an idempotent repeat writes nothing; sync replays by
   `client_event_id` and rechecks live readiness. Roll-call statements merge by tap-observed
-  evidence and actual conflicts need explicit crew reconciliation; clocks never establish
-  observation.
+  evidence, compatible updates merge automatically, and actual conflicts need explicit crew
+  reconciliation (ADR 20261112-roll-call-observes-evidence); clocks never establish observation. A
+  copy kept past retention only for an unsynced event is labelled expired.
 - Safety-critical: changes here get failure-path tests and a `dive-domain-expert` review.

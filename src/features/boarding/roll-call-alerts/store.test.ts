@@ -4,6 +4,7 @@ import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { toEmail } from "@/lib/people/email";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -365,7 +366,7 @@ describe("sendStaleRollCallAlerts", () => {
       const [staff] = await listStaff(ctx.db, ctx.shop.id);
       if (!staff) throw new Error("fixture staff missing");
       await setShopShoreAlertContact(ctx.db, ctx.shop.id, {
-        email: SHORE,
+        email: toEmail(SHORE),
         consentAt: new Date(NOW.getTime() - 48 * HOUR),
         consentByPersonId: staff.person.id,
         confirmedAt: confirmed ? new Date(NOW.getTime() - 47 * HOUR) : null,
@@ -599,7 +600,7 @@ describe("sendStaleRollCallAlerts", () => {
       const ownerId = account?.personId;
       if (!ownerAddress || !ownerId) throw new Error("expected an owner with a login");
       await setShopShoreAlertContact(ctx.db, ctx.shop.id, {
-        email: ownerAddress.toUpperCase(),
+        email: toEmail(ownerAddress.toUpperCase()),
         consentAt: NOW,
         consentByPersonId: ownerId,
         confirmedAt: NOW,

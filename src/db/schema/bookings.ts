@@ -20,6 +20,7 @@ import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { emailCheck } from "./email-check";
 import { jsonOf, textList } from "./json";
 import { tripsWithDeleted } from "./trips";
 
@@ -207,7 +208,7 @@ export const bookings = pgTable(
     identityBookedAs: text("identity_booked_as"),
     /**
      * **Where this seat's mail goes when its diver holds no address of their own**: a second diver
-     * on a shared inbox (`people_shop_email_unique`). Lower case; never a login or a lookup key.
+     * on a shared inbox (`people_shop_email_unique`). Never a login or a lookup key.
      */
     deliveryEmail: text("delivery_email"),
     /**
@@ -357,6 +358,7 @@ export const bookings = pgTable(
     uniqueIndex("bookings_shop_id_id_unique").on(table.shopId, table.id),
     uniqueIndex("bookings_shop_trip_id_unique").on(table.shopId, table.tripId, table.id),
     sameShopKey(table.shopId, table.partyLeadBookingId, table),
+    emailCheck("bookings_delivery_email_canonical", table.deliveryEmail),
     check("bookings_party_lead_not_self", sql`${table.partyLeadBookingId} <> ${table.id}`),
     index("bookings_training_plan_instructor_idx").on(table.trainingPlanInstructorPersonId),
     index("bookings_training_plan_by_idx").on(table.trainingPlanByPersonId),

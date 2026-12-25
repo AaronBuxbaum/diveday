@@ -14,6 +14,7 @@ import { defineAction, land } from "@/features/platform/server-action";
 import { undoParams } from "@/features/platform/undo";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { eraseGuardianEmail } from "@/features/records/guardian-erasure";
+import { toEmail } from "@/lib/people/email";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
@@ -206,7 +207,7 @@ export const eraseGuardianEmailAction = defineAction({
     if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
       return land(backTo(base, "not-authorized-guardian-email", "guardian-email"));
     }
-    if (!email || typed.toLowerCase() !== email.toLowerCase()) {
+    if (!email || toEmail(typed) !== toEmail(email)) {
       return land(backTo(base, "guardian-email-mismatch", "guardian-email"));
     }
     const result = await eraseGuardianEmail(db, {

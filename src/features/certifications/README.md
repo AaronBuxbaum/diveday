@@ -16,8 +16,8 @@ The cert gate itself (`src/lib/boarding/readiness/`, `src/lib/waivers/requiremen
 
 ## Invariants
 
-- Requirements and evidence are separate, and missing configuration fails closed; only verified,
-  verified evidence at or above the required level clears a diver; every readiness blocker is
+- Requirements and evidence are separate, and missing configuration fails closed; only
+  verified evidence at or above the required level clears a diver (a card does not expire); every readiness blocker is
   typed.
 - A card's Undo returns a verified card to every readiness read, inside its window only.
 - Safety-critical: changes here get failure-path tests and a `dive-domain-expert` review.

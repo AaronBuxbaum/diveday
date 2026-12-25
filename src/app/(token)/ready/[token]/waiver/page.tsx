@@ -94,7 +94,7 @@ export default async function ThreadWaiverPage({
         readyPath={prep}
         doctorPath={doctorDoor ? `${prep}/waiver/doctor` : null}
         signedRail={completedWaiverRail(held, !!state.record.shopAnswers)}
-        diveSitesList={tripId ? await getTripDiveSitesPeek(db, tripId) : []}
+        diveSitesList={tripId ? await getTripDiveSitesPeek(db, shop.id, tripId) : []}
       />
     );
   }

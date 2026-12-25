@@ -1,5 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
   activityEvents,
@@ -12,6 +13,7 @@ import {
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
 import { insertShop, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
@@ -42,6 +44,7 @@ const FORM_URL = `${MEDIA}/medical-clearances/diver-form.jpg`;
 const STAFF_URL = `${MEDIA}/medical-clearances/staff-letter.pdf`;
 /** After the referral was signed (`now`), and not in the future. */
 const EVALUATED_ON = "2026-07-18";
+const FORM_OPEN_READ = /from "activity_events" inner join "waiver_records"/;
 const later = new Date(now.getTime() + 60_000);
 
 // A URL only counts as one of DiveDay's own objects, and so only gets a
@@ -353,6 +356,58 @@ describe("the doctor's form a diver sends", () => {
     ]);
   });
 
+  it("clears nobody with a form another staffer turned away as it was being recorded", async () => {
+    const { db, shop, person, staff, token, record } = await signed();
+    await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+    await opened(db, shop.id, person.id, staff.id, record.id);
+    const racing = withRacingStatement(db, FORM_OPEN_READ, (executor) =>
+      executor
+        .update(waiverRecords)
+        .set({ diverMedicalFormUrl: null, diverMedicalFormSentAt: null })
+        .where(eq(waiverRecords.id, record.id)),
+    );
+    expect(
+      await recordMedicalEvaluation(racing, {
+        outcome: "cleared",
+        shopId: shop.id,
+        timeZone: shop.timezone,
+        personId: person.id,
+        recordedByPersonId: staff.id,
+        evaluatedOn: EVALUATED_ON,
+        diverFormRecordId: record.id,
+        physicianName: "Dr. Imani Reyes",
+        now: later,
+      }),
+    ).toEqual({ ok: false, reason: "diver_form_not_opened" });
+    expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
+  });
+
+  it("clears nobody by the typed name once the form chosen as evidence was turned away", async () => {
+    const { db, shop, person, staff, token, record } = await signed();
+    await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+    await opened(db, shop.id, person.id, staff.id, record.id);
+    await rejectDiverMedicalForm(db, {
+      shopId: shop.id,
+      personId: person.id,
+      recordId: record.id,
+      actorPersonId: staff.id,
+    });
+    expect(
+      await recordMedicalEvaluation(db, {
+        outcome: "cleared",
+        shopId: shop.id,
+        timeZone: shop.timezone,
+        personId: person.id,
+        recordedByPersonId: staff.id,
+        evaluatedOn: EVALUATED_ON,
+        diverFormRecordId: record.id,
+        physicianName: "Dr. Imani Reyes",
+        now: later,
+      }),
+    ).toEqual({ ok: false, reason: "diver_form_gone" });
+    expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
+  });
+
   it("does not count an open of an earlier form the staffer turned away", async () => {
     const { db, shop, person, staff, token, record } = await signed();
     await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
@@ -491,6 +546,148 @@ describe("the doctor's form a diver sends", () => {
       expect(refused).toEqual({ ok: false, reason: "evidence_required" });
     }
     expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
+  });
+
+  describe("answered while something else moves", () => {
+    async function answering() {
+      const context = await signed();
+      const { db, shop, person, staff, record } = context;
+      const answer = (
+        executor: typeof db,
+        over: Partial<Parameters<typeof recordMedicalEvaluation>[1]> = {},
+      ) =>
+        recordMedicalEvaluation(executor, {
+          outcome: "cleared",
+          shopId: shop.id,
+          timeZone: shop.timezone,
+          personId: person.id,
+          recordedByPersonId: staff.id,
+          evaluatedOn: EVALUATED_ON,
+          physicianName: "Dr. Imani Reyes",
+          now: later,
+          ...over,
+        });
+      const removeStaffer = (executor: DbExecutor) =>
+        executor
+          .update(peopleWithRemoved)
+          .set({ deletedAt: later })
+          .where(eq(peopleWithRemoved.id, staff.id));
+      const sendForm = async () =>
+        attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+      return { ...context, answer, removeStaffer, sendForm };
+    }
+
+    it.each([
+      ["cleared", { ok: true, outcome: "cleared", alreadyRecorded: true }],
+      ["not_cleared", { ok: false, reason: "answer_already_recorded" }],
+    ] as const)("reports the clearance that landed first to a %s", async (outcome, expected) => {
+      const { db, staff, record, answer } = await answering();
+      const racing = withRacingStatement(db, /^update "waiver_records"/, (executor) =>
+        executor
+          .update(waiverRecords)
+          .set({
+            medicalClearedAt: now,
+            medicalClearedByPersonId: staff.id,
+            medicalClearanceEvaluatedOn: EVALUATED_ON,
+            medicalClearancePhysicianName: "Dr. First",
+          })
+          .where(eq(waiverRecords.id, record.id)),
+      );
+      expect(await answer(racing, { outcome })).toMatchObject(expected);
+      const [row] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
+      expect(row).toMatchObject({
+        medicalClearancePhysicianName: "Dr. First",
+        medicalClearanceDeclinedAt: null,
+      });
+    });
+
+    it("reports the refusal that landed first, never as a clearance", async () => {
+      const { db, staff, record, answer } = await answering();
+      const racing = withRacingStatement(db, /^update "waiver_records"/, (executor) =>
+        executor
+          .update(waiverRecords)
+          .set({
+            medicalClearanceDeclinedAt: now,
+            medicalClearanceDeclinedByPersonId: staff.id,
+            medicalClearanceEvaluatedOn: EVALUATED_ON,
+            medicalClearancePhysicianName: "Dr. First",
+          })
+          .where(eq(waiverRecords.id, record.id)),
+      );
+      expect(await answer(racing)).toEqual({ ok: false, reason: "answer_already_recorded" });
+    });
+
+    it("moves a form sent on an earlier hold to the release it answers", async () => {
+      const { db, shop, person, staff, record, answer, sendForm } = await answering();
+      expect(await sendForm()).toBe("sent");
+      await opened(db, shop.id, person.id, staff.id, record.id);
+      const again = await issueWaiverRequest(db, {
+        shopId: shop.id,
+        personId: person.id,
+        now: later,
+      });
+      if (!again.ok) throw new Error(`release refused: ${again.reason}`);
+      await completeWaiver(db, again.key, {
+        signerName: person.fullName,
+        agreed: true,
+        medicalAnswers: medicalReferralAnswers,
+        now: later,
+      });
+      const using = { diverFormRecordId: record.id };
+      const taken = withRacingStatement(
+        db,
+        /^update "waiver_records" set "diver_medical_form_url"/,
+        (executor) =>
+          executor
+            .update(waiverRecords)
+            .set({ diverMedicalFormUrl: STAFF_URL })
+            .where(eq(waiverRecords.id, record.id)),
+      );
+      await expect(answer(taken, using)).rejects.toThrow("the diver's form moved");
+      expect(await answer(db, using)).toEqual({
+        ok: true,
+        recordId: again.recordId,
+        outcome: "cleared",
+        alreadyRecorded: false,
+      });
+      const rows = await db
+        .select({
+          id: waiverRecords.id,
+          form: waiverRecords.diverMedicalFormUrl,
+          evidence: waiverRecords.medicalClearanceDocumentUrl,
+        })
+        .from(waiverRecords)
+        .where(eq(waiverRecords.personId, person.id));
+      expect(rows).toContainEqual({ id: record.id, form: null, evidence: null });
+      expect(rows).toContainEqual({ id: again.recordId, form: null, evidence: FORM_URL });
+    });
+
+    it("fails rather than leaving nobody named for what became of the form", async () => {
+      const { db, answer, removeStaffer, sendForm } = await answering();
+      expect(await sendForm()).toBe("sent");
+      await expect(
+        answer(withRacingStatement(db, /^update "waiver_records"/, removeStaffer)),
+      ).rejects.toThrow("form outcome was not recorded");
+    });
+
+    it("fails to turn a form away with nobody named on the trail", async () => {
+      const { db, shop, person, staff, record, sendForm, removeStaffer } = await answering();
+      expect(await sendForm()).toBe("sent");
+      await expect(
+        rejectDiverMedicalForm(withRacingStatement(db, /^update "waiver_records"/, removeStaffer), {
+          shopId: shop.id,
+          personId: person.id,
+          recordId: record.id,
+          actorPersonId: staff.id,
+        }),
+      ).rejects.toThrow("trail line was not written");
+    });
+
+    it("takes no form through a link whose contact could not be read", async () => {
+      const { db, record } = await answering();
+      expect(await attachDiverMedicalForm(db, record, FORM_URL, null, later)).toBe("closed");
+      expect(await getDiverMedicalForm(db, record.shopId, record.id)).toBeNull();
+    });
   });
 
   it("is destroyed when the diver is erased, and the day it arrived stays", async () => {

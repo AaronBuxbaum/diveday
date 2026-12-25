@@ -5,7 +5,7 @@ import { bookings } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getReadyPageData } from "./ready";
+import { readyPageOf } from "@/test/ready-page-of";
 import { getReadyPageHead } from "./ready-head";
 
 const ctx = fileScopedShopContext();
@@ -31,7 +31,7 @@ describe("getReadyPageHead", () => {
   it("answers the afterglow's slice exactly as the full loader does", async () => {
     const { db, shopId, bookingId } = await seat();
     const head = await getReadyPageHead(db, { shopId, bookingId });
-    const full = await getReadyPageData(db, bookingId);
+    const full = await readyPageOf(db, bookingId);
     if (!head || !full) throw new Error("expected both reads to answer");
     expect(head.shop).toEqual({
       id: full.shop.id,

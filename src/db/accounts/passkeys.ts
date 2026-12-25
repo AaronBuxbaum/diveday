@@ -417,6 +417,7 @@ async function verifyAssertion(
   }
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function startPasskeySignIn<T>(
   db: DbExecutor,
   {

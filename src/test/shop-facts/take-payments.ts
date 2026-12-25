@@ -25,6 +25,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
 import { createDiver } from "@/features/people/divers/store";
 import { holdNonDemoFixture } from "@/features/platform/e2e-test-routes/rules";
+import { toEmail } from "@/lib/people/email";
 import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
@@ -68,7 +69,7 @@ async function latestSeatOf(db: AppDb, shopId: string, email: string) {
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(peopleWithRemoved.email, email.toLowerCase()),
+        eq(peopleWithRemoved.email, toEmail(email)),
         seatNotCancelled,
       ),
     )
@@ -124,7 +125,7 @@ export async function openABookingCheckout(
       shopId,
       tripId: seat.tripId,
       bookingIds: [seat.bookingId],
-      customerEmail: email.toLowerCase(),
+      customerEmail: toEmail(email),
       successUrl: origin,
       cancelUrl: origin,
       describeLine: ({ tripTitle }) => tripTitle,
