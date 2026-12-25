@@ -8,17 +8,10 @@ import { Field, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { ledgerKindColumnClass } from "@/components/ui/ledger";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { ImageUploadTile } from "./ImageUploadTile";
 import { RecapSendControl } from "./RecapSendControl";
-
-const CREW_PHOTO_WORDS = [
-  "closeout.crewPhotos.add",
-  "closeout.crewPhotos.adding",
-  "shared.imageInput.wrongTypeSuffix",
-  "shared.imageInput.tooBigSuffix",
-] as const;
 
 /** Thumbnails, not panels: a recap's photos are checked at a glance, not studied. */
 const RECAP_GALLERY_CLASS = "mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6";
@@ -30,8 +23,6 @@ export type RecapNoteEditorContext = {
   /** True right after this row's own save, which is also what holds it open. */
   saved: boolean;
   t: StaffTranslator;
-  locale: string;
-  timeZone: string;
   photos?: {
     id: string;
     imageUrl: string;
@@ -79,8 +70,6 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
     shoutout,
     saved,
     t,
-    locale,
-    timeZone,
     photos = [],
     deletePhotoAction,
     crewPhotos = [],
@@ -218,13 +207,16 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
             {crewCanAdd ? (
               <li>
                 <form action={uploadCrewPhotoAction}>
-                  <StaffIntlProvider
-                    locale={locale}
-                    timeZone={timeZone}
-                    namespaces={CREW_PHOTO_WORDS}
-                  >
-                    <ImageUploadTile id={crewPhotoInputId} name="crewPhoto" />
-                  </StaffIntlProvider>
+                  <ImageUploadTile
+                    id={crewPhotoInputId}
+                    name="crewPhoto"
+                    copy={{
+                      add: t("closeout.crewPhotos.add"),
+                      adding: t("closeout.crewPhotos.adding"),
+                      wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+                      tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+                    }}
+                  />
                 </form>
               </li>
             ) : null}

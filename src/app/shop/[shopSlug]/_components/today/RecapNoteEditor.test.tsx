@@ -24,8 +24,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: "Eagle ray on the second dive!",
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
         }}
       />,
     );
@@ -44,8 +42,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
         }}
       />,
     );
@@ -61,8 +57,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
         }}
       />,
     );
@@ -79,8 +73,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: "Thanks for diving with us.",
           saved: true,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
         }}
       />,
     );
@@ -98,8 +90,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           tripId: "trip-123",
           recapSendAction: vi.fn(),
           toggleRecapAutoSendPauseAction: vi.fn(),
@@ -125,8 +115,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: null,
           saved: true,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           tripId: "trip-123",
           recapSendAction: vi.fn(),
           toggleRecapAutoSendPauseAction: vi.fn(),
@@ -150,8 +138,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: "Thanks for diving with us.",
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           recapSentAt: new Date("2026-08-16T16:00:00.000Z"),
           recapSentAtLabel: "4:00 PM",
           photos: [
@@ -185,8 +171,6 @@ describe("the settled station's post-trip recap note", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           crewPhotos: [{ id: "crew-1", imageUrl: "https://img.example/crew.jpg" }],
           uploadCrewPhotoAction: vi.fn(),
           deleteCrewPhotoAction: vi.fn(),
@@ -215,8 +199,6 @@ describe("the recap's photos with recap photos switched off", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           crewPhotos: [{ id: "crew-1", imageUrl: "https://img.example/crew.jpg" }],
           photos: [
             {
@@ -252,8 +234,6 @@ describe("the recap's photos with recap photos switched off", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           uploadCrewPhotoAction: vi.fn(),
           deleteCrewPhotoAction: vi.fn(),
           photosOn: false,
@@ -277,8 +257,6 @@ describe("the recap row at rest", () => {
           shoutout: null,
           saved: false,
           t,
-          locale: "en-US",
-          timeZone: "America/New_York",
           recapStatusSummary: WAITING,
         }}
       />,

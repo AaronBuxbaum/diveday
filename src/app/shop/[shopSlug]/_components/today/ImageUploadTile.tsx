@@ -6,8 +6,10 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { describeImageProblem, IMAGE_ACCEPT } from "@/components/ImageFileInput";
 import { ErrorToast } from "@/components/Toast";
 import { useUploadPreview } from "@/components/use-upload-preview";
-import { useStaffTranslations } from "@/i18n/use-staff-translations";
-import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
+import type { StaffMessages } from "@/i18n/staff-messages";
+
+type ImageUploadTileCopy = Pick<StaffMessages["closeout"]["crewPhotos"], "add" | "adding"> &
+  Pick<StaffMessages["shared"]["imageInput"], "wrongTypeSuffix" | "tooBigSuffix">;
 
 /**
  * **One control that picks and uploads, drawn as the next cell of the photo
@@ -30,8 +32,15 @@ import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
  * `has-[:focus-visible]`. The same early refusal applies, and the server still
  * re-validates on receipt.
  */
-export function ImageUploadTile({ id, name }: { id?: string; name: string }) {
-  const t = useStaffTranslations();
+export function ImageUploadTile({
+  id,
+  name,
+  copy,
+}: {
+  id?: string;
+  name: string;
+  copy: ImageUploadTileCopy;
+}) {
   const { pending } = useFormStatus();
   const [error, setError] = useState<string | null>(null);
   const { preview, showPreview } = useUploadPreview(pending);
@@ -41,10 +50,7 @@ export function ImageUploadTile({ id, name }: { id?: string; name: string }) {
     const files = Array.from(input.files ?? []);
     const [file] = files;
     if (!file) return;
-    const problem = describeImageProblem(files, undefined, {
-      wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
-      tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
-    });
+    const problem = describeImageProblem(files, undefined, copy);
     if (problem) {
       input.value = "";
       setError(problem);
@@ -74,7 +80,7 @@ export function ImageUploadTile({ id, name }: { id?: string; name: string }) {
         ) : null}
         {pending ? null : <DiveDayIcon name="plus" className="relative size-6" />}
         <span className="relative" aria-live="polite">
-          {pending ? t("closeout.crewPhotos.adding") : t("closeout.crewPhotos.add")}
+          {pending ? copy.adding : copy.add}
         </span>
         <input
           id={id}

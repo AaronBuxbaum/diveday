@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { instance } from "@/test/narrow";
-import { renderStaff } from "@/test/staff-intl";
 import { ImageUploadTile } from "./ImageUploadTile";
 
 afterEach(() => {
@@ -10,15 +9,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const copy = {
+  add: "Add a photo",
+  adding: "Uploading photo…",
+  wrongTypeSuffix: ": use a JPG, PNG, WebP, or HEIC photo.",
+  tooBigSuffix: ": that’s over 10 MB, so try a smaller photo.",
+};
+
 // jsdom cannot hold a real picked file, so the `required` input would fail
 // constraint validation; what is under test is that the pick asks to submit.
 function renderInForm() {
   const submit = vi
     .spyOn(HTMLFormElement.prototype, "requestSubmit")
     .mockImplementation(() => undefined);
-  renderStaff(
+  render(
     <form>
-      <ImageUploadTile name="crewPhoto" />
+      <ImageUploadTile name="crewPhoto" copy={copy} />
     </form>,
   );
   return { submit, input: instance(screen.getByLabelText("Add a photo"), HTMLInputElement) };

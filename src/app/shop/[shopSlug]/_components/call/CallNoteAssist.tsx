@@ -6,7 +6,10 @@ import { CALL_NOTE_MAX, type CallNoteReading } from "@/components/assists/call-n
 import { fillCallFields } from "@/components/assists/fill-call-fields";
 import { buttonClass } from "@/components/ui/button";
 import { Field, textareaClassFor } from "@/components/ui/form";
-import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { fill } from "@/i18n/fill";
+import type { StaffMessages } from "@/i18n/staff-messages";
+
+type CallNoteWords = Omit<StaffMessages["assistsFront"]["callNote"], "callback">;
 
 /**
  * **Took a call, typed as it came** (ADR 20261018-claude-assists; the
@@ -22,10 +25,11 @@ import { useStaffTranslations } from "@/i18n/use-staff-translations";
  */
 export function CallNoteAssist({
   read,
+  words,
 }: {
   read: (text: string) => Promise<CallNoteReading | null>;
+  words: CallNoteWords;
 }) {
-  const t = useStaffTranslations();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<CallNoteReading | "nothing" | null>(null);
@@ -53,11 +57,7 @@ export function CallNoteAssist({
 
   return (
     <div className="mb-6 grid gap-2">
-      <Field
-        label={t("assistsFront.callNote.label")}
-        description={t("assistsFront.callNote.hint")}
-        hint={t("assistsFront.callNote.optionalHint")}
-      >
+      <Field label={words.label} description={words.hint} hint={words.optionalHint}>
         <textarea
           ref={ref}
           name="scribble"
@@ -74,14 +74,14 @@ export function CallNoteAssist({
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
-          {pending ? t("assistsFront.callNote.filling") : t("assistsFront.callNote.fill")}
+          {pending ? words.filling : words.fill}
         </button>
         <p className="text-sm text-muted" aria-live="polite">
           {result === "nothing" ? (
-            t("assistsFront.callNote.nothing")
+            words.nothing
           ) : result?.match ? (
             <Link href={result.match.href} className="font-medium text-primary hover:underline">
-              {t("assistsFront.callNote.onFile", { name: result.match.name })}
+              {fill(words.onFile, { name: result.match.name })}
             </Link>
           ) : null}
         </p>
