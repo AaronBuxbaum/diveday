@@ -41,6 +41,10 @@ export const LANDED_REFUSAL_NOTICES = [
   "pulse-not-authorized",
   "bill-not-authorized",
   "earlier-not-owner",
+  "void-not-authorized",
+  "local-order-invalid",
+  "drill-invalid",
+  "drysuit-experience-not-authorized",
 ] as const;
 export type LandedRefusalNotice = (typeof LANDED_REFUSAL_NOTICES)[number];
 

@@ -11,7 +11,7 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import { purchaseAmount } from "@/lib/money/purchase-lines";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { orderRowsFromForm } from "./_lib/order-form";
-import { refundOrderGate } from "./_lib/order-gates";
+import { localInvoiceGate, refundOrderGate } from "./_lib/order-gates";
 
 export type PurchaseActionState = { error: "invalid" | "not_authorized" | null };
 const fields = z.object({
@@ -34,6 +34,7 @@ const PURCHASE_KINDS = ["merchandise", "rental", "other", "pass_through_fee"] as
 
 export const recordPurchaseAction = defineAnswer({
   gate: "staff",
+  weighs: localInvoiceGate,
   takes: "state",
   run: async (ctx, _input): Promise<PurchaseActionState> => {
     const session = ctx.session;
@@ -73,6 +74,7 @@ export const recordPurchaseAction = defineAnswer({
     const db = ctx.db;
     if ((input.intent === "due") !== (input.collection === "local_invoice"))
       return { error: "invalid" };
+    if (input.intent === "due" && !(await ctx.allowed())) return { error: "invalid" };
     const outcome =
       input.intent === "due"
         ? input.personId === null

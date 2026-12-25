@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SENTINEL_DB as db } from "@/test/sentinel-db";
 
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
+vi.mock("@/features/accounts/person-gate", () => ({ passesGate: vi.fn(async () => true) }));
 vi.mock("@/features/after-the-dive/computer-dives", () => ({
   annotateComputerDive: vi.fn(),
   commitComputerFiles: vi.fn(),

@@ -51,6 +51,10 @@ const LANDED_ON: Record<LandedRefusalNotice, Record<string, Partial<StaffWords>>
   "pulse-not-authorized": PULSE_NOTICES,
   "bill-not-authorized": { "bill-not-authorized": counterLimitWords("bill") },
   "earlier-not-owner": { "earlier-not-owner": { key: "integrations.notice.earlier-not-owner" } },
+  "void-not-authorized": ORDER_DETAIL_NOTICES,
+  "local-order-invalid": ORDERS_INDEX_NOTICES,
+  "drill-invalid": { "drill-invalid": { key: "incidents.safety.drills.invalid" } },
+  "drysuit-experience-not-authorized": DIVER_NOTICE_KEYS,
 };
 
 describe("the refusals that name a landing", () => {

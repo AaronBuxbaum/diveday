@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
-import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   includingRemoved,
@@ -24,8 +23,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The drill log's writer, its delete and its two readers** (`src/lib/safety/safety-drills.ts`).
- * The Safety tab's gate is the writer's gate: who
- * may read the record may add to it. Every read is the shop's own and live
+ * Who may read the record may add to it, asked by the actions. Every read is the shop's own and live
  * (`deleted_at is null`).
  */
 
@@ -47,9 +45,6 @@ export async function recordSafetyDrill(
     participantIds: readonly string[];
   },
 ): Promise<RecordSafetyDrillOutcome> {
-  if (!(await canPerson(db, input.shopId, input.recordedByPersonId, "viewShopReports"))) {
-    return { ok: false, reason: "not_allowed" };
-  }
   if (!isDrillKind(input.kind)) return { ok: false, reason: "invalid_kind" };
   const kind: DrillKind = input.kind;
   const [shop] = await db
@@ -96,12 +91,11 @@ export async function recordSafetyDrill(
   });
 }
 
-/** Stamps one drill deleted. False when it is not this shop's live drill or the person may not. */
+/** Stamps one drill deleted. False when it is not this shop's live drill. */
 export async function deleteSafetyDrill(
   db: AppDb,
   input: { shopId: string; personId: string; drillId: string },
 ): Promise<boolean> {
-  if (!(await canPerson(db, input.shopId, input.personId, "viewShopReports"))) return false;
   const stamped = await db
     .update(safetyDrills)
     .set({ deletedAt: nowDate(), deletedByPersonId: input.personId })
