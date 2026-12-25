@@ -127,10 +127,12 @@ type ContextFor<Asks, Weighs> = ActionContext &
   (Asks extends GateOnBound<never> ? AskingContext : unknown) &
   (Weighs extends GateOnBound<never> ? WeighingContext : unknown);
 
+type GateOnAny = (bound: unknown) => ActionGate;
+
 export type Declaration = {
-  readonly gate: unknown;
-  readonly asks: unknown;
-  readonly weighs: unknown;
+  readonly gate: ActionGates | ((bound: unknown) => ActionGates);
+  readonly asks: GateOnAny | undefined;
+  readonly weighs: GateOnAny | undefined;
 };
 
 const DECLARATIONS = new WeakMap<object, Declaration>();
@@ -141,7 +143,7 @@ export function declarationOf(action: object): Declaration | undefined {
 
 function declare<Action extends object>(
   action: Action,
-  spec: { readonly gate: unknown; readonly asks?: unknown; readonly weighs?: unknown },
+  spec: Pick<Declaration, "gate"> & Partial<Declaration>,
 ): Action {
   DECLARATIONS.set(action, { gate: spec.gate, asks: spec.asks, weighs: spec.weighs });
   return action;
@@ -185,7 +187,6 @@ export type InvalidForm = { readonly fields: readonly string[]; readonly form: F
 
 const noFields = z.object({});
 
-type GateOnUnknown = GateOnBound<z.ZodType>;
 type RunOn<Context, Answer> = (ctx: Context, input: unknown, bound: unknown) => Promise<Answer>;
 
 type OpenSpec<Answer> = {
@@ -193,10 +194,10 @@ type OpenSpec<Answer> = {
   readonly bound?: z.ZodType;
   readonly input?: z.ZodType;
 } & (
-  | { readonly asks: GateOnUnknown; readonly run: RunOn<ActionContext & AskingContext, Answer> }
+  | { readonly asks: GateOnAny; readonly run: RunOn<ActionContext & AskingContext, Answer> }
   | {
       readonly asks?: undefined;
-      readonly weighs: GateOnUnknown;
+      readonly weighs: GateOnAny;
       readonly run: RunOn<ActionContext & WeighingContext, Answer>;
     }
   | {

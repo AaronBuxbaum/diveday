@@ -33,6 +33,11 @@ export function refundGate(bound: TripBound): ActionGate {
   return onTrip("refund", bound);
 }
 
+export function blowoutRefundGate(bound: TripBound): ActionGate {
+  const { allow, refusal } = refundGate(bound);
+  return { allow, refusal: { notice: "refund-not-authorized", landing: refusal.landing ?? [] } };
+}
+
 export function medicalRefusalGate(bound: TripBound): ActionGate {
   return onTrip("retireMedicalRefusal", bound);
 }

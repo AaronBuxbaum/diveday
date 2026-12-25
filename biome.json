@@ -1012,23 +1012,15 @@
     },
     {
       "includes": [
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-seating-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-payment-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-waiver-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-identity-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/details-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/conditions-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/terms-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/series-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/crew-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/print-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/notes-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/departure-note-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/dock-rider-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/*-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/*-action.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/actions.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/*-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/*-action.ts",
         "src/app/actions/lost-items.ts"
       ],
-      "plugins": ["./scripts/lint-rules/tripActionGates.grit"]
+      "plugins": ["./scripts/lint-rules/actionGates.grit"]
     },
     {
       "includes": ["src/app/**/*.tsx", "src/components/**/*.tsx", "!**/*.test.tsx"],

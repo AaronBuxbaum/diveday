@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import {
@@ -70,8 +70,6 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
     input.reason.length > 200
   )
     return invalid;
-  if (!(await canPerson(db, input.shopId, input.actorPersonId, "refund")))
-    return { ok: false, reason: "not_authorized" } as const;
   return db.transaction(async (tx) => {
     const [order] = await tx
       .select()
