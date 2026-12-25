@@ -56,6 +56,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 
 ## Rules
 
+- **A changed lock, or changed statement order, in a seat or roll-call writer**: the **verify-seat-races** skill.
 - **Change the schema through the schema-change skill**: `pnpm db:generate --name`, then before
   you push run the four coverage guards by path (the **verify** skill's checklist, step 3). `drizzle/`
   is generated (settings deny editing it). Its first folder is the baseline (ADR 20261121-one-baseline-migration).

@@ -35,6 +35,7 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 | `pnpm check:repo context-budget` | the always-loaded word budget, fixed limits |
 | `pnpm check:repo <name>` | one guard alone, with any flags after it |
 | session hooks (`.claude/settings.json`) | [session-hooks.md](session-hooks.md) |
+| `pnpm formal` (`--deep`) | every order concurrent seat sales can meet in, checked in a model (**verify-seat-races**) |
 | `pnpm gates` | report: human-decision ages, `in-progress` claims (**live** / **stale** / **unverifiable**), open `needs-triage` issues. Nothing it reports is an agent's to close |
 | `pnpm agent:health` | report: what the agent environment costs and covers |
 | `pnpm build` | production build |
