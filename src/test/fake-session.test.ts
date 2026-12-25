@@ -83,8 +83,9 @@ describe("the fake staff gate", () => {
     expect(() => revokeAtFakeGate()).toThrow(/needs someone signed in/);
   });
 
-  it("is signed out again in the next test", async () => {
-    signInAtFakeGate("owner");
+  it("signs a made-up owner in, for the next test to find gone", async () => {
+    const session = signInAtFakeGate("owner");
+    expect(await requireStaffSession()).toBe(session);
   });
 
   it("forgets the last test's sign-in", async () => {

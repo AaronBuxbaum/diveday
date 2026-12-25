@@ -226,9 +226,8 @@ describe("holdSendAction wait-list invite", () => {
       await signInAsPerson(person.personId, { claims: { roles: [role] } });
       const attempt = holdSendAction(waitlistForm(seat.tripId));
       if (allowed) {
-        await attempt.catch((error: unknown) => {
-          expect(instance(error, Error).message).not.toBe("not_authorized");
-        });
+        const ticket = await attempt;
+        expect((await heldRows(db, { shopId: shop.id })).map((row) => row.id)).toEqual([ticket.id]);
       } else {
         await expect(attempt).rejects.toThrow(
           role === "diver" ? "REDIRECT:/sign-in" : "not_authorized",
