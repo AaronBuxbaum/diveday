@@ -124,9 +124,11 @@ export function PasskeySettings({
       ) : (
         <EmptyState title={words.empty} titleAs="h3" nested icon={false} />
       )}
-      {supported ? (
+      <div className="grid">
         <form
-          className="flex flex-wrap items-end gap-3"
+          inert={supported === false}
+          aria-hidden={supported === false}
+          className={`col-start-1 row-start-1 flex flex-wrap items-end gap-3 ${supported === false ? "invisible" : ""}`}
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -156,15 +158,16 @@ export function PasskeySettings({
           </Field>
           <button
             type="submit"
-            disabled={pending || locked}
+            disabled={pending || locked || !supported}
             className={buttonClass({ variant: "secondary" })}
           >
             {pending ? words.adding : words.add}
           </button>
         </form>
-      ) : supported === false ? (
-        <p className="text-sm text-muted">{words.unavailable}</p>
-      ) : null}
+        {supported === false ? (
+          <p className="col-start-1 row-start-1 text-sm text-muted">{words.unavailable}</p>
+        ) : null}
+      </div>
       {status ? (
         <FormStatus tone={status === "error" ? "danger" : "success"}>{words[status]}</FormStatus>
       ) : null}
