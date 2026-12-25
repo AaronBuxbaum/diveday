@@ -9,8 +9,9 @@ page is the agent setup's.
 sessions do the work better. Each task in `agents/tasks.json` pins a commit before a real fix, a
 prompt a person would type, and probes [graded by script](../scripts/agent-eval-score.mjs): the
 fix's own test passes on the session's tree, the session's own test fails without its change and
-passes with it, no forbidden path changed, no guard refused, every reviewer the changed paths owe was launched. The score is the
-probe pass rate over tasks and k trials with a 95% bootstrap interval; a change is read against it.
+passes with it, no forbidden path changed, no guard refused, every reviewer the changed paths owe was launched. Where the fix's own
+test asks for a name the prompt never gives, `agents/hidden/` holds one that asks only for the
+behavior. The score is the probe pass rate over tasks and k trials with a 95% bootstrap interval; a change is read against it.
 
 ```sh
 node scripts/agent-evals.mjs --validate

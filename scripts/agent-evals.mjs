@@ -59,6 +59,12 @@ export function loadTasks(file = TASKS_FILE) {
   return JSON.parse(readFileSync(file, "utf8")).tasks;
 }
 
+const isHiddenTest = (from) => from.startsWith("evals/");
+const commitsOf = (task) => [
+  task?.sha,
+  ...Object.values(task?.probes?.outcome ?? {}).filter((from) => !isHiddenTest(from)),
+];
+
 /** Every way `tasks` is not gradable, as sentences; `known(sha)` says a commit exists. */
 export function validateTasks(tasks, known = () => true) {
   const problems = [];
@@ -79,8 +85,11 @@ export function validateTasks(tasks, known = () => true) {
     for (const key of probes.filter((key) => !PROBE_KEYS.has(key))) {
       problems.push(`${id}: unknown probe ${key}`);
     }
-    for (const sha of [task?.sha, ...Object.values(task?.probes?.outcome ?? {})]) {
+    for (const sha of commitsOf(task)) {
       if (sha && !known(sha)) problems.push(`${id}: commit ${sha} is not in this clone`);
+    }
+    for (const from of Object.values(task?.probes?.outcome ?? {}).filter(isHiddenTest)) {
+      if (!existsSync(path.join(ROOT, from))) problems.push(`${id}: no hidden test ${from}`);
     }
   }
   return problems;
@@ -119,7 +128,7 @@ export function armReport(arms, failures = []) {
 
 export function readRecordings(dir) {
   return readdirSync(dir)
-    .filter((file) => file.endsWith(".json"))
+    .filter((file) => file.endsWith(".json") && !file.endsWith(".trial.json"))
     .flatMap((file) => [JSON.parse(readFileSync(path.join(dir, file), "utf8"))].flat());
 }
 
@@ -136,9 +145,7 @@ const commitExists = (sha) =>
   }).status === 0;
 
 function fetchMissing(tasks) {
-  const missing = [
-    ...new Set(tasks.flatMap((task) => [task.sha, ...Object.values(task.probes.outcome ?? {})])),
-  ].filter((sha) => !commitExists(sha));
+  const missing = [...new Set(tasks.flatMap(commitsOf))].filter((sha) => !commitExists(sha));
   if (missing.length > 0) {
     runBounded("git", ["fetch", "--quiet", "--depth=1", "origin", ...missing], {
       cwd: ROOT,
@@ -216,6 +223,11 @@ function measureRegression(dir, start, tests) {
   }
 }
 
+const hiddenTest = (file, from) =>
+  isHiddenTest(from)
+    ? readFileSync(path.join(ROOT, from), "utf8")
+    : git(["show", `${from}:${file}`]);
+
 function measureTree(task, dir, start) {
   git(["add", "-A"], dir);
   const changed = git(["diff", "--cached", "--name-only", start], dir).split("\n").filter(Boolean);
@@ -226,7 +238,7 @@ function measureTree(task, dir, start) {
   const outcome = {};
   for (const [file, from] of Object.entries(task.probes.outcome ?? {})) {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
-    writeFileSync(path.join(dir, file), git(["show", `${from}:${file}`]));
+    writeFileSync(path.join(dir, file), hiddenTest(file, from));
     outcome[file] = vitest(dir, [file]);
   }
   return { changed, outcome, regression };
