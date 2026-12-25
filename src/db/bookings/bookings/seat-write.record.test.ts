@@ -1,10 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { bookings, peopleWithRemoved } from "@/db/schema";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertInterest, insertPerson, insertTrip } from "@/test/rows";
 import { createBooking } from "./create";
+import { createBookingRecord, openPartyTripGate } from "./seat-write";
 
 const ctx = fileScopedShopContext();
 
@@ -79,4 +81,22 @@ it("sells no seat on a date request when the seat cannot be tied to the request"
     }),
   ).rejects.toThrow("the locked date request offer to take its seat");
   expect(await db.select().from(bookings).where(eq(bookings.tripId, trip.id))).toEqual([]);
+});
+
+it("judges a party's seat by the room the party read, not by a second reading", async () => {
+  const { db, shop } = ctx;
+  const trip = await insertTrip(db, shop.id, { capacity: 4 });
+  const seat = {
+    actor: "staff",
+    shopId: shop.id,
+    tripId: trip.id,
+    fullName: "Pia Party",
+  } as const;
+  const gate = mustExist(await openPartyTripGate(db, seat), "the party's departure");
+  expect(gate.capacity).toBe(4);
+  expect(await createBookingRecord(db, seat, [], { ...gate, capacity: 0 })).toMatchObject({
+    ok: false,
+    reason: "trip_full",
+  });
+  expect(await createBookingRecord(db, seat, [], gate)).toMatchObject({ ok: true });
 });
