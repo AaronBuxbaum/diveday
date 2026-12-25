@@ -27,7 +27,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
-const fileCtx = fileScopedShopContext();
+const fileCtx = fileScopedShopContext({ realShop: true });
 
 beforeEach(() => {
   vi.stubEnv("APP_HOST", ORIGIN);

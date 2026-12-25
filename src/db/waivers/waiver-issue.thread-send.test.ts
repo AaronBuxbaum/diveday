@@ -6,6 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { bookingCapabilities, bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
 import { getWaiverForToken, issueWaiverRequest } from "./waivers";
 
@@ -116,7 +117,7 @@ describe("staff Send waiver for a seat hands over the thread link", () => {
 
     const result = await issueAndDeliverWaiver(db, shop.id, bookingId, {
       channel: "sms",
-      textProviders: { whatsapp: null, sms },
+      textProviders: { whatsapp: null, sms: openDoor(sms) },
     });
 
     expect(result).toMatchObject({ ok: true, delivery: "sent", token: null });

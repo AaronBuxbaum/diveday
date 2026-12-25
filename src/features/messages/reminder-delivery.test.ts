@@ -13,7 +13,7 @@ import { PHONE } from "./reminders.test-support";
 const EMAIL = "delivery@simulator.amazonses.com";
 const ctx = fileScopedShopContext();
 
-async function dueReminder() {
+async function dueReminder(reach: { email: string | null } = { email: EMAIL }) {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const reef = trips.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
@@ -25,7 +25,7 @@ async function dueReminder() {
   const bookingId = party.bookings[0].bookingId;
   await db
     .update(peopleWithRemoved)
-    .set({ phone: PHONE })
+    .set({ phone: PHONE, email: reach.email })
     .where(eq(peopleWithRemoved.email, EMAIL));
   const ses = recordingSes();
   const sms = fakeSms();
@@ -84,5 +84,25 @@ describe("a reminder email the demo shop's hold kept back", () => {
     await reminder.pass();
     expect(reminder.ses.sent.length).toBeGreaterThan(0);
     expect(reminder.texts()).toHaveLength(1);
+  });
+});
+
+describe("a reminder text the demo shop's hold kept back", () => {
+  it("is recorded as held and settled, for a diver with only a phone", async () => {
+    const reminder = await dueReminder({ email: null });
+    await reminder.pass();
+    const rows = await reminder.rows();
+    expect(rows).toEqual([
+      expect.objectContaining({
+        kind: "trip_reminder_7d",
+        channel: "sms",
+        status: "failed",
+        sendErrorCode: "demo_shop_held",
+      }),
+    ]);
+    advanceClock();
+    await reminder.pass();
+    expect(await reminder.rows()).toEqual(rows);
+    expect(reminder.texts()).toEqual([]);
   });
 });

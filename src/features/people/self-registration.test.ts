@@ -10,6 +10,7 @@ import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { insertCard } from "@/test/rows";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
 
@@ -84,7 +85,7 @@ describe("self-registration", () => {
         shopId: shop.id,
         personId,
         now,
-        textProviders: { whatsapp: null, sms },
+        textProviders: { whatsapp: null, sms: openDoor(sms) },
       });
 
       expect(sms.send).toHaveBeenCalledOnce();
@@ -104,7 +105,7 @@ describe("self-registration", () => {
         shopId: shop.id,
         personId,
         now,
-        textProviders: { whatsapp: null, sms },
+        textProviders: { whatsapp: null, sms: openDoor(sms) },
       });
 
       expect(sms.send).not.toHaveBeenCalled();

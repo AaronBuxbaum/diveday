@@ -10,7 +10,7 @@ import { moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const ORIGIN = "https://diveday.example";
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function movedTrip() {
   const { db, shop } = ctx;

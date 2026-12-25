@@ -3,7 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { type TextDoors, textDoors, textsFor } from "@/db/messages/text-door";
 import {
   leaseClaim,
   leaseCleared,
@@ -32,7 +32,6 @@ import {
   publicAppUrl,
   recipientLocale,
   type SmsProvider,
-  smsProviderFromEnvironment,
   textOwnersOnce,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -142,7 +141,7 @@ type AlertPass = {
   origin: string;
   provider?: NotificationProvider;
   smsProvider?: SmsProvider;
-  sms: SmsProvider;
+  texts: TextDoors;
   summary: MissingDiverAlertSummary;
   failure: unknown;
 };
@@ -279,10 +278,10 @@ async function textOwners(
   owners: Awaited<ReturnType<typeof ownerLogins>>,
   words: Parameters<typeof missingDiverText>[1],
 ): Promise<void> {
-  const { origin, sms } = pass;
+  const { origin } = pass;
   const texts = await textOwnersOnce({
     owners,
-    sms,
+    sms: pass.texts(db, report.shopId),
     claim: (personId) => claimAlarmText(db, report, personId),
     body: (locale) => missingDiverText(recipientLocale(locale, report.defaultLocale), words),
     stop: () => foundSince(db, report),
@@ -400,10 +399,6 @@ async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
   }
 }
 
-function listedSms(db: AppDb, provider: SmsProvider = smsProviderFromEnvironment()) {
-  return stopListedSmsProvider(db, provider);
-}
-
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendMissingDiverAlerts(
   db: AppDb,
@@ -443,7 +438,7 @@ export async function sendMissingDiverAlerts(
     origin,
     provider: input.provider,
     smsProvider: input.smsProvider,
-    sms: listedSms(db, input.smsProvider),
+    texts: textDoors(input.smsProvider),
     summary,
     failure: undefined,
   };
@@ -572,7 +567,7 @@ export async function sendMissingDiverAllClear(
   },
 ): Promise<MissingDiverAllClearOutcome> {
   const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, input.shopId, input.smsProvider);
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();

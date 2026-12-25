@@ -16,7 +16,7 @@ import { sendDueReminders } from "./reminders";
 // The seeded shop has bookings on other trips too; every assertion filters to
 // this test's booking or phone.
 const PHONE = "+13055559998";
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function reminderContext() {
   const { db, shop } = ctx;

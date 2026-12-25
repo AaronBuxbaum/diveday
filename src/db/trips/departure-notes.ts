@@ -5,7 +5,7 @@ import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch
 import type { AppDb, DbExecutor } from "@/db/client";
 import { heldQueuedOfKind } from "@/db/messages/held-send-rows";
 import { notificationProviderForDb, sendNotificationBatch } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
@@ -29,7 +29,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -259,7 +258,7 @@ export async function sendDepartureNote(
   const origin = publicAppUrl();
   const emailProvider = notificationProviderForDb(providers.emailProvider);
   const senders = providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
-  const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, shop.id, providers.smsProvider);
 
   // **One insert for every seat's link, then the sends**. Minting a 20-seat
   // note's links one seat at a

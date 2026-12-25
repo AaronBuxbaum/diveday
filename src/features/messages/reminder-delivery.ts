@@ -2,7 +2,8 @@ import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordin
 import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordNotificationDelivery, sendNotification } from "@/db/messages/notifications";
-import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { optedOutPhones } from "@/db/messages/sms-opt-outs";
+import type { TextDoors } from "@/db/messages/text-door";
 import { correctFlySafeForBooking } from "@/db/safety/fly-safe-correction";
 import {
   deliveryCarriesFigure,
@@ -19,7 +20,6 @@ import {
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
-  type SmsProvider,
   sendCourtesyMessage,
   smsRecipient,
 } from "@/lib/messages/notifications";
@@ -85,7 +85,7 @@ export async function mintReminderLinks(
   const suppressed = new Set<string>();
   if (!origin) return new ReminderLinks(links);
   // A phone-only diver on the STOP list, at a shop with no WhatsApp of its own,
-  // is refused by the SMS wrapper: no link is minted for a text that cannot go
+  // is refused at the text door: no link is minted for a text that cannot go
   //. One read for the pass.
   const stopped = await optedOutPhones(
     db,
@@ -250,7 +250,7 @@ export async function deliverReminderChannels(
     emailWork: EmailReminderWork[];
     smsWork: SmsReminderWork[];
     emailProvider: NotificationProvider;
-    smsProvider: SmsProvider;
+    texts: TextDoors;
     whatsAppProviders: Map<string, CourtesyProvider>;
     now: Date;
     links: Awaited<ReturnType<typeof mintReminderLinks>>;
@@ -305,7 +305,7 @@ export async function deliverReminderChannels(
               shopName: work.shopName,
             },
             {
-              sms: stopListedSmsProvider(tx, input.smsProvider),
+              sms: input.texts(tx, work.shopId),
               whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
             },
             { signal: notificationProviderSignal() },
@@ -338,7 +338,7 @@ export async function deliverReminderChannels(
             shopName: work.shopName,
           },
           {
-            sms: stopListedSmsProvider(tx, input.smsProvider),
+            sms: input.texts(tx, work.shopId),
             whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
           },
           { signal: notificationProviderSignal() },

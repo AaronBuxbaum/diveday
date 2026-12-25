@@ -8,6 +8,7 @@ import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { withRacingStatement } from "@/test/racing-statement";
 import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
@@ -116,7 +117,7 @@ describe("the course-forms link and a lead-typed minor's address (issue #4033)",
 
   const failing: CourtesyProviders = {
     whatsapp: null,
-    sms: { send: async () => ({ status: "failed", code: "provider_error" }) },
+    sms: openDoor({ send: async () => ({ status: "failed", errorCode: "provider_error" }) }),
   };
 
   it.each([

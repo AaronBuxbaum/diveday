@@ -14,7 +14,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
@@ -25,7 +25,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -227,7 +226,7 @@ export async function tellLostItemOwner(
     } else if (phone) {
       const senders =
         providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
-      const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+      const sms = textsFor(db, shop.id, providers.smsProvider);
       const sent = await sendCourtesyMessage(
         {
           to: phone,

@@ -29,6 +29,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { issueAndDeliverWaiver } from "./waiver-issue";
@@ -275,7 +276,7 @@ describe("issueAndDeliverWaiver", () => {
     const sms = { send: vi.fn() };
     const result = await issueAndDeliverWaiver(db, shop.id, bookingId, {
       channel: "sms",
-      textProviders: { whatsapp, sms },
+      textProviders: { whatsapp, sms: openDoor(sms) },
     });
 
     expect(result).toMatchObject({ ok: true, delivery: "sent" });
@@ -306,7 +307,7 @@ describe("issueAndDeliverWaiver", () => {
     const sms = { send: vi.fn().mockResolvedValue({ status: "sent", providerMessageId: "sns" }) };
     const texted = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
       channel: "sms",
-      textProviders: { whatsapp: null, sms },
+      textProviders: { whatsapp: null, sms: openDoor(sms) },
     });
     expect(texted).toMatchObject({ ok: true, delivery: "sent" });
     expect(sms.send).toHaveBeenCalledOnce();
@@ -321,7 +322,7 @@ describe("issueAndDeliverWaiver", () => {
     sms.send.mockClear();
     const refused = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
       channel: "sms",
-      textProviders: { whatsapp: null, sms },
+      textProviders: { whatsapp: null, sms: openDoor(sms) },
     });
     expect(refused).toMatchObject({ ok: true, delivery: "no_phone" });
     expect(sms.send).not.toHaveBeenCalled();

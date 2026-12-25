@@ -9,7 +9,7 @@ import {
   sendNotificationBatch,
 } from "@/db/messages/notifications";
 import { deliverySettled } from "@/db/messages/send-holds";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { type TextDoors, textDoors } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { queryAll, queryBatches } from "@/db/platform/query-helpers";
 import {
@@ -36,7 +36,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/safety/fly-safe";
@@ -451,7 +450,7 @@ async function composeRecaps(
 
 type RecapChannels = {
   email: NotificationProvider;
-  sms: SmsProvider;
+  texts: TextDoors;
   whatsApp: Map<string, CourtesyProvider>;
 };
 
@@ -490,7 +489,10 @@ async function sendRecapEmails(
           locale: work.locale,
           shopName: work.shopName,
         },
-        { sms: channels.sms, whatsapp: channels.whatsApp.get(work.shopId) ?? null },
+        {
+          sms: channels.texts(db, work.shopId),
+          whatsapp: channels.whatsApp.get(work.shopId) ?? null,
+        },
       );
       if (courtesy.delivery.status !== "not_configured")
         await recordNotificationDelivery(db, {
@@ -522,7 +524,10 @@ async function sendRecapTexts(
         locale: work.locale,
         shopName: work.shopName,
       },
-      { sms: channels.sms, whatsapp: channels.whatsApp.get(work.shopId) ?? null },
+      {
+        sms: channels.texts(db, work.shopId),
+        whatsapp: channels.whatsApp.get(work.shopId) ?? null,
+      },
     );
     // A stand-in that could not go leaves the email's refused row as the record.
     if (work.standsInForEmail && delivery.status === "not_configured") {
@@ -548,10 +553,6 @@ async function sendRecaps(
 ): Promise<RecapRunSummary> {
   const now = options.now ?? nowDate();
   const emailProvider = notificationProviderForDb(options.emailProvider);
-  const smsProvider = stopListedSmsProvider(
-    db,
-    options.smsProvider ?? smsProviderFromEnvironment(),
-  );
   const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
   const rows = await recapRows(db, scope, now);
   const summary: RecapRunSummary = {
@@ -603,7 +604,11 @@ async function sendRecaps(
     { alreadySent, origin, now, flySafeByBooking, highlightByTrip },
     summary,
   );
-  const channels = { email: emailProvider, sms: smsProvider, whatsApp: whatsAppProviders };
+  const channels = {
+    email: emailProvider,
+    texts: textDoors(options.smsProvider),
+    whatsApp: whatsAppProviders,
+  };
   await sendRecapEmails(db, emailWork, smsWork, channels, summary);
   await sendRecapTexts(db, smsWork, channels, summary);
 

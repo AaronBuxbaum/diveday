@@ -87,8 +87,9 @@ export {
   type CourtesyProvider,
   type CourtesyProviders,
   type CourtesyResult,
-  type PlainTextProvider,
+  type ShopTexts,
   sendCourtesyMessage,
+  shopTexts,
 } from "./courtesy";
 export {
   type DepartureCall,
@@ -122,6 +123,7 @@ export {
   textOwnersOnce,
 } from "./missing-diver-text";
 export {
+  DEMO_SHOP_HELD_DELIVERY,
   deliveryAsStored,
   type NotificationDelivery,
   type NotificationProvider,

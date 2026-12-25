@@ -23,7 +23,7 @@ import { createTrip, setTripStatus } from "./trips";
  * every diver on the boat, so what may be said, and to which departure, is
  * checked at the hold and again at the send.
  */
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const HOUR = 3_600_000;
 const NOTE = "Marina lot closed, park at the Elks lodge.";
 

@@ -4,6 +4,7 @@ import { capabilities, waiverRecords, waiverTemplates } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
@@ -19,7 +20,7 @@ const email: NotificationProvider = {
 };
 const text: CourtesyProviders = {
   whatsapp: null,
-  sms: { send: async () => ({ status: "sent", providerMessageId: "sms-1" }) },
+  sms: openDoor({ send: async () => ({ status: "sent", providerMessageId: "sms-1" }) }),
 };
 
 type Reach = { email: string | null; phone: string | null };

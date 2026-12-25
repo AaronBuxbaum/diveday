@@ -2,14 +2,14 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import { peopleWithRemoved } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { answerLateByText } from "./late-answer";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const PHONE = "+13055550771";
 
 async function seatWithPhone(locale: string | null) {
@@ -51,6 +51,15 @@ describe("answerLateByText", () => {
       sms.provider,
     );
     expect(answer).toBe("silent");
+    expect(sms.sent).toEqual([]);
+  });
+
+  it("answers nobody from a demo shop", async () => {
+    const { db, now } = await seatWithPhone(null);
+    await db.update(shops).set({ isDemo: true }).where(eq(shops.id, ctx.shop.id));
+    const outcome = await markPhoneRunningLate(db, { phone: PHONE, now });
+    const sms = fakeSms();
+    expect(await answerLateByText(db, { phone: PHONE, outcome }, sms.provider)).toBe("silent");
     expect(sms.sent).toEqual([]);
   });
 

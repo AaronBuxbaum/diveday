@@ -2,7 +2,7 @@ import { and, count, eq, gt, isNull, type SQL, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { interestReplies, interests, people, shops } from "@/db/schema/index";
 import { parseCharterQuote } from "@/features/bookings/charter-quote";
@@ -24,7 +24,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
 } from "@/lib/messages/notifications/index";
 import { toContactAddress } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
@@ -179,7 +178,7 @@ async function transportReply(
   }
   const senders =
     providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [input.shopId]));
-  const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, input.shopId, providers.smsProvider);
   const sent = await sendCourtesyMessage(
     {
       to: route.to,
