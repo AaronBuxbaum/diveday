@@ -19,39 +19,12 @@ const BASELINE_SECURITY_HEADERS: ConfigHeader[] = [
   },
 ];
 
-/** These routes carry their capability in the path, so even an origin-only referrer has no use; `no-referrer`. Filesystem-derived tests keep every `[token]` route covered. */
-const TOKEN_ROUTE_PREFIXES = [
-  "waivers",
-  "ready",
-  "recap",
-  "verify",
-  "reset-password",
-  "email-sign-in",
-  "invite",
-  "unsubscribe",
-  "calendar",
-  // Keep in parity with CAPABILITY_ROUTE_PREFIXES: a missing `claim` once leaked seat-claim tokens through `document.referrer`.
-  "claim",
-  // Possession proves the shop controls the Reply-To address.
-  "confirm-contact",
-  // ADR 20261116-demo-previews: signs its holder in as the preview owner.
-  "preview",
-  // ADR 20261125-diver-sign-in: opens a session as that diver.
-  "diver-sign-in",
-  // A boat tag or dock board token reads that boat's or shop's day.
-  "b",
-  "board",
-  "group",
-  "join",
-  "answers",
-  "boat-list",
-];
-
-export function securityHeaderRules(): ConfigHeaderRule[] {
+export function securityHeaderRules(tokenPrefixes: readonly string[]): ConfigHeaderRule[] {
   return [
     { source: "/:path*", headers: BASELINE_SECURITY_HEADERS },
+    // These carry their capability in the path, so even an origin-only referrer has no use.
     // `*` allows zero or more segments: the token page and nested routes.
-    ...TOKEN_ROUTE_PREFIXES.map((prefix) => ({
+    ...tokenPrefixes.map((prefix) => ({
       source: `/${prefix}/:token/:rest*`,
       headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
     })),

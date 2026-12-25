@@ -131,6 +131,11 @@ export async function getShopById(db: DbExecutor, id: string): Promise<Shop | nu
   return shop ?? null;
 }
 
+// no-shop-ok: reads the one shop it is handed
+export async function isDemoShop(db: DbExecutor, id: string): Promise<boolean> {
+  return (await getShopById(db, id))?.isDemo === true;
+}
+
 /** The authenticated epoch used to reject pre-erasure offline roll-call notes. */
 export async function getShopOfflineErasureEpoch(
   db: DbExecutor,
