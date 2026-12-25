@@ -8,6 +8,7 @@ import {
   causalScopeAllowsObservation,
   type RollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 
 export type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;
 
@@ -15,11 +16,9 @@ export type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;
 function projectCausalEvents(
   rows: readonly CausalEvent[],
   fallbackDayFor: (row: CausalEvent) => number,
-  isEligible: (row: CausalEvent) => boolean,
 ) {
   const scopes = new Map<string, CausalEvent[]>();
   for (const row of rows) {
-    if (!isEligible(row)) continue;
     const key = JSON.stringify([
       row.shopId,
       row.tripId,
@@ -34,14 +33,12 @@ function projectCausalEvents(
   }
   const projected = new Map<string, CausalEvent>();
   for (const scope of scopes.values()) {
-    const first = scope[0];
-    if (!first) continue;
+    const first = firstRow(scope, "a mark in its own scope");
     const fallbackDay = fallbackDayFor(first);
     const evidence = scopedCausalEvidence(scope, first.checkpoint, fallbackDay);
     const projections = projectEffectiveRollCalls(
       evidence.map((item, index) => {
-        const row = scope[index];
-        if (!row) throw new Error("roll-call evidence row missing");
+        const row = mustExist(scope[index], "the mark this evidence came from");
         return {
           ...item,
           subject: "current",
@@ -57,8 +54,10 @@ function projectCausalEvents(
       if ((latest.get(day)?.seq ?? -1) < row.seq) latest.set(day, row);
     }
     for (const [day, row] of latest) {
-      const projection = projections.get(effectiveRollCallKey("current", first.checkpoint, day));
-      if (!projection) throw new Error("roll-call projection missing");
+      const projection = mustExist(
+        projections.get(effectiveRollCallKey("current", first.checkpoint, day)),
+        "the day's standing result",
+      );
       projected.set(row.id, {
         ...row,
         status: projection.status ?? "cleared",
@@ -85,7 +84,6 @@ export function effectiveCausalRows<T extends { event: CausalEvent; day: number 
   const projections = projectCausalEvents(
     eligible.map(({ event }) => event),
     (event) => fallbackDays.get(event.tripId) ?? 0,
-    () => true,
   );
   return eligible.map((row) => ({ ...row, event: projections.get(row.event.id) ?? row.event }));
 }
@@ -98,7 +96,6 @@ export function scopedCausalEvidence(
     typeof rollCallEventsBothSubjects.$inferSelect,
     | "id"
     | "clientEventId"
-    | "status"
     | "statementStatus"
     | "observedEvidenceIds"
     | "reconcilesEvidence"
@@ -112,7 +109,7 @@ export function scopedCausalEvidence(
   const canonical = new Map(rows.map((row) => [row.id, canonicalRollCallEvidenceId(row)]));
   return rows.map((row) => ({
     id: canonicalRollCallEvidenceId(row),
-    status: row.statementStatus ?? row.status,
+    status: row.statementStatus,
     observed: row.observedEvidenceIds?.filter((id) => {
       const target = known.get(id);
       return (
@@ -120,7 +117,7 @@ export function scopedCausalEvidence(
         causalScopeAllowsObservation(
           row.meetingDay ?? fallbackDay,
           target.meetingDay ?? fallbackDay,
-          target.statementStatus ?? target.status,
+          target.statementStatus,
           checkpoint,
           row.reconcilesEvidence,
         )
