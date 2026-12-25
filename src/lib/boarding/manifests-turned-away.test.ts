@@ -6,7 +6,12 @@ import {
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { ManifestDiverInput } from "./manifest-types";
-import { buildTripManifest, isTurnedAwayOffBoat, type RollCallRecord } from "./manifests";
+import {
+  buildTripManifest,
+  isTurnedAwayOffBoat,
+  isTurnedAwaySeat,
+  type RollCallRecord,
+} from "./manifests";
 
 /**
  * **A seat the desk turned away is off the boat for every head count**. The desk stood in front of
@@ -164,5 +169,17 @@ describe("what a turn-away never does", () => {
     const manifest = buildTripManifest({ trip, crew: [], divers });
     expect(manifest.summary).toMatchObject({ totalDivers: 10, awaiting: 1 });
     expect(manifest.completeness.reason).toBe("divers_awaiting");
+  });
+});
+
+describe("isTurnedAwaySeat", () => {
+  const turnedAwayAt = new Date("2026-07-20T11:45:00.000Z");
+  it.each([
+    ["released by the desk's refusal", { status: "no_show", turnedAwayAt }, true],
+    ["released as a no-show", { status: "no_show", turnedAwayAt: null }, false],
+    ["held again after a refusal", { status: "booked", turnedAwayAt }, false],
+    ["held", { status: "booked", turnedAwayAt: null }, false],
+  ])("reads a seat %s", (_, booking, turnedAwaySeat) => {
+    expect(isTurnedAwaySeat(booking)).toBe(turnedAwaySeat);
   });
 });
