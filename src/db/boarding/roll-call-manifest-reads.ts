@@ -187,7 +187,8 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
   const latest = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     const e = row.event;
-    const key = `${e.subjectKind}:${e.bookingId ?? e.crewPersonId}/${e.checkpoint}/${e.meetingDay ?? undatedDay}`;
+    const day = e.meetingDay ?? undatedDay;
+    const key = JSON.stringify([e.subjectKind, e.bookingId, e.crewPersonId, e.checkpoint, day]);
     if ((latest.get(key)?.event.seq ?? -1) < e.seq) latest.set(key, row);
   }
   const carriedIds = carriedMarkIds(latest, meetingDay, undatedDay);
