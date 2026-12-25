@@ -7,8 +7,8 @@ export function clientFillsSettled(): boolean {
     document.querySelector(
       '[data-roster-freshness="unconfirmed"], [data-roster-freshness="checking"]',
     );
-  const tapStillWaiting = [...document.querySelectorAll("[data-tap-waiting]")].some((button) =>
-    button.checkVisibility(),
-  );
+  const tapStillWaiting = [
+    ...document.querySelectorAll("[data-tap-waiting], [data-deck-held]"),
+  ].some((button) => button.checkVisibility());
   return !fillPending && !rosterCheckStillRunningOnline && !tapStillWaiting;
 }

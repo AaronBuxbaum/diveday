@@ -109,6 +109,7 @@ describe.each(["diver", "crew"] as const)("a %s's evidence across meeting days",
       new Set([undo, today].map(canonicalRollCallEvidenceId)),
     );
     expect(context?.unknownMeetingDay).toBe(true);
+    expect(context?.conflict).toBe(false);
     const shown = context?.evidence.find((item) => item.eventId === undo.id);
     expect(shown).toMatchObject({
       status: "cleared",
@@ -118,6 +119,24 @@ describe.each(["diver", "crew"] as const)("a %s's evidence across meeting days",
     expect(context?.ancestry?.map((node) => node.id)).toContain(
       canonicalRollCallEvidenceId(undone),
     );
+  });
+
+  it("calls two unseen answers a conflict only while they disagree", async () => {
+    const { mark, reads, contextKey } = await secondDay(role);
+    const conflict = async () => (await reads()).causal.contexts.get(contextKey)?.conflict;
+    await mark({ meetingDay: 1, observedEvidenceIds: [] });
+    await mark({ meetingDay: 1, observedEvidenceIds: [] });
+    expect(await conflict()).toBe(false);
+    await mark({ status: "not_boarded", meetingDay: 1, observedEvidenceIds: [] });
+    expect(await conflict()).toBe(true);
+  });
+
+  it("stops calling the day unknown once today's word answered that mark", async () => {
+    const { mark, reads, contextKey } = await secondDay(role);
+    const missing = await mark({ status: "not_boarded", meetingDay: -1 });
+    await mark({ meetingDay: 1, observedEvidenceIds: [canonicalRollCallEvidenceId(missing)] });
+    const context = (await reads()).causal.contexts.get(contextKey);
+    expect(context).toMatchObject({ unknownMeetingDay: false, conflict: false });
   });
 
   it("undoes only the standing statement it names", async () => {

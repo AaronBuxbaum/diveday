@@ -502,7 +502,7 @@ export async function sendDueReminders(
 ): Promise<ReminderRunSummary> {
   const { now, emailProvider } = await reminderClockAndCorrections(db, options);
   const texts = textDoors(options.smsProvider);
-  const origin = options.appOrigin ?? publicAppUrl();
+  const { appOrigin: origin = publicAppUrl() } = options;
   // Without a receiving domain, replies go to the shop's front desk, so a line
   // offering `C` would be a promise the app cannot keep.
   const inboundEmailOn = Boolean(inboundEmailDomain());

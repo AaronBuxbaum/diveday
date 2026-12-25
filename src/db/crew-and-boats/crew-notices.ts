@@ -356,7 +356,7 @@ export async function sendDueCrewNotices(
 ): Promise<CrewNoticePassSummary> {
   const now = options.now ?? nowDate();
   const summary: CrewNoticePassSummary = { settled: 0, sent: 0, failed: 0, quiet: 0 };
-  const origin = options.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = options;
   const cutoff = new Date(now.getTime() - CREW_NOTICE_SETTLE_MS);
   const due = await db
     .select({ shopId: crewNotices.shopId, personId: crewNotices.personId })
@@ -394,7 +394,7 @@ export async function flushUrgentCrewNotices(
   const summary: CrewNoticePassSummary = { settled: 0, sent: 0, failed: 0, quiet: 0 };
   if (input.tripIds.length === 0) return summary;
   try {
-    const origin = input.origin ?? publicAppUrl();
+    const { origin = publicAppUrl() } = input;
     const urgentBy = new Date(now.getTime() + CREW_NOTICE_URGENT_MS);
     const due = await db
       .selectDistinct({ shopId: crewNotices.shopId, personId: crewNotices.personId })

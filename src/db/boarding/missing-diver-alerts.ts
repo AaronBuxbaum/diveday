@@ -422,7 +422,7 @@ export async function sendMissingDiverAlerts(
     overdue: 0,
     allClearsRetried: 0,
   };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const due = await alertsDue(db, input.reportId, now);
   summary.checked = due.length;
   const pass: AlertPass = {
@@ -558,13 +558,14 @@ export async function sendMissingDiverAllClear(
     smsProvider?: SmsProvider;
   },
 ): Promise<MissingDiverAllClearOutcome> {
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const sms = textsFor(db, input.shopId, input.smsProvider);
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();
   const textTried = new Set<string>();
-  const textCount = { sent: 0, failed: 0 };
+  let textSent = false;
+  let textFailed = false;
   for (;;) {
     const now = input.now ?? nowDate();
     const lease = leaseClaim(missingAllClearLease, now, ALL_CLEAR_LEASE_MS);
@@ -610,8 +611,8 @@ export async function sendMissingDiverAllClear(
           body: (locale) =>
             missingDiverAllClearText(recipientLocale(locale, context.defaultLocale), words),
         });
-        textCount.sent += texts.sent;
-        textCount.failed += texts.failed;
+        if (texts.sent > 0) textSent = true;
+        if (texts.failed > 0) textFailed = true;
       }
       owed = await owedAllClear(db, report);
       const pending = owed.filter((personId) => !tried.has(personId));
@@ -627,8 +628,8 @@ export async function sendMissingDiverAllClear(
         owed = await owedAllClear(db, report);
       }
       // A call that tried nobody leaves the report as it reads.
-      if (tried.size > 0 || textCount.sent > 0) {
-        outcome = owed.length === 0 && textCount.failed === 0 ? "sent" : "partial";
+      if (tried.size > 0 || textSent) {
+        outcome = owed.length === 0 && !textFailed ? "sent" : "partial";
         await db
           .update(incidentReports)
           .set({ missingAllClearSentAt: outcome === "sent" ? nowDate() : null })

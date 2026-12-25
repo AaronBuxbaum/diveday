@@ -103,6 +103,7 @@ function SavedPersonButton({
       <TapButton
         disabled={disabled || pending || deck?.held === true}
         aria-busy={pending}
+        data-deck-held={deck?.held ? "" : undefined}
         className={buttonClass({ size: "deck", className: "w-full" })}
         onClick={async (event) => {
           if (wasMultiTouch()) {
