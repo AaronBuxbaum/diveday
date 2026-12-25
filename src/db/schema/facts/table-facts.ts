@@ -2,7 +2,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 
 type RetentionFate = "window" | { unbounded: string } | { outside: string };
 type ExportFate = "file" | { foldedInto: string } | { excluded: string };
-type ErasureFate = "swept" | { kept: string } | { outside: string };
+type ErasureFate = "swept" | { kept: string; outside?: never } | { outside: string; kept?: never };
 
 type Moved = { merge: "move"; singleton?: true };
 type Refused = { merge: "refuse"; withoutShop?: true };

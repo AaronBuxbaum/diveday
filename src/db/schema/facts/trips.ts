@@ -40,7 +40,7 @@ export const tripsFacts = {
       diversToldMeetingPoint:
         "a notice still owed to divers after a move; a re-imported departure has told nobody anything",
       backOnUntoldAt:
-        "a notice still owed to divers after a move; a re-imported departure has told nobody anything",
+        "a notice still owed to divers after a called-off departure is back on; a re-imported departure has told nobody anything",
       isRehearsal:
         "a rehearsal is never exported, so it would read false on every row (ADR 20261012-rehearsal-departures)",
     },

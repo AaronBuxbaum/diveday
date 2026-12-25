@@ -62,7 +62,7 @@ export const notificationsFacts = {
     exportWithout: {
       emailMessageId: "threading plumbing",
       inReplyToDeliveryId: "threading plumbing",
-      assistedAt: "threading plumbing",
+      assistedAt: "when the Claude assist last read it, this installation's own state",
       threadSeq: "threading plumbing",
     },
     erasure: "swept",

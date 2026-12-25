@@ -67,7 +67,7 @@ export const diveDayFacts = {
       seq: "a database-wide tiebreak whose gaps count other shops' rows",
     },
     erasure: {
-      kept: "the captain's head count at a checkpoint: a number and the staffer who recorded it, with no diver column and no free text; the staffer is never erased",
+      kept: "the captain's head count at a checkpoint: a number and the staffer who recorded it, with no diver column and no free text; a current staffer is never erased, and a former one's name resolves to the anonymized one",
     },
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who entered the count on deck" },

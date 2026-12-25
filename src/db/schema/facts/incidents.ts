@@ -8,7 +8,8 @@ export const incidentsFacts = {
     exportWithout: {
       missingAlertLeaseUntil: "a send lease (H-20261016-missing-diver-report-alerts)",
       missingAlertLeaseToken: "a send lease (H-20261016-missing-diver-report-alerts)",
-      missingAllClearClaimedAt: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingAllClearClaimedAt:
+        "when the first all-clear was attempted, not proof of a send (H-20261016-missing-diver-report-alerts)",
       missingAllClearLeaseUntil: "a send lease (H-20261016-missing-diver-report-alerts)",
       missingAllClearLeaseToken: "a send lease (H-20261016-missing-diver-report-alerts)",
       missingSubjectRowId:

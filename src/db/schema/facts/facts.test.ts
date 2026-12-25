@@ -61,6 +61,8 @@ describe("table facts", () => {
     expectTypeOf<Omit<People, "notedByPersonId">>().not.toExtend<People>();
     expectTypeOf<Omit<Stated, "people">>().not.toExtend<Stated>();
     expectTypeOf<Omit<Stated, "erasure">>().not.toExtend<Stated>();
+    expectTypeOf<{ kept: string }>().toExtend<Stated["erasure"]>();
+    expectTypeOf<{ kept: string; outside: string }>().not.toExtend<Stated["erasure"]>();
     expectTypeOf<
       keyof NonNullable<Extract<Stated, { export: "file" }>["exportWithout"]>
     >().toEqualTypeOf<"id" | "personId" | "notedByPersonId" | "checkedBy">();
