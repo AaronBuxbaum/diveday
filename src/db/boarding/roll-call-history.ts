@@ -82,32 +82,32 @@ export async function recordedRollCallRows(
     ...divers,
     ...crew.map(({ personId, ...row }) => ({ ...row, bookingId: `crew:${personId}` })),
   ];
-  const scopes = new Map<string, typeof rows>();
+  const scopes = new Map<
+    string,
+    { checkpoint: (typeof rows)[number]["checkpoint"]; group: typeof rows }
+  >();
   for (const row of rows) {
     const key = `${row.tripId}/${row.bookingId}/${row.checkpoint}`;
-    const group = scopes.get(key) ?? [];
-    group.push(row);
-    scopes.set(key, group);
+    const scope = scopes.get(key) ?? { checkpoint: row.checkpoint, group: [] };
+    scope.group.push(row);
+    scopes.set(key, scope);
   }
-  return [...scopes.values()].flatMap((group) => {
-    const first = group[0];
-    if (!first) return [];
+  return [...scopes.values()].flatMap(({ checkpoint, group }) => {
     const evidence = scopedCausalEvidence(
       group.map((row) => ({ ...row, meetingDay: row.day })),
-      first.checkpoint,
+      checkpoint,
     );
-    const frontier = new Set(foldRollCallEvidence(evidence, first.checkpoint).frontier);
+    const frontier = new Set(foldRollCallEvidence(evidence, checkpoint).frontier);
     return group
       .filter(
         (row) =>
-          frontier.has(canonicalRollCallEvidenceId(row)) &&
-          (row.statementStatus ?? row.status) !== "cleared",
+          frontier.has(canonicalRollCallEvidenceId(row)) && row.statementStatus !== "cleared",
       )
       .map((row) => ({
         tripId: row.tripId,
         bookingId: row.bookingId,
         checkpoint: row.checkpoint,
-        status: row.statementStatus ?? row.status,
+        status: row.statementStatus,
         occurredAt: row.occurredAt,
         createdAt: row.createdAt,
         seq: row.seq,

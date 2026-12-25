@@ -237,6 +237,47 @@ export function createTracker({ repo = repoSlug(), run = ghApi, log = console.lo
         .map(toPull);
     },
 
+    getPull(pullNumber) {
+      return get(`${base}/pulls/${number(pullNumber)}`);
+    },
+
+    listStacks() {
+      return get(`${base}/stacks?per_page=${PAGE_SIZE}`) ?? [];
+    },
+
+    listArtifactVersions(pullNumber) {
+      const artifacts = `${base}/pulls/${number(pullNumber)}/artifacts`;
+      return getAll(`${artifacts}?commit_oid=all`, 1000).flatMap((artifact) => {
+        const kept = [];
+        for (let page = 1; page <= MAX_PAGES; page += 1) {
+          const read = get(`${artifacts}/${artifact.number}?per_page=${PAGE_SIZE}&page=${page}`);
+          kept.push(...read.versions);
+          if (!read.has_next_page) break;
+        }
+        return kept.map(({ name, body, actor }) => ({ name, body, author: actor?.login ?? "" }));
+      });
+    },
+
+    putArtifact(pullNumber, name, fields, options) {
+      const path = `${base}/pulls/${number(pullNumber)}/artifacts/${encodeURIComponent(name)}`;
+      return write("PUT", path, fields, options);
+    },
+
+    setStatus(sha, fields, options) {
+      if (!/^[0-9a-f]{40}$/.test(sha)) throw new TrackerError(`not a commit: ${sha}`);
+      return write("POST", `${base}/statuses/${sha}`, fields, options);
+    },
+
+    dispatchOnMain(workflow, inputs, options) {
+      const run = write(
+        "POST",
+        `${base}/actions/workflows/${workflow}/dispatches`,
+        { ref: "main", inputs },
+        options,
+      );
+      return run?.html_url ?? null;
+    },
+
     /** Files an issue; returns `{ number, url }` (null under a dry run). */
     createIssue({ title, body, labels = [] }, options) {
       const created = write("POST", `${base}/issues`, { title, body, labels }, options);

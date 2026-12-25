@@ -3,6 +3,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { CARDS_HAND_FILLED } from "./hand-filled-cards";
+import { STAFF_HAND_FILLED } from "./hand-filled-staff";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -104,6 +105,22 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["trips/back-on-notices.ts:backOnOffer", (p) => [p.shop.id, p.values.backOnTripId]],
+  [
+    "trips/back-on-notices.ts:holdBackOnNotice",
+    (p) => [{ shopId: p.shop.id, tripId: p.values.backOnTripId, actorPersonId: null }],
+  ],
+  [
+    "trips/back-on-notices.ts:sendBackOnNotices",
+    (p) => [
+      p.shop.id,
+      {
+        kind: "back_on_notice",
+        tripId: p.values.backOnTripId,
+        backOnAt: instance(p.values.now, Date).toISOString(),
+      },
+    ],
+  ],
   [
     "boarding/incident-alert-recipients.ts:claimAllClearText",
     (p) => [{ id: p.values.reportId, shopId: p.shop.id }, p.values.targetOwnerId],
@@ -161,8 +178,8 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
-  ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
-  ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
+  ["training/course-forms-sign.ts:recordPaperCourseForm", paperCourseForm],
+  ["training/course-forms-sign.ts:writePaperCourseForm", paperCourseForm],
   [
     "trips/trips-crew.ts:applyTripCrewChange",
     (p) => [
@@ -333,6 +350,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
+  ...STAFF_HAND_FILLED,
   [
     "waivers/waivers-requests.ts:refusalHoldsSend",
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],

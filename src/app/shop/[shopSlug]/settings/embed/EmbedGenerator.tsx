@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { useFrameLoaded } from "@/components/use-frame-loaded";
+import { useQrDataUrl } from "@/components/use-qr-data-url";
 import { localeEndonym } from "@/i18n/language-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -37,7 +39,6 @@ function sameOriginPath(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
-// length-ok: over the limit when the rule was set
 export function EmbedGenerator({
   origin,
   shopSlug,
@@ -72,10 +73,7 @@ export function EmbedGenerator({
   const [look, setLook] = useState<EmbedLook>("site");
   const [lang, setLang] = useState<string>("auto");
   const [partner, setPartner] = useState("");
-  // Which frame has finished loading.
-  const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
-  const previewFrameRef = useRef<HTMLIFrameElement>(null);
-  const ids = { kind: useId(), look: useId(), language: useId() };
+  const kindName = useId();
 
   const options = { look, lang, show: show || null };
   // The QR code can point at one boat too — the counter's code for tonight's
@@ -114,37 +112,6 @@ export function EmbedGenerator({
         ),
       )
     : null;
-  const frameKey = `${kind}-${show}-${lang}-${look}`;
-  const frameLoaded = loadedFrame === frameKey;
-  // Every other preview is drawn at once; a framed widget waits for its load.
-  const previewDrawn = !isOneOf(FRAMED, kind) || frameLoaded;
-
-  // A same-origin frame can finish before this Client Component hydrates,
-  // before React has attached its onLoad handler. Check once after hydration
-  // and listen natively for loads that finish after the effect runs.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const frame = previewFrameRef.current;
-    if (!frame || !frameUrl) return;
-    const expectedPath = new URL(frameUrl, window.location.href).pathname;
-    const markLoaded = () => {
-      try {
-        const document = frame.contentDocument;
-        if (
-          document?.readyState === "complete" &&
-          new URL(document.URL).pathname === expectedPath
-        ) {
-          setLoadedFrame(frameKey);
-        }
-      } catch {
-        // Cross-origin frames keep using the onLoad event below.
-      }
-    };
-    markLoaded();
-    frame.addEventListener("load", markLoaded);
-    return () => frame.removeEventListener("load", markLoaded);
-  }, [frameKey, frameUrl]);
-
   return (
     <div className="space-y-10">
       <SectionCard padding="lg" title={t("settings.embed.what")}>
@@ -154,35 +121,17 @@ export function EmbedGenerator({
               <EmbedKindChoices
                 kind={kind}
                 kinds={kinds}
-                name={ids.kind}
+                name={kindName}
                 onChange={(next) => setSubject(withKind(subject, next))}
               />
 
               {needsShow ? (
-                <Field
-                  label={t("settings.embed.shows")}
-                  description={showMissing ? t("settings.embed.showRequired") : undefined}
-                >
-                  <select
-                    value={show}
-                    onChange={(event) => setSubject({ kind, show: event.target.value })}
-                    className={controlClass}
-                    required={kind === "departure"}
-                  >
-                    <option value="">
-                      {kind === "departure"
-                        ? t("settings.embed.showDeparture")
-                        : kind === "courses"
-                          ? t("settings.embed.showAllCourses")
-                          : t("settings.embed.showEverything")}
-                    </option>
-                    {choices.map((choice) => (
-                      <option key={choice.id} value={choice.id}>
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <ShowField
+                  subject={subject}
+                  setSubject={setSubject}
+                  missing={showMissing}
+                  choices={choices}
+                />
               ) : null}
 
               {kind === "partner" ? (
@@ -205,102 +154,25 @@ export function EmbedGenerator({
                 // **One column.** Side by side in this 26rem column each field had 200px, and the
                 // select cut "Follow the visitor's browser" at "br"; the 54px Look track also stood
                 // beside the 44px select.
-                <FieldGrid columns={1}>
-                  <Field
-                    label={t("settings.embed.look")}
-                    hint={look === "site" ? t("settings.embed.lookNote") : undefined}
-                    group
-                  >
-                    <div className={`${segmentedTrackClass}`}>
-                      {(["site", "light"] as const).map((value) => (
-                        <label
-                          key={value}
-                          className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 text-sm has-[:focus-visible]:focus-ring ${segmentClass(
-                            { selected: look === value },
-                          )}`}
-                        >
-                          <input
-                            type="radio"
-                            name={`${ids.look}-look`}
-                            value={value}
-                            checked={look === value}
-                            onChange={() => setLook(value)}
-                            className="sr-only"
-                          />
-                          {value === "site"
-                            ? t("settings.embed.lookSite")
-                            : t("settings.embed.lookLight")}
-                        </label>
-                      ))}
-                    </div>
-                  </Field>
-                  <Field label={t("settings.embed.language")} htmlFor={ids.language}>
-                    <select
-                      id={ids.language}
-                      value={lang}
-                      onChange={(event) => setLang(event.target.value)}
-                      className={`${controlClass}`}
-                    >
-                      <option value="auto">{t("settings.embed.languageAuto")}</option>
-                      {locales.map((locale) => (
-                        <option key={locale} value={locale}>
-                          {localeEndonym(locale)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </FieldGrid>
+                <LookAndLanguage
+                  look={look}
+                  setLook={setLook}
+                  lang={lang}
+                  setLang={setLang}
+                  locales={locales}
+                />
               ) : null}
             </div>
 
             {!showMissing ? (
-              <div className="@container">
-                <p className={`mb-2 text-sm font-medium ${previewDrawn ? "" : "sr-only"}`}>
-                  {t("settings.embed.preview")}
-                </p>
-                <div
-                  className={
-                    previewDrawn ? "rounded-panel border border-border bg-surface-sunken p-3" : ""
-                  }
-                >
-                  {isOneOf(FRAMED, kind) ? (
-                    // Under 28rem (a phone) the widget is not drawn small: it
-                    // opens at full size in a tab of its own instead.
-                    <>
-                      <iframe
-                        ref={previewFrameRef}
-                        key={frameKey}
-                        title={t("settings.embed.preview")}
-                        src={frameUrl ?? undefined}
-                        onLoad={() => setLoadedFrame(frameKey)}
-                        className={`hidden w-full rounded-lg border-0 bg-surface @md:block ${
-                          frameLoaded ? "h-[480px]" : "pointer-events-none h-0 opacity-0"
-                        }`}
-                      />
-                      <div className="flex items-center justify-center py-8 @md:hidden">
-                        <a
-                          href={frameUrl ?? undefined}
-                          target="_blank"
-                          rel="noopener"
-                          className={buttonClass({ variant: "secondary" })}
-                        >
-                          {t("settings.embed.openPreview")}
-                        </a>
-                      </div>
-                    </>
-                  ) : kind === "qr" ? (
-                    <QrPreview target={target} shopSlug={shopSlug} />
-                  ) : kind === "partner" ? (
-                    <p className="break-all py-4 text-sm">{partnerUrl}</p>
-                  ) : (
-                    <div className="flex items-center justify-center py-8">
-                      <a href={target} target="_blank" rel="noopener" className={buttonClass()}>
-                        {t("settings.embed.bookButton.buttonText")}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <EmbedPreview
+                kind={kind}
+                frameUrl={frameUrl}
+                frameKey={`${kind}-${show}-${lang}-${look}`}
+                target={target}
+                partnerUrl={partnerUrl}
+                shopSlug={shopSlug}
+              />
             ) : null}
           </div>
         </div>
@@ -313,18 +185,7 @@ export function EmbedGenerator({
 
 function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
   const t = useStaffTranslations();
-  const [qr, setQr] = useState<string | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let cancelled = false;
-    void import("qrcode").then(async (QRCode) => {
-      const url = await QRCode.toDataURL(target, { margin: 1, width: 240 });
-      if (!cancelled) setQr(url);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [target]);
+  const qr = useQrDataUrl(target);
   return (
     <div className="flex flex-col items-center gap-3 py-4">
       {qr ? (
@@ -402,5 +263,177 @@ function SnippetCards({
         failedLabel={t("settings.embed.snippetField.failed")}
       />
     </SectionCard>
+  );
+}
+
+function LookAndLanguage({
+  look,
+  setLook,
+  lang,
+  setLang,
+  locales,
+}: {
+  look: EmbedLook;
+  setLook: (look: EmbedLook) => void;
+  lang: string;
+  setLang: (lang: string) => void;
+  locales: readonly DiverLocale[];
+}) {
+  const t = useStaffTranslations();
+  const ids = { look: useId(), language: useId() };
+  return (
+    <FieldGrid columns={1}>
+      <Field
+        label={t("settings.embed.look")}
+        hint={look === "site" ? t("settings.embed.lookNote") : undefined}
+        group
+      >
+        <div className={`${segmentedTrackClass}`}>
+          {(["site", "light"] as const).map((value) => (
+            <label
+              key={value}
+              className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center px-3 text-sm has-[:focus-visible]:focus-ring ${segmentClass(
+                { selected: look === value },
+              )}`}
+            >
+              <input
+                type="radio"
+                name={`${ids.look}-look`}
+                value={value}
+                checked={look === value}
+                onChange={() => setLook(value)}
+                className="sr-only"
+              />
+              {value === "site" ? t("settings.embed.lookSite") : t("settings.embed.lookLight")}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field label={t("settings.embed.language")} htmlFor={ids.language}>
+        <select
+          id={ids.language}
+          value={lang}
+          onChange={(event) => setLang(event.target.value)}
+          className={`${controlClass}`}
+        >
+          <option value="auto">{t("settings.embed.languageAuto")}</option>
+          {locales.map((locale) => (
+            <option key={locale} value={locale}>
+              {localeEndonym(locale)}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function ShowField({
+  subject,
+  setSubject,
+  missing,
+  choices,
+}: {
+  subject: EmbedSubject;
+  setSubject: (subject: EmbedSubject) => void;
+  missing: boolean;
+  choices: readonly { id: string; label: string }[];
+}) {
+  const t = useStaffTranslations();
+  const { kind, show } = subject;
+  return (
+    <Field
+      label={t("settings.embed.shows")}
+      description={missing ? t("settings.embed.showRequired") : undefined}
+    >
+      <select
+        value={show}
+        onChange={(event) => setSubject({ kind, show: event.target.value })}
+        className={controlClass}
+        required={kind === "departure"}
+      >
+        <option value="">
+          {kind === "departure"
+            ? t("settings.embed.showDeparture")
+            : kind === "courses"
+              ? t("settings.embed.showAllCourses")
+              : t("settings.embed.showEverything")}
+        </option>
+        {choices.map((choice) => (
+          <option key={choice.id} value={choice.id}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function EmbedPreview({
+  kind,
+  frameUrl,
+  frameKey,
+  target,
+  partnerUrl,
+  shopSlug,
+}: {
+  kind: EmbedKind;
+  frameUrl: string | null;
+  frameKey: string;
+  target: string;
+  partnerUrl: string;
+  shopSlug: string;
+}) {
+  const t = useStaffTranslations();
+  const { frameRef, loaded: frameLoaded, onLoad } = useFrameLoaded(frameKey, frameUrl);
+  // Every other preview is drawn at once; a framed widget waits for its load.
+  const previewDrawn = !isOneOf(FRAMED, kind) || frameLoaded;
+
+  return (
+    <div className="@container">
+      <p className={`mb-2 text-sm font-medium ${previewDrawn ? "" : "sr-only"}`}>
+        {t("settings.embed.preview")}
+      </p>
+      <div
+        className={previewDrawn ? "rounded-panel border border-border bg-surface-sunken p-3" : ""}
+      >
+        {isOneOf(FRAMED, kind) ? (
+          // Under 28rem (a phone) the widget is not drawn small: it
+          // opens at full size in a tab of its own instead.
+          <>
+            <iframe
+              ref={frameRef}
+              key={frameKey}
+              title={t("settings.embed.preview")}
+              src={frameUrl ?? undefined}
+              onLoad={onLoad}
+              className={`hidden w-full rounded-lg border-0 bg-surface @md:block ${
+                frameLoaded ? "h-[480px]" : "pointer-events-none h-0 opacity-0"
+              }`}
+            />
+            <div className="flex items-center justify-center py-8 @md:hidden">
+              <a
+                href={frameUrl ?? undefined}
+                target="_blank"
+                rel="noopener"
+                className={buttonClass({ variant: "secondary" })}
+              >
+                {t("settings.embed.openPreview")}
+              </a>
+            </div>
+          </>
+        ) : kind === "qr" ? (
+          <QrPreview target={target} shopSlug={shopSlug} />
+        ) : kind === "partner" ? (
+          <p className="break-all py-4 text-sm">{partnerUrl}</p>
+        ) : (
+          <div className="flex items-center justify-center py-8">
+            <a href={target} target="_blank" rel="noopener" className={buttonClass()}>
+              {t("settings.embed.bookButton.buttonText")}
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

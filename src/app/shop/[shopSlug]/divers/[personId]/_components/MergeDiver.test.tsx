@@ -6,6 +6,8 @@ import type { DiverMergeCandidate } from "@/db/people/diver-merge-preview";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { MergeDiver } from "./MergeDiver";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const candidates = [
@@ -70,7 +72,7 @@ describe("the possible duplicates panel", () => {
     );
     expect(screen.queryByRole("link", { name: "Compare with Diver 6" })).toBeNull();
     expect(screen.queryByText("Diver 6")).toBeNull();
-    expect(screen.getByRole("button", { name: "Show more" })).toBeVisible();
+    expect(screen.getByRole("button", { name: staff("divers.merge.showMore") })).toBeVisible();
   });
 
   it("reveals candidate six by pointer with its reason and comparison link", async () => {
@@ -78,13 +80,13 @@ describe("the possible duplicates panel", () => {
     const many = manyCandidates();
     renderPanel(many);
 
-    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: staff("divers.merge.showMore") }));
 
     const links = screen.getAllByRole("link", { name: /Compare with/ });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(
       many.map((candidate) => `/shop/blue-mantis/divers/${personId}/merge/${candidate.id}`),
     );
-    expect(screen.getAllByText("Same phone number")).toHaveLength(8);
+    expect(screen.getAllByText(staff("divers.merge.samePhone"))).toHaveLength(8);
     expect(screen.getByRole("link", { name: "Compare with Diver 6" })).toHaveFocus();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
@@ -96,7 +98,7 @@ describe("the possible duplicates panel", () => {
       const user = userEvent.setup();
       renderPanel(manyCandidates());
       for (let index = 0; index < 6; index += 1) await user.tab();
-      expect(screen.getByRole("button", { name: "Show more" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: staff("divers.merge.showMore") })).toHaveFocus();
 
       await user.keyboard(key);
 
@@ -110,10 +112,10 @@ describe("the possible duplicates panel", () => {
     const many = manyCandidates(13);
     renderPanel(many);
 
-    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: staff("divers.merge.showMore") }));
     expect(screen.getAllByRole("link", { name: /Compare with/ })).toHaveLength(10);
     expect(screen.queryByRole("link", { name: "Compare with Diver 11" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: staff("divers.merge.showMore") }));
 
     expect(
       screen
@@ -148,7 +150,7 @@ describe("the possible duplicates panel", () => {
     const user = userEvent.setup();
     const many = manyCandidates();
     const { rerender } = renderPanel(many);
-    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: staff("divers.merge.showMore") }));
     const first = screen.getByRole("link", { name: "Compare with Diver 1" });
     first.focus();
 
@@ -169,7 +171,7 @@ describe("the possible duplicates panel", () => {
     const user = userEvent.setup();
     const many = manyCandidates();
     const { rerender } = renderPanel(many);
-    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: staff("divers.merge.showMore") }));
     expect(screen.getAllByRole("link", { name: /Compare with/ })).toHaveLength(8);
 
     rerender(
@@ -182,7 +184,7 @@ describe("the possible duplicates panel", () => {
     );
 
     expect(screen.getAllByRole("link", { name: /Compare with/ })).toHaveLength(5);
-    expect(screen.getByRole("button", { name: "Show more" })).toBeVisible();
+    expect(screen.getByRole("button", { name: staff("divers.merge.showMore") })).toBeVisible();
   });
 
   it("lets a long address wrap rather than widen the page", () => {
@@ -198,7 +200,7 @@ describe("the possible duplicates panel", () => {
   it("says why each record was offered", () => {
     renderPanel();
     expect(screen.getByText("Same email · Same name and date of birth")).toBeVisible();
-    expect(screen.getByText("Same phone number")).toBeVisible();
+    expect(screen.getByText(staff("divers.merge.samePhone"))).toBeVisible();
   });
 
   /**

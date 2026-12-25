@@ -6,6 +6,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { text } from "@/test/narrow";
 import { BackupsSection } from "./BackupsSection";
 
+const staff = staffTranslator("en-US");
+
 // The section posts to three server actions; rendering it needs only their
 // identity, never their database.
 vi.mock("../actions", () => ({
@@ -136,7 +138,7 @@ const DESTINATION: ShopBackupDestination = {
 describe("BackupsSection's destination summary", () => {
   it("keeps identifiers in closed destination details while showing last successful delivery", () => {
     const { container } = renderSection("en-US", [], DESTINATION);
-    const details = screen.getByText("Destination details").closest("details");
+    const details = screen.getByText(staff("backup.form.details")).closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(screen.getByText(/Last successful delivery/)).toBeVisible();
     expect(container.querySelector('input[name="accessKeyId"]')?.closest("details")).toBe(details);
@@ -145,7 +147,9 @@ describe("BackupsSection's destination summary", () => {
 
   it("opens destination setup when no destination exists", () => {
     renderSection("en-US");
-    expect(screen.getByText("Destination details").closest("details")).toHaveAttribute("open");
+    expect(screen.getByText(staff("backup.form.details")).closest("details")).toHaveAttribute(
+      "open",
+    );
   });
 });
 

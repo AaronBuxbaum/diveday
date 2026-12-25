@@ -6,12 +6,14 @@ import { renderStaff } from "@/test/staff-intl";
 import { StaffingMyWeek } from "./StaffingMyWeek";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 describe("the phone calendar", () => {
   it("draws seven day cells, today open, each a link that keeps the day in the URL", () => {
     renderWeek();
-    const nav = screen.getByRole("navigation", { name: "Who’s working" });
+    const nav = screen.getByRole("navigation", { name: staff("staffing.week.ariaLabel") });
     const cells = within(nav).getAllByRole("link");
     expect(cells).toHaveLength(7);
     const open = cells.find((cell) => cell.getAttribute("aria-current") === "date");
@@ -27,12 +29,12 @@ describe("the phone calendar", () => {
 
   it("opens the day the reader chose and says so when it holds nothing", () => {
     renderWeek({ dayParam: "2026-08-25" });
-    const nav = screen.getByRole("navigation", { name: "Who’s working" });
+    const nav = screen.getByRole("navigation", { name: staff("staffing.week.ariaLabel") });
     const open = within(nav)
       .getAllByRole("link")
       .find((cell) => cell.getAttribute("aria-current") === "date");
     expect(open).toHaveAttribute("href", expect.stringContaining("day=2026-08-25"));
-    expect(screen.getByText("Nothing scheduled this day")).toBeVisible();
+    expect(screen.getByText(staff("staffing.week.emptyDay"))).toBeVisible();
   });
 });
 
@@ -96,6 +98,6 @@ describe("your week on the Shifts tab", () => {
 
   it("marks a day off waiting for an owner as waiting", () => {
     render_([away("pending")], true);
-    expect(screen.getAllByText("Waiting for an OK").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(staff("staffing.mine.statusPending")).length).toBeGreaterThan(0);
   });
 });

@@ -34,7 +34,6 @@ const METHODS = ["cash", "card_machine", "bank_transfer", "other"] as const;
 const WALK_IN = "walk-in";
 
 /** A due amount and an already-received receipt are distinct, with one preserved item draft. */
-// length-ok: over the limit when the rule was set
 export function PurchaseForm({
   attemptId,
   currency,
@@ -64,29 +63,7 @@ export function PurchaseForm({
       <input type="hidden" name="lineItemCount" value={rows.length} />
       <fieldset disabled={pending} className="space-y-6">
         {canCreateDue ? (
-          <ChoiceFieldset
-            legend={t("orders.purchase.entryType")}
-            bodyClassName="mt-2 flex flex-wrap gap-2"
-          >
-            <ChoicePill
-              type="radio"
-              name="intent"
-              value="received"
-              checked={!due}
-              onChange={() => setIntent("received")}
-            >
-              {t("orders.purchase.received")}
-            </ChoicePill>
-            <ChoicePill
-              type="radio"
-              name="intent"
-              value="due"
-              checked={due}
-              onChange={() => setIntent("due")}
-            >
-              {t("orders.localDue.open")}
-            </ChoicePill>
-          </ChoiceFieldset>
+          <IntentChoice due={due} setIntent={setIntent} />
         ) : (
           <input type="hidden" name="intent" value="received" />
         )}
@@ -145,51 +122,7 @@ export function PurchaseForm({
             <p className="text-sm text-muted">{t("orders.purchase.dueHelp")}</p>
           </>
         ) : null}
-        <ChoiceFieldset
-          legend={t("orders.purchase.paymentHeading")}
-          bodyClassName="mt-3 space-y-4"
-          hidden={due}
-          disabled={due}
-        >
-          <Field label={t("orders.purchase.method")}>
-            <select name="collection" className={controlClass}>
-              {METHODS.map((value) => (
-                <option key={value} value={value}>
-                  {t(`orders.collection.${value}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <FieldGrid columns={2}>
-            <Field
-              label={t("orders.purchase.tax")}
-              description={t("orders.purchase.taxHint")}
-              hint={t("orders.new.noteHint")}
-            >
-              <input
-                name="tax"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step={step}
-                className={controlClass}
-              />
-            </Field>
-            <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
-              <input
-                name="tip"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step={step}
-                className={controlClass}
-              />
-            </Field>
-            <Field label={t("orders.purchase.reference")} hint={t("orders.new.noteHint")}>
-              <input name="receiptReference" type="text" maxLength={100} className={controlClass} />
-            </Field>
-          </FieldGrid>
-        </ChoiceFieldset>
+        <PaymentFields hidden={due} step={step} />
         <Field label={t("orders.new.noteLabel")} hint={t("orders.new.noteHint")}>
           <input name="description" type="text" maxLength={200} className={controlClass} />
         </Field>
@@ -215,5 +148,91 @@ export function PurchaseForm({
         </button>
       </fieldset>
     </form>
+  );
+}
+
+function IntentChoice({
+  due,
+  setIntent,
+}: {
+  due: boolean;
+  setIntent: (intent: "received" | "due") => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <ChoiceFieldset
+      legend={t("orders.purchase.entryType")}
+      bodyClassName="mt-2 flex flex-wrap gap-2"
+    >
+      <ChoicePill
+        type="radio"
+        name="intent"
+        value="received"
+        checked={!due}
+        onChange={() => setIntent("received")}
+      >
+        {t("orders.purchase.received")}
+      </ChoicePill>
+      <ChoicePill
+        type="radio"
+        name="intent"
+        value="due"
+        checked={due}
+        onChange={() => setIntent("due")}
+      >
+        {t("orders.localDue.open")}
+      </ChoicePill>
+    </ChoiceFieldset>
+  );
+}
+
+function PaymentFields({ hidden, step }: { hidden: boolean; step: string }) {
+  const t = useStaffTranslations();
+  return (
+    <ChoiceFieldset
+      legend={t("orders.purchase.paymentHeading")}
+      bodyClassName="mt-3 space-y-4"
+      hidden={hidden}
+      disabled={hidden}
+    >
+      <Field label={t("orders.purchase.method")}>
+        <select name="collection" className={controlClass}>
+          {METHODS.map((value) => (
+            <option key={value} value={value}>
+              {t(`orders.collection.${value}`)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <FieldGrid columns={2}>
+        <Field
+          label={t("orders.purchase.tax")}
+          description={t("orders.purchase.taxHint")}
+          hint={t("orders.new.noteHint")}
+        >
+          <input
+            name="tax"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={step}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
+          <input
+            name="tip"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={step}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("orders.purchase.reference")} hint={t("orders.new.noteHint")}>
+          <input name="receiptReference" type="text" maxLength={100} className={controlClass} />
+        </Field>
+      </FieldGrid>
+    </ChoiceFieldset>
   );
 }

@@ -2,11 +2,14 @@
 
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { aTrip, type TripOverrides } from "@/test/trip";
 import { BookSpotSection } from "./BookSpotSection";
 import { TripFullSection } from "./TripFullSection";
+
+const diver = diverTranslator("en-US");
 
 /**
  * The per-diver price on the booking form is a list price, so it follows `shops.currency` — Ingrid
@@ -473,7 +476,7 @@ describe("BookSpotSection tax disclosure", () => {
     );
 
     expect(screen.getByText("Tax")).toBeInTheDocument();
-    expect(screen.getByText("added at checkout")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.money.taxAtCheckout"))).toBeInTheDocument();
   });
 
   it("says nothing about tax when the shop handles it outside DiveDay", () => {
@@ -549,9 +552,7 @@ describe("TripFullSection — the shop's own better answer", () => {
   // Two joiners from one couple, each "party of 2", read as four seats of demand.
   it("says one joiner is enough for the whole party", () => {
     renderFull();
-    expect(
-      screen.getByText("One of you is enough: join once for the whole group."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.waitlistPartyHint"))).toBeInTheDocument();
   });
 
   it("lets a party wait together, asking only the lead's details (fourth review, item 34)", () => {
@@ -616,12 +617,12 @@ describe("BookSpotSection on the demo's test-mode checkout", () => {
     renderPay("test-mode");
     expect(screen.getByText(/Pay with the card 4242 4242 4242 4242/)).toBeInTheDocument();
     expect(screen.getByText(/Nothing is charged\./)).toBeInTheDocument();
-    expect(screen.queryByText("You’ll finish paying on a secure Stripe page.")).toBeNull();
+    expect(screen.queryByText(diver("booking.stripeHint"))).toBeNull();
   });
 
   it("says nothing about test mode on a shop's own checkout", () => {
     renderPay(true);
-    expect(screen.getByText("You’ll finish paying on a secure Stripe page.")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.stripeHint"))).toBeInTheDocument();
     expect(screen.queryByText(/4242/)).toBeNull();
   });
 });
@@ -638,7 +639,9 @@ describe("TripFullSection with the wait list off", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Join the wait list" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Find another trip" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: diver("booking.findAnotherTrip") }),
+    ).toBeInTheDocument();
   });
 
   it("draws the join form while on", () => {
@@ -657,7 +660,9 @@ describe("TripFullSection with the wait list off", () => {
     renderDiver(
       <TripFullSection shopSlug="reef-shop" trip={trip({ booked: 8 })} tripRef={tripRef} />,
     );
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("This boat’s full");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      diver("booking.fullHeading"),
+    );
     expect(screen.queryByText(/isn’t going anywhere/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Name" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Email" })).toBeInTheDocument();
@@ -665,7 +670,7 @@ describe("TripFullSection with the wait list off", () => {
     expect(screen.queryByText(/you agree to texts/i)).toBeNull();
     expect(document.querySelector('select[name="certificationLevel"]')).toBeNull();
     expect(screen.queryByRole("link", { name: /last-minute list/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Find another trip" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("booking.findAnotherTrip") })).toBeNull();
   });
 });
 
@@ -696,10 +701,10 @@ describe("course enrollment wording", () => {
           }}
         />,
       );
-      expect(screen.getByRole("heading", { name: "Enroll in this course" })).toBeVisible();
+      expect(screen.getByRole("heading", { name: diver("booking.courseHeading") })).toBeVisible();
       expect(
         screen.getByRole("button", {
-          name: payAtBooking ? "Enroll and pay" : "Enroll",
+          name: payAtBooking ? diver("booking.enrollAndPay") : "Enroll",
         }),
       ).toBeVisible();
     },
@@ -725,14 +730,18 @@ describe("the booking decision beside its button", () => {
         }}
       />,
     );
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent("1 person");
-    fireEvent.click(screen.getByRole("button", { name: "More people" }));
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent("2 people");
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent(
-      "$190 due at the shop",
-    );
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("1 person");
+    fireEvent.click(screen.getByRole("button", { name: diver("party.morePeople") }));
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("2 people");
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("$190 due at the shop");
     expect(screen.getByRole("button", { name: "Book 2 seats" })).toBeInTheDocument();
-    expect(screen.getByText("Nothing is charged now.")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.payLater"))).toBeInTheDocument();
   });
 });
 
@@ -756,9 +765,9 @@ it("explains a party that cannot fit instead of silently promising its requested
   );
   expect(screen.getByText("Your party has 4 people; 2 seats are available.")).toBeInTheDocument();
   expect(screen.getByRole("group", { name: "People" })).toContainElement(
-    screen.getByRole("button", { name: "More people" }),
+    screen.getByRole("button", { name: diver("party.morePeople") }),
   );
-  expect(screen.getByRole("button", { name: "More people" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: diver("party.morePeople") })).toBeDisabled();
   expect(screen.getByRole("textbox", { name: "Diver 2 name" })).toBeInTheDocument();
 });
 

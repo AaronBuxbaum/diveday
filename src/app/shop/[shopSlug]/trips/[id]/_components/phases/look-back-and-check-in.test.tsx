@@ -84,10 +84,14 @@ it("keeps a door for an alert or a known not-back when the roll call cannot be r
   });
   const { unmount } = render(await LookBackCloseOut({ record, cancelled: false, notBack: 0 }));
   expect(screen.getByText("1 missing-diver alert is open.")).toBeVisible();
-  expect(screen.getByRole("link", { name: "Review Wrapped up" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: t("trips.clock.wrapped.lookBackWarning") }),
+  ).toBeVisible();
   unmount();
   reads.view.mockResolvedValue({ status: "unavailable" });
   reads.rentals.mockResolvedValue([{ personName: "Ana" }]);
   render(await LookBackCloseOut({ record, cancelled: false, notBack: 1 }));
-  expect(screen.getByRole("link", { name: "Review Wrapped up" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: t("trips.clock.wrapped.lookBackWarning") }),
+  ).toBeVisible();
 });

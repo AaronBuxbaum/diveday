@@ -1599,6 +1599,7 @@
       "trip_reminder_24h": "La noche antes",
       "trip_conditions_hold": "Espera por condiciones",
       "trip_going": "Se levanta la espera",
+      "trip_back_on": "Salida reactivada",
       "trip_blowout": "Cancelación por el tiempo",
       "trip_minimum_not_met": "Cancelada: no llegó al mínimo",
       "trip_recap": "Después de bucear"

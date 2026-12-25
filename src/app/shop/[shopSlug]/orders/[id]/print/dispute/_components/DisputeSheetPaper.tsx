@@ -38,7 +38,6 @@ const METHOD_KEYS: Record<DisputeSignatureMethod, StaffMessageKey> = {
  * appear is decided in `assembleDisputeSheet` (src/features/money/dispute-sheet/rules.ts), so it
  * cannot show a medical answer it never receives. Pure, and holds no control.
  */
-// length-ok: over the limit when the rule was set
 export function DisputeSheetPaper({
   sheet,
   t,
@@ -52,7 +51,7 @@ export function DisputeSheetPaper({
 }) {
   const dateTime = (date: Date) => formatDateTimeTz(date, locale, timezone);
   const money = (cents: number) => formatMoneyCents(cents, sheet.order.currency, locale);
-  const { order, waiver, checkIn } = sheet;
+  const { waiver, checkIn } = sheet;
 
   return (
     <div className="space-y-10">
@@ -73,53 +72,7 @@ export function DisputeSheetPaper({
         </p>
       </header>
 
-      <section aria-labelledby="dispute-order-heading">
-        <h2 id="dispute-order-heading" className={SECTION_TITLE_CLASS}>
-          {t("disputeSheet.orderHeading")}
-        </h2>
-        <p className="mt-2 text-sm">
-          {t("disputeSheet.orderStatus", {
-            description: order.description || t("orders.detail.fallbackDescription"),
-            status: ORDER_STATUS_TABLE[order.status]?.detailLabelKey
-              ? t(ORDER_STATUS_TABLE[order.status].detailLabelKey)
-              : order.status,
-          })}
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {t("disputeSheet.orderRaised", { date: dateTime(order.createdAt) })}
-          {order.paidAt ? (
-            <>
-              {" "}· {t("disputeSheet.orderPaid", { date: dateTime(order.paidAt) })}
-            </>
-          ) : null}
-        </p>
-        <ul className="mt-4 divide-y divide-border">
-          {byPlace(order.lines, (line) => (
-            <li className="flex items-baseline justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0 break-words">
-                {t("disputeSheet.lineKind", {
-                  description: line.description,
-                  kind:
-                    t(lineKindKey(line.kind)) + (line.quantity > 1 ? ` × ${line.quantity}` : ""),
-                })}
-              </span>
-              <span className="shrink-0 tabular-nums">
-                {money(line.unitAmountCents * line.quantity)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-3 space-y-1 text-sm">
-          {order.taxCents > 0 ? (
-            <Figure label={t("disputeSheet.tax")} value={money(order.taxCents)} />
-          ) : null}
-          <Figure label={t("disputeSheet.total")} value={money(order.totalCents)} strong />
-          <Figure label={t("disputeSheet.amountPaid")} value={money(order.amountPaidCents)} />
-          {order.refundedCents > 0 ? (
-            <Figure label={t("disputeSheet.refunded")} value={money(order.refundedCents)} />
-          ) : null}
-        </dl>
-      </section>
+      <DisputeOrder order={sheet.order} dateTime={dateTime} money={money} t={t} />
 
       <section aria-labelledby="dispute-waiver-heading">
         <h2 id="dispute-waiver-heading" className={SECTION_TITLE_CLASS}>
@@ -160,36 +113,7 @@ export function DisputeSheetPaper({
         </p>
       </section>
 
-      <section aria-labelledby="dispute-rollcall-heading">
-        <h2 id="dispute-rollcall-heading" className={SECTION_TITLE_CLASS}>
-          {t("disputeSheet.rollCallHeading")}
-        </h2>
-        <Table minWidth="36rem" shellClassName="mt-3">
-          <THead>
-            <Th>{t("disputeSheet.colCheckpoint")}</Th>
-            <Th>{t("disputeSheet.colResult")}</Th>
-            <Th>{t("disputeSheet.colRecorded")}</Th>
-          </THead>
-          <TBody>
-            {sheet.rollCall.map((row) => (
-              <tr key={row.checkpoint}>
-                <Td>{rollCallCheckpointText(t, row.checkpoint)}</Td>
-                <Td className={row.result === "not_recorded" ? "text-muted" : "font-medium"}>
-                  {t(RESULT_KEYS[row.result])}
-                </Td>
-                <Td muted>
-                  {row.at && row.recordedByName
-                    ? t(row.offline ? "disputeSheet.recordedOffline" : "disputeSheet.recordedBy", {
-                        date: dateTime(row.at),
-                        name: row.recordedByName,
-                      })
-                    : null}
-                </Td>
-              </tr>
-            ))}
-          </TBody>
-        </Table>
-      </section>
+      <DisputeRollCall rows={sheet.rollCall} dateTime={dateTime} t={t} />
 
       <section aria-labelledby="dispute-activity-heading">
         <h2 id="dispute-activity-heading" className={SECTION_TITLE_CLASS}>
@@ -228,5 +152,109 @@ function Figure({
       <dt className="text-muted">{label}</dt>
       <dd className={`tabular-nums ${strong ? "font-semibold" : "font-medium"}`}>{value}</dd>
     </div>
+  );
+}
+
+function DisputeOrder({
+  order,
+  dateTime,
+  money,
+  t,
+}: {
+  order: DisputeSheet["order"];
+  dateTime: (date: Date) => string;
+  money: (cents: number) => string;
+  t: StaffTranslator;
+}) {
+  return (
+    <section aria-labelledby="dispute-order-heading">
+      <h2 id="dispute-order-heading" className={SECTION_TITLE_CLASS}>
+        {t("disputeSheet.orderHeading")}
+      </h2>
+      <p className="mt-2 text-sm">
+        {t("disputeSheet.orderStatus", {
+          description: order.description || t("orders.detail.fallbackDescription"),
+          status: ORDER_STATUS_TABLE[order.status]?.detailLabelKey
+            ? t(ORDER_STATUS_TABLE[order.status].detailLabelKey)
+            : order.status,
+        })}
+      </p>
+      <p className="mt-1 text-sm text-muted">
+        {t("disputeSheet.orderRaised", { date: dateTime(order.createdAt) })}
+        {order.paidAt ? (
+          <>
+            {" "}· {t("disputeSheet.orderPaid", { date: dateTime(order.paidAt) })}
+          </>
+        ) : null}
+      </p>
+      <ul className="mt-4 divide-y divide-border">
+        {byPlace(order.lines, (line) => (
+          <li className="flex items-baseline justify-between gap-3 py-2 text-sm">
+            <span className="min-w-0 break-words">
+              {t("disputeSheet.lineKind", {
+                description: line.description,
+                kind: t(lineKindKey(line.kind)) + (line.quantity > 1 ? ` × ${line.quantity}` : ""),
+              })}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {money(line.unitAmountCents * line.quantity)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-3 space-y-1 text-sm">
+        {order.taxCents > 0 ? (
+          <Figure label={t("disputeSheet.tax")} value={money(order.taxCents)} />
+        ) : null}
+        <Figure label={t("disputeSheet.total")} value={money(order.totalCents)} strong />
+        <Figure label={t("disputeSheet.amountPaid")} value={money(order.amountPaidCents)} />
+        {order.refundedCents > 0 ? (
+          <Figure label={t("disputeSheet.refunded")} value={money(order.refundedCents)} />
+        ) : null}
+      </dl>
+    </section>
+  );
+}
+
+function DisputeRollCall({
+  rows,
+  dateTime,
+  t,
+}: {
+  rows: DisputeSheet["rollCall"];
+  dateTime: (date: Date) => string;
+  t: StaffTranslator;
+}) {
+  return (
+    <section aria-labelledby="dispute-rollcall-heading">
+      <h2 id="dispute-rollcall-heading" className={SECTION_TITLE_CLASS}>
+        {t("disputeSheet.rollCallHeading")}
+      </h2>
+      <Table minWidth="36rem" shellClassName="mt-3">
+        <THead>
+          <Th>{t("disputeSheet.colCheckpoint")}</Th>
+          <Th>{t("disputeSheet.colResult")}</Th>
+          <Th>{t("disputeSheet.colRecorded")}</Th>
+        </THead>
+        <TBody>
+          {rows.map((row) => (
+            <tr key={row.checkpoint}>
+              <Td>{rollCallCheckpointText(t, row.checkpoint)}</Td>
+              <Td className={row.result === "not_recorded" ? "text-muted" : "font-medium"}>
+                {t(RESULT_KEYS[row.result])}
+              </Td>
+              <Td muted>
+                {row.at && row.recordedByName
+                  ? t(row.offline ? "disputeSheet.recordedOffline" : "disputeSheet.recordedBy", {
+                      date: dateTime(row.at),
+                      name: row.recordedByName,
+                    })
+                  : null}
+              </Td>
+            </tr>
+          ))}
+        </TBody>
+      </Table>
+    </section>
   );
 }

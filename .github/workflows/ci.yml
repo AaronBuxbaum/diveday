@@ -191,56 +191,6 @@ jobs:
           STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
         run: node scripts/warn-untested-logic.mjs --base "${STACK_BASE_SHA:-origin/$BASE_REF}"
 
-  # The reviews a diff owes, and a plain sentence for each rule it loosens. Red means one is still
-  # owed: post it, then re-run this job alone, which reads the pull request live.
-  reviews:
-    name: Reviews
-    needs: [changes, stack-gate]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.stack-gate.outputs.run != 'false' }}
-    runs-on: ${{ fromJSON(needs.changes.outputs.runner || '"ubuntu-24.04"') }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_BODY: ${{ github.event.pull_request.body }}
-      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      BASE_REF: ${{ github.base_ref }}
-      # Where a stack left the default branch, so the layers under its top count; empty off a stack.
-      STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-      # Live, else the event's copy; passed through env and a file, never interpolated.
-      - name: Read the pull request body
-        run: gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-      - name: Pull request body names its reviews
-        run: |
-          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "${STACK_BASE_SHA:-origin/$BASE_REF}" --pr "$PR_NUMBER"
-          node scripts/review-proof.mjs --pr "$PR_NUMBER"
-      # The head is named by sha: the checked-out merge commit would count what main merged since.
-      - name: Rules changed
-        if: ${{ !cancelled() }}
-        run: |
-          # Judged by the base branch's copy, from a worktree of the base, so a pull request cannot
-          # edit the rule that reads it.
-          BASE_SHA="${STACK_BASE_SHA:-$(git rev-parse "origin/$BASE_REF")}"
-          if git cat-file -e "$BASE_SHA:scripts/check-referee-edits.mjs" 2>/dev/null; then
-            git worktree add --detach "$RUNNER_TEMP/judge" "$BASE_SHA" > /dev/null
-            cd "$RUNNER_TEMP/judge"
-          fi
-          node scripts/check-referee-edits.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "$BASE_SHA" --head "$PR_HEAD_SHA" --out "$GITHUB_WORKSPACE/.agent-out/referee-edits.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: referee-edits
-          path: .agent-out/referee-edits.json
-          if-no-files-found: ignore
-          retention-days: 30
-
   # Breakage drills on the changed lines of money and safety files (ADR
   # 20261122-diff-mutation-testing; docs/engineering/testing.md#breakage-drills): each changed
   # line is broken a few small ways (a flipped comparison, a skipped call, a dropped condition)
@@ -390,22 +340,23 @@ jobs:
           path: node_modules/.vitest-cache
           key: ${{ runner.os }}-${{ runner.arch }}-vitest-transforms-${{ github.sha }}
 
-  # Branch coverage on the safety-critical files may not drop (test review 2026-10-14, decision 6;
-  # ADR 20261015-coverage-and-mutation-testing). No second test run: the six shards above
-  # recorded coverage into their blob reports, and `--merge-reports` folds them into one
-  # json-summary, which `scripts/coverage-floors.mjs` holds to `scripts/coverage-floors.json`.
-  # A shard that failed still uploads its blob, but a red shard already fails the run, so this
-  # waits for all four to pass rather than reading a partial number as a fall.
+  # A safety file's branches stay tested (docs/agents/repo-checks/coverage-floors.md; ADR
+  # 20261015-coverage-and-mutation-testing). No second test run: the shards above recorded
+  # coverage into their blob reports, and `--merge-reports` folds them into one report.
+  # A red shard already fails the run, so this waits for all of them to pass.
   coverage-floors:
     name: Safety-file coverage floors
-    needs: [unit-tests, changes]
+    needs: [unit-tests, changes, stack-gate]
     if: ${{ !cancelled() && needs.unit-tests.result == 'success' && needs.changes.outputs.safety != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -413,14 +364,24 @@ jobs:
           path: .vitest/blob
           merge-multiple: true
       - run: pnpm exec vitest run --merge-reports --reporter=dot --coverage.enabled
-      - run: node scripts/coverage-floors.mjs coverage/coverage-summary.json
-      # The merged numbers, so a floor can be raised from them without a local full run:
-      # download this, then `node scripts/coverage-floors.mjs --write <path>`.
+      # A push to main has no change of its own to judge, so it holds only the minimum.
+      - name: Every safety branch main tests, and every one this change touched, is tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node scripts/fetch-base-coverage.mjs "${STACK_BASE_SHA:-origin/$BASE_REF}" coverage-main
+            node scripts/coverage-floors.mjs --base "${STACK_BASE_SHA:-origin/$BASE_REF}" --was coverage-main/coverage-final.json
+          else
+            node scripts/coverage-floors.mjs
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: coverage-summary
-          path: coverage/coverage-summary.json
+          name: coverage-report
+          path: coverage/coverage-final.json
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1277,7 +1238,6 @@ jobs:
     needs:
       - stack-gate
       - repo-safeguards
-      - reviews
       - unit-tests
       - unit-tests-docs
       - build
@@ -1359,11 +1319,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          name: referee-edits
-          path: .agent-out
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
           name: mutation-diff
           path: .agent-out
       - name: Write the risk card
@@ -1377,13 +1332,14 @@ jobs:
           STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
         run: |
           gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          # The base branch's copy writes the card when it has one (see the "Rules changed" step), so a
+          # The base branch's copy writes the card when it has one (as reviews.yml does), so a
           # pull request cannot edit the card that reports on it.
           BASE_SHA="${STACK_BASE_SHA:-$(git rev-parse "origin/$BASE_REF")}"
           if git cat-file -e "$BASE_SHA:scripts/risk-card.mjs" 2>/dev/null; then
             git worktree add --detach "$RUNNER_TEMP/judge" "$BASE_SHA" > /dev/null
             cd "$RUNNER_TEMP/judge"
           fi
+          node scripts/check-referee-edits.mjs --base "$BASE_SHA" --head "$PR_HEAD_SHA" --body-file "$RUNNER_TEMP/pr-body.md" --out "$GITHUB_WORKSPACE/.agent-out/referee-edits.json" > /dev/null 2>&1 || true
           node scripts/risk-card.mjs --post --base "$BASE_SHA" --head "$PR_HEAD_SHA" --body-file "$RUNNER_TEMP/pr-body.md" --referee "$GITHUB_WORKSPACE/.agent-out/referee-edits.json" --mutation "$GITHUB_WORKSPACE/.agent-out/mutation-diff.json" --out "$GITHUB_WORKSPACE/.agent-out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

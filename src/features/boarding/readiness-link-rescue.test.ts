@@ -248,6 +248,16 @@ describe("emailFreshReadinessLink", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
+  it("mails once when two taps were both planned before either was sent", async () => {
+    const { db, token } = await bookingWithDeadLink();
+    const now = nowDate();
+    const plan = await planReadinessLinkRescue(db, token, now);
+    if (!plan.ok) throw new Error("expected a plan");
+    expect(await sendPlannedReadinessLink(db, plan, now)).toBe("sent");
+    expect(await sendPlannedReadinessLink(db, plan, now)).toBe("current_link_live");
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
   /** The action rate-limits between the plan and the send, so a refusal the plan reaches costs nothing. */
   it("decides every refusal before anything is issued or spent", async () => {
     const { db, token } = await bookingWithDeadLink();

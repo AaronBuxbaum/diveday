@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { ConfirmProposals, ProposedUnit } from "./ProposedUnit";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -21,7 +24,7 @@ describe("ProposedUnit", () => {
   it("says the proposal in words, with no Assign and no picker at rest", () => {
     renderRow();
     expect(screen.getByText("Proposed: BCD #3 · L")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Assign" })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("staffing.week.assign") })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });

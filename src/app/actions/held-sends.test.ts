@@ -15,7 +15,7 @@ const fileCtx = fileScopedShopContext();
 
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
-import { moveTrip } from "@/db/trips/trips";
+import { moveTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
 import { instance } from "@/test/narrow";
 import { insertPerson } from "@/test/rows";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
@@ -391,5 +391,46 @@ describe("undo and early release", () => {
     await signIn(captain);
     await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
     expect(await heldRows(db, { shopId: shop.id })).toHaveLength(1);
+  });
+});
+
+describe("telling the divers a departure is back on", () => {
+  async function reinstated() {
+    const setup = await context();
+    const { db, shop, seat } = setup;
+    await setTripStatus(db, {
+      shopId: shop.id,
+      tripId: seat.tripId,
+      status: "cancelled",
+      actorPersonId: null,
+    });
+    await reinstateTrip(db, { shopId: shop.id, tripId: seat.tripId, actorPersonId: null });
+    const form = new FormData();
+    form.set("holdKind", "back_on_notice");
+    form.set("tripId", seat.tripId);
+    return { ...setup, form };
+  }
+
+  it("refuses a captain the hold, and the early release of a manager's", async () => {
+    const { owner, captain, form } = await reinstated();
+    await signIn(captain);
+    await expect(holdSendAction(form)).rejects.toThrow("not_authorized");
+    await signIn(owner);
+    const held = await holdSendAction(form);
+    await signIn(captain);
+    await expect(releaseHeldSendAction(held.id)).rejects.toThrow("not_authorized");
+  });
+
+  it("holds nothing for a departure that is not waiting to tell anyone", async () => {
+    const { owner, seat, db, shop } = await context();
+    await db
+      .update(tripsWithDeleted)
+      .set({ backOnUntoldAt: null })
+      .where(and(eq(tripsWithDeleted.id, seat.tripId), eq(tripsWithDeleted.shopId, shop.id)));
+    await signIn(owner);
+    const form = new FormData();
+    form.set("holdKind", "back_on_notice");
+    form.set("tripId", seat.tripId);
+    await expect(holdSendAction(form)).rejects.toThrow("nothing_to_send");
   });
 });

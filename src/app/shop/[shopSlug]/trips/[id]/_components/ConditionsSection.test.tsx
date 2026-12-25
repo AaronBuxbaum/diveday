@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 import { aTrip } from "@/test/trip";
 import {
@@ -12,6 +13,8 @@ import {
   ConditionsSection,
 } from "./ConditionsSection";
 import type { Trip } from "./types";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -71,7 +74,7 @@ describe("ConditionsSection — the automated outlook", () => {
   it("shows the water temperature and the seas with no crew prediction published", () => {
     renderSection(tripRow(), forecast());
 
-    expect(screen.getByText("Automated outlook")).toBeInTheDocument();
+    expect(screen.getByText(staff("trips.conditions.automatedOutlookHeading"))).toBeInTheDocument();
     expect(screen.getByText("Water 27 °C")).toBeInTheDocument();
     // Significant wave height as the model publishes it, in the shop's unit —
     // a captain reads the number; the diver-facing page gets the band.
@@ -93,13 +96,17 @@ describe("ConditionsSection — the automated outlook", () => {
   it("renders nothing when the model answered with nothing", () => {
     renderSection(tripRow(), forecast({ waterTemperatureC: null, surface: null }));
 
-    expect(screen.queryByText("Automated outlook")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("trips.conditions.automatedOutlookHeading")),
+    ).not.toBeInTheDocument();
   });
 
   it("renders nothing when there is no forecast at all", () => {
     renderSection(tripRow(), null);
 
-    expect(screen.queryByText("Automated outlook")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("trips.conditions.automatedOutlookHeading")),
+    ).not.toBeInTheDocument();
   });
 
   /**
@@ -109,7 +116,7 @@ describe("ConditionsSection — the automated outlook", () => {
   it("sits in the note every departure panel draws", () => {
     renderSection(tripRow(), forecast());
 
-    const heading = screen.getByText("Automated outlook");
+    const heading = screen.getByText(staff("trips.conditions.automatedOutlookHeading"));
     expect(heading).toHaveClass("text-foreground");
     expect(heading.parentElement).toHaveClass(...INSET_NOTE_CLASS.split(" "));
     expect(heading.parentElement).not.toHaveClass("p-3", "text-xs");

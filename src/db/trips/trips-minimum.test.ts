@@ -360,7 +360,7 @@ describe("cancelDeparturesBelowMinimum", () => {
     const trip = await departure(db, shop.id, { startsAt: TOMORROW, title: "Run it anyway" });
     await cancelDeparturesBelowMinimum(db, { now: NOW });
 
-    await reinstateTrip(db, shop.id, trip.id);
+    await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null });
 
     const again = await cancelDeparturesBelowMinimum(db, { now: NOW });
     expect(again.cancelled.map((row) => row.tripId)).not.toContain(trip.id);

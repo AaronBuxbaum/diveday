@@ -4,10 +4,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineTripControls } from "@/features/boarding/manifest-deck/controls";
 import { type OfflineTripView, offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -178,7 +181,7 @@ describe("what the Deck lifts into attention", () => {
     // More keeps one resolver at rest; attention draws a second above the people.
     const resolver = () => screen.queryAllByText("Resolve conflicting marks for Sal Moretti");
     expect(resolver()).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Review reports" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.review") }));
     expect(resolver()).toHaveLength(2);
   });
 });

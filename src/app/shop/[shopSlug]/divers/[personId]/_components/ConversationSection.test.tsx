@@ -103,7 +103,7 @@ describe("a conversation", () => {
 
   it("says when a reply never reached them", () => {
     renderSection([inbound(), outbound("failed")]);
-    expect(screen.getByText("This one did not reach them.")).toBeInTheDocument();
+    expect(screen.getByText(t("inbox.thread.sendFailed"))).toBeInTheDocument();
   });
 
   it("offers the composer on the channel the diver used", () => {
@@ -189,9 +189,7 @@ describe("a removed diver", () => {
 
   it("says why the box is gone rather than letting it vanish", () => {
     renderSection([inbound()], true);
-    expect(
-      screen.getByText("This diver’s record was removed, so replies are switched off."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(t("inbox.reply.diverRemoved"))).toBeInTheDocument();
   });
 
   /** The removal sentence wins over the WhatsApp one. */
@@ -209,9 +207,7 @@ describe("a removed diver", () => {
       ],
       true,
     );
-    expect(
-      screen.getByText("This diver’s record was removed, so replies are switched off."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(t("inbox.reply.diverRemoved"))).toBeInTheDocument();
     expect(screen.queryByText(/more than 24 hours ago/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Reply here/ })).toBeNull();
   });

@@ -2,15 +2,12 @@ import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { EmptyState } from "@/components/EmptyState";
 import { FlashParams } from "@/components/FlashParams";
 import { keptTypedScope } from "@/components/kept-typed-scope";
-import { Pager, staffPagerWords } from "@/components/Pager";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
-import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
 import type { NoticeTone } from "@/components/ui/tone";
 import { getGearRegisterPage } from "@/features/gear/gear-register-page";
-import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
@@ -21,17 +18,10 @@ import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { AddUnitControl } from "./_components/AddUnitControl";
 import { AddUnitForm } from "./_components/AddUnitForm";
-import { DeletedList } from "./_components/DeletedGearList";
-import { GearRegisterLedger, GearServiceDueList } from "./_components/GearRegisterLedger";
-import { GearRentalsList } from "./_components/GearRentalsList";
-import { GearSearchForm } from "./_components/GearSearchForm";
+import { GearRegisterView } from "./_components/GearRegisterView";
+import type { GearRegisterShown } from "./_components/gear-register-nav";
 import { RegisterHeaderActions } from "./_components/RegisterHeaderActions";
-import {
-  checkOutGearReservationAction,
-  releaseGearReservationAction,
-  restoreGearItemAction,
-  returnGearReservationAction,
-} from "./actions";
+import { restoreGearItemAction } from "./actions";
 import * as rentOut from "./rentals/_components/RentOutPanel";
 
 /** `?notice=` codes this page redirects back to itself with. Read through
@@ -75,7 +65,6 @@ function parseKind(value: string | undefined): GearItemKind | undefined {
  * gets the empty state and its one door — no groups, no kind chips, no earned line, and no header
  * action.
  */
-// length-ok: over the limit when the rule was set
 export async function GearRegisterPageBody({
   surface,
   params: { shopSlug },
@@ -101,29 +90,31 @@ export async function GearRegisterPageBody({
   const serviceView = search.view === "service";
   // Every open rental by who holds it, trip and counter alike.
   const rentalsView = search.view === "rentals";
-  const { groups, deletedPage, countsByKind, serviceDue, rentalHolders, rentalsPage } =
-    await getGearRegisterPage(db, shop.id, {
-      todayLocal,
-      kind,
-      query: find,
-      view: deletedView ? "deleted" : serviceView ? "service" : rentalsView ? "rentals" : "groups",
-      page: wantedPage,
-      timezone: shop.timezone,
-    });
+  const register = await getGearRegisterPage(db, shop.id, {
+    todayLocal,
+    kind,
+    query: find,
+    view: deletedView ? "deleted" : serviceView ? "service" : rentalsView ? "rentals" : "groups",
+    page: wantedPage,
+    timezone: shop.timezone,
+  });
+  const { groups, deletedPage, countsByKind, serviceDue, rentalsPage } = register;
   const fleetTotal = [...countsByKind.values()].reduce((sum, value) => sum + value, 0);
   // A view with nothing in it is not a view: an empty Deleted list falls back to the fleet rather
   // than rendering a heading over nothing.
   const showDeleted = deletedPage.total > 0 && (deletedView || fleetTotal === 0);
-  // Same rule one line up: a view with nothing in it is not a view.
-  const showService = !showDeleted && serviceView && serviceDue.length > 0;
-  // The same rule once more: no open rentals, no view, and no chip to reach it.
-  const showRentals = !showDeleted && !showService && rentalsPage !== null && rentalsPage.total > 0;
+  // Same rule for the others: a view with nothing in it is not a view, and no chip reaches it.
+  const shown: GearRegisterShown = showDeleted
+    ? "deleted"
+    : serviceView && serviceDue.length > 0
+      ? "service"
+      : rentalsPage !== null && rentalsPage.total > 0
+        ? "rentals"
+        : "fleet";
   // The register's one coral moment (ADR 20260827-clearwater-surface-language, decision 11): units
   // on the register, nothing out, nothing overdue.
   const allHome =
-    !showDeleted &&
-    !showService &&
-    !showRentals &&
+    shown === "fleet" &&
     kind === undefined &&
     find === undefined &&
     fleetTotal > 0 &&
@@ -140,73 +131,6 @@ export async function GearRegisterPageBody({
   const fieldError = (field: "label" | "purchasedOn") =>
     noticeField === field && banner ? t(banner.key) : undefined;
 
-  const gearHref = (target: {
-    kind?: GearItemKind;
-    page?: number;
-    deleted?: boolean;
-    service?: boolean;
-    rentals?: boolean;
-    find?: string;
-  }) => {
-    const query = new URLSearchParams();
-    if (target.find) query.set("find", target.find);
-    if (target.deleted) query.set("view", "deleted");
-    if (target.service) query.set("view", "service");
-    if (target.rentals) query.set("view", "rentals");
-    if (target.kind) query.set("kind", target.kind);
-    if ((target.page ?? 1) > 1) query.set("page", String(target.page));
-    const encoded = query.toString();
-    return encoded ? `/shop/${shopSlug}/gear?${encoded}` : `/shop/${shopSlug}/gear`;
-  };
-
-  const chips: FilterChip[] = [];
-  if (fleetTotal > 0) {
-    chips.push({
-      key: "all",
-      href: gearHref({ find }),
-      active: !showDeleted && !showService && !showRentals && kind === undefined,
-      label: t("gear.fleet.filterAll", { count: fleetTotal }),
-    });
-    for (const option of GEAR_KIND_ORDER) {
-      const count = countsByKind.get(option) ?? 0;
-      if (count === 0) continue;
-      chips.push({
-        key: option,
-        href: gearHref({ kind: option, find }),
-        active: !showDeleted && !showService && !showRentals && kind === option,
-        label: t("gear.fleet.filterKind", { label: gearItemKindLabel(t, option), count }),
-      });
-    }
-  }
-  // The one reading no group owns: what the bench owes across the whole fleet, not just the wall
-  // page in front of you.
-  if (serviceDue.length > 0) {
-    chips.push({
-      key: "service-due",
-      href: gearHref({ service: true }),
-      active: showService,
-      label: t("gear.fleet.serviceDue.filter", { count: serviceDue.length }),
-    });
-  }
-  // Who has the shop's gear, until when, and whether it is paid — only while somebody does.
-  if (rentalHolders > 0) {
-    chips.push({
-      key: "rentals",
-      href: gearHref({ rentals: true }),
-      active: showRentals,
-      label: t("gearRentals.filter", { count: rentalHolders }),
-    });
-  }
-  // The way back to a deleted unit, and the only one: it is off the fleet, off
-  // every picker, and its own URL is a 404.
-  if (deletedPage.total > 0) {
-    chips.push({
-      key: "deleted",
-      href: gearHref({ deleted: true }),
-      active: showDeleted,
-      label: t("gear.deleted.filter", { count: deletedPage.total }),
-    });
-  }
   const addUnitControl = (
     <AddUnitControl
       className={buttonClass({
@@ -268,82 +192,22 @@ export async function GearRegisterPageBody({
         {fleetTotal === 0 && !showDeleted ? (
           <EmptyState title={t("gear.empty.heading")} action={addUnitControl} className="mt-4" />
         ) : (
-          <section
-            aria-label={
-              showDeleted
-                ? t("gear.deleted.title")
-                : showService
-                  ? t("gear.fleet.serviceDue.title")
-                  : showRentals
-                    ? t("gearRentals.title")
-                    : t("gear.fleet.ariaLabel")
-            }
-          >
-            {fleetTotal > 0 && !showDeleted && !showService && !showRentals ? (
-              <GearSearchForm {...{ t, find, kind }} clearHref={gearHref({ kind })} />
-            ) : null}
-            {chips.length > 0 ? (
-              <FilterChips label={t("gear.fleet.filterAriaLabel")} chips={chips} />
-            ) : null}
-
-            {showDeleted ? (
-              <>
-                <DeletedList
-                  rows={deletedPage.rows}
-                  shopSlug={shopSlug}
-                  t={t}
-                  locale={locale}
-                  timeZone={shop.timezone}
-                />
-                <Pager
-                  page={deletedPage.page}
-                  pageCount={deletedPage.pageCount}
-                  href={(target) => gearHref({ deleted: true, page: target })}
-                  total={t("gear.fleet.pagination.total", { count: deletedPage.total })}
-                  words={staffPagerWords(t)}
-                />
-              </>
-            ) : showRentals && rentalsPage ? (
-              <GearRentalsList
-                page={rentalsPage}
-                shopSlug={shopSlug}
-                t={t}
-                locale={locale}
-                pageHref={(target) => gearHref({ rentals: true, page: target })}
-              />
-            ) : showService ? (
-              <GearServiceDueList
-                rows={serviceDue}
-                shopSlug={shopSlug}
-                t={t}
-                locale={locale}
-                timeZone={shop.timezone}
-                todayLocal={todayLocal}
-                returnAction={returnGearReservationAction}
-                checkOutAction={checkOutGearReservationAction}
-                releaseAction={releaseGearReservationAction}
-              />
-            ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
-              <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
-            ) : (
-              <div className="mt-6">
-                <GearRegisterLedger
-                  groups={groups}
-                  shopSlug={shopSlug}
-                  t={t}
-                  locale={locale}
-                  timeZone={shop.timezone}
-                  todayLocal={todayLocal}
-                  allHome={allHome}
-                  celebrate={notice === "returned"}
-                  pageHref={(target) => gearHref({ kind, find, page: target })}
-                  returnAction={returnGearReservationAction}
-                  checkOutAction={checkOutGearReservationAction}
-                  releaseAction={releaseGearReservationAction}
-                />
-              </div>
-            )}
-          </section>
+          <GearRegisterView
+            {...{
+              register,
+              fleetTotal,
+              shown,
+              kind,
+              find,
+              allHome,
+              shopSlug,
+              t,
+              locale,
+              todayLocal,
+            }}
+            celebrate={notice === "returned"}
+            timeZone={shop.timezone}
+          />
         )}
 
         {fleetTotal === 0 && showDeleted ? addUnitControl : null}

@@ -25,7 +25,6 @@ import {
  * Shop-authored landmark notes post as JSON and are normalized by
  * `parseDiveSiteLandmarks`; refused submits restore the submitted list.
  */
-// length-ok: over the limit when the rule was set
 export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSiteLandmark[] }) {
   const t = useStaffTranslations();
   const [landmarks, setLandmarks] = useState<DiveSiteLandmark[]>(initialLandmarks);
@@ -57,108 +56,14 @@ export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSit
       ) : (
         <ul className="space-y-3">
           {landmarks.map((landmark, index) => (
-            <RepeatingItemCard
-              as="li"
+            <LandmarkCard
               key={keys[index]}
-              remove={
-                <button
-                  type="button"
-                  aria-label={t("diveSites.form.landmarks.removeAriaLabel", {
-                    name: landmark.name,
-                  })}
-                  onClick={() => removeRow(index)}
-                  className={repeatingItemRemoveClass}
-                >
-                  {t("diveSites.form.landmarks.remove")}
-                </button>
-              }
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
-                <Field
-                  label={t("diveSites.form.landmarks.nameLabel")}
-                  className="flex-1 sm:min-w-48"
-                >
-                  <input
-                    required={Boolean(landmark.note.trim() || landmark.photoUrl)}
-                    value={landmark.name}
-                    onChange={(event) => update(index, { name: event.target.value })}
-                    maxLength={80}
-                    placeholder={t("diveSites.form.landmarks.namePlaceholder")}
-                    className={controlClass}
-                  />
-                </Field>
-                <Field
-                  label={t("diveSites.form.landmarks.kindLabel")}
-                  className="w-full sm:w-auto sm:min-w-40"
-                >
-                  <select
-                    value={landmark.kind}
-                    onChange={(event) => {
-                      const kind = event.target.value;
-                      if (isOneOf(DIVE_SITE_LANDMARK_KINDS, kind)) update(index, { kind });
-                    }}
-                    className={controlClass}
-                  >
-                    {DIVE_SITE_LANDMARK_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {t(`diveSites.form.landmarks.kinds.${kind}`)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-              <Field
-                label={t("diveSites.form.landmarks.noteLabel")}
-                hint={t("diveSites.form.optionalHint")}
-                className="mt-4"
-              >
-                <textarea
-                  value={landmark.note}
-                  onChange={(event) => update(index, { note: event.target.value })}
-                  rows={2}
-                  maxLength={400}
-                  placeholder={t("diveSites.form.landmarks.notePlaceholder")}
-                  className={textareaClassFor(2)}
-                />
-              </Field>
-              <Field
-                label={t("diveSites.form.landmarks.photoLabel")}
-                className="mt-4"
-                group={Boolean(landmark.photoUrl)}
-                htmlFor={landmark.photoUrl ? undefined : `${idPrefix}-photo-${keys[index]}`}
-              >
-                {landmark.photoUrl ? (
-                  <div className="flex flex-wrap items-end gap-3">
-                    <StoredPhoto
-                      src={landmark.photoUrl}
-                      alt=""
-                      className="h-24 w-36 rounded-inset border border-border"
-                      sizes="144px"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => update(index, { photoUrl: undefined })}
-                      className={buttonClass({ variant: "secondary", size: "sm" })}
-                    >
-                      {t("diveSites.form.landmarks.removePhoto")}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="w-36">
-                    <ImageFileInput
-                      id={`${idPrefix}-photo-${keys[index]}`}
-                      name={landmarkPhotoField(index)}
-                      copy={{
-                        choose: t("shared.imageInput.choose"),
-                        chooseAnother: t("shared.imageInput.chooseAnother"),
-                        wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
-                        tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
-                      }}
-                    />
-                  </div>
-                )}
-              </Field>
-            </RepeatingItemCard>
+              landmark={landmark}
+              photoField={landmarkPhotoField(index)}
+              photoId={`${idPrefix}-photo-${keys[index]}`}
+              onChange={(patch) => update(index, patch)}
+              onRemove={() => removeRow(index)}
+            />
           ))}
         </ul>
       )}
@@ -185,5 +90,121 @@ export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSit
         ) : null}
       </div>
     </div>
+  );
+}
+
+function LandmarkCard({
+  landmark,
+  photoField,
+  photoId,
+  onChange,
+  onRemove,
+}: {
+  landmark: DiveSiteLandmark;
+  photoField: string;
+  photoId: string;
+  onChange: (patch: Partial<DiveSiteLandmark>) => void;
+  onRemove: () => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <RepeatingItemCard
+      as="li"
+      remove={
+        <button
+          type="button"
+          aria-label={t("diveSites.form.landmarks.removeAriaLabel", {
+            name: landmark.name,
+          })}
+          onClick={onRemove}
+          className={repeatingItemRemoveClass}
+        >
+          {t("diveSites.form.landmarks.remove")}
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <Field label={t("diveSites.form.landmarks.nameLabel")} className="flex-1 sm:min-w-48">
+          <input
+            required={Boolean(landmark.note.trim() || landmark.photoUrl)}
+            value={landmark.name}
+            onChange={(event) => onChange({ name: event.target.value })}
+            maxLength={80}
+            placeholder={t("diveSites.form.landmarks.namePlaceholder")}
+            className={controlClass}
+          />
+        </Field>
+        <Field
+          label={t("diveSites.form.landmarks.kindLabel")}
+          className="w-full sm:w-auto sm:min-w-40"
+        >
+          <select
+            value={landmark.kind}
+            onChange={(event) => {
+              const kind = event.target.value;
+              if (isOneOf(DIVE_SITE_LANDMARK_KINDS, kind)) onChange({ kind });
+            }}
+            className={controlClass}
+          >
+            {DIVE_SITE_LANDMARK_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`diveSites.form.landmarks.kinds.${kind}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Field
+        label={t("diveSites.form.landmarks.noteLabel")}
+        hint={t("diveSites.form.optionalHint")}
+        className="mt-4"
+      >
+        <textarea
+          value={landmark.note}
+          onChange={(event) => onChange({ note: event.target.value })}
+          rows={2}
+          maxLength={400}
+          placeholder={t("diveSites.form.landmarks.notePlaceholder")}
+          className={textareaClassFor(2)}
+        />
+      </Field>
+      <Field
+        label={t("diveSites.form.landmarks.photoLabel")}
+        className="mt-4"
+        group={Boolean(landmark.photoUrl)}
+        htmlFor={landmark.photoUrl ? undefined : photoId}
+      >
+        {landmark.photoUrl ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <StoredPhoto
+              src={landmark.photoUrl}
+              alt=""
+              className="h-24 w-36 rounded-inset border border-border"
+              sizes="144px"
+            />
+            <button
+              type="button"
+              onClick={() => onChange({ photoUrl: undefined })}
+              className={buttonClass({ variant: "secondary", size: "sm" })}
+            >
+              {t("diveSites.form.landmarks.removePhoto")}
+            </button>
+          </div>
+        ) : (
+          <div className="w-36">
+            <ImageFileInput
+              id={photoId}
+              name={photoField}
+              copy={{
+                choose: t("shared.imageInput.choose"),
+                chooseAnother: t("shared.imageInput.chooseAnother"),
+                wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+                tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+              }}
+            />
+          </div>
+        )}
+      </Field>
+    </RepeatingItemCard>
   );
 }

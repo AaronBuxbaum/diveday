@@ -57,7 +57,8 @@ Core rows; every other area (auth, DB client, domain logic, glossary, ADRs) is i
 Playbooks have one source in `.agents/skills/`, mirrored into Claude by symlinks; use the
 [skill index](.claude/skills/README.md). Start or resume with `pnpm agent:bootstrap --provider codex`
 (or `claude` / `other`); it reports repository capabilities. Use `pnpm task:state` for durable handoffs.
-[Provider contract](docs/agents/provider-contract.md).
+[Provider contract](docs/agents/provider-contract.md). "Poteto mode" or a pstack skill:
+[docs/agents/pstack.md](docs/agents/pstack.md) first; this repository's rules win.
 
 ## Parallel work
 

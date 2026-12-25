@@ -384,7 +384,7 @@ describe("each path that writes a departure from another ends unable to sell abo
     const boat = await certifiedBoat(db, shop.id, LIMIT);
     const trip = await overLimitTrip(db, shop.id, boat.id);
     await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
-    await reinstateTrip(db, shop.id, trip.id);
+    await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null });
 
     await fillToCertificate(db, shop.id, trip.id);
     expect(await book(db, shop.id, trip.id)).toMatchObject({ ok: false, reason: "trip_full" });

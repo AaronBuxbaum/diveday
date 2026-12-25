@@ -108,7 +108,7 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     // A pending "the divers still have the old time" between a move and its
     // notice: in-flight messaging state on this installation, cleared by the
     // send, and a re-imported departure has no divers who were told anything.
-    ...["divers_told_starts_at", "divers_told_meeting_point"],
+    ...["divers_told_starts_at", "divers_told_meeting_point", "back_on_untold_at"],
     // A rehearsal never reaches the bundle at all (ADR
     // 20261012-rehearsal-departures): every exported departure is a real one,
     // so this column would read false on every row it could appear on.

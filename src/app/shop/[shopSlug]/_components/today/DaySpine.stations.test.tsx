@@ -34,7 +34,10 @@ import {
   stationStage,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance, instances } from "@/test/narrow";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -93,7 +96,10 @@ describe("a station owns its departure's facts", () => {
         }),
       ],
     });
-    const desk = screen.getByRole("heading", { level: 3, name: "The desk" });
+    const desk = screen.getByRole("heading", {
+      level: 3,
+      name: staff("shopHome.spine.deskGroupLabel"),
+    });
     const group = instance(desk.parentElement, HTMLElement);
     expect(within(group).getByText("3 messages")).toBeInTheDocument();
     expect(within(group).queryByText("Priya Sharma")).toBeNull();
@@ -214,10 +220,10 @@ describe("a station owns its departure's facts", () => {
   it("marks a rehearsal departure as one beside its title", () => {
     renderSpine({ departures: [departure({ rehearsal: true })] });
     const title = screen.getByRole("heading", { level: 3 });
-    expect(within(title).getByText("Rehearsal")).toBeInTheDocument();
+    expect(within(title).getByText(staff("trips.rehearsal.label"))).toBeInTheDocument();
     cleanup();
     renderSpine();
-    expect(screen.queryByText("Rehearsal")).toBeNull();
+    expect(screen.queryByText(staff("trips.rehearsal.label"))).toBeNull();
   });
 
   it("says Full rather than nought seats open on a boat with no seats left", () => {
@@ -276,7 +282,7 @@ describe("a station owns its departure's facts", () => {
       ],
       crewedTripIds: ["wreck"],
     });
-    const doors = screen.getAllByRole("link", { name: "Open the boat" });
+    const doors = screen.getAllByRole("link", { name: staff("shopHome.spine.openBoat") });
     expect(doors).toHaveLength(1);
     expect(doors[0]).toHaveAttribute("href", "/shop/blue-mantis/trips/wreck/manifest");
     // The title still goes to Divers, the desk's tab.
@@ -461,7 +467,7 @@ describe("the desk group", () => {
     // Warning before quiet, wherever each row is filed.
     expect(rows[0]).toHaveTextContent("Priya Sharma");
     expect(rows[1]).toHaveTextContent("One review is waiting on you");
-    expect(screen.queryByText("At the desk")).toBeNull();
+    expect(screen.queryByText(staff("settings.dockDay.groups.desk"))).toBeNull();
   });
 
   it("renders no Needs you list on a day nothing needs anyone", () => {

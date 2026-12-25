@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useState } from "react";
 import { forgetKeptTyped, KeepTypedOnRefusal } from "@/components/KeepTypedOnRefusal";
 import { RowMenu } from "@/components/RowMenu";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { menuRowClass } from "@/components/ui/menu";
+import { useFormAnswered } from "@/components/use-form-answered";
+import { useForgetOnLanding } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { deleteWorkOrderLineAction, updateWorkOrderLineAction } from "../actions";
 import { WorkOrderLineFields } from "./WorkOrderLineFields";
@@ -45,17 +46,17 @@ export function WorkOrderLineMenu({
   const t = useStaffTranslations();
   const [editing, setEditing] = useState(Boolean(refusal));
   const [open, setOpen] = useState(Boolean(refusal));
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
+  const [seenRefusal, setSeenRefusal] = useState(refusal);
+  if (refusal !== seenRefusal) {
+    setSeenRefusal(refusal);
     if (refusal) {
       setEditing(true);
       setOpen(true);
     }
-  }, [refusal]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (notice === "line-saved") forgetKeptTyped("work-order-edit-line", scope);
-  }, [notice, scope]);
+  }
+  useForgetOnLanding(notice === "line-saved" ? scope : null, () =>
+    forgetKeptTyped("work-order-edit-line", scope),
+  );
   const id = (field: string) => `line-${field}-${line.id}`;
   return (
     <RowMenu
@@ -172,15 +173,9 @@ function EditLineOutcome({
   scope: string;
   close: () => void;
 }) {
-  const { pending } = useFormStatus();
-  const submitted = useRef(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (pending) submitted.current = true;
-    else if (submitted.current && notice === "line-saved") {
-      forgetKeptTyped("work-order-edit-line", scope);
-      close();
-    }
-  }, [notice, pending, scope, close]);
+  useFormAnswered(notice === "line-saved", () => {
+    forgetKeptTyped("work-order-edit-line", scope);
+    close();
+  });
   return null;
 }

@@ -2,10 +2,13 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
 import { defaultPricing, emptyFit } from "./RentalFitForm.test-support";
+
+const diver = diverTranslator("en-US");
 
 const mockAction = vi.fn();
 
@@ -216,13 +219,13 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
   it("holds the gear match open until the drysuit has a size", () => {
     const { container } = renderDrysuit();
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
     const select = instance(
       container.querySelector('select[name="drysuitSize"]'),
       HTMLSelectElement,
     );
     fireEvent.change(select, { target: { value: "MT" } });
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 
   it("never asks a shop that does not rent drysuits", () => {
@@ -256,6 +259,8 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
     expect(document.getElementById(describedBy ?? "")?.textContent).toMatch(
       /boots are part of the suit/i,
     );
-    expect(screen.getByRole("radio", { name: "Rent a drysuit" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: diver("rental.suitChoices.rents_drysuit") }),
+    ).toBeChecked();
   });
 });

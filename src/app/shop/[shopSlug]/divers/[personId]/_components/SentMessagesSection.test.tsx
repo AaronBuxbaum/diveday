@@ -5,6 +5,8 @@ import type { SentMessage } from "@/features/messages/person-sent-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SentMessagesSection } from "./SentMessagesSection";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const at = new Date("2026-11-02T15:30:00Z");
@@ -51,7 +53,7 @@ describe("SentMessagesSection", () => {
         t={staffTranslator("en-US")}
       />,
     );
-    expect(screen.getByText("What the shop sent")).toBeInTheDocument();
+    expect(screen.getByText(staff("divers.file.sentHeading"))).toBeInTheDocument();
     expect(screen.getByText(/Booking confirmation · Email · Delivered · /)).toBeInTheDocument();
     expect(screen.getByText(/24-hour reminder · Email · Bounced · /)).toBeInTheDocument();
     expect(screen.getByText(/Trip recap · Email · Did not send · /)).toBeInTheDocument();

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewNotices, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
-import { createTrip, editTrip } from "@/db/trips/trips";
+import { createTrip, editTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
 import { changeTripCrew, setTripCrew } from "@/db/trips/trips-crew";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { moveTrip } from "@/db/trips/trips-schedule";
@@ -464,6 +464,28 @@ describe("a departure that moves (#2283)", () => {
       .where(and(eq(crewNotices.personId, crew.id), eq(crewNotices.change, "time_moved")));
     expect(row?.settledAt).toEqual(now);
     expect(row?.previousStartsAt).toEqual(trip.startsAt);
+  });
+
+  it("tells the crew at once when a called-off departure goes back on", async () => {
+    const { db, shop, owner, crew, trip } = await crewed(3);
+    const { sent, provider } = recorder();
+    const flush = { shopId: shop.id, tripIds: [trip.id], provider, origin: ORIGIN };
+    await setTripStatus(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      status: "cancelled",
+      actorPersonId: owner.id,
+    });
+    await flushUrgentCrewNotices(db, flush);
+    await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: owner.id });
+    await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: owner.id });
+    await flushUrgentCrewNotices(db, flush);
+    const told = await db
+      .select({ change: crewNotices.change, outcome: crewNotices.outcome })
+      .from(crewNotices)
+      .where(and(eq(crewNotices.personId, crew.id), eq(crewNotices.change, "back_on")));
+    expect(told).toEqual([{ change: "back_on", outcome: "sent" }]);
+    expect(sent.filter((n) => n.to.startsWith("crew-"))).toHaveLength(2);
   });
 
   it("leaves a move with both times days out for the hourly pass", async () => {

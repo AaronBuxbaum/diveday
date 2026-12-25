@@ -3,6 +3,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
 import { instance } from "@/test/narrow";
 import { PrepBody } from "./PrepBody";
@@ -19,6 +20,8 @@ import {
   tokens,
   withSeats,
 } from "./prep.test-support";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The list as a whole**: what it draws on a cancelled or an empty departure, how its sections
@@ -55,7 +58,7 @@ describe("PrepBody", () => {
     renderBody(true);
     expect(screen.getByText(/nothing to pack/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Tanks" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Rental kit" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: staff("tripPrep.rentalKitHeading") })).toBeNull();
     expect(screen.queryByText(/one tank per diver per dive/)).toBeNull();
   });
 
@@ -64,7 +67,7 @@ describe("PrepBody", () => {
     // component that had stopped rendering anything at all.
     renderBody(false);
     expect(screen.getByRole("heading", { name: "Tanks" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Rental kit" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: staff("tripPrep.rentalKitHeading") })).toBeTruthy();
   });
 });
 

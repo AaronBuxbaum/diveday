@@ -36,7 +36,11 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     required: "disable-model-invocation: true",
     skills: ["wizard", "tdd"],
-    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
+    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and pstack's tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
+  },
+  {
+    phrase: "docs/harness/claude-code.md",
+    fix: "point it at `docs/agents/pstack.md`, which maps pstack's Cursor names and says which of this repository's rules win",
   },
   {
     phrase: "/setup-matt-pocock-skills",
@@ -112,7 +116,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   },
   {
     phrase: "Skill tool",
-    skills: ["wayfinder", "tdd"],
+    skills: ["wayfinder"],
     fix: "name the skill to load and leave the mechanism to the host; Claude Code uses the Skill tool (#3302)",
   },
   {
@@ -124,11 +128,6 @@ export const VENDORED_SKILL_OVERRIDES = [
     phrase: "Spin up a **background agent** to do the research",
     skills: ["research"],
     fix: 'research in this context by default; delegate only for a reason in working-rules "Delegating" (#3302)',
-  },
-  {
-    phrase: "(the reviewer agents in `.claude/agents/`)",
-    skills: ["tdd"],
-    fix: "name the `verify` skill and the reviewer agents AGENTS.md requires (#3302)",
   },
   {
     phrase: "the full test suite once at the end",
@@ -292,7 +291,8 @@ export function reviewerWithoutDroppedList(agentName, contents, receiptAgents = 
       `.claude/agents/${agentName}.md: a receipt reviewer reports in the shape of \`${RUBRIC}\`, which its receipt hook checks; cite it`,
     ];
   }
-  if (agentName === "Explore" || /\*\*Dropped\*\*/.test(contents)) return [];
+  if (["Explore", "poteto-agent"].includes(agentName) || /\*\*Dropped\*\*/.test(contents))
+    return [];
   return [
     `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,
   ];

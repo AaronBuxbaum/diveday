@@ -2,9 +2,12 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { RepeatFields } from "./RepeatFields";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -18,7 +21,7 @@ describe("RepeatFields", () => {
   it("does not show a weekday selected while the form does not repeat", () => {
     renderFields();
 
-    expect(screen.getByLabelText("How often")).toHaveValue("0");
+    expect(screen.getByLabelText(staff("schedule.builder.howOftenLabel"))).toHaveValue("0");
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).not.toBeChecked();
     }
@@ -28,7 +31,7 @@ describe("RepeatFields", () => {
     const user = userEvent.setup();
     renderFields();
 
-    await user.selectOptions(screen.getByLabelText("How often"), "1");
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "1");
 
     expect(screen.getByRole("checkbox", { name: "Friday" })).toBeChecked();
   });
@@ -37,8 +40,8 @@ describe("RepeatFields", () => {
     const user = userEvent.setup();
     renderFields();
 
-    await user.selectOptions(screen.getByLabelText("How often"), "1");
-    await user.selectOptions(screen.getByLabelText("How often"), "0");
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "1");
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "0");
 
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).not.toBeChecked();
@@ -49,13 +52,13 @@ describe("RepeatFields", () => {
     const user = userEvent.setup();
     renderFields();
 
-    await user.selectOptions(screen.getByLabelText("How often"), "1");
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "1");
     await user.selectOptions(screen.getByLabelText("Ends"), "on");
-    expect(screen.getByLabelText("Last date")).toBeInTheDocument();
+    expect(screen.getByLabelText(staff("schedule.builder.endsOnLabel"))).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("How often"), "0");
+    await user.selectOptions(screen.getByLabelText(staff("schedule.builder.howOftenLabel")), "0");
 
-    expect(screen.queryByLabelText("Last date")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(staff("schedule.builder.endsOnLabel"))).not.toBeInTheDocument();
     expect(screen.getByLabelText("Ends")).toHaveValue("never");
   });
 

@@ -5,6 +5,9 @@ import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { staffTranslator } from "@/i18n/staff-messages";
+
+const staff = staffTranslator("en-US");
 
 /**
  * The rehearsal banner (ADR 20261012-rehearsal-departures): it says when the departure will be
@@ -38,7 +41,7 @@ async function renderBanner() {
 describe("RehearsalBanner", () => {
   it("names the rehearsal and how long it stays", async () => {
     await renderBanner();
-    const banner = screen.getByRole("region", { name: "Practice departure for training day" });
+    const banner = screen.getByRole("region", { name: staff("trips.rehearsal.title") });
     expect(banner.textContent).toContain("It is deleted 3 days after it comes home");
     expect(banner.querySelector("[data-rehearsal-kept]")).toBeNull();
   });
