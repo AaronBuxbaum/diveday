@@ -58,7 +58,7 @@ describe("report card", () => {
         endsOn: "2025-02-28",
       }),
     );
-    expect(mocks.render.mock.calls[0]?.[0].props.copy.range).toBe("February 2025");
+    expect(mocks.render.mock.calls[0]?.[0].props.range).toBe("February 2025");
   });
 
   it("rejects an invalid month instead of silently printing a year", async () => {

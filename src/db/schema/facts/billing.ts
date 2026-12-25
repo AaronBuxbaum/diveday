@@ -23,7 +23,10 @@ export const billingFacts = {
     },
   },
   collectionEntries: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The immutable evidence behind shop billing and credits; removing a lot could erase an outstanding refund credit. ADR 20261110-recorded-collections-own-billing.",
+    },
     export: { excluded: "DiveDay fee evidence; source receipts are in the shop export" },
   },
 } satisfies TableFactsOf<typeof tables>;

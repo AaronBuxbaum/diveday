@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 
 const staff = staffTranslator("en-US");
 
@@ -39,16 +39,9 @@ vi.mock("@/app/actions/held-sends", () => ({
 
 const { WaiverSendControl } = await import("./WaiverSendControl");
 
-const copy = waiverSendCopy(staffTranslator("en-US"));
-
 function renderControl() {
-  return render(
-    <WaiverSendControl
-      surface="today"
-      bookingIds={["booking-1"]}
-      label="Resend waiver link"
-      copy={copy}
-    />,
+  return renderStaff(
+    <WaiverSendControl surface="today" bookingIds={["booking-1"]} label="Resend waiver link" />,
   );
 }
 
@@ -119,14 +112,13 @@ describe("WaiverSendControl", () => {
   // Issue #2346: a send from a rental ticket is a counter send, and carries
   // the ticket so the held send can refresh the page the staffer is on.
   it("carries a counter rental's ticket with its surface", async () => {
-    render(
+    renderStaff(
       <WaiverSendControl
         surface="counter"
         ticketId="ticket-1"
         personId="person-1"
         bookingIds={[]}
         label="Send waiver"
-        copy={copy}
       />,
     );
     const user = userEvent.setup();
@@ -188,7 +180,7 @@ describe("a booked seat that was not reached", () => {
     await tapSend();
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Declan Murphy");
-    expect(status).toHaveTextContent("No email on file");
+    expect(status).toHaveTextContent(staff("seatDiver.noEmailOnFile"));
     expect(screen.queryByRole("button", { name: /copy link/i })).toBeNull();
     expect(status.innerHTML).not.toMatch(/\/ready\/|\/waivers\//);
 
@@ -216,7 +208,7 @@ describe("a booked seat that was not reached", () => {
     };
     renderControl();
     await tapSend();
-    expect(screen.getByRole("status")).toHaveTextContent("No email on file");
+    expect(screen.getByRole("status")).toHaveTextContent(staff("seatDiver.noEmailOnFile"));
     expect(
       screen.queryByRole("button", { name: staff("shared.waiverSend.sendByText") }),
     ).toBeNull();
@@ -246,13 +238,12 @@ describe("a booked seat that was not reached", () => {
     ).toBeNull();
     cleanup();
     // The roster's row already links there, so its notice does not.
-    render(
+    renderStaff(
       <WaiverSendControl
         surface="roster"
         tripId="trip-1"
         bookingIds={["booking-2"]}
         label="Resend waiver link"
-        copy={copy}
       />,
     );
     await tapSend();

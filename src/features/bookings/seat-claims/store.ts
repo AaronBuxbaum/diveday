@@ -214,13 +214,46 @@ export type ClaimSeatResult =
   | { ok: false; reason: "invalid" | "course_prerequisite" | "already_booked" }
   | { ok: false; reason: "trip_prerequisite"; refusal: TripAdmissionRefusal };
 
+async function holdsCourseCard(
+  tx: DbExecutor,
+  shopId: string,
+  courseId: string,
+  claimant: { id: string } | undefined,
+): Promise<boolean> {
+  const [course] = await tx
+    .select()
+    .from(courses)
+    .where(and(eq(courses.id, courseId), eq(courses.shopId, shopId)))
+    .limit(1);
+  if (!course?.minimumCertificationLevel) return true;
+  if (!claimant) return false;
+  const [shop] = await tx
+    .select({ timezone: shops.timezone })
+    .from(shops)
+    .where(eq(shops.id, shopId))
+    .limit(1);
+  if (!shop) throw new Error(`claimSeatRecord: shop ${shopId} not found`);
+  const cardRows = await tx
+    .select()
+    .from(cards)
+    .where(
+      and(
+        eq(cards.kind, "level"),
+        eq(cards.shopId, shopId),
+        eq(cards.personId, claimant.id),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .then((rows) => rows.map(asLevelCard));
+  return hasVerifiedCertificationAtLeast(cardRows, course.minimumCertificationLevel);
+}
+
 /**
  * Verify the token, lock the seat, resolve the claimant, re-run admission on their evidence, re-point, and close every door the placeholder had:
  * - Supersede any current waiver of another person on this booking, or the booking-scoped join would board the claimant on the placeholder's signature.
  * - Revoke every capability on the booking: claims are one-shot, and older links must not reach the claimant's data.
  * Identity follows the public booking form (H-20260724-one-person-per-email): another name on a known address gets its own record with no address, so typing an email never inherits verified evidence.
  */
-// length-ok: over the limit when the rule was set
 async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<ClaimSeatResult> {
   const now = input.now ?? nowDate();
   const capability = await verifyBookingCapability(tx, {
@@ -260,36 +293,8 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     atAddress && personNamesMatch(atAddress.fullName, fullName) ? atAddress : undefined;
 
   // On a course, the card gate fails closed as at booking (`course_prerequisite`). Minimum age is not checked: refusing on a typed email is an oracle (H-20260724-minimum-age-gate-fail); readiness still catches it.
-  if (trip.courseId) {
-    const [course] = await tx
-      .select()
-      .from(courses)
-      .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, capability.shopId)))
-      .limit(1);
-    if (course?.minimumCertificationLevel) {
-      if (!existing) return { ok: false, reason: "course_prerequisite" };
-      const [shop] = await tx
-        .select({ timezone: shops.timezone })
-        .from(shops)
-        .where(eq(shops.id, capability.shopId))
-        .limit(1);
-      if (!shop) throw new Error(`claimSeatRecord: shop ${capability.shopId} not found`);
-      const cardRows = await tx
-        .select()
-        .from(cards)
-        .where(
-          and(
-            eq(cards.kind, "level"),
-            eq(cards.shopId, capability.shopId),
-            eq(cards.personId, existing.id),
-            isNull(cards.deletedAt),
-          ),
-        )
-        .then((rows) => rows.map(asLevelCard));
-      if (!hasVerifiedCertificationAtLeast(cardRows, course.minimumCertificationLevel)) {
-        return { ok: false, reason: "course_prerequisite" };
-      }
-    }
+  if (trip.courseId && !(await holdsCourseCard(tx, capability.shopId, trip.courseId, existing))) {
+    return { ok: false, reason: "course_prerequisite" };
   }
 
   // The trip's gate on the claimant's evidence; unknown is admitted and readiness holds the boarding line.

@@ -437,47 +437,11 @@ export type SendServiceRemindersOptions = FollowUpProviders & {
   appOrigin?: string | null;
 };
 
-/**
- * **Service-due reminders**: every customer piece with a date coming up in
- * the next month gets one message about it, through the channel picker,
- * across every shop.
- *
- * Once per piece per clock per date, held by the database: the notice row is
- * claimed on that triple, which is unique, before any provider is called, so a
- * rerun, an overlapping pass or a crash between claim and send cannot repeat
- * one. A new date (the work was done and the clock moved) is a new reminder.
- *
- * Skipped, with nothing written so a later fix still gets a reminder through:
- * a piece whose reminders are off, a deleted piece or person, a piece that is
- * on an open ticket right now (the shop is holding it), a person who turned
- * optional email off and has no phone, and a person with no way to reach
- * them. Only customers' own gear: the shop's fleet runs its clocks on the
- * register and Today, never by message.
- *
- * Sent only inside the shop's own daytime, so this rides the hourly pass and
- * a held reminder goes out on the shop's next morning.
- */
-// length-ok: over the limit when the rule was set
-export async function sendDueServiceReminders(
-  db: AppDb,
-  options: SendServiceRemindersOptions = {},
-): Promise<ServiceReminderRunSummary> {
-  const now = options.now ?? nowDate();
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
-  const summary: ServiceReminderRunSummary = {
-    scanned: 0,
-    sent: 0,
-    held: 0,
-    skipped: 0,
-    optedOut: 0,
-    noContact: 0,
-    failed: 0,
-  };
-
+async function serviceDuePieces(db: AppDb, now: Date) {
   // A day either side of the UTC calendar covers every shop's own today; the
   // exact window is decided per shop below, on that shop's calendar.
   const utcToday = calendarDateInTimezone(now, "UTC");
-  const rows = await db
+  return db
     .select({ piece: customerGearItems, person: getViewSelectedFields(people), shop: shops })
     .from(customerGearItems)
     .innerJoin(people, eq(people.id, customerGearItems.personId))
@@ -508,11 +472,14 @@ export async function sendDueServiceReminders(
         ),
       ),
     );
-  if (rows.length === 0) return summary;
+}
 
+type ServiceDuePiece = Awaited<ReturnType<typeof serviceDuePieces>>[number];
+
+async function piecesOnTheBench(db: AppDb, rows: ServiceDuePiece[]) {
   // Pieces the shop is holding right now: a reminder to bring in a regulator
   // that is on the bench reads as the shop having lost track of it.
-  const onBench = new Set(
+  return new Set(
     (
       await db
         .select({ id: workOrderItems.customerGearItemId })
@@ -530,6 +497,113 @@ export async function sendDueServiceReminders(
         )
     ).map((row) => row.id),
   );
+}
+
+type ServiceReach = { by: "email"; to: string; origin: string } | { by: "phone"; to: string };
+
+type ServiceChannels = {
+  email: NotificationProvider;
+  sms: SmsProvider;
+  whatsApp: () => Promise<Map<string, CourtesyProvider>>;
+};
+
+type ServiceNotice = {
+  row: ServiceDuePiece;
+  date: ReturnType<typeof customerGearDueDates>[number];
+  reach: ServiceReach;
+  locale: ReturnType<typeof recipientLocale>;
+  named: CustomerGearPiece;
+  noticeId: string;
+};
+
+async function deliverServiceNotice(
+  db: AppDb,
+  { row: { person, shop }, date, reach, locale, named, noticeId }: ServiceNotice,
+  channels: ServiceChannels,
+): Promise<Delivered> {
+  if (reach.by === "email") {
+    const token = await issuePersonCourtesyEmailUnsubscribeToken(db, {
+      shopId: shop.id,
+      personId: person.id,
+    });
+    const delivery = await sendNotification(
+      db,
+      {
+        kind: "gear_service_due",
+        noticeId,
+        shopId: shop.id,
+        to: reach.to,
+        locale,
+        diverName: person.fullName,
+        shopName: shop.name,
+        piece: named,
+        clock: date.clock,
+        dueOn: date.dueOn,
+        unsubscribeUrl: new URL(`/unsubscribe/${token}`, `${reach.origin}/`).toString(),
+      },
+      channels.email,
+    );
+    return { status: noticeStatusOf(delivery), channel: "email" };
+  } else {
+    const whatsAppProviders = await channels.whatsApp();
+    const { channel, delivery } = await sendCourtesyMessage(
+      {
+        to: reach.to,
+        body: gearServiceDueText(locale, {
+          shopName: shop.name,
+          piece: named,
+          clock: date.clock,
+          dueOn: date.dueOn,
+        }),
+        locale,
+        shopName: shop.name,
+      },
+      { sms: channels.sms, whatsapp: whatsAppProviders.get(shop.id) ?? null },
+    );
+    return { status: noticeStatusOf(delivery), channel };
+  }
+}
+
+/**
+ * **Service-due reminders**: every customer piece with a date coming up in
+ * the next month gets one message about it, through the channel picker,
+ * across every shop.
+ *
+ * Once per piece per clock per date, held by the database: the notice row is
+ * claimed on that triple, which is unique, before any provider is called, so a
+ * rerun, an overlapping pass or a crash between claim and send cannot repeat
+ * one. A new date (the work was done and the clock moved) is a new reminder.
+ *
+ * Skipped, with nothing written so a later fix still gets a reminder through:
+ * a piece whose reminders are off, a deleted piece or person, a piece that is
+ * on an open ticket right now (the shop is holding it), a person who turned
+ * optional email off and has no phone, and a person with no way to reach
+ * them. Only customers' own gear: the shop's fleet runs its clocks on the
+ * register and Today, never by message.
+ *
+ * Sent only inside the shop's own daytime, so this rides the hourly pass and
+ * a held reminder goes out on the shop's next morning.
+ */
+export async function sendDueServiceReminders(
+  db: AppDb,
+  options: SendServiceRemindersOptions = {},
+): Promise<ServiceReminderRunSummary> {
+  const now = options.now ?? nowDate();
+  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const summary: ServiceReminderRunSummary = {
+    scanned: 0,
+    sent: 0,
+    held: 0,
+    skipped: 0,
+    optedOut: 0,
+    noContact: 0,
+    failed: 0,
+  };
+
+  const rows = await serviceDuePieces(db, now);
+  if (rows.length === 0) return summary;
+
+  const onBench = await piecesOnTheBench(db, rows);
 
   const smsProvider = stopListedSmsProvider(
     db,
@@ -537,8 +611,20 @@ export async function sendDueServiceReminders(
   );
   const emailProvider = notificationProviderForDb(options.emailProvider);
   let whatsAppProviders = options.whatsAppProviders;
+  const channels: ServiceChannels = {
+    email: emailProvider,
+    sms: smsProvider,
+    whatsApp: async () => {
+      whatsAppProviders ??= await whatsAppProvidersForShops(
+        db,
+        rows.map((row) => row.shop.id),
+      );
+      return whatsAppProviders;
+    },
+  };
 
-  for (const { piece, person, shop } of rows) {
+  for (const row of rows) {
+    const { piece, person, shop } = row;
     const clock = shopClock(shop, now);
     const due = customerGearDueDates(piece).filter((date) =>
       serviceReminderIsDue(date.dueOn, clock.today),
@@ -555,11 +641,11 @@ export async function sendDueServiceReminders(
     }
 
     const phone = smsRecipient(person.phone);
-    const reach =
+    const reach: ServiceReach | null =
       person.email && !person.courtesyEmailOptOutAt && origin
-        ? { by: "email" as const, to: person.email, origin }
+        ? { by: "email", to: person.email, origin }
         : phone
-          ? { by: "phone" as const, to: phone }
+          ? { by: "phone", to: phone }
           : null;
     if (!reach) {
       if (person.email && person.courtesyEmailOptOutAt) summary.optedOut += due.length;
@@ -593,51 +679,11 @@ export async function sendDueServiceReminders(
         continue;
       }
 
-      let outcome: Delivered;
-      if (reach.by === "email") {
-        const token = await issuePersonCourtesyEmailUnsubscribeToken(db, {
-          shopId: shop.id,
-          personId: person.id,
-        });
-        const delivery = await sendNotification(
-          db,
-          {
-            kind: "gear_service_due",
-            noticeId: claimed.id,
-            shopId: shop.id,
-            to: reach.to,
-            locale,
-            diverName: person.fullName,
-            shopName: shop.name,
-            piece: named,
-            clock: date.clock,
-            dueOn: date.dueOn,
-            unsubscribeUrl: new URL(`/unsubscribe/${token}`, `${origin}/`).toString(),
-          },
-          emailProvider,
-        );
-        outcome = { status: noticeStatusOf(delivery), channel: "email" };
-      } else {
-        whatsAppProviders ??= await whatsAppProvidersForShops(
-          db,
-          rows.map((row) => row.shop.id),
-        );
-        const { channel, delivery } = await sendCourtesyMessage(
-          {
-            to: reach.to,
-            body: gearServiceDueText(locale, {
-              shopName: shop.name,
-              piece: named,
-              clock: date.clock,
-              dueOn: date.dueOn,
-            }),
-            locale,
-            shopName: shop.name,
-          },
-          { sms: smsProvider, whatsapp: whatsAppProviders.get(shop.id) ?? null },
-        );
-        outcome = { status: noticeStatusOf(delivery), channel };
-      }
+      const outcome = await deliverServiceNotice(
+        db,
+        { row, date, reach, locale, named, noticeId: claimed.id },
+        channels,
+      );
       await settleNotice(db, claimed.id, outcome);
       if (outcome.status === "sent") summary.sent += 1;
       else summary.failed += 1;

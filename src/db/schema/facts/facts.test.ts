@@ -27,6 +27,8 @@ describe("table facts", () => {
       const table = schemaTableOf(key);
       expect(facts.retention, `${key} retention`).toBeTruthy();
       expect(facts.export, `${key} export`).toBeTruthy();
+      if (typeof facts.retention === "object" && "unbounded" in facts.retention)
+        expect(facts.retention.unbounded.length, `${key} says why it is kept`).toBeGreaterThan(40);
       return table ? getTableName(table) : key;
     });
     expect(answered.toSorted()).toEqual([...schemaTablesByName().keys()].toSorted());

@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import { buildCsv, type CsvValue } from "@/lib/platform/csv";
+import { abortAfter } from "@/lib/platform/deadline";
 
 export { buildCsv, type CsvValue, csvCell } from "@/lib/platform/csv";
 
@@ -514,15 +515,13 @@ export async function fetchExportPhotos(
   if (Object.values(limits).some((value) => !Number.isSafeInteger(value) || value <= 0)) {
     throw new Error("export_resource_limits_invalid");
   }
-  const deadline = new AbortController();
-  const deadlineTimer = setTimeout(() => deadline.abort(), limits.totalPhotoTimeoutMs);
+  const { controller: deadline, cancel: cancelDeadline } = abortAfter(limits.totalPhotoTimeoutMs);
   let consumedBytes = 0;
   type Result = { photo?: ExportPhoto; entry: ExportMediaEntry };
   const results: Result[] = new Array(unique.length);
   const fetchPhoto = async (url: string): Promise<Result> => {
     const path = exportPhotoPath(url);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), PHOTO_FETCH_TIMEOUT_MS);
+    const { controller, cancel } = abortAfter(PHOTO_FETCH_TIMEOUT_MS);
     const abortAtDeadline = () => controller.abort();
     deadline.signal.addEventListener("abort", abortAtDeadline, { once: true });
     const missing = (reason: Extract<ExportMediaEntry, { status: "missing" }>["reason"]) => ({
@@ -615,7 +614,7 @@ export async function fetchExportPhotos(
         resourceLimit ? "resource_limit" : controller.signal.aborted ? "timed_out" : "fetch_failed",
       );
     } finally {
-      clearTimeout(timeout);
+      cancel();
       deadline.signal.removeEventListener("abort", abortAtDeadline);
     }
   };
@@ -627,7 +626,7 @@ export async function fetchExportPhotos(
       }
     }),
   );
-  clearTimeout(deadlineTimer);
+  cancelDeadline();
   const photos = results.flatMap((result) => (result.photo ? [result.photo] : []));
   return {
     photos,

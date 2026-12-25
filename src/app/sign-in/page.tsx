@@ -5,13 +5,14 @@ import { connection } from "next/server";
 import { PasskeyAuthentication } from "@/app/_components/PasskeyAuthentication";
 import { EntryShell } from "@/components/account/EntryShell";
 import { ForgetThisDevice } from "@/components/ForgetThisDevice";
+import { InputFocusedOnArrival } from "@/components/InputFocusedOnArrival";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { hasPendingSignIn } from "@/db/accounts/sign-in-challenges";
 import { getDb } from "@/db/client";
 import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
 import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifest-identity";
@@ -54,7 +55,6 @@ export default async function SignInPage({
   );
 }
 
-// length-ok: over the limit when the rule was set
 async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearchParams> }) {
   const { error, session, callbackUrl } = await searchParams;
   const t = diverTranslator(await requestLocale());
@@ -64,9 +64,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
   );
   const handle = readPendingHandle(await headers(), cookie.name);
   const secondFactorRequired = handle ? await hasPendingSignIn(await getDb(), handle) : false;
-  const restart =
-    error === "restart" ||
-    (!secondFactorRequired && ["two-factor", "invalid-code", "rate-limit"].includes(error ?? ""));
   // A diver who followed a `/shop/<slug>/…` link lands here with no way back to the thing they
   // wanted.
   const publicShopSlug = shopSlugFromStaffUrl(typeof callbackUrl === "string" ? callbackUrl : null);
@@ -77,42 +74,11 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
       homeLink
       title={t(secondFactorRequired ? "account.signIn.twoFactorTitle" : "account.signIn.title")}
       footer={
-        <>
-          {secondFactorRequired ? (
-            <form action={cancelSignIn}>
-              <SubmitButton
-                pendingLabel={t("account.common.backToSignIn")}
-                className={buttonClass({ variant: "link" })}
-              >
-                {t("account.common.backToSignIn")}
-              </SubmitButton>
-            </form>
-          ) : null}
-          <p className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:underline">
-              {t("account.common.privacy")}
-            </Link>
-            <Link href="/terms" className="hover:underline">
-              {t("account.common.terms")}
-            </Link>
-          </p>
-          {publicShopSlug ? (
-            <p>
-              <Link
-                href={publicSchedulePath(publicShopSlug)}
-                className="font-medium text-primary hover:underline"
-              >
-                {t("account.signIn.publicSchedule")}
-              </Link>
-            </p>
-          ) : null}
-          <p>
-            {t("account.signIn.needShop")}{" "}
-            <Link href={setUpHref("sign-in")} className="font-medium text-primary hover:underline">
-              {t("marketing.common.getSetUp")}
-            </Link>
-          </p>
-        </>
+        <SignInFooter
+          t={t}
+          secondFactorRequired={secondFactorRequired}
+          publicShopSlug={publicShopSlug}
+        />
       }
     >
       <form
@@ -125,108 +91,16 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
           isBoatTagReturn(callbackUrl)) ? (
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
         ) : null}
-        <FieldGrid columns={1} className="gap-y-4">
-          {!secondFactorRequired ? (
-            <>
-              <Field label={t("account.common.email")} markRequired={false}>
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="username webauthn"
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("account.common.password")} markRequired={false}>
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  className={controlClass}
-                />
-              </Field>
-            </>
-          ) : null}
-          {secondFactorRequired ? (
-            <Field
-              label={<span className="text-base">{t("account.signIn.twoFactorCode")}</span>}
-              description={
-                <span className="block text-sm">{t("account.signIn.twoFactorHint")}</span>
-              }
-              markRequired={false}
-            >
-              <input
-                name="totpCode"
-                inputMode="text"
-                // biome-ignore lint/a11y/noAutofocus: this requested sign-in challenge moves focus to its next required input.
-                autoFocus
-                autoComplete="one-time-code"
-                pattern="[0-9A-Za-z-]{6,32}"
-                maxLength={32}
-                required
-                className={controlClass}
-              />
-            </Field>
-          ) : null}
-        </FieldGrid>
-        {!secondFactorRequired ? (
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/email-sign-in"
-              className={buttonClass({ variant: "link", flush: true, className: "-my-2" })}
-            >
-              {t("account.magicSignIn.title")}
-            </Link>
-            <Link
-              href="/forgot-password"
-              className={buttonClass({
-                variant: "link",
-                flush: true,
-                className: "-my-2 self-end",
-              })}
-            >
-              {t("account.signIn.forgotPassword")}
-            </Link>
-          </div>
-        ) : null}
+        {secondFactorRequired ? <TwoFactorField t={t} /> : <CredentialFields t={t} />}
         <SubmitButton pendingLabel={t("account.signIn.signingIn")} className={buttonClass()}>
           {t(secondFactorRequired ? "account.signIn.verify" : "account.signIn.submit")}
         </SubmitButton>
-        {error && !secondFactorRequired ? (
-          <SignInStatus>
-            <FormStatus tone="danger" className="justify-center">
-              {t(
-                restart
-                  ? "account.signIn.restart"
-                  : error === "demo"
-                    ? "account.signIn.demoUnavailable"
-                    : "account.signIn.error",
-              )}
-            </FormStatus>
-          </SignInStatus>
-        ) : null}
-        {error === "invalid-code" && secondFactorRequired ? (
-          <SignInStatus>
-            <FormStatus tone="danger" className="justify-center">
-              {t("account.signIn.invalidCode")}
-            </FormStatus>
-          </SignInStatus>
-        ) : null}
-        {error === "rate-limit" && secondFactorRequired ? (
-          <SignInStatus>
-            <FormStatus tone="danger" className="justify-center">
-              {t("account.signIn.rateLimit")}
-            </FormStatus>
-          </SignInStatus>
-        ) : null}
-        {!error && session === "ended" ? (
-          <SignInStatus>
-            <FormStatus tone="warning" className="justify-center">
-              {t("account.signIn.sessionEnded")}
-            </FormStatus>
-          </SignInStatus>
-        ) : null}
+        <SignInOutcome
+          t={t}
+          error={error}
+          session={session}
+          secondFactorRequired={secondFactorRequired}
+        />
       </form>
       {!secondFactorRequired ? (
         <PasskeyAuthentication
@@ -236,5 +110,163 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         />
       ) : null}
     </EntryShell>
+  );
+}
+
+function SignInFooter({
+  t,
+  secondFactorRequired,
+  publicShopSlug,
+}: {
+  t: DiverTranslator;
+  secondFactorRequired: boolean;
+  publicShopSlug: ReturnType<typeof shopSlugFromStaffUrl>;
+}) {
+  return (
+    <>
+      {secondFactorRequired ? (
+        <form action={cancelSignIn}>
+          <SubmitButton
+            pendingLabel={t("account.common.backToSignIn")}
+            className={buttonClass({ variant: "link" })}
+          >
+            {t("account.common.backToSignIn")}
+          </SubmitButton>
+        </form>
+      ) : null}
+      <p className="flex items-center gap-4">
+        <Link href="/privacy" className="hover:underline">
+          {t("account.common.privacy")}
+        </Link>
+        <Link href="/terms" className="hover:underline">
+          {t("account.common.terms")}
+        </Link>
+      </p>
+      {publicShopSlug ? (
+        <p>
+          <Link
+            href={publicSchedulePath(publicShopSlug)}
+            className="font-medium text-primary hover:underline"
+          >
+            {t("account.signIn.publicSchedule")}
+          </Link>
+        </p>
+      ) : null}
+      <p>
+        {t("account.signIn.needShop")}{" "}
+        <Link href={setUpHref("sign-in")} className="font-medium text-primary hover:underline">
+          {t("marketing.common.getSetUp")}
+        </Link>
+      </p>
+    </>
+  );
+}
+
+function CredentialFields({ t }: { t: DiverTranslator }) {
+  return (
+    <>
+      <FieldGrid columns={1} className="gap-y-4">
+        <Field label={t("account.common.email")} markRequired={false}>
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="username webauthn"
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("account.common.password")} markRequired={false}>
+          <input
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            className={controlClass}
+          />
+        </Field>
+      </FieldGrid>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/email-sign-in"
+          className={buttonClass({ variant: "link", flush: true, className: "-my-2" })}
+        >
+          {t("account.magicSignIn.title")}
+        </Link>
+        <Link
+          href="/forgot-password"
+          className={buttonClass({
+            variant: "link",
+            flush: true,
+            className: "-my-2 self-end",
+          })}
+        >
+          {t("account.signIn.forgotPassword")}
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function TwoFactorField({ t }: { t: DiverTranslator }) {
+  return (
+    <FieldGrid columns={1} className="gap-y-4">
+      <Field
+        label={<span className="text-base">{t("account.signIn.twoFactorCode")}</span>}
+        description={<span className="block text-sm">{t("account.signIn.twoFactorHint")}</span>}
+        markRequired={false}
+      >
+        <InputFocusedOnArrival
+          name="totpCode"
+          inputMode="text"
+          autoComplete="one-time-code"
+          pattern="[0-9A-Za-z-]{6,32}"
+          maxLength={32}
+          required
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function signInOutcome(
+  error: string | undefined,
+  session: string | undefined,
+  secondFactorRequired: boolean,
+): { tone: "danger" | "warning"; key: DiverMessageKey } | null {
+  if (!error) {
+    return session === "ended" ? { tone: "warning", key: "account.signIn.sessionEnded" } : null;
+  }
+  if (secondFactorRequired) {
+    if (error === "invalid-code") return { tone: "danger", key: "account.signIn.invalidCode" };
+    if (error === "rate-limit") return { tone: "danger", key: "account.signIn.rateLimit" };
+    return null;
+  }
+  if (["restart", "two-factor", "invalid-code", "rate-limit"].includes(error)) {
+    return { tone: "danger", key: "account.signIn.restart" };
+  }
+  if (error === "demo") return { tone: "danger", key: "account.signIn.demoUnavailable" };
+  return { tone: "danger", key: "account.signIn.error" };
+}
+
+function SignInOutcome({
+  t,
+  error,
+  session,
+  secondFactorRequired,
+}: {
+  t: DiverTranslator;
+  error: string | undefined;
+  session: string | undefined;
+  secondFactorRequired: boolean;
+}) {
+  const outcome = signInOutcome(error, session, secondFactorRequired);
+  if (!outcome) return null;
+  return (
+    <SignInStatus>
+      <FormStatus tone={outcome.tone} className="justify-center">
+        {t(outcome.key)}
+      </FormStatus>
+    </SignInStatus>
   );
 }

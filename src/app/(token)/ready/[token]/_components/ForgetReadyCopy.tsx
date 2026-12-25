@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
+import { useForgottenReadyCopy } from "@/components/use-ready-page-copy";
 
 /**
  * **The cancelled card forgets the phone's saved copy**. The
@@ -12,11 +11,7 @@ import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
  * so a test can wait on the fact rather than on a clock.
  */
 export function ForgetReadyCopy({ failedText }: { failedText: string }) {
-  const [state, setState] = useState<"pending" | "forgotten" | "failed">("pending");
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    void forgetThisReadyPage().then((ok) => setState(ok ? "forgotten" : "failed"));
-  }, []);
+  const state = useForgottenReadyCopy();
   if (state === "forgotten") return <span hidden data-ready-copy-forgotten="" />;
   return state === "failed" ? (
     <p role="status" className="mx-auto max-w-prose px-4 text-center text-sm text-warning-strong">

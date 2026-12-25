@@ -101,7 +101,7 @@ test("a minor scans their own waiver on a signed-out phone and a guardian signs"
     // clears "Saved."; the line it sat on must stay, or the page moves under
     // the finger and the box is missed (main run 42344092796).
     await expect(
-      phone.getByRole("status").filter({ hasText: diver("waiver.counterSaved") }),
+      phone.getByRole("status").filter({ hasText: diver("waiver.counter.saved") }),
     ).toBeVisible();
     await phone.getByLabel("I am this diver’s parent or legal guardian", { exact: false }).check();
     await phone.getByRole("button", { name: diver("waiver.signButton") }).click();

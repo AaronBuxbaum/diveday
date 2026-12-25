@@ -10,13 +10,13 @@ import {
 import {
   IDLE_WAIVER_SEND_STATE,
   type WaiverSendChannel,
-  type WaiverSendCopy,
   type WaiverSendState,
   waiverLinkPath,
   waiverSendStateFromOutcome,
 } from "@/app/actions/waiver-send-types";
 import { copyToClipboard } from "@/components/Copyable";
 import { SendHold } from "@/components/SendHold";
+import { sendHoldCopy } from "@/components/send-hold-copy";
 import { Toast } from "@/components/Toast";
 import { type ButtonEdge, buttonClass } from "@/components/ui/button";
 import {
@@ -26,7 +26,6 @@ import {
   type WaiverDeliveryMarkName,
 } from "@/components/WaiverActionIcon";
 import type { WaiverChannelDeliveryState, WaiverChannelDeliveryStates } from "@/db/waivers/waivers";
-import { fill } from "@/i18n/fill";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
@@ -74,17 +73,19 @@ function stateWord(state: WaiverChannelDeliveryState, t: StaffTranslator): strin
  * The one-line toast for an outcome the buttons' own rings can't carry: a genuine send (names who
  * it reached), a double-tap that changed nothing, or a hard failure unrelated to any one channel.
  */
-function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | null {
-  if (state.sent.length > 0) return fill(copy.sent, { names: state.sent.join(", ") });
+function outcomeToast(state: WaiverSendState, t: StaffTranslator): string | null {
+  if (state.sent.length > 0) return t("shared.waiverSend.sent", { names: state.sent.join(", ") });
   if (state.alreadyDone.length > 0) {
-    return fill(state.alreadyDone.length === 1 ? copy.alreadyDoneOne : copy.alreadyDoneOther, {
+    return t("shared.waiverSend.alreadyDone", {
+      count: state.alreadyDone.length,
       names: state.alreadyDone.join(", "),
     });
   }
-  if (state.errors.length > 0) return fill(copy.errors, { names: state.errors.join(", ") });
+  if (state.errors.length > 0)
+    return t("shared.waiverSend.errors", { names: state.errors.join(", ") });
   // An email or text that went nowhere on purpose: no ring says it.
   if (state.links.some((link) => link.reason === "guardian_needed"))
-    return copy.reasonGuardianNeededRelease;
+    return t("shared.waiverSend.reasonGuardianNeededRelease");
   return null;
 }
 
@@ -169,7 +170,6 @@ export function WaiverDeliveryActions({
   hasEmail,
   hasPhone,
   channelStates,
-  sendCopy,
   children,
 }: {
   personId: string;
@@ -181,7 +181,6 @@ export function WaiverDeliveryActions({
    * so a button's ring is the truth after the tap, not an optimistic guess.
    */
   channelStates: WaiverChannelDeliveryStates;
-  sendCopy: WaiverSendCopy;
   /**
    * The paper attestation, which belongs *in* the row as a fourth peer but not
    * in the form (it posts a different action). Passed as a slot so the row and
@@ -212,7 +211,7 @@ export function WaiverDeliveryActions({
     if (next.status !== "done") return;
     outcomes.current += 1;
     const outcome = outcomes.current;
-    const message = outcomeToast(next, sendCopy);
+    const message = outcomeToast(next, t);
     if (message) {
       setToast({ outcome, message });
       return;
@@ -229,7 +228,7 @@ export function WaiverDeliveryActions({
     if (next.channel !== "link" || !path) return;
     const ok = await copyToClipboard(new URL(path, window.location.origin).toString());
     if (outcomes.current !== outcome) return;
-    setToast({ outcome, message: ok ? sendCopy.copied : sendCopy.copyFailed });
+    setToast({ outcome, message: t(ok ? "words.did.copied" : "shared.waiverSend.copyFailed") });
   };
 
   return (
@@ -241,9 +240,9 @@ export function WaiverDeliveryActions({
           undo={undoHeldSendAction}
           release={releaseHeldSendAction}
           onOutcome={(outcome) =>
-            showOutcome(waiverSendStateFromOutcome(outcome, sendCopy.unnamedDiver))
+            showOutcome(waiverSendStateFromOutcome(outcome, t("shared.waiverSend.unnamedDiver")))
           }
-          copy={sendCopy.hold}
+          copy={sendHoldCopy(t)}
         >
           <input type="hidden" name="holdKind" value="waiver_send" />
           <input type="hidden" name="surface" value="diver" />
@@ -253,7 +252,7 @@ export function WaiverDeliveryActions({
               channel="email"
               icon="email"
               label={t("divers.stats.sendWaiverViaEmail")}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.email}
               stateLabel={stateWord(channelStates.email, t)}
               tapped={tapped}
@@ -265,7 +264,7 @@ export function WaiverDeliveryActions({
               channel="sms"
               icon="text"
               label={t("divers.stats.sendWaiverViaSms")}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.sms}
               stateLabel={stateWord(channelStates.sms, t)}
               tapped={tapped}
@@ -279,13 +278,13 @@ export function WaiverDeliveryActions({
           {askGuardian ? (
             <div className="basis-full">
               <input type="hidden" name="guardianPresent" value="yes" />
-              <p role="status">{sendCopy.guardianCheck}</p>
+              <p role="status">{t("shared.waiverSend.guardianCheck")}</p>
               <div className="mt-2">
                 <ChannelButton
                   channel="link"
                   icon="link"
-                  label={sendCopy.guardianConfirm}
-                  pendingLabel={sendCopy.sending}
+                  label={t("shared.waiverSend.guardianConfirm")}
+                  pendingLabel={t("words.busy.sending")}
                   tapped={tapped}
                   onTap={setTapped}
                 />
@@ -296,7 +295,7 @@ export function WaiverDeliveryActions({
               channel="link"
               icon="link"
               label={t("divers.stats.copyWaiverLink")}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               tapped={tapped}
               onTap={setTapped}
             />

@@ -1,41 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { useHydrated } from "@/components/use-hydrated";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { SchedulePartySize } from "./SchedulePartySize";
-
-export type ScheduleFiltersCopy = {
-  // copy-type-ok: there when the rule was set
-  partySize: string;
-  // copy-type-ok: there when the rule was set
-  anyPartySize: string;
-  /** The one word the rail shows at rest, on the disclosure that holds the rest. */
-  // copy-type-ok: there when the rule was set
-  disclosure: string;
-  // copy-type-ok: there when the rule was set
-  tripType: string;
-  // copy-type-ok: there when the rule was set
-  allTrips: string;
-  // copy-type-ok: there when the rule was set
-  funDive: string;
-  // copy-type-ok: there when the rule was set
-  course: string;
-  // copy-type-ok: there when the rule was set
-  hasSpace: string;
-  /** "What can you dive?" — the one question a diver can answer about themselves. */
-  // copy-type-ok: there when the rule was set
-  canDive: string;
-  // copy-type-ok: there when the rule was set
-  canDiveUnsaid: string;
-  /** Each declarable level, in ladder order, already worded for this reader. */
-  // copy-type-ok: there when the rule was set
-  canDiveLevels: ReadonlyArray<{ value: string; label: string }>;
-  // copy-type-ok: there when the rule was set
-  hideAboveLevel: string;
-};
 
 /**
  * The schedule's filters, behind one word. A `<noscript>` fallback would be unreachable: a
@@ -51,7 +23,7 @@ export function ScheduleFilters({
   hasSpaceFilter,
   canDiveFilter,
   hideAboveFilter,
-  copy,
+  canDiveLevels,
   chips = null,
 }: {
   month: string | null;
@@ -63,10 +35,13 @@ export function ScheduleFilters({
   /** The level the reader has stated, or null for unsaid. */
   canDiveFilter: string | null;
   hideAboveFilter: boolean;
-  copy: ScheduleFiltersCopy;
+  /** The levels a diver may state, in ladder order. */
+  canDiveLevels: readonly CertificationLevel[];
   /** The shop's lens chips, which lead the row. */
   chips?: ReactNode;
 }) {
+  const t = useTranslations("schedule.filters");
+  const levelName = useTranslations("course.certificationLevels");
   const panelId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const hydrated = useHydrated();
@@ -77,12 +52,13 @@ export function ScheduleFilters({
     ),
   );
   const submit = () => formRef.current?.requestSubmit();
+  const statedLevel = canDiveLevels.find((level) => level === canDiveFilter);
   const activeSummary = [
-    partySize !== null ? `${copy.partySize} ${partySize}` : null,
-    tripTypeFilter === "course" ? copy.course : tripTypeFilter === "fun_dive" ? copy.funDive : null,
-    hasSpaceFilter ? copy.hasSpace : null,
-    copy.canDiveLevels.find((level) => level.value === canDiveFilter)?.label,
-    hideAboveFilter ? copy.hideAboveLevel : null,
+    partySize !== null ? `${t("partySize")} ${partySize}` : null,
+    tripTypeFilter === "course" ? t("course") : tripTypeFilter === "fun_dive" ? t("funDive") : null,
+    hasSpaceFilter ? t("hasSpace") : null,
+    statedLevel ? levelName(statedLevel) : null,
+    hideAboveFilter ? t("hideAboveLevel") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -107,7 +83,7 @@ export function ScheduleFilters({
           onClick={() => setOpen((was) => !was)}
           className="group/filters inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted transition-brand hover:text-primary focus-visible:focus-ring"
         >
-          {copy.disclosure}
+          {t("disclosure")}
           <DisclosureCaret
             direction="down"
             className="size-4 group-aria-expanded/filters:rotate-180"
@@ -120,7 +96,7 @@ export function ScheduleFilters({
       <div id={panelId} hidden={!open} className="mt-3">
         <div className="mt-3 flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">
           <FieldGrid columns={1} className="min-w-40">
-            <Field label={copy.tripType}>
+            <Field label={t("tripType")}>
               <select
                 name="tripType"
                 defaultValue={tripTypeFilter ?? ""}
@@ -130,30 +106,30 @@ export function ScheduleFilters({
                 data-hydrated={hydrated ? "true" : undefined}
                 className={controlClass}
               >
-                <option value="">{copy.allTrips}</option>
-                <option value="fun_dive">{copy.funDive}</option>
-                <option value="course">{copy.course}</option>
+                <option value="">{t("allTrips")}</option>
+                <option value="fun_dive">{t("funDive")}</option>
+                <option value="course">{t("course")}</option>
               </select>
             </Field>
           </FieldGrid>
           <FieldGrid columns={1} className="min-w-44">
-            <Field label={copy.canDive}>
+            <Field label={t("canDive")}>
               <select
                 name="canDive"
                 defaultValue={canDiveFilter ?? ""}
                 onChange={submit}
                 className={controlClass}
               >
-                <option value="">{copy.canDiveUnsaid}</option>
-                {copy.canDiveLevels.map((level) => (
-                  <option key={level.value} value={level.value}>
-                    {level.label}
+                <option value="">{t("canDiveUnsaid")}</option>
+                {canDiveLevels.map((level) => (
+                  <option key={level} value={level}>
+                    {levelName(level)}
                   </option>
                 ))}
               </select>
             </Field>
           </FieldGrid>
-          <SchedulePartySize value={partySize} copy={copy} submit={submit} />
+          <SchedulePartySize value={partySize} submit={submit} />
           {canDiveFilter ? (
             <ChoiceRow
               type="checkbox"
@@ -163,7 +139,7 @@ export function ScheduleFilters({
               onChange={submit}
               className="text-sm"
             >
-              {copy.hideAboveLevel}
+              {t("hideAboveLevel")}
             </ChoiceRow>
           ) : null}
         </div>
