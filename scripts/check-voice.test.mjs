@@ -858,13 +858,11 @@ describe("a file with a tell", () => {
   });
 
   it("knows a British word inside a place's name from the same word in a sentence", () => {
-    const named = (value, word) => inAPlaceName(value, value.indexOf(word), word);
+    const named = (value, word) => inAPlaceName(value, value.indexOf(word));
     expect(named("Eleuthera and Harbour Island", "Harbour")).toBe(true);
     expect(named("Grey Ghost", "Grey")).toBe(true);
-    expect(named("The Old Harbour", "Harbour")).toBe(true);
+    expect(named("Grey Angelfish cruise the wall", "Grey")).toBe(false);
     expect(named("Harbour lights show the way in", "Harbour")).toBe(false);
-    expect(named("A grey Angelfish", "grey")).toBe(false);
     expect(named("The Colour of the reef", "Colour")).toBe(false);
-    expect(named("Favourite Bonaire dives", "Favourite")).toBe(false);
   });
 });

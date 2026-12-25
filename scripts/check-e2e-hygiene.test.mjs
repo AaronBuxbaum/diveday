@@ -557,6 +557,10 @@ describe("pre-hydration clicks", () => {
     ]) {
       expect(ruleIds([...held, ...early(hold)].join("\n"))).toEqual(["pre-hydration-click"]);
     }
+    for (const unnamed of ["pages[0].goto", "page!.goto", "staff().goto"]) {
+      const source = early("  const chunk = null;").join("\n").replace("page.goto", unnamed);
+      expect(ruleIds(source)).toEqual(["pre-hydration-click"]);
+    }
   });
 });
 

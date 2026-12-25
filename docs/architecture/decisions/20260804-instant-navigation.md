@@ -150,9 +150,8 @@ which is what 20260803-error-boundary-copy-bridge decided it should do. Only whe
 made has moved, and it moved for a reason that ADR could not have weighed: it did not know the read
 was costing nine routes their static shell.
 
-The pick runs in an effect so the server render and the first client render agree on
-`DEFAULT_DIVER_LOCALE` and nothing hydration-mismatches. Nothing under the provider reads copy
-unless the boundary is showing, so the one-frame default is invisible in the happy path.
+The boundary reads the attribute as an outside store when it shows, with `DEFAULT_DIVER_LOCALE` as
+the server's answer, so nothing hydration-mismatches.
 
 The `error.tsx` files read the same words through `useBoundaryTranslations("errorBoundary")`, and those
 words still live in `src/i18n/locales/**` — which is what

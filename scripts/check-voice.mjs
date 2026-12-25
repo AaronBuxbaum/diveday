@@ -1178,13 +1178,10 @@ export function stringLiterals(source) {
   return found;
 }
 
-const WORDS_IN_SITE_NAMES = new Set(["Harbour", "Grey"]);
+const BRITISH_PLACES = ["Harbour Island", "Harbour Reef", "Grey Ghost"];
 
-export function inAPlaceName(value, index, word) {
-  if (!WORDS_IN_SITE_NAMES.has(word)) return false;
-  const after = /^ \p{Lu}[\p{L}’]+/u.test(value.slice(index + word.length));
-  const before = /\p{Lu}[\p{L}’]+ $/u.test(value.slice(0, index));
-  return after || before;
+export function inAPlaceName(value, index) {
+  return BRITISH_PLACES.some((place) => value.startsWith(place, index));
 }
 
 const PLACE_CONTENT = /^src\/content\/(?:dive-areas\.ts|dive-sites\/)/;
@@ -1204,7 +1201,7 @@ export async function scanSourceSpelling() {
     for (const value of stringLiterals(source)) {
       if (!/\s/.test(value.trim())) continue;
       for (const match of value.matchAll(BRITISH_PATTERN)) {
-        if (PLACE_CONTENT.test(file) && inAPlaceName(value, match.index, match[0])) continue;
+        if (PLACE_CONTENT.test(file) && inAPlaceName(value, match.index)) continue;
         hits.push({ key: "literal", rule: "spelling", text: match[0] });
       }
       for (const tell of OXFORD_EXEMPT_FILES.test(file) ? [] : oxfordCommas(value)) {

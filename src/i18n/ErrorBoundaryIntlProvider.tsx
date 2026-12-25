@@ -1,11 +1,11 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
 import type {
   ErrorBoundaryMessages,
   ErrorBoundaryMessagesByLocale,
 } from "./error-boundary-messages";
-import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./settings";
+import { DEFAULT_DIVER_LOCALE, isDiverLocale } from "./settings";
 
 /**
  * Puts the `errorBoundary` namespace above an `error.tsx` **without making the
@@ -29,23 +29,30 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./setting
  * 20260803-error-boundary-copy-bridge decided it should do; only *where* that
  * choice is made has moved.
  *
- * The pick runs in an effect rather than during render so the server render and
- * the first client render agree on {@link DEFAULT_DIVER_LOCALE} and nothing
- * hydration-mismatches. In practice nothing under this provider reads copy
- * unless the boundary is showing, so the one-frame default is invisible.
+ * The boundary reads that attribute when it shows, so it also follows the language a staff member
+ * picked: `DocumentLanguage` in the staff shell writes their choice there.
  *
  * The words go down a plain context rather than next-intl's own provider. They take no values, and
  * this sits above every staff page: the message formatter is 14 KB of script on Today and the manifest.
  */
-const ErrorBoundaryCopy = createContext<ErrorBoundaryMessages | null>(null);
+const ErrorBoundaryCopy = createContext<ErrorBoundaryMessagesByLocale | null>(null);
+
+const languageHoldsStill = () => () => {};
 
 /**
  * `useTranslations("errorBoundary")` for an `error.tsx`, without the formatter. It names the namespace
  * so that every reader of a key can still be found by searching for it.
  */
 export function useBoundaryTranslations(_namespace: "errorBoundary") {
-  const copy = useContext(ErrorBoundaryCopy);
-  if (!copy) throw new Error("useBoundaryTranslations needs an ErrorBoundaryIntlProvider above it");
+  const byLocale = useContext(ErrorBoundaryCopy);
+  const lang = useSyncExternalStore(
+    languageHoldsStill,
+    () => document.documentElement.lang,
+    () => DEFAULT_DIVER_LOCALE,
+  );
+  if (!byLocale)
+    throw new Error("useBoundaryTranslations needs an ErrorBoundaryIntlProvider above it");
+  const copy = byLocale[isDiverLocale(lang) ? lang : DEFAULT_DIVER_LOCALE];
   return (key: keyof ErrorBoundaryMessages): string => copy[key];
 }
 
@@ -56,12 +63,5 @@ export function ErrorBoundaryIntlProvider({
   messagesByLocale: ErrorBoundaryMessagesByLocale;
   children: ReactNode;
 }) {
-  const [locale, setLocale] = useState<DiverLocale>(DEFAULT_DIVER_LOCALE);
-
-  useEffect(() => {
-    const lang = document.documentElement.lang;
-    if (isDiverLocale(lang)) setLocale(lang);
-  }, []);
-
-  return <ErrorBoundaryCopy value={messagesByLocale[locale]}>{children}</ErrorBoundaryCopy>;
+  return <ErrorBoundaryCopy value={messagesByLocale}>{children}</ErrorBoundaryCopy>;
 }

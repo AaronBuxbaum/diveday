@@ -111,7 +111,7 @@ function clickBeforeHydration(lines, index) {
     }
     if (!/waitUntil\s*:\s*["'`]commit["'`]/.test(statement)) return false;
     const page = /(\w+)\.(?:goto|reload)\s*\(/.exec(line)?.[1];
-    return !holdsAChunk(lines.slice(body, at), lines.slice(at, index), page);
+    return !page || !holdsAChunk(lines.slice(body, at), lines.slice(at, index), page);
   }
   return false;
 }

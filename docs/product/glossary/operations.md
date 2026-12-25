@@ -1537,7 +1537,7 @@
   stage** stops speaking), `recap_due` (four hours past the return), `push_closes` (twelve
   hours past the end), `fly_safe_correction_closes` (forty-eight hours past the end: a corrected
   no-fly time is worth sending until then) and `rehearsal_clears` (seventy-two hours past the end:
-  a later boat counts a rehearsal for a diver's no-fly time until then). Each rung says whether it is crossed on its instant or only after it, so no
+  the fly-safe look-back plus a day, before which the nightly delete leaves a rehearsal alone). Each rung says whether it is crossed on its instant or only after it, so no
   caller picks an operator. `departurePhase` names where a departure is on the ordered rungs:
   ahead, week out, day before, morning of, due out, scheduled out, scheduled back, recap due,
   past; a phase names the schedule only and is never shown to a diver or staffer as a fact about

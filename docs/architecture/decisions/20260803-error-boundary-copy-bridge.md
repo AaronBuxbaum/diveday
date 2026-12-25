@@ -58,7 +58,9 @@ Three things about the shape, each load-bearing:
 around its page, so `/shop/[shopSlug]/error.tsx` and `/shop/[shopSlug]/trips/[id]/error.tsx` are
 consumers too, with one key of their own (`bodyUnsaved`: a tap that failed may not have saved). No
 staff bundle crosses to the client, and the layout stays synchronous, because that provider picks the
-language in the browser. All six boundaries read it through `useBoundaryTranslations("errorBoundary")`, a plain React
+language in the browser, off `<html lang>`. The staff shell writes the language a staff member picked
+there (`DocumentLanguage`), so the choice beats the phone's own language here as it does on every
+other staff page. All six boundaries read it through `useBoundaryTranslations("errorBoundary")`, a plain React
 context: the words take no values, and next-intl's formatter would add 14 KB to every staff page.
 
 `global-error.tsx` *replaces* the root layout, so nothing can render above it. Its four strings live
