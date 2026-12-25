@@ -12,6 +12,7 @@ import { checkoutBookingsOfEitherPurpose, checkoutsOfEitherPurpose } from "@/db/
 import type { ShopCurrency } from "@/lib/money/money";
 import type { CheckoutProvider, CreateCheckoutSessionRequest } from "@/lib/money/payments/checkout";
 import { toEmail } from "@/lib/people/email";
+import { firstRow } from "@/lib/platform/must-exist";
 import { retireOverlappingPendingCheckouts } from "./reprice";
 
 export type StartCheckoutOutcome =
@@ -104,7 +105,7 @@ export async function openCheckoutPage(
     await recordPaymentOperationStripeObject(db, intentId, session.stripeSessionId);
 
     const created = await db.transaction(async (tx) => {
-      const [row] = await tx
+      const inserted = await tx
         .insert(checkoutsOfEitherPurpose)
         .values({
           ...quote,
@@ -121,7 +122,7 @@ export async function openCheckoutPage(
           expiresAt: session.expiresAt,
         })
         .returning();
-      if (!row) throw new Error("openCheckoutPage: insert returned no row"); // mutation-ok: an insert that did not throw returned its row
+      const row = firstRow(inserted, "the checkout just inserted");
       await tx
         .insert(checkoutBookingsOfEitherPurpose)
         .values(seats.map((seat) => ({ ...seat, shopId: quote.shopId, checkoutId: row.id })));

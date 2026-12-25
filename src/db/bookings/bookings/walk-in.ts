@@ -25,7 +25,7 @@ async function noEmailPersonRow(
     email: null,
     phone: await storedPhone(tx, req.shopId, pendingInsert.phone),
     origin: bookingOrigin(req),
-    fields: "personId" in req ? undefined : req.freshPerson,
+    fields: req.freshPerson,
   };
 }
 

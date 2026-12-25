@@ -3,6 +3,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /** The departure one of this shop's bookings sits on, or null when it is not the shop's. */
 export async function getShopBookingTripId(
@@ -59,11 +60,11 @@ export async function getBookingForTrip(
  * on that one.
  */
 export async function bookingDiverName(db: AppDb, shopId: string, bookingId: string) {
-  const [row] = await db
+  const named = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
-  return row?.fullName ?? null;
+  return firstRow(named, "the diver on this booking").fullName;
 }

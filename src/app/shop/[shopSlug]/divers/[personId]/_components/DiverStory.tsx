@@ -64,6 +64,123 @@ type StoryEntry = {
   row: React.ReactNode;
 };
 
+type StoryReading = {
+  diver: DiverProfile;
+  shop: Shop;
+  shopSlug: string;
+  locale: string;
+  t: StaffTranslator;
+  now: Date;
+};
+
+function seatEntries({ diver, shop, shopSlug, locale, t, now }: StoryReading): StoryEntry[] {
+  // The diver's first boat with the shop, unless the shop's previous system remembers visits that
+  // may have come before it.
+  const firstSailedId =
+    diver.priorVisits.length > 0
+      ? undefined
+      : diver.bookings
+          .filter((entry) => !bookingIsAhead(entry, now) && seatMayBeFirstDive(entry))
+          .reduce<(typeof diver.bookings)[number] | undefined>(
+            (first, entry) => (!first || entry.trip.startsAt < first.trip.startsAt ? entry : first),
+            undefined,
+          )?.booking.id;
+
+  return diver.bookings.map((entry) => {
+    const { booking, trip, course } = entry;
+    const ahead = bookingIsAhead(entry, now);
+    const meta = [
+      formatTime(trip.startsAt, locale, shop.timezone),
+      course?.title,
+      ...storyNotes(entry, { ahead, firstSailed: booking.id === firstSailedId }, t, locale),
+    ].flatMap((line) => (line ? [line] : []));
+    return {
+      key: `booking:${booking.id}`,
+      at: trip.startsAt.getTime(),
+      ahead,
+      row: (
+        <BookingStoryRow
+          key={`booking:${booking.id}`}
+          t={t}
+          // "Today" and "Tomorrow" as the Inbox says them.
+          date={
+            formatNearDay(trip.startsAt, now, locale, shop.timezone) ??
+            formatShortDate(trip.startsAt, locale, shop.timezone)
+          }
+          title={trip.title}
+          meta={meta.join(" · ")}
+          money={seatMoney(diver, booking.id, t, locale)}
+          // What staff come here to do about a boat that has not left happens on the manifest; a
+          // departure that is behind them is read on the trip itself.
+          href={`/shop/${shopSlug}/trips/${trip.id}${ahead ? "/manifest" : ""}`}
+          linkLabel={trip.title}
+          past={!ahead}
+        />
+      ),
+    };
+  });
+}
+
+function priorVisitEntries({ diver, locale, t }: StoryReading): StoryEntry[] {
+  return diver.priorVisits.map((visit) => {
+    const meta = [visit.sourceLabel, visit.amountLabel, visit.statusLabel].flatMap((line) =>
+      line ? [line] : [],
+    );
+    return {
+      key: `visit:${visit.id}`,
+      // Noon rather than midnight so a date-only value cannot sort itself into
+      // the wrong day when the shop's zone is read against UTC.
+      at: Date.parse(`${visit.visitedOn}T12:00:00Z`),
+      ahead: false,
+      row: (
+        <BookingStoryRow
+          key={`visit:${visit.id}`}
+          t={t}
+          date={formatCalendarDate(visit.visitedOn, locale)}
+          title={visit.title ?? t("divers.history.bookingFallback")}
+          meta={meta.join(" · ")}
+          past
+          imported
+        />
+      ),
+    };
+  });
+}
+
+function shopPaymentEntries({ diver, shop, shopSlug, locale, t, now }: StoryReading): StoryEntry[] {
+  // A booking-linked order is already a fact *of* its seat's row.
+  const shopPayments = diver.orders.filter(({ order }) => !order.bookingId);
+  return shopPayments.map(({ order }) => {
+    return {
+      key: `order:${order.id}`,
+      at: order.createdAt.getTime(),
+      ahead: false,
+      row: (
+        <BookingStoryRow
+          key={`order:${order.id}`}
+          t={t}
+          date={
+            formatNearDay(order.createdAt, now, locale, shop.timezone) ??
+            formatShortDate(order.createdAt, locale, shop.timezone)
+          }
+          title={order.description || t("divers.payments.shopPaymentFallback")}
+          money={{
+            state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
+            label: `${t(ORDER_STATUS_TABLE[order.status]?.labelKey ?? "shared.orderStatus.open")} · ${formatMoneyCents(
+              order.totalCents,
+              order.currency,
+              locale,
+            )}`,
+          }}
+          href={`/shop/${shopSlug}/orders/${order.id}`}
+          linkLabel={order.description || t("divers.payments.shopPaymentFallback")}
+          past
+        />
+      ),
+    };
+  });
+}
+
 /**
  * **Whether this reading offers the act at its foot, and whether this reader
  * may perform it** — two questions, and the second is only askable once the
@@ -95,7 +212,6 @@ export type DiverStoryActs =
   | { offersInvoice: false; canManageOrders?: never }
   | { offersInvoice: true; canManageOrders: boolean };
 
-// length-ok: over the limit when the rule was set
 export function DiverStory({
   diver,
   shop,
@@ -127,108 +243,12 @@ export function DiverStory({
   status?: DiverNotice;
   now?: Date;
 } & DiverStoryActs) {
-  const entries: StoryEntry[] = [];
-  // The diver's first boat with the shop, unless the shop's previous system remembers visits that
-  // may have come before it.
-  const firstSailedId =
-    diver.priorVisits.length > 0
-      ? undefined
-      : diver.bookings
-          .filter((entry) => !bookingIsAhead(entry, now) && seatMayBeFirstDive(entry))
-          .reduce<(typeof diver.bookings)[number] | undefined>(
-            (first, entry) => (!first || entry.trip.startsAt < first.trip.startsAt ? entry : first),
-            undefined,
-          )?.booking.id;
-
-  for (const entry of diver.bookings) {
-    const { booking, trip, course } = entry;
-    const ahead = bookingIsAhead(entry, now);
-    const meta = [
-      formatTime(trip.startsAt, locale, shop.timezone),
-      course?.title,
-      ...storyNotes(entry, { ahead, firstSailed: booking.id === firstSailedId }, t, locale),
-    ].flatMap((line) => (line ? [line] : []));
-    entries.push({
-      key: `booking:${booking.id}`,
-      at: trip.startsAt.getTime(),
-      ahead,
-      row: (
-        <BookingStoryRow
-          key={`booking:${booking.id}`}
-          t={t}
-          // "Today" and "Tomorrow" as the Inbox says them.
-          date={
-            formatNearDay(trip.startsAt, now, locale, shop.timezone) ??
-            formatShortDate(trip.startsAt, locale, shop.timezone)
-          }
-          title={trip.title}
-          meta={meta.join(" · ")}
-          money={seatMoney(diver, booking.id, t, locale)}
-          // What staff come here to do about a boat that has not left happens on the manifest; a
-          // departure that is behind them is read on the trip itself.
-          href={`/shop/${shopSlug}/trips/${trip.id}${ahead ? "/manifest" : ""}`}
-          linkLabel={trip.title}
-          past={!ahead}
-        />
-      ),
-    });
-  }
-
-  for (const visit of diver.priorVisits) {
-    const meta = [visit.sourceLabel, visit.amountLabel, visit.statusLabel].flatMap((line) =>
-      line ? [line] : [],
-    );
-    entries.push({
-      key: `visit:${visit.id}`,
-      // Noon rather than midnight so a date-only value cannot sort itself into
-      // the wrong day when the shop's zone is read against UTC.
-      at: Date.parse(`${visit.visitedOn}T12:00:00Z`),
-      ahead: false,
-      row: (
-        <BookingStoryRow
-          key={`visit:${visit.id}`}
-          t={t}
-          date={formatCalendarDate(visit.visitedOn, locale)}
-          title={visit.title ?? t("divers.history.bookingFallback")}
-          meta={meta.join(" · ")}
-          past
-          imported
-        />
-      ),
-    });
-  }
-
-  for (const { order } of diver.orders) {
-    // A booking-linked order is already a fact *of* its seat's row above.
-    if (order.bookingId) continue;
-    entries.push({
-      key: `order:${order.id}`,
-      at: order.createdAt.getTime(),
-      ahead: false,
-      row: (
-        <BookingStoryRow
-          key={`order:${order.id}`}
-          t={t}
-          date={
-            formatNearDay(order.createdAt, now, locale, shop.timezone) ??
-            formatShortDate(order.createdAt, locale, shop.timezone)
-          }
-          title={order.description || t("divers.payments.shopPaymentFallback")}
-          money={{
-            state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
-            label: `${t(ORDER_STATUS_TABLE[order.status]?.labelKey ?? "shared.orderStatus.open")} · ${formatMoneyCents(
-              order.totalCents,
-              order.currency,
-              locale,
-            )}`,
-          }}
-          href={`/shop/${shopSlug}/orders/${order.id}`}
-          linkLabel={order.description || t("divers.payments.shopPaymentFallback")}
-          past
-        />
-      ),
-    });
-  }
+  const reading: StoryReading = { diver, shop, shopSlug, locale, t, now };
+  const entries = [
+    ...seatEntries(reading),
+    ...priorVisitEntries(reading),
+    ...shopPaymentEntries(reading),
+  ];
 
   // Soonest boat first, then back through the record.
   const ahead = entries.filter((entry) => entry.ahead).sort((a, b) => a.at - b.at);

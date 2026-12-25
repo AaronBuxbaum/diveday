@@ -3,21 +3,10 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_LG_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import type { orientationTourText } from "@/i18n/orientation-labels";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
-export type RoleOrientationCardCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  // copy-type-ok: there when the rule was set
-  tryLabel: string;
-  // copy-type-ok: there when the rule was set
-  dismiss: string;
-  // copy-type-ok: there when the rule was set
-  title: string;
-  // copy-type-ok: there when the rule was set
-  desc: string;
-  // copy-type-ok: there when the rule was set
-  tryThis: string;
-};
+type OrientationTour = ReturnType<typeof orientationTourText>;
 
 /**
  * A day-one hire's first-visit orientation on Today, for the seasonal hire
@@ -47,11 +36,13 @@ export type RoleOrientationCardCopy = {
 export function RoleOrientationCard({
   tourHref,
   dismissAction,
-  copy,
+  tour,
+  t,
 }: {
   tourHref: string;
   dismissAction: () => Promise<void>;
-  copy: RoleOrientationCardCopy;
+  tour: OrientationTour;
+  t: StaffTranslator;
 }) {
   return (
     <section
@@ -62,26 +53,28 @@ export function RoleOrientationCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h2 id="role-orientation-heading" className={SECTION_TITLE_CLASS}>
-            {copy.heading}
+            {t("shopHome.orientation.heading")}
           </h2>
-          <p className="mt-4 font-medium">{copy.title}</p>
-          <p className="mt-1 text-sm text-muted">{copy.desc}</p>
+          <p className="mt-4 font-medium">{tour.title}</p>
+          <p className="mt-1 text-sm text-muted">{tour.desc}</p>
           <p className="mt-3 text-sm">
-            <span className="font-semibold text-foreground">{copy.tryLabel}</span>{" "}
+            <span className="font-semibold text-foreground">
+              {t("shopHome.orientation.tryLabel")}
+            </span>{" "}
             <Link href={tourHref} className="font-medium text-primary hover:underline">
-              {copy.tryThis}
+              {tour.tryThis}
             </Link>
           </p>
         </div>
         <form action={dismissAction} className="shrink-0" data-scroll-reset="true">
           <SubmitButton
-            pendingLabel={copy.dismiss}
+            pendingLabel={t("shopHome.orientation.dismiss")}
             className={buttonClass({
               variant: "secondary",
               size: "sm",
             })}
           >
-            {copy.dismiss}
+            {t("shopHome.orientation.dismiss")}
           </SubmitButton>
         </form>
       </div>
@@ -97,28 +90,30 @@ export function RoleOrientationCard({
 export function RoleOrientationLine({
   tourHref,
   dismissAction,
-  copy,
+  tour,
+  t,
 }: {
   tourHref: string;
   dismissAction: () => Promise<void>;
-  copy: Pick<RoleOrientationCardCopy, "heading" | "dismiss" | "tryThis">;
+  tour: OrientationTour;
+  t: StaffTranslator;
 }) {
   return (
     // "Got it" is flush: on a phone it wraps to a line of its own and its word lands on the
     // sentence's column, not 12px inside it.
     <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
       <p className="min-w-0">
-        {copy.heading}{" "}
+        {t("shopHome.orientation.lineHeading")}{" "}
         <Link href={tourHref} className="font-medium text-primary hover:underline">
-          {copy.tryThis}
+          {tour.tryThis}
         </Link>
       </p>
       <form action={dismissAction} className="shrink-0" data-scroll-reset="true">
         <SubmitButton
-          pendingLabel={copy.dismiss}
+          pendingLabel={t("shopHome.orientation.dismiss")}
           className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
         >
-          {copy.dismiss}
+          {t("shopHome.orientation.dismiss")}
         </SubmitButton>
       </form>
     </div>

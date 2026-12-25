@@ -26,15 +26,16 @@ type CurrentCharge = {
   taxEnabled: boolean;
   taxInclusive: boolean;
   passThroughCents: number;
-  /** The percent this attempt would hand Stripe, or null for no percent discount. */
-  appliedDiscountPercent: number | null;
-  /** The fixed minor units this attempt would take off, or null for none. */
-  appliedDiscountCents: number | null;
   /**
-   * Whether this caller resolved a promotion at all — *not* whether one
+   * Present when this caller resolved a promotion at all — *not* whether one
    * applied. See the one-directional rule in {@link stillQuotesCurrentCharge}.
    */
-  promoResolved: boolean;
+  promo?: {
+    /** The percent this attempt would hand Stripe, or null for no percent discount. */
+    appliedDiscountPercent: number | null;
+    /** The fixed minor units this attempt would take off, or null for none. */
+    appliedDiscountCents: number | null;
+  };
 };
 
 /**
@@ -73,10 +74,10 @@ export function stillQuotesCurrentCharge(
 ): boolean {
   if (!quotesCurrentTripCharge(existing, current)) return false;
   if (existing.totalCents !== current.totalCents) return false;
-  if (!current.promoResolved) return true;
+  if (!current.promo) return true;
   return (
-    existing.appliedDiscountPercent === current.appliedDiscountPercent &&
-    existing.appliedDiscountCents === current.appliedDiscountCents
+    existing.appliedDiscountPercent === current.promo.appliedDiscountPercent &&
+    existing.appliedDiscountCents === current.promo.appliedDiscountCents
   );
 }
 

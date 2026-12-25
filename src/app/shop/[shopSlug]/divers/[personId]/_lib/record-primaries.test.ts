@@ -1,7 +1,18 @@
-// source-read-ok: there when the rule was set
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// @vitest-environment jsdom
+import { and, eq, isNotNull } from "drizzle-orm";
+import { prerender } from "react-dom/static";
 import { describe, expect, it } from "vitest";
+import "@/test/client-navigation";
+import { people, personRoles, waiverRecords } from "@/db/schema";
+import { deleteDiver } from "@/features/people/divers";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { fileScopedShopContext } from "@/test/db";
+import { signInAs } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
+import ComputerDivesPage from "../computer-dives/page";
+import MergePage from "../merge/[survivorId]/page";
+import DiverDetailPage from "../page";
+import SignedWaiverPage from "../waivers/[recordId]/page";
 
 /**
  * **The record has exactly one primary-weight control.** The second of the two rules ADR
@@ -9,58 +20,72 @@ import { describe, expect, it } from "vitest";
  * primary**").
  */
 
-const ROUTE = join(process.cwd(), "src/app/shop/[shopSlug]/divers/[personId]");
+const ctx = fileScopedShopContext();
+const t = staffTranslator("en-US");
+const BOOK = t("divers.bookActivity.bookDeparture");
+const RESTORE = t("divers.removed.restore");
 
-/** The files that may each hold one primary, and why — see the docstring above. */
-const ALLOWED = new Set(["BookActivity.tsx", "RestoreDiver.tsx"]);
-
-/** The argument text of every `buttonClass(...)` call in a source file. */
-function buttonClassCalls(source: string): string[] {
-  const calls: string[] = [];
-  const needle = "buttonClass(";
-  let at = source.indexOf(needle);
-  while (at !== -1) {
-    let depth = 0;
-    let end = at + needle.length - 1;
-    for (; end < source.length; end += 1) {
-      if (source[end] === "(") depth += 1;
-      else if (source[end] === ")") {
-        depth -= 1;
-        if (depth === 0) break;
-      }
-    }
-    calls.push(source.slice(at + needle.length, end));
-    at = source.indexOf(needle, end);
-  }
-  return calls;
+async function everyDiverId() {
+  const rows = await ctx.db
+    .select({ id: people.id })
+    .from(people)
+    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "diver")));
+  expect(rows.length).toBeGreaterThan(0);
+  return rows.map((row) => row.id);
 }
 
-function tsxFilesUnder(dir: string): { name: string; path: string }[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return tsxFilesUnder(path);
-    if (!entry.name.endsWith(".tsx") || entry.name.endsWith(".test.tsx")) return [];
-    return [{ name: entry.name, path }];
-  });
+/** The filled controls on a screen, closed groups included, by the words on them. */
+async function filledControls(page: React.ReactNode) {
+  const { prelude } = await prerender(page);
+  const screen = document.createElement("div");
+  screen.innerHTML = await new Response(prelude).text();
+  return [...screen.querySelectorAll("a, button, summary")]
+    .filter((control) => control.classList.contains("bg-primary"))
+    .map((control) => control.textContent);
+}
+
+const searchParams = Promise.resolve({});
+
+async function primariesOn(personId: string) {
+  const params = Promise.resolve({ shopSlug: ctx.shop.slug, personId });
+  return filledControls(await DiverDetailPage({ params, searchParams }));
 }
 
 describe("the diver record's one primary", () => {
-  it("has exactly one filled control, in the two mutually exclusive places it may live", () => {
-    const holders = tsxFilesUnder(ROUTE)
-      .filter(({ path }) =>
-        // A call with no `variant:` takes the default, which is `primary`.
-        buttonClassCalls(readFileSync(path, "utf8")).some((args) => !args.includes("variant:")),
-      )
-      .map(({ name }) => name)
-      .sort();
-    expect(holders).toEqual([...ALLOWED].sort());
+  it("is Book, on every live record", async () => {
+    await signInAs("owner");
+    for (const personId of (await everyDiverId()).slice(0, 8)) {
+      expect(await primariesOn(personId)).toEqual([BOOK]);
+    }
   });
 
-  it("keeps Book and Restore off the screen at the same time", () => {
-    // The page hands `book` only to a live record and mounts `RestoreDiver`
-    // only on a removed one, so the two primaries can never render together.
-    const page = readFileSync(join(ROUTE, "page-body.tsx"), "utf8");
-    expect(page).toContain("removed ? null : (");
-    expect(page).toContain("{removed ? (\n        <RestoreDiver");
+  it("is Restore on a removed one, and Book is gone", async () => {
+    await signInAs("owner");
+    const [personId = ""] = await everyDiverId();
+    expect(await deleteDiver(ctx.db, ctx.shop.id, personId)).toBeTruthy();
+    expect(await primariesOn(personId)).toEqual([RESTORE]);
+  });
+
+  it("is on none of the pages under the record", async () => {
+    await signInAs("owner");
+    const shopSlug = ctx.shop.slug;
+    const { id: personId } = await insertPerson(ctx.db, ctx.shop.id);
+    const { id: survivorId } = await insertPerson(ctx.db, ctx.shop.id);
+    const [signed] = await ctx.db
+      .select({ recordId: waiverRecords.id, personId: waiverRecords.personId })
+      .from(waiverRecords)
+      .where(and(eq(waiverRecords.shopId, ctx.shop.id), isNotNull(waiverRecords.signedAt)))
+      .limit(1);
+    if (!signed) throw new Error("the seeded shop has no signed waiver");
+    const pages = [
+      await ComputerDivesPage({ params: Promise.resolve({ shopSlug, personId }), searchParams }),
+      await MergePage({
+        params: Promise.resolve({ shopSlug, personId, survivorId }),
+        searchParams,
+      }),
+      await SignedWaiverPage({ params: Promise.resolve({ shopSlug, ...signed }), searchParams }),
+    ];
+    for (const page of pages) expect(await filledControls(page)).toEqual([]);
   });
 });

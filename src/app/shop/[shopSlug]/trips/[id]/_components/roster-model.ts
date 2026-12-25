@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type {
   AgencyCheckHostAction,
   AgencyListedHostAction,
-} from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
+} from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-state";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { listBookingNotes } from "@/db/platform/operations";

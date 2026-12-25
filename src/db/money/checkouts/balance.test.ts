@@ -20,10 +20,12 @@ import {
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { countQueries } from "@/test/query-count";
 import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { depositBalancesFor } from "./balance";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 const PRICE = 18_000;
@@ -358,4 +360,12 @@ describe("paying the rest online", () => {
       reason: "not_connected",
     });
   });
+});
+
+it("reads no balances when no seat is asked about", async () => {
+  const log = countQueries(await unseededTestDb());
+  expect(await depositBalancesFor(log.db, "00000000-0000-4000-8000-000000000000", [])).toEqual(
+    new Map(),
+  );
+  expect(log.count()).toBe(0);
 });

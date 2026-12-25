@@ -20,7 +20,7 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
 }));
 
 import { CrewAwayWorkingControl } from "./CrewAwayWorkingControl";
-import { action, boat, hoursFromNow, renderSpine } from "./day-spine-test-fixtures";
+import { action, boat, hoursFromNow, renderSpine } from "./day-spine.test-support";
 import "@/test/client-navigation";
 import { mustExist } from "@/lib/platform/must-exist";
 import { instance } from "@/test/narrow";

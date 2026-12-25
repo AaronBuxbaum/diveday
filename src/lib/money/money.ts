@@ -16,6 +16,7 @@
  */
 
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { mustExist } from "@/lib/platform/must-exist";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /**
@@ -79,8 +80,7 @@ export function toShopCurrency(value: string | null | undefined): ShopCurrency {
 /**
  * How many decimal places this currency's major unit has — 2 for USD, 0 for
  * JPY. Read from CLDR via `Intl` rather than a hand-kept table so a currency
- * added to `SHOP_CURRENCIES` needs no second edit here, with 2 as the fallback
- * for a runtime whose data doesn't know the code (`Intl` reports 2 for an
+ * added to `SHOP_CURRENCIES` needs no second edit here (`Intl` reports 2 for an
  * unknown currency, which is also the right guess).
  */
 export function currencyFractionDigits(currency: string): number {
@@ -88,10 +88,7 @@ export function currencyFractionDigits(currency: string): number {
     style: "currency",
     currency: currency.toUpperCase(),
   }).resolvedOptions();
-  // Typed optional by the TS lib even though every runtime we ship on reports
-  // it; 2 is the documented fallback either way.
-  // mutation-ok: Intl always reports a number here, so the fallback never runs and ?? and || agree
-  return maximumFractionDigits ?? 2;
+  return mustExist(maximumFractionDigits, `the decimal places of ${currency}`);
 }
 
 /** Minor units per major unit — 100 for USD, 1 for JPY. */
@@ -158,8 +155,8 @@ const APPROX_MAJOR_UNITS_PER_USD: Partial<Record<ShopCurrency, number>> = {
 
 /** {@link APPROX_MAJOR_UNITS_PER_USD} for a currency, 1 when it is near the dollar. */
 export function approxMajorUnitsPerUsd(currency: string): number {
-  // mutation-ok: no entry in the table is 0, so ?? and || pick the same side
-  return APPROX_MAJOR_UNITS_PER_USD[toShopCurrency(currency)] ?? 1;
+  const { [toShopCurrency(currency)]: majorUnits = 1 } = APPROX_MAJOR_UNITS_PER_USD;
+  return majorUnits;
 }
 
 /** The price ceiling's value, in US-dollar-sized major units. */
@@ -189,21 +186,19 @@ export function maxPriceMajor(currency: string): number {
 
 /**
  * The narrow currency symbol alone — "$", "€", "¥" — for labelling a bare
- * number field where a full formatted amount would not fit. Falls back to the
+ * number field where a full formatted amount would not fit. `Intl` answers the
  * uppercase code when the locale has no symbol for it, which is the honest
  * answer rather than a wrong glyph.
  */
 export function currencySymbol(currency: string, locale = "en-US"): string {
   const code = currency.toUpperCase();
-  return (
-    cachedFormatter("num", Intl.NumberFormat, locale, {
-      style: "currency",
-      currency: code,
-      currencyDisplay: "narrowSymbol",
-    })
-      // mutation-ok: the symbol part reads the same whatever number is formatted
-      .formatToParts(0)
-      // mutation-ok: Intl never gives an empty currency part, so ?? and || agree
-      .find((part) => part.type === "currency")?.value ?? code
-  );
+  const parts = cachedFormatter("num", Intl.NumberFormat, locale, {
+    style: "currency",
+    currency: code,
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts();
+  return mustExist(
+    parts.find((part) => part.type === "currency"),
+    `the symbol of ${code}`,
+  ).value;
 }
