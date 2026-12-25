@@ -60,10 +60,10 @@ async function shopTookConfirmation(
   const receipt: unknown = await response.json();
   const named =
     fieldOf(receipt, "confirmationId") === confirmationId ? fieldOf(receipt, "status") : undefined;
-  if (response.status === 409 && named === "not_applied") return false;
-  if (!response.ok || (named !== "applied" && named !== "duplicate"))
-    throw new Error("confirmation unavailable");
-  return true;
+  const refused = response.status === 409 && named === "not_applied";
+  const taken = response.ok && (named === "applied" || named === "duplicate");
+  if (!refused && !taken) throw new Error("confirmation unavailable");
+  return taken;
 }
 
 function useReviewAttempt(
