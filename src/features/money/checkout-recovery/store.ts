@@ -353,14 +353,14 @@ async function sendRecoveryEmail(
  */
 export async function sendDueCheckoutRecoveries(
   db: AppDb,
-  options: SendDueCheckoutRecoveriesOptions = {},
+  { batchLimit = BATCH_LIMIT, ...options }: SendDueCheckoutRecoveriesOptions = {},
 ): Promise<CheckoutRecoveryRunSummary> {
   const now = options.now ?? nowDate();
   const origin = publicAppUrl();
   const emailProvider = notificationProviderForDb(options.emailProvider);
   const checkoutProvider = options.checkoutProvider ?? checkoutProviderFromEnvironment();
 
-  const candidates = await recoveryCandidates(db, now, options.batchLimit ?? BATCH_LIMIT);
+  const candidates = await recoveryCandidates(db, now, batchLimit);
 
   const summary: CheckoutRecoveryRunSummary = {
     scanned: candidates.length,
