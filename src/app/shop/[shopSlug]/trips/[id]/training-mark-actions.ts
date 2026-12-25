@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import {
+  type ClearTrainingDiveOutcome,
   clearTrainingDive,
   type MarkTrainingDiveOutcome,
   markTrainingDive,
@@ -37,6 +38,13 @@ const TRAINING_MARK_NOTICE = {
   not_a_course_session: "training-mark-invalid",
   ends_before_departure: "training-mark-invalid",
 } as const satisfies Record<Extract<MarkTrainingDiveOutcome, { ok: false }>["reason"], string>;
+
+const CLEAR_TRAINING_MARK_NOTICE = {
+  not_authorized: "not-authorized",
+  not_found: "training-mark-invalid",
+  departure_over: "training-mark-over",
+  forms_owed: "training-mark-forms-owed",
+} as const satisfies Record<Extract<ClearTrainingDiveOutcome, { ok: false }>["reason"], string>;
 
 /**
  * **Mark a seat on this departure as a training dive** for one of the diver's course seats, so
@@ -93,15 +101,7 @@ export const clearTrainingDiveAction = defineAction({
     ctx.revalidate(ctx.path("trips", tripId, "manifest"));
     return land(
       back,
-      outcome.ok
-        ? "training-cleared"
-        : outcome.reason === "forms_owed"
-          ? "training-mark-forms-owed"
-          : outcome.reason === "not_authorized"
-            ? "not-authorized"
-            : outcome.reason === "departure_over"
-              ? "training-mark-over"
-              : "training-mark-invalid",
+      outcome.ok ? "training-cleared" : CLEAR_TRAINING_MARK_NOTICE[outcome.reason],
       { extra: { bid: bookingId } },
     );
   },

@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import type { NewOrderLineItem } from "@/db/money/orders";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
@@ -12,6 +11,7 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import { purchaseAmount } from "@/lib/money/purchase-lines";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { orderRowsFromForm } from "./_lib/order-form";
+import { refundOrderGate } from "./_lib/order-gates";
 
 export type PurchaseActionState = { error: "invalid" | "not_authorized" | null };
 const fields = z.object({
@@ -113,6 +113,7 @@ const refundFields = z.object({
 });
 export const recordPurchaseRefundAction = defineAction({
   gate: "staff",
+  asks: refundOrderGate,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const input = refundFields.safeParse(Object.fromEntries(ctx.form));
@@ -122,8 +123,7 @@ export const recordPurchaseRefundAction = defineAction({
     const back = shopPath(session.user.shopSlug, "orders", input.data.orderId);
     // Before the step-up: a crew member the store would refuse should not be
     // walked through a challenge, then told the ctx.form was invalid.
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund")))
-      return land(back, "not-authorized");
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     if (!(await hasRequiredStepUp(db, session, "money")))
       return land(stepUpChallengeUrl(session.user.shopSlug, "money", back));
     const cents = amount(input.data.amount, input.data.currency);

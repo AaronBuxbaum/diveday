@@ -43,6 +43,7 @@ const MATRIX: Record<string, readonly Role[]> = {
   manageTripTags: ["owner", "manager"],
   manageWaiverTemplates: ["owner", "manager"],
   mergeDiver: ["owner", "manager"],
+  certifyStudent: ["owner", "manager", "instructor"],
   overrideCertBlock: ["owner", "manager", "instructor"],
   overrideGearRequest: ["owner", "manager", "instructor", "divemaster"],
   printMedicalAlerts: [

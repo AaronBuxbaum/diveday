@@ -285,7 +285,7 @@
         "scripts/lint-rules/timeLastOrder.test.mjs": 3684,
         "scripts/lint-rules/tokenNotFound.test.mjs": 659,
         "scripts/lint-rules/trackerDoor.test.mjs": 1200,
-        "scripts/lint-rules/tripActionGates.test.mjs": 4951,
+        "scripts/lint-rules/actionGates.test.mjs": 4951,
         "scripts/lint-rules/typedCross.test.mjs": 2162,
         "scripts/lint-rules/uiPrimitives.test.mjs": 3550,
         "scripts/lint-rules/unfilteredTable.test.mjs": 1711,

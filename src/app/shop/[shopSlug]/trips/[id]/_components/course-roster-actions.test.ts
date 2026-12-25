@@ -11,6 +11,8 @@ vi.mock("../course-actions", () => {
     certifyDiverFromRosterAction: door("certify"),
     saveCourseNextStepAction: door("next-step"),
     setCourseMaterialsDoneAction: door("materials"),
+    markCardProcessedAction: door("processed"),
+    setCourseStepDoneAction: door("step"),
   };
 });
 vi.mock("../training-mark-actions", () => ({
@@ -24,7 +26,22 @@ vi.mock("../training-mark-actions", () => ({
 vi.mock("../elearning-actions", () => ({ elearningCheckAction: async () => {} }));
 vi.mock("../referral-actions", () => ({ referralStudentAction: async () => {} }));
 
-const { trainingMarkRosterActions } = await import("./course-roster-actions");
+const { courseRosterActions, trainingMarkRosterActions } = await import("./course-roster-actions");
+
+describe("courseRosterActions", () => {
+  it("offers Certify only to a staffer who may certify, and the rest of teaching to anyone", () => {
+    const teacher = courseRosterActions(true, true, "trip-1");
+    const crew = courseRosterActions(true, false, "trip-1");
+    expect(teacher.certifyDiverAction).toBeTypeOf("function");
+    expect(crew.certifyDiverAction).toBeUndefined();
+    expect(crew.saveCourseNextStepAction).toBeTypeOf("function");
+    expect(crew.markCardProcessedAction).toBeTypeOf("function");
+  });
+
+  it("offers nothing off a course session", () => {
+    expect(courseRosterActions(false, true, "trip-1")).toEqual({});
+  });
+});
 
 describe("trainingMarkRosterActions (issue #2275)", () => {
   it("offers mark and clear to a staffer who may configure trips, on a charter", async () => {

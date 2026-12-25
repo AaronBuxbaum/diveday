@@ -218,6 +218,19 @@ describe("defineAction", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("refuses on the page the action names, with the gate's own notice", async () => {
+    const action = defineAction({
+      gate: "staff",
+      asks: () => GATE_SHUT,
+      run: async (ctx) => ctx.refuse(`${ctx.path("orders", "o-1")}?view=lines`),
+    });
+
+    expect(await redirectedTo(() => action())).toBe(
+      "/shop/reef%20life/orders/o-1?view=lines&notice=settings-not-authorized",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/orders/o-1");
+  });
+
   it("weighs a gate without refusing on it", async () => {
     const action = defineAction({
       gate: "staff",

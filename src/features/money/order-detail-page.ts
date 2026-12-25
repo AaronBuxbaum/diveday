@@ -25,7 +25,7 @@ export async function getOrderDetailPage(
   const order = await getOrder(db, shopId, orderId);
   if (!order) return null;
   const { bookingId } = order.order;
-  const [refund, disputeSheet, voidCounter, header, booking, purchaseRefunds, localManage] =
+  const [refund, disputeSheet, voidCounter, header, booking, purchaseRefunds, manageOrders] =
     await Promise.all([
       canPerson(db, shopId, personId, "refund"),
       bookingId ? canPerson(db, shopId, personId, "exportDisputeSheet") : false,
@@ -33,9 +33,7 @@ export async function getOrderDetailPage(
       loadOrderHeader(db, { shopId, orderId: order.order.id, personId }),
       bookingId ? getOrderBookingContext(db, shopId, bookingId) : null,
       order.order.counterReceipt ? purchaseRefundHistory(db, shopId, orderId) : [],
-      order.order.collection === "local_invoice"
-        ? canPerson(db, shopId, personId, "manageOrders")
-        : false,
+      canPerson(db, shopId, personId, "manageOrders"),
     ]);
   const squareReceipt = await getSquareReceiptState(db, shopId, orderId);
   const matchSquareReceipt =
@@ -46,7 +44,13 @@ export async function getOrderDetailPage(
     order,
     squareReceipt,
     purchaseRefunds,
-    can: { refund, disputeSheet, voidCounter, matchSquareReceipt, localManage },
+    can: {
+      refund,
+      disputeSheet,
+      voidCounter,
+      matchSquareReceipt,
+      manageOrders,
+    },
     header,
     booking,
   };

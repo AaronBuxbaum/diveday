@@ -240,7 +240,7 @@ test("an instructor certifies a diver from the course roster, and they can book 
  * **What the student does next** (issues #1196 and #1205, delight reports D36
  * and D45).
  *
- * The box sits beside the certify tap and under the same condition, because
+ * The box sits beside the certify tap on a course session, because
  * both are things only a course session's instructor has to say. A fun dive
  * offers neither, which is the LMS boundary made visible on the surface — the
  * writer refuses one there too (`recordCourseNextStep`).

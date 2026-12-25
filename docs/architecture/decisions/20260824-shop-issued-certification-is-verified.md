@@ -1,6 +1,6 @@
 # 20260824-shop-issued-certification-is-verified — A shop's own instructor certifying a diver lands `verified`, not `pending`
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-25: only an owner, manager or instructor may certify; [H-20261225-void-and-certify-roles](../../product/human-decisions/H-20261225-void-and-certify-roles.md))
 - **Date:** 2026-08-24
 
 ## Context

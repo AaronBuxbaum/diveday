@@ -29,6 +29,7 @@ describe("the order's More menu", () => {
         shopSlug="blue-mantis"
         orderId="11111111-1111-4111-8111-111111111111"
         canDisputeSheet={false}
+        canVoid={false}
         stripeOpen={false}
         demo={false}
       />,
@@ -45,6 +46,7 @@ describe("the order's More menu", () => {
         shopSlug="blue-mantis"
         orderId="11111111-1111-4111-8111-111111111111"
         canDisputeSheet={false}
+        canVoid
         stripeOpen
         demo={false}
       />,
@@ -53,5 +55,22 @@ describe("the order's More menu", () => {
     await userEvent.click(screen.getByRole("button", { name: staff("orders.detail.voidOrder") }));
     expect(confirm).toHaveBeenCalledWith(t("orders.detail.voidConfirm"));
     expect(voidAction).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("keeps Void from whoever may not void (demo: %s)", async (demo) => {
+    render(
+      <OrderMoreMenu
+        t={staff}
+        shopSlug="blue-mantis"
+        orderId="11111111-1111-4111-8111-111111111111"
+        canDisputeSheet={false}
+        canVoid={false}
+        stripeOpen
+        demo={demo}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: staff("orders.detail.more") }));
+    screen.getByRole("button", { name: staff("orders.detail.refreshStatus") });
+    expect(screen.queryByRole("button", { name: staff("orders.detail.voidOrder") })).toBeNull();
   });
 });

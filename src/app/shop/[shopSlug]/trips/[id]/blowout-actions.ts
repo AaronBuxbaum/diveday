@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { canPerson } from "@/db/accounts/authz";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
 import { recordTripActivity } from "@/db/platform/operations";
 import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/trips/blowouts";
@@ -20,7 +19,7 @@ import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { isRecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { blowoutPath } from "./_components/blowout/blowout-path";
-import { tripBound } from "./trip-config";
+import { blowoutRefundGate, refundGate, tripBound } from "./trip-config";
 
 /**
  * The one-tap blow-out (docs ADR 20260804-blowout-cascade). Open to all staff,
@@ -39,6 +38,7 @@ import { tripBound } from "./trip-config";
 export const callBlowoutAction = defineAction({
   gate: "staff",
   bound: tripBound,
+  weighs: refundGate,
   run: async (ctx, _input, tripId) => {
     const back = blowoutPath(ctx.shopSlug, tripId);
     const s = ctx.session;
@@ -52,9 +52,7 @@ export const callBlowoutAction = defineAction({
       tripId,
       calledByPersonId: s.user.personId,
       preferredAlternativeTripIds,
-      refunds: (await canPerson(db, s.user.shopId, s.user.personId, "refund"))
-        ? "release"
-        : "queue",
+      refunds: (await ctx.allowed()) ? "release" : "queue",
     });
     if (!outcome.ok) {
       return land(back, outcome.reason === "trip_departed" ? "departed" : "error");
@@ -87,6 +85,7 @@ export const callBlowoutAction = defineAction({
 export const resumeBlowoutAction = defineAction({
   gate: "staff",
   bound: tripBound,
+  weighs: refundGate,
   run: async (ctx, _input, tripId) => {
     const back = blowoutPath(ctx.shopSlug, tripId);
     const s = ctx.session;
@@ -95,9 +94,7 @@ export const resumeBlowoutAction = defineAction({
       shopId: s.user.shopId,
       tripId,
       calledByPersonId: s.user.personId,
-      refunds: (await canPerson(db, s.user.shopId, s.user.personId, "refund"))
-        ? "release"
-        : "queue",
+      refunds: (await ctx.allowed()) ? "release" : "queue",
     });
     if (!outcome.ok) return land(back, "error");
     await trackEvent({
@@ -113,22 +110,18 @@ export const resumeBlowoutAction = defineAction({
 
 /**
  * **Release the refunds a call-off left queued** (H-20261013-call-off-queues-refunds). Owner or
- * manager only (`can(…, "refund")`, H-20260724-staff-role-reach), re-checked here against the live roles
- * rather than trusted from the page.
+ * manager only (`can(…, "refund")`, H-20260724-staff-role-reach), refused back on the blow-out, where the
+ * held refunds still show.
  */
 export const releaseBlowoutRefundsAction = defineAction({
   gate: "staff",
   bound: tripBound,
+  asks: blowoutRefundGate,
   run: async (ctx, _input, tripId) => {
     const back = blowoutPath(ctx.shopSlug, tripId);
-    // Checked here rather than as a gate, whose landing is path segments only:
-    // the refusal must land back on the blow-out, where `refund-not-authorized`
-    // is worded and the held refunds still show.
-    const { db, session } = ctx;
+    if (!(await ctx.allowed())) return ctx.refuse(back);
+    const { db } = ctx;
     const shop = { id: ctx.shopId };
-    if (!(await canPerson(db, shop.id, session.user.personId, "refund"))) {
-      return land(back, "refund-not-authorized");
-    }
     const trip = await getTripWithBooked(db, shop.id, tripId);
     if (trip?.status !== "cancelled") return land(back, "error");
     if (!(await tripBlowoutCause(db, shop.id, tripId))) return land(back, "error");
