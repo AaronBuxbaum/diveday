@@ -109,6 +109,7 @@ const staffCopy = (keys, source, helpers) => ({
   required: () => spelledKeys(`${source}\n${helpers}`, keys),
   hook: "useStaffTranslations",
   provider: "StaffIntlProvider",
+  everyUseReachesAPage: true,
 });
 
 function offeredAbove(app, file, sources, copy) {
@@ -309,7 +310,7 @@ export async function providerProblems(root = process.cwd()) {
   const rel = (file) => path.relative(root, file).replaceAll(path.sep, "/");
   const sources = new Map(
     sourceFiles(path.join(root, "src"))
-      .filter((file) => !/\.test-support\.tsx?$/.test(file))
+      .filter((file) => !/\.test-support\.tsx?$/.test(file) && !rel(file).startsWith("src/test/"))
       .map((file) => [file, withoutComments(readFileSync(file, "utf8"))]),
   );
   const messages = (await loadMessages(root))["en-US"];
@@ -324,9 +325,15 @@ export async function providerProblems(root = process.cwd()) {
       graph,
       copy,
     )) {
-      if (!file.startsWith(app + path.sep)) continue;
-      routes++;
       const where = file === consumer ? rel(file) : `${rel(file)} (rendering ${rel(consumer)})`;
+      if (!file.startsWith(app + path.sep)) {
+        if (copy.everyUseReachesAPage)
+          problems.push(
+            `${where}: calls ${copy.hook}, and no page imports it by name; import it from its own file`,
+          );
+        continue;
+      }
+      routes++;
       if (!offered) {
         problems.push(
           `${where}: calls ${copy.hook} with no ${copy.provider} in any ancestor segment`,
@@ -347,13 +354,8 @@ export async function providerProblems(root = process.cwd()) {
 
   const staffKeys = new Set(Object.keys(messages.staff));
   const staffConsumers = [...sources].filter(([, source]) => isStaffConsumer(source));
-  for (const [file, source] of staffConsumers) {
-    const staff = staffCopy(staffKeys, source, await wordingHelpers(root, file, source));
-    if (check(file, staff) === 0)
-      problems.push(
-        `${rel(file)}: calls ${staff.hook}, and no page imports it by name; import it from its own file`,
-      );
-  }
+  for (const [file, source] of staffConsumers)
+    check(file, staffCopy(staffKeys, source, await wordingHelpers(root, file, source)));
 
   // Guards the guard: a shared consumer the graph must trace, and the error
   // boundaries that must keep reading copy, so a silent move cannot empty a pass.
