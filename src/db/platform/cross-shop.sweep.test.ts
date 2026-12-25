@@ -180,7 +180,7 @@ describe("the cross-shop sweep", () => {
     expect(leaked(safe), "a scoped read passes").toBe(false);
   });
 
-  it("names a function nobody calls, one whose call proves nothing, and one with no tag", async () => {
+  it("names a function nobody calls, one whose call proves nothing or hides an id from shop B, and one with no tag", async () => {
     quiet();
     const plan = (names: string[], scenes: readonly Scene[]) =>
       sweepArea(ctx.db, {
@@ -218,6 +218,23 @@ describe("the cross-shop sweep", () => {
     ]);
     expect(idle.noIdsOfA).toEqual([expect.stringContaining("getDiveSiteTemplateUpdate")]);
     expect(idle.notInArea).toHaveLength(1);
+
+    const hiding = await plan(
+      ["getDiveSiteTemplateUpdate"],
+      [
+        scene(
+          async () => {},
+          ({ shopId }, _, a) => [
+            call(
+              getDiveSiteTemplateUpdate,
+              shopId,
+              shopId === a.shopId ? a.siteId : crypto.randomUUID(),
+            ),
+          ],
+        ),
+      ],
+    );
+    expect(hiding.withheld).toEqual([expect.stringContaining("getDiveSiteTemplateUpdate")]);
   });
 
   it.each(areas)(
@@ -240,6 +257,7 @@ describe("the cross-shop sweep", () => {
         notInArea: [],
         calledTwice: [],
         noIdsOfA: [],
+        withheld: [],
       });
     },
   );

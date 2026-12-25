@@ -225,7 +225,7 @@ async function lockSeatForMark(
 }
 
 type SeatAtTheRail = Parameters<typeof isTurnedAwaySeat>[0] &
-  Parameters<typeof sellableCapacity>[1] &
+  Parameters<typeof sellableCapacity>[2] &
   Omit<Parameters<typeof seatRefusal>[1], "capacity"> & {
     id: string;
     participantType: Parameters<typeof seatRefusal>[0];
@@ -270,7 +270,7 @@ async function readinessAtTheRail(
         const held = await heldSeatCounts(tx, input.shopId, input.tripId, {
           exceptBookingId: booking.id,
         });
-        const capacity = await sellableCapacity(tx, booking);
+        const capacity = await sellableCapacity(tx, input.tripId, booking);
         if (seatRefusal(booking.participantType, { ...booking, capacity }, held)) {
           return { ok: false, reason: "boat_full" };
         }

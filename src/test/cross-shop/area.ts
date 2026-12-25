@@ -5,7 +5,7 @@ import { mustExist } from "@/lib/platform/must-exist";
 import { appDb } from "@/test/app-db";
 import { record } from "@/test/narrow";
 import type { DbFunction } from "./discover";
-import { FILLABLE_NAMES, type TwoShops } from "./fixture";
+import { type Caller, FILLABLE_NAMES, type TwoShops } from "./fixture";
 import { stringsIn } from "./oracle";
 import { argumentsFor, classify, functionKey, type HandFill, type Perspective } from "./plan";
 import type { Scene } from "./scene";
@@ -22,6 +22,7 @@ export type AreaReport = {
   notInArea: string[];
   calledTwice: string[];
   noIdsOfA: string[];
+  withheld: string[];
 };
 
 class SceneOver extends Error {}
@@ -34,6 +35,11 @@ const takesIdOfA = (fn: DbFunction, fixture: TwoShops) =>
     .slice(1)
     .flatMap((param) => param.fields ?? [param])
     .some(({ name }) => holdsIdOfA(fixture.asB.values[name], fixture));
+
+function idsWithheld(shopB: Asked, shopA: Asked, callerA: Caller, ids: ReadonlySet<string>) {
+  const given = stringsIn([shopB.args, callerA]);
+  return [...stringsIn(shopA.args)].filter((text) => ids.has(text) && !given.has(text));
+}
 
 export const areaOf = (fn: Pick<DbFunction, "file">) => fn.file.split("/")[0] ?? "";
 
@@ -121,6 +127,7 @@ export async function sweepArea(
     notInArea: [],
     calledTwice: [],
     noIdsOfA: [],
+    withheld: [],
   };
   const keep = (found: { leak?: string; unproven?: string }) => {
     if (found.leak) report.leaks.push(found.leak);
@@ -146,6 +153,8 @@ export async function sweepArea(
           staged.add(fn);
           if (takesIdOfA(fn, fixture)) (holdsIdOfA(callB.args, here) ? aimed : aimless).add(fn);
           const callA = mustExist(asA[at], "the same call as shop A");
+          if (idsWithheld(callB, callA, here.callerA, here.fingerprint.ids).length > 0)
+            report.withheld.push(functionKey(fn));
           keep(await judge(tx, here, fn, callableOf(callB.fn, functionKey(fn)), callB, callA));
         }
         throw new SceneOver();

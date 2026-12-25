@@ -13,7 +13,7 @@ lock between shops for now ([guardrails.md](../../engineering/guardrails.md), ho
 ## Decision
 
 `src/db/platform/cross-shop.sweep.test.ts` builds two shops in one PGlite: A is the seeded demo shop
-with its history, B is minted by `createDemoShop`. The fixture (`src/test/cross-shop/fixture.ts`)
+and B is minted by `createDemoShop`. The fixture (`src/test/cross-shop/fixture.ts`)
 writes a `LEAK-A-<n>` marker into A's names, notes and medical text and collects every primary
 key of A's rows. Discovery parses `src/db` with `oxc-parser` (a devDependency; runtime source text
 loses the parameter types). Every exported function whose first parameter is `db` or `tx` either
@@ -22,7 +22,7 @@ caller to have checked an id takes the shop instead). Anything else fails.
 
 The fixture fills arguments by name and type. A function it cannot fill, or whose answer needs a
 state the demo shop is not in, gets a **scene** (`src/test/cross-shop/scenes/<folder>.ts`): it
-arranges rows in A, then lists typed calls, handed A's ids and made by both shops.
+arranges rows in A, then lists typed calls, handed A's ids and made by both shops. An id of A's that only A's call carries fails.
 
 Each call is made in a savepoint that is always rolled back:
 
@@ -46,7 +46,7 @@ Planted leaky and safe functions prove the oracle sees.
 
 ## Consequences
 
-A new database function that leaks is caught on the pull request that adds it, in under three minutes;
+A new database function that leaks is caught on the pull request that adds it;
 one the fixture cannot fill brings its scene with it. The sweep cannot see leaks in routes, server
 actions and features that skip `src/db`, a count or flag computed over another shop's rows, a join
 that returns a value neither marked nor keyed, a branch no scene arranges, or a query hidden behind

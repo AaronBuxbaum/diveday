@@ -339,16 +339,9 @@ export async function heldSeatCountsFor(
  */
 export async function sellableCapacity(
   tx: DbExecutor,
-  trip: {
-    shopId: string;
-    boatId: string | null;
-    capacity: number;
-    id?: string;
-    tripId?: string;
-  },
+  tripId: string,
+  trip: { shopId: string; boatId: string | null; capacity: number },
 ): Promise<number> {
-  const tripId = trip.id ?? trip.tripId;
-  if (!tripId) throw new Error("sellableCapacity requires the trip id to count assigned crew");
   const [boat] = trip.boatId
     ? await tx
         .select({ capacity: boats.capacity, certifiedPassengers: boats.certifiedPassengers })
