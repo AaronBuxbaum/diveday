@@ -187,7 +187,7 @@ describe("who a message is sent by", () => {
     ).toEqual({ by: null });
   });
 
-  it("is nobody inside a transaction, where the session cannot be read", async () => {
+  it("is only whom the caller named inside a transaction, where the session cannot be read", async () => {
     vi.mocked(auth).mockClear();
     const inside = await withErasureCoordinatedBookingSend(
       ctx.db,
@@ -195,6 +195,16 @@ describe("who a message is sent by", () => {
       sender,
     );
     expect(inside).toEqual({ by: null });
+    const named = { personId: NOBODY, shopId: at.shopId };
+    expect(
+      await withSendActor(named, () =>
+        withErasureCoordinatedPersonSend(
+          ctx.db,
+          { shopId: at.shopId, personId: at.personId },
+          sender,
+        ),
+      ),
+    ).toEqual({ by: named });
     expect(auth).not.toHaveBeenCalled();
   });
 });

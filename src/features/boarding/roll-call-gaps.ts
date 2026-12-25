@@ -385,26 +385,26 @@ export async function listRollCallGaps(
         crewIds,
         turnedAwayIds,
         notMade: (dive) => notMade(trip.id, day, dive),
-        diverStates: (bookingId) =>
-          diverStates(day, bookingId).map((state, index) =>
-            recountApplies(projection.recount, {
-              ...onDay,
-              subjectId: bookingId,
-              checkpoint: checkpoints[index] ?? "",
-            })
+        diverStates: (bookingId) => {
+          const states = diverStates(day, bookingId);
+          return checkpoints.map((checkpoint, index) =>
+            recountApplies(projection.recount, { ...onDay, subjectId: bookingId, checkpoint })
               ? undefined
-              : state,
-          ),
-        crewStates: (personId) =>
-          crewStates(day, personId).map((state, index) =>
+              : states[index],
+          );
+        },
+        crewStates: (personId) => {
+          const states = crewStates(day, personId);
+          return checkpoints.map((checkpoint, index) =>
             recountApplies(crewProjection.recount, {
               ...onDay,
               subjectId: `crew:${personId}`,
-              checkpoint: checkpoints[index] ?? "",
+              checkpoint,
             })
               ? undefined
-              : state,
-          ),
+              : states[index],
+          );
+        },
         diverRisk: (id) =>
           hasRecountRisk(rawEvents, projection.recount, trip.id, id, day) ||
           [...(diverStanding.get(-1)?.values() ?? [])].some(

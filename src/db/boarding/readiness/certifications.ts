@@ -76,7 +76,6 @@ export async function createCard<K extends CardKind>(
         .where(
           and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
         )
-        .limit(1)
         .for("no key update");
       if (!person) return null;
       const inserted = await tx

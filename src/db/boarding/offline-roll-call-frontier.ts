@@ -3,13 +3,10 @@ import type { DbExecutor } from "@/db/client";
 import { rollCallEventsBothSubjects } from "@/db/schema";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
-import type { manifestRollCallReads } from "./roll-call-causal-store";
 import { markKindIs } from "./roll-call-subject";
 
-type CausalReads = Awaited<ReturnType<typeof manifestRollCallReads>>["causal"];
-
 export function standingFrontier(
-  causal: CausalReads,
+  causal: { contexts: ReadonlyMap<string, { observedEvidenceIds: readonly string[] }> },
   subject: `${"seat" | "crew"}:${string}`,
   checkpoint: RollCallCheckpoint,
 ): string[] {

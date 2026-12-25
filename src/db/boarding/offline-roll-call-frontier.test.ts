@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { EMPTY_DB } from "@/test/sentinel-db";
-import { offlineFrontierMatches } from "./offline-roll-call-frontier";
+import { offlineFrontierMatches, standingFrontier } from "./offline-roll-call-frontier";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 const root = clientRollCallEvidenceId(uuid(1));
@@ -129,4 +129,17 @@ it("gives up on more history than one copy can hold", async () => {
   ];
   expect(await ask(edges(200_000), said)).toBe(true);
   expect(await ask(edges(200_001), said)).toBe(false);
+});
+
+it("reads what stands for one person at one checkpoint, in order", () => {
+  const seat = `seat:${uuid(0xab)}` as const;
+  const observedEvidenceIds = [client(3), client(1), client(2)];
+  const causal = { contexts: new Map([[`${seat}/departure`, { observedEvidenceIds }]]) };
+  expect(standingFrontier(causal, `seat:${uuid(0xab).toUpperCase()}`, "departure")).toEqual([
+    client(1),
+    client(2),
+    client(3),
+  ]);
+  expect(standingFrontier(causal, seat, "after_dive_1")).toEqual([]);
+  expect(standingFrontier(causal, `seat:${uuid(1)}`, "departure")).toEqual([]);
 });

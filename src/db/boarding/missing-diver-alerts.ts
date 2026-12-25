@@ -172,6 +172,10 @@ export async function sendMissingDiverAlerts(
           asInstant,
         ),
       occurredAt: incidentReports.occurredAt,
+      reportedAt:
+        sql`coalesce(${incidentReports.occurredAt}, ${incidentReports.missingAlertRaisedAt}, ${incidentReports.filedAt})`.mapWith(
+          asInstant,
+        ),
       slug: shops.slug,
       shopName: shops.name,
       defaultLocale: shops.defaultLocale,
@@ -268,7 +272,7 @@ export async function sendMissingDiverAlerts(
             recipientName: owner.fullName,
             shopName: report.shopName,
             tripTitle,
-            reportedAt: report.occurredAt ?? report.startedAt,
+            reportedAt: report.reportedAt,
             timezone: report.timezone,
             reportUrl: `${origin}${reportPath}`,
             emergencyUrl: `${origin}${emergencyPath}`,
@@ -534,7 +538,7 @@ export async function sendMissingDiverAllClear(
     try {
       const owedTexts = (await textedAndNotCleared(db, report)).filter((id) => !textTried.has(id));
       for (const personId of owedTexts) textTried.add(personId);
-      const context = owedTexts.length > 0 ? await allClearContext(db, report) : null;
+      const context = await allClearContext(db, report);
       if (context) {
         const words = {
           shopName: context.shopName,

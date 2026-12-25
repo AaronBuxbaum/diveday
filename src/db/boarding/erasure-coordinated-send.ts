@@ -64,7 +64,6 @@ export async function withErasureCoordinatedBookingSend<T>(
     const [recipient] = await tx
       .select({
         personId: peopleWithRemoved.id,
-        tripId: bookings.tripId,
         email: bookingAddress(peopleWithRemoved),
         phone: peopleWithRemoved.phone,
       })
@@ -91,7 +90,6 @@ export async function withErasureCoordinatedBookingSend<T>(
     if (
       !recipient ||
       recipient.personId !== input.expectedPersonId ||
-      (input.expectedTripId !== undefined && recipient.tripId !== input.expectedTripId) ||
       (input.expectedEmail !== undefined && recipient.email !== input.expectedEmail) ||
       (input.expectedPhone !== undefined && recipient.phone !== input.expectedPhone)
     ) {
@@ -100,19 +98,19 @@ export async function withErasureCoordinatedBookingSend<T>(
 
     const [booking] = await lockSeatRows(
       tx
-        .select({ id: bookings.id })
+        .select({ tripId: bookings.tripId })
         .from(bookings)
         .where(
           and(
             eq(bookings.id, input.bookingId),
             eq(bookings.shopId, input.shopId),
             eq(bookings.personId, recipient.personId),
-            input.expectedTripId === undefined ? undefined : eq(bookings.tripId, recipient.tripId),
             input.allowCancelled ? undefined : seatNotCancelled,
           ),
         ),
     );
     if (!booking) return null;
+    if (input.expectedTripId !== undefined && booking.tripId !== input.expectedTripId) return null;
 
     return withSendActor(actor, () => send(tx));
   };
