@@ -16,23 +16,17 @@ import { setBookingPayment } from "@/test/seat-payment";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { removeBookingAction } from "./roster-seating-actions";
 
-/**
- * Two desks, one diver: one presses Remove on the reef boat while the other moves the same diver to
- * the wreck. The move commits while the removal waits for the reef's lock, so the removal removes
- * nobody. The hook below runs the real move at that wait, between `lockSeat`'s two reads.
- */
-
 const ctx = fileScopedShopContext();
 const refunds: RefundCall[] = [];
-let whileWaitingForTheLock: ((tx: DbExecutor) => Promise<unknown>) | undefined;
+let moveWhileRemoveWaits: ((tx: DbExecutor) => Promise<unknown>) | undefined;
 
 vi.mock("@/db/platform/lock-bounds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/platform/lock-bounds")>();
   return {
     ...actual,
     boundLockWaits: async (tx: DbExecutor) => {
-      const meanwhile = whileWaitingForTheLock;
-      whileWaitingForTheLock = undefined;
+      const meanwhile = moveWhileRemoveWaits;
+      moveWhileRemoveWaits = undefined;
       await meanwhile?.(tx);
       await actual.boundLockWaits(tx);
     },
@@ -74,7 +68,7 @@ it("neither refunds nor reports canceled a diver who was moved while Remove wait
     providerRef: "cs_ana",
   });
   let moved: unknown;
-  whileWaitingForTheLock = async (tx) => {
+  moveWhileRemoveWaits = async (tx) => {
     moved = await moveBooking(appDb(tx), {
       shopId: shop.id,
       fromTripId: reef.id,
