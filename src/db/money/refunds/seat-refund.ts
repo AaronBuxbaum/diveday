@@ -144,8 +144,8 @@ export async function refundSeat<Outcome extends { status: string }>(
     // local payment-row update below that could still fail (CR-005).
     if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
     await db.transaction(async (tx) => {
-      await lockSeatsInOrder(tx, [input.bookingId]); // mutation-ok: a row lock, tested on real Postgres by "holds the seat before the checkout"
-      await lockCheckout(tx, input.shopId, plan.checkoutId); // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
+      await lockSeatsInOrder(tx, [input.bookingId]);
+      if (plan.checkoutId) await lockCheckout(tx, input.shopId, plan.checkoutId);
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
       const seat = { shopId: input.shopId, bookingId: input.bookingId, ...entry };

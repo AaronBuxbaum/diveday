@@ -73,7 +73,6 @@ export async function listUnattributedRefunds(
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
       currency: fareCheckouts.currency,
-      stripeSessionId: fareCheckouts.stripeSessionId,
       tripId: fareCheckouts.tripId,
       tripTitle: tripsWithDeleted.title,
       tripStartsAt: tripsWithDeleted.startsAt,
@@ -171,19 +170,16 @@ export async function listUnattributedRefunds(
 
   const cameBack = await cameBackPerCheckout(db, shopId, checkoutIds);
 
-  const sessionOf = new Map(held.map((row) => [row.checkoutId, row.stripeSessionId]));
   const seatsHeld = await seatsHeldFromCheckouts(
     db,
     shopId,
-    seatRows.map(({ bookingId, checkoutId }) => ({
-      bookingId,
-      // mutation-ok: the ids came from `held`, so each has its session
-      checkout: { id: checkoutId, stripeSessionId: sessionOf.get(checkoutId) ?? "" },
-    })),
+    seatRows.map(({ bookingId, checkoutId }) => ({ bookingId, checkout: { id: checkoutId } })),
   );
   const holdingSeats = seatRows.flatMap(({ bookingId, diverName, checkoutId }, index) => {
-    const heldCents = seatsHeld[index]?.heldCents ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-    return heldCents > 0 ? [{ checkoutId, seat: { bookingId, diverName, heldCents } }] : [];
+    const onSeat = seatsHeld[index];
+    return onSeat && onSeat.heldCents > 0
+      ? [{ checkoutId, seat: { bookingId, diverName, heldCents: onSeat.heldCents } }]
+      : [];
   });
 
   const refunds: UnattributedRefund[] = [];

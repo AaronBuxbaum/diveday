@@ -107,8 +107,7 @@ export async function parkStripeReversal(
         eq(paymentOperationIntents.errorMessage, note),
         targetMatch,
       ),
-    )
-    .limit(1);
+    );
   if (already) return;
   await db.insert(paymentOperationIntents).values({
     shopId: input.shopId,
@@ -116,7 +115,7 @@ export async function parkStripeReversal(
     ...input.target,
     stripeObjectId: input.chargeId,
     errorMessage: note,
-    amountCents: input.unattributedCents ?? null,
+    amountCents: input.unattributedCents,
   });
   log("stripe_refund.parked", "warn", {
     shopId: input.shopId,
@@ -146,14 +145,13 @@ export async function refundBookingOnCancellation(
   input: RefundOnCancellationInput,
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
 ): Promise<CancellationRefundOutcome> {
-  const now = input.now ?? nowDate();
+  const { now = nowDate() } = input;
 
   const [row] = await db
     .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-    .limit(1);
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
   if (!row) return { status: "failed" };
 
   return refundSeat<CancellationRefundOutcome>(
