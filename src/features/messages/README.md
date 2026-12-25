@@ -27,7 +27,8 @@ desk.
 - SNS and Meta signatures are verified before any event is trusted, Meta's over the raw body; an
   event that names a tenant applies only to it.
 - One channel per diver per message: WhatsApp when connected, otherwise SMS, and a WhatsApp
-  failure falls back to SMS. WhatsApp connects only through Embedded Signup.
+  failure falls back to SMS. WhatsApp connects only through Embedded Signup, and its token
+  never reads back out of `src/db/messages/whatsapp-accounts.ts`.
 
 ## Every message kind
 

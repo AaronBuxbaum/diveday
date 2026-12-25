@@ -24,7 +24,8 @@ and the shop row (`src/db/shop-setup/shops.ts`).
   never a URL; every bad link draws the same closed door.
 - Integration delivery drains after the response (`after()`), never inline; a webhook is
   HMAC-SHA256 signed per shop; a Zapier hook URL is pinned to `hooks.zapier.com`.
-- A new feature a shop could run without gets a switch, default on.
+- A new feature a shop could run without gets a switch, default on, or a written `core` reason in
+  `src/lib/shop-setup/feature-coverage.ts`.
 - The shop's currency is fixed once it holds money (a payment, an order, a checkout, a trip credit
   or a collection entry): `setShopCurrency` refuses the switch, so every stored amount is in the
   shop's one currency.

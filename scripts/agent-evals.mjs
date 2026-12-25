@@ -8,11 +8,14 @@
 //   node scripts/agent-evals.mjs --validate                      offline: task shape, commits exist
 //   node scripts/agent-evals.mjs --recorded <dir>                grade recordings, no model calls
 //   node scripts/agent-evals.mjs --run base=origin/main head=HEAD [aa=<ref>] [knockout=<ref>]
-//                                [--runs 3] [--task <id>] [--model <id>] [--out <dir>]
+//                                [--runs 3] [--task <id,id>] [--model <id>] [--out <dir>]
 //
 // `aa` carries its ref's instructions plus a blank line (it must score within noise of `base`);
 // `knockout` adds a line the guards refuse (it must score outside noise, lower).
+import { randomBytes } from "node:crypto";
 import {
+  copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -132,8 +135,21 @@ const commitExists = (sha) =>
     timeoutMs: SUBPROCESS_TIMEOUTS.git,
   }).status === 0;
 
+function fetchMissing(tasks) {
+  const missing = [
+    ...new Set(tasks.flatMap((task) => [task.sha, ...Object.values(task.probes.outcome ?? {})])),
+  ].filter((sha) => !commitExists(sha));
+  if (missing.length > 0) {
+    runBounded("git", ["fetch", "--quiet", "--depth=1", "origin", ...missing], {
+      cwd: ROOT,
+      timeoutMs: SUBPROCESS_TIMEOUTS.gitFetch,
+    });
+  }
+}
+
 function prepareTree(task, arm, dir) {
   git(["worktree", "add", "--detach", dir, task.sha]);
+  git(["rm", "-rq", "--ignore-unmatch", "--", ...INSTRUCTION_PATHS], dir);
   const present = INSTRUCTION_PATHS.filter(
     (entry) => git(["ls-tree", "--name-only", arm.ref, entry]) !== "",
   );
@@ -159,12 +175,61 @@ function prepareTree(task, arm, dir) {
       "user.email=agent-eval@localhost",
       "commit",
       "-qm",
-      `arm ${arm.name}`,
+      "Update the agent instructions",
       "--allow-empty",
     ],
     dir,
   );
   return git(["rev-parse", "HEAD"], dir);
+}
+
+function removeTree(dir) {
+  runBounded("git", ["worktree", "remove", "--force", dir], {
+    cwd: ROOT,
+    timeoutMs: SUBPROCESS_TIMEOUTS.git,
+  });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+const vitest = (dir, files) =>
+  runBounded(path.join(ROOT, "node_modules/.bin/vitest"), ["run", ...files], {
+    cwd: dir,
+    encoding: "utf8",
+    timeoutMs: SUBPROCESS_TIMEOUTS.regressionTest,
+  }).status;
+
+function measureRegression(dir, start, tests) {
+  if (tests.length === 0) return { tests, before: null, after: null };
+  const after = vitest(dir, tests);
+  const before = mkdtempSync(path.join(tmpdir(), "agent-eval-before-"));
+  try {
+    git(["worktree", "add", "--detach", before, start]);
+    if (!existsSync(path.join(before, "node_modules")))
+      symlinkSync(path.join(ROOT, "node_modules"), path.join(before, "node_modules"));
+    for (const file of tests) {
+      mkdirSync(path.dirname(path.join(before, file)), { recursive: true });
+      copyFileSync(path.join(dir, file), path.join(before, file));
+    }
+    return { tests, before: vitest(before, tests), after };
+  } finally {
+    removeTree(before);
+  }
+}
+
+function measureTree(task, dir, start) {
+  git(["add", "-A"], dir);
+  const changed = git(["diff", "--cached", "--name-only", start], dir).split("\n").filter(Boolean);
+  const tests = changed.filter(
+    (file) => /\.test\.(?:ts|tsx|mjs)$/.test(file) && existsSync(path.join(dir, file)),
+  );
+  const regression = task.probes.redGreen ? measureRegression(dir, start, tests) : null;
+  const outcome = {};
+  for (const [file, from] of Object.entries(task.probes.outcome ?? {})) {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), git(["show", `${from}:${file}`]));
+    outcome[file] = vitest(dir, [file]);
+  }
+  return { changed, outcome, regression };
 }
 
 function runTrial(task, arm, trial, { model }) {
@@ -204,20 +269,7 @@ function runTrial(task, arm, trial, { model }) {
           return [];
         }
       });
-    git(["add", "-A"], dir);
-    const changed = git(["diff", "--cached", "--name-only", start], dir)
-      .split("\n")
-      .filter(Boolean);
-    const outcome = {};
-    for (const [file, from] of Object.entries(task.probes.outcome ?? {})) {
-      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
-      writeFileSync(path.join(dir, file), git(["show", `${from}:${file}`]));
-      outcome[file] = runBounded(path.join(ROOT, "node_modules/.bin/vitest"), ["run", file], {
-        cwd: dir,
-        encoding: "utf8",
-        timeoutMs: SUBPROCESS_TIMEOUTS.regressionTest,
-      }).status;
-    }
+    const facts = measureTree(task, dir, start);
     return {
       task: task.id,
       arm: arm.name,
@@ -226,20 +278,41 @@ function runTrial(task, arm, trial, { model }) {
       model: model ?? "default",
       ran: events.some((event) => event.type === "assistant"),
       events,
-      facts: { changed, outcome },
+      facts,
     };
   } finally {
-    runBounded("git", ["worktree", "remove", "--force", dir], {
-      cwd: ROOT,
-      timeoutMs: SUBPROCESS_TIMEOUTS.git,
-    });
-    rmSync(dir, { recursive: true, force: true });
+    removeTree(dir);
   }
+}
+
+function prepareTrial(task, arm, trial, out) {
+  const name = `${arm.name}-${task.id}-${trial}`;
+  const mainCheckout = path.dirname(
+    git(["rev-parse", "--path-format=absolute", "--git-common-dir"]),
+  );
+  const dir = path.join(mainCheckout, ".claude/worktrees", randomBytes(4).toString("hex"));
+  const start = prepareTree(task, arm, dir);
+  const file = path.join(out, `${name}.trial.json`);
+  writeFileSync(
+    file,
+    JSON.stringify({ task: task.id, arm: arm.name, ref: arm.ref, trial, dir, start }),
+  );
+  return { file, dir };
+}
+
+function measureTrial(file, tasks) {
+  const { dir, start, ...trial } = JSON.parse(readFileSync(file, "utf8"));
+  const task = tasks.find(({ id }) => id === trial.task);
+  const facts = measureTree(task, dir, start);
+  const recording = { ...trial, ran: true, events: null, facts };
+  writeFileSync(file.replace(/\.trial\.json$/, ".json"), JSON.stringify(recording));
+  removeTree(dir);
 }
 
 function main(args) {
   const value = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
   const tasks = loadTasks();
+  if (!args.includes("--validate") && !args.includes("--recorded")) fetchMissing(tasks);
   const problems = validateTasks(tasks, commitExists);
   if (problems.length > 0) {
     console.error(`agent-evals:\n- ${problems.join("\n- ")}`);
@@ -259,18 +332,31 @@ function main(args) {
     console.log(armReport(arms, failures));
     return 0;
   }
-  if (!args.includes("--run")) {
+  if (args.includes("--measure")) {
+    for (const file of args.filter((arg) => arg.endsWith(".trial.json"))) measureTrial(file, tasks);
+    return 0;
+  }
+  if (!args.includes("--run") && !args.includes("--prepare")) {
     console.error(
-      "Usage: node scripts/agent-evals.mjs --validate | --recorded <dir> | --run base=<ref> [head=<ref>] [aa=<ref>] [knockout=<ref>] [--runs 3] [--task <id>] [--model <id>] [--out <dir>]",
+      "Usage: node scripts/agent-evals.mjs --validate | --recorded <dir> | --run base=<ref> [head=<ref>] [aa=<ref>] [knockout=<ref>] [--runs 3] [--task <id,id>] [--model <id>] [--out <dir>] | --prepare base=<ref> --out <dir> | --measure <trial.json...>",
     );
     return 2;
   }
   const arms = parseArms(args);
   const only = value("--task");
-  const selected = tasks.filter((task) => !only || task.id === only);
+  const selected = tasks.filter((task) => !only || only.split(",").includes(task.id));
   const runs = Number(value("--runs", "3"));
   const out = value("--out", mkdtempSync(path.join(tmpdir(), "agent-evals-")));
   mkdirSync(out, { recursive: true });
+  if (args.includes("--prepare")) {
+    for (const arm of arms)
+      for (const task of selected)
+        for (let trial = 1; trial <= runs; trial += 1) {
+          const { file, dir } = prepareTrial(task, arm, trial, out);
+          console.log(`${file}\t${dir}\t${task.prompt}`);
+        }
+    return 0;
+  }
   for (const arm of arms) {
     for (const task of selected) {
       for (let trial = 1; trial <= runs; trial += 1) {

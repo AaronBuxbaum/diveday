@@ -371,7 +371,6 @@
         "scripts/sync-github-cdk-ci-environment.test.mjs": 266,
         "scripts/sync-github-cdk-ci-vars.test.mjs": 162,
         "scripts/sync-github-secrets.test.mjs": 294,
-        "scripts/task-log.test.mjs": 95,
         "scripts/task-metrics.test.mjs": 88,
         "scripts/test-affected.test.mjs": 119,
         "scripts/test-projects.test.mjs": 422,
