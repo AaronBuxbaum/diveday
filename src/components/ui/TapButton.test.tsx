@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { Suspense, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { focusOnMount } from "@/components/focus-on-mount";
 import { serverMarkup, wake } from "@/test/server-markup";
 import { TapButton } from "./TapButton";
@@ -58,6 +59,28 @@ describe("TapButton", () => {
     await userEvent.click(within(page).getByRole("button", { name: "Open" }));
     expect(within(page).getByRole("button", { name: "Confirm" })).toHaveFocus();
     expect(new Set(committed)).toEqual(new Set([false]));
+  });
+
+  it("wakes under the finger when its code is here but React has not reached it, and takes that tap", async () => {
+    const onClick = vi.fn();
+    const shell = Promise.withResolvers<void>();
+    const ui = (
+      <main ref={() => shell.resolve()}>
+        <Suspense>
+          <TapButton onClick={onClick}>Go</TapButton>
+        </Suspense>
+      </main>
+    );
+    const page = serverMarkup(ui);
+    const button = within(page).getByRole("button", { name: "Go" });
+    const root = hydrateRoot(page, ui);
+    onTestFinished(() => act(() => root.unmount()));
+    await shell.promise;
+    expect(button).toBeDisabled();
+    button.dispatchEvent(new Event("touchstart", { bubbles: true, cancelable: true }));
+    expect(button).toBeEnabled();
+    button.click();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it("never submits its form unless it is told to", () => {
