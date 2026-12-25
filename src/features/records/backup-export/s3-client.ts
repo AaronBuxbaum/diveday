@@ -1,4 +1,5 @@
 import { publicOnlyFetch } from "@/features/platform/net";
+import { abortAfter } from "@/lib/platform/deadline";
 import {
   encodeS3KeyPath,
   encodeS3KeySegment,
@@ -114,9 +115,7 @@ export async function putS3Object(input: PutObjectInput): Promise<PutObjectResul
     now: input.now,
   });
 
-  const controller = new AbortController();
-  // effect-ok: over the limit when the rule was set
-  const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? UPLOAD_TIMEOUT_MS);
+  const { controller, cancel } = abortAfter(input.timeoutMs ?? UPLOAD_TIMEOUT_MS);
   try {
     const response = await fetchImpl(url, {
       method: "PUT",
@@ -137,6 +136,6 @@ export async function putS3Object(input: PutObjectInput): Promise<PutObjectResul
   } catch {
     return { ok: false, errorCode: "network_unreachable" };
   } finally {
-    clearTimeout(timeout);
+    cancel();
   }
 }

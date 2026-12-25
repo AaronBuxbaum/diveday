@@ -1,24 +1,15 @@
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { COURSE_TEMPLATE_COPY_ES } from "@/content/course-templates-es";
 import { courseTemplateCopyPairs } from "@/content/course-templates-es/types";
+import type { DiverTranslator } from "@/i18n/messages";
 import { parseCourseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import type { CourseFaq } from "@/lib/training/courses";
 
-type TemplateBackedCourseCopy = {
-  // copy-type-ok: there when the rule was set
+type TemplateBackedCourse = {
   sourceTemplateSlug: string | null;
   sourceTemplateSnapshot: unknown;
   includes: string[];
   faqs: CourseFaq[];
-};
-
-export type OpenWaterTemplateCopy = {
-  // copy-type-ok: there when the rule was set
-  certificationFees: string;
-  // copy-type-ok: there when the rule was set
-  elearningQuestion: string;
-  // copy-type-ok: there when the rule was set
-  elearningAnswer: string;
 };
 
 const OPEN_WATER_TEMPLATE_SLUG = "open-water-diver";
@@ -37,9 +28,9 @@ const OPEN_WATER_ELEARNING_FAQ = {
  * A saved source snapshot is required so shop-created courses and shop-edited
  * copy remain exactly as the shop wrote them.
  */
-export function withLocalizedOpenWaterTemplateCopy<T extends TemplateBackedCourseCopy>(
+export function withLocalizedOpenWaterTemplateCopy<T extends TemplateBackedCourse>(
   course: T,
-  copy: OpenWaterTemplateCopy,
+  t: DiverTranslator,
 ): T {
   if (course.sourceTemplateSlug !== OPEN_WATER_TEMPLATE_SLUG) return course;
   const baseline = parseCourseTemplateSnapshot(course.sourceTemplateSnapshot);
@@ -47,7 +38,7 @@ export function withLocalizedOpenWaterTemplateCopy<T extends TemplateBackedCours
 
   const includes = course.includes.map((item) =>
     OPEN_WATER_INCLUDE_DEFAULTS.has(item) && baseline.includes.includes(item)
-      ? copy.certificationFees
+      ? t("course.templateCopy.openWaterCertificationFees")
       : item,
   );
   const faqs = course.faqs.map((faq) => {
@@ -57,7 +48,12 @@ export function withLocalizedOpenWaterTemplateCopy<T extends TemplateBackedCours
       baseline.faqs.some(
         (baselineFaq) => baselineFaq.question === faq.question && baselineFaq.answer === faq.answer,
       );
-    return isDefaultFaq ? { question: copy.elearningQuestion, answer: copy.elearningAnswer } : faq;
+    return isDefaultFaq
+      ? {
+          question: t("course.templateCopy.openWaterElearningQuestion"),
+          answer: t("course.templateCopy.openWaterElearningAnswer"),
+        }
+      : faq;
   });
 
   return { ...course, includes, faqs };
@@ -80,22 +76,15 @@ function spanishTemplateCopy(): ReadonlyMap<string, string> {
   return built;
 }
 
-type LocalizableCourseCopy = {
-  // copy-type-ok: there when the rule was set
+type LocalizableCourse = {
   description?: string | null;
-  // copy-type-ok: there when the rule was set
   summary: string | null;
-  // copy-type-ok: there when the rule was set
   overview: string | null;
-  // copy-type-ok: there when the rule was set
   durationText: string | null;
-  // copy-type-ok: there when the rule was set
   groupSizeText: string | null;
-  // copy-type-ok: there when the rule was set
   prerequisiteNote: string | null;
   includes: string[];
   excludes: string[];
-  // copy-type-ok: there when the rule was set
   scheduleDays: { title: string; items: string[] }[];
   faqs: CourseFaq[];
 };
@@ -107,7 +96,7 @@ type LocalizableCourseCopy = {
  * the words they have. Run it before `resolveCourseContentDepths`: it matches the text with its
  * depth markers still in. English readers get the course back untouched.
  */
-export function withLocalizedTemplateCopy<T extends LocalizableCourseCopy>(
+export function withLocalizedTemplateCopy<T extends LocalizableCourse>(
   course: T,
   locale: string,
 ): T {

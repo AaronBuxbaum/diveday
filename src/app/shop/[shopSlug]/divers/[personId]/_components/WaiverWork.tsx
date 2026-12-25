@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
 import { medicalClearanceCopy } from "@/components/medical-clearance-copy";
 import { FILE_ROW_INSET, WaiverStateRow } from "@/components/person/rows";
@@ -36,6 +35,7 @@ const DELIVERY_WORDS = [
   "words.busy.sending",
   "words.dismiss.neverMind",
   "shared.waiverSend",
+  "shared.sendHold.undo",
   "trips.partyWaiverQueue.counter",
 ] as const;
 
@@ -143,7 +143,7 @@ export function WaiverWork({
           {diver.waiver.state === "guardian_missing" ? (
             <p className="mb-3 text-sm text-muted">{waiverDetail(diver, t, locale, timezone)}</p>
           ) : null}
-          <SendRoutes diver={diver} personId={personId} locale={locale} timezone={timezone} t={t}>
+          <SendRoutes diver={diver} personId={personId} locale={locale} timezone={timezone}>
             {heldForMedical ? null : paperRelease}
           </SendRoutes>
         </div>
@@ -245,14 +245,12 @@ function SendRoutes({
   personId,
   locale,
   timezone,
-  t,
   children,
 }: {
   diver: DiverProfile;
   personId: string;
   locale: string;
   timezone: string;
-  t: StaffTranslator;
   children: ReactNode;
 }) {
   return (
@@ -265,7 +263,6 @@ function SendRoutes({
         // button would only ever produce "no number we can text".
         hasPhone={Boolean(smsRecipient(diver.person.phone))}
         channelStates={diver.waiverChannels}
-        sendCopy={waiverSendCopy(t)}
       >
         {children}
       </WaiverDeliveryActions>

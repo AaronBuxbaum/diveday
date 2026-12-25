@@ -159,3 +159,20 @@ export function ogCredit() {
     </div>
   );
 }
+
+export function OgShopLogo({
+  logoUrl,
+  size,
+  marginBottom,
+}: {
+  logoUrl: string | null;
+  size: number;
+  marginBottom?: number;
+}) {
+  if (!logoUrl?.startsWith("https://")) return null;
+  return (
+    <svg aria-hidden="true" width={size} height={size} style={{ marginBottom }}>
+      <image href={logoUrl} width={size} height={size} preserveAspectRatio="xMidYMid slice" />
+    </svg>
+  );
+}

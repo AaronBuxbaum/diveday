@@ -1,7 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { fill, pluralForm } from "@/i18n/fill";
 import { useMedicalDraftCount } from "./WaiverPacing";
 
 /**
@@ -30,25 +30,16 @@ import { useMedicalDraftCount } from "./WaiverPacing";
  * 20260827-the-divers-thread, decision 5). It used to be owned here, back when
  * this was the only thing on the page that needed it; two components deriving
  * one count from the same radios is how they drift.
- *
- * `labelTemplate` is a whole, already-translated sentence with `{answered}`/
- * `{total}` placeholders (`waiver.questionsAnswered*`), resolved server-side by
- * `diverTranslator` and filled in here with the live counts — this page has no
- * `DiverIntlProvider`, so a Client Component on it cannot call
- * `useTranslations()` itself.
  */
 export function QuestionnaireProgress({
   total,
-  labelTemplateOne,
-  labelTemplateOther,
   children,
 }: {
   /** Server-known total, and the denominator until the provider's count lands. */
   total: number;
-  labelTemplateOne: string;
-  labelTemplateOther: string;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("waiver.questionnaire");
   const draft = useMedicalDraftCount();
   const answered = draft?.answered ?? 0;
   const questionTotal = draft?.total ?? total;
@@ -58,17 +49,7 @@ export function QuestionnaireProgress({
     <div>
       <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 py-2">
         <p role="status" className="text-sm font-medium text-muted">
-          {fill(
-            pluralForm(
-              questionTotal,
-              { one: labelTemplateOne, other: labelTemplateOther },
-              draft?.locale,
-            ),
-            {
-              answered,
-              total: questionTotal,
-            },
-          )}
+          {t("answered", { answered, total: questionTotal })}
         </p>
         <ProgressBar
           className="mt-1.5 h-1.5"

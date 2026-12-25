@@ -1,38 +1,33 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
 import { useAfterIdle } from "@/components/use-after-idle";
+import { useWindowEvent } from "@/components/use-window-event";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { isRecord } from "@/lib/platform/unknown-value";
 import { WebVitals } from "./web-vitals-client";
 
 /** The single browser-to-vitals seam for client mutation timing. */
 function MutationDurations() {
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const onSettled = (event: Event) => {
-      const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
-      if (
-        !isRecord(detail) ||
-        typeof detail.action !== "string" ||
-        !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(detail.action) ||
-        typeof detail.durationMs !== "number" ||
-        !Number.isFinite(detail.durationMs) ||
-        detail.durationMs < 0 ||
-        detail.durationMs > 600_000 ||
-        typeof navigator.sendBeacon !== "function"
-      ) {
-        return;
-      }
-      const body = JSON.stringify({
-        mutations: [{ action: detail.action, durationMs: detail.durationMs }],
-      });
-      navigator.sendBeacon("/api/vitals", new Blob([body], { type: "application/json" }));
-    };
-    window.addEventListener("diveday:mutation-settled", onSettled);
-    return () => window.removeEventListener("diveday:mutation-settled", onSettled);
-  }, []);
+  useWindowEvent("diveday:mutation-settled", (event) => {
+    const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
+    if (
+      !isRecord(detail) ||
+      typeof detail.action !== "string" ||
+      !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(detail.action) ||
+      typeof detail.durationMs !== "number" ||
+      !Number.isFinite(detail.durationMs) ||
+      detail.durationMs < 0 ||
+      detail.durationMs > 600_000 ||
+      typeof navigator.sendBeacon !== "function"
+    ) {
+      return;
+    }
+    const body = JSON.stringify({
+      mutations: [{ action: detail.action, durationMs: detail.durationMs }],
+    });
+    navigator.sendBeacon("/api/vitals", new Blob([body], { type: "application/json" }));
+  });
 
   return null;
 }

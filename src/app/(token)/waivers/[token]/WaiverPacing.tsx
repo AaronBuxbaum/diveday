@@ -1,16 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { fill, pluralForm } from "@/i18n/fill";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { useOnControlsChange } from "@/components/use-on-controls-change";
+import { useSectionReached } from "@/components/use-section-reached";
 import { MEDICAL_FIELD_PREFIX } from "@/lib/waivers/medical";
 import { SHOP_ANSWER_FIELD_PREFIX } from "@/lib/waivers/waiver-questions";
 import { SHOP_QUESTIONS_ANCHOR } from "./ShopQuestionsSection";
-import {
-  type WaiverRailLabels,
-  type WaiverRailSegmentId,
-  WaiverStepRail,
-  waiverRailProgress,
-} from "./WaiverStepRail";
+import { WaiverStepRail } from "./WaiverStepRail";
+import { type WaiverRailSegmentId, waiverRailProgress } from "./waiver-rail";
 
 /**
  * **What the waiver page knows about how far along the diver is** — ADR
@@ -44,8 +41,6 @@ type MedicalDraftCount = {
   answered: number;
   /** How many page-one questions are on screen. */
   total: number;
-  /** The reader's negotiated locale, for plural selection in a client render. */
-  locale: string;
 };
 
 const MedicalDraftContext = createContext<MedicalDraftCount | null>(null);
@@ -71,26 +66,13 @@ export function useMedicalDraftCount(): MedicalDraftCount | null {
 }
 
 export function WaiverPacing({
-  labels,
-  progressOne,
-  progressOther,
   anchors,
   medicalTotal,
   initialAnswered,
   initialFollowUpsRemaining,
   shopQuestions,
-  locale,
   children,
 }: {
-  /** The rail segment names, already translated; Questions only when the shop asks any. */
-  labels: WaiverRailLabels;
-  /**
-   * `waiver.railProgressOne` / `…Other` as raw templates (`t.raw`), filled here with the live
-   * figures — this page has no `DiverIntlProvider`, so a client component on it cannot call
-   * `useTranslations()` for itself.
-   */
-  progressOne: string;
-  progressOther: string;
   /** Set by the page only when a refusal has named a field a segment owns. */
   anchors?: Partial<Record<WaiverRailSegmentId, string>>;
   /** How many page-one questions this jurisdiction's form asks. */
@@ -108,7 +90,6 @@ export function WaiverPacing({
    * paint.
    */
   shopQuestions?: { initialRequiredRemaining: number; initialReached: boolean };
-  locale: string;
   children: React.ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -118,7 +99,11 @@ export function WaiverPacing({
   const [shopRequiredRemaining, setShopRequiredRemaining] = useState(
     shopQuestions?.initialRequiredRemaining ?? 0,
   );
-  const [shopReached, setShopReached] = useState(shopQuestions?.initialReached ?? false);
+  const [shopReached, reachShopQuestions] = useSectionReached(containerRef, {
+    sectionId: SHOP_QUESTIONS_ANCHOR,
+    fieldPrefix: SHOP_ANSWER_FIELD_PREFIX,
+    initial: shopQuestions?.initialReached ?? false,
+  });
 
   const refreshFromDom = useCallback(() => {
     const container = containerRef.current;
@@ -170,49 +155,14 @@ export function WaiverPacing({
     setShopRequiredRemaining(shopOpen);
   }, [medicalTotal]);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    refreshFromDom();
-    const observer = new MutationObserver(refreshFromDom);
-    if (containerRef.current)
-      observer.observe(containerRef.current, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [refreshFromDom]);
-
-  // The Questions step waits until the diver has reached the section: once any of it has been on
-  // screen, or once focus lands on one of its controls, which is all a browser without the observer
-  // has.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const container = containerRef.current;
-    if (shopReached || !container) return;
-    const onFocus = (event: FocusEvent) => {
-      const target = event.target;
-      if (target instanceof HTMLInputElement && target.name.startsWith(SHOP_ANSWER_FIELD_PREFIX)) {
-        setShopReached(true);
-      }
-    };
-    container.addEventListener("focusin", onFocus);
-    const section = container.querySelector(`#${SHOP_QUESTIONS_ANCHOR}`);
-    const observer =
-      section && typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) setShopReached(true);
-          })
-        : null;
-    if (section) observer?.observe(section);
-    return () => {
-      container.removeEventListener("focusin", onFocus);
-      observer?.disconnect();
-    };
-  }, [shopReached]);
+  useOnControlsChange(containerRef, refreshFromDom);
 
   function handleChange(event: React.ChangeEvent<HTMLDivElement>) {
     const target = event.target;
     // A shop question's answer moves only the Questions step: a rescan
     // re-reads every required one, whatever kind of control it is.
     if (target instanceof HTMLInputElement && target.name.startsWith(SHOP_ANSWER_FIELD_PREFIX)) {
-      setShopReached(true);
+      reachShopQuestions();
       queueMicrotask(refreshFromDom);
       return;
     }
@@ -246,23 +196,10 @@ export function WaiverPacing({
       : undefined,
   });
 
-  const doneLabel = fill(
-    pluralForm(progress.done, { one: progressOne, other: progressOther }, locale),
-    { done: progress.done, total: progress.total },
-  );
-
   return (
     <div ref={containerRef} onChange={handleChange}>
-      <WaiverStepRail
-        className="mt-6"
-        progress={progress}
-        labels={labels}
-        anchors={anchors}
-        doneLabel={doneLabel}
-      />
-      <MedicalDraftContext.Provider
-        value={{ answered: answered.size, total: questionTotal, locale }}
-      >
+      <WaiverStepRail className="mt-6" progress={progress} anchors={anchors} />
+      <MedicalDraftContext.Provider value={{ answered: answered.size, total: questionTotal }}>
         {children}
       </MedicalDraftContext.Provider>
     </div>

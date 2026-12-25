@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { signOutDiverAction } from "@/app/actions/diver-sign-out";
 import { FlashParams } from "@/components/FlashParams";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,7 +8,6 @@ import { ScrollToHash } from "@/components/ScrollToHash";
 import { TripChangeLedger } from "@/components/TripChangeLedger";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { checkoutMode } from "@/db/money/stripe-accounts";
 import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
@@ -16,54 +16,41 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestReaderUnits } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { shopDayOf } from "@/lib/day/shop-day";
-import { checkoutSeatTerms } from "@/lib/money/deposits";
-import { toShopCurrency } from "@/lib/money/money";
-import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
-import { taxLineFor } from "@/lib/money/tax";
-import { firstNameOf } from "@/lib/people/person-name";
 import { uuidParam } from "@/lib/platform/uuid";
-import { publicGroupRequestPath, publicTripPath } from "@/lib/public-site/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { boatToName, conditionsChangedSinceBooking } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { minimumSeatsState } from "@/lib/trips/minimum-seats";
-import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips/trips";
+import { isFull, schedulePartySize } from "@/lib/trips/trips";
 import { unionRequirements } from "@/lib/waivers/requirement";
-import { BookingFinePrint } from "./_components/BookingFinePrint";
 import { BookingSentLanding } from "./_components/BookingSentLanding";
-import { BookSpotSection } from "./_components/BookSpotSection";
 import { CancelledTripLanding } from "./_components/CancelledTripLanding";
 import { ConditionsChangedNotice } from "./_components/ConditionsChangedNotice";
 import { ConditionsLine } from "./_components/ConditionsLine";
-import { bookingCourseFees } from "./_components/course-fees";
 import { crewLanguagesSentence } from "./_components/crew-languages";
-import { EmbedBookedNotice } from "./_components/EmbedBookedNotice";
 import { FirstBoatAfterwards } from "./_components/FirstBoatAfterwards";
 import { knownDiverPanelFor } from "./_components/known-diver-lines";
 import { fullTripAlternatives, worthALookList } from "./_components/other-boats";
 import { TripAlternatives } from "./_components/TripAlternatives";
 import { TripBookingFacts } from "./_components/TripBookingFacts";
+import { TripBookingSlot, type TripBookingView } from "./_components/TripBookingSlot";
 import { TripContactLine } from "./_components/TripContactLine";
-import { dayCoverPhoto, dayProfileFacts } from "./_components/TripDayPlan";
+import { type DayProfileFacts, dayCoverPhoto, dayProfileFacts } from "./_components/TripDayPlan";
 import { TripItinerary, TripSupportingDetails } from "./_components/TripDaySections";
-import { TripFullSection } from "./_components/TripFullSection";
 import { TripBoatPhoto, TripHero } from "./_components/TripHero";
 import { TripPaperSheet } from "./_components/TripPaperSheet";
 import { pitchOpensOnDoor } from "./_components/TripPitch";
-import { ConditionsHoldSection, TripSailedNotice } from "./_components/TripStateNotices";
-import { ERROR_MESSAGE_KEYS, isErrorCode, type Shop, type Trip } from "./_components/types";
-import { WaitlistConfirmation } from "./_components/WaitlistConfirmation";
+import type { DiveBriefing, Trip } from "./_components/types";
 import { dayBriefings } from "./_lib/day-briefings";
 import { departureJsonLd } from "./_lib/departure-json-ld";
 import { fullFootLabel } from "./_lib/foot-bar-label";
-import { bookingFormTrip, readTripPage } from "./_lib/page-reads";
+import { readTripPage } from "./_lib/page-reads";
 import { publicChangeEvents } from "./_lib/public-change-events";
 import { publicForecast } from "./_lib/public-forecast";
 import { requirementSentenceFor } from "./_lib/requirement-sentence";
 import { readSignedInBooker } from "./_lib/signed-in-diver";
-import { offerHandoff } from "./actions";
 
 // The booking form and its sibling notices are Client Components, so the shop's locale and messages
 // have to cross the boundary explicitly — see src/i18n/settings.ts for why the locale isn't in the
@@ -97,18 +84,7 @@ function juniorFacts(
   return { deepestSiteMeters: depths.length > 0 ? Math.max(...depths) : null, depthUnit };
 }
 
-/** Prefill a date request for a group larger than the seats still available. */
-function groupRequestFor(shop: Shop, trip: Trip, remaining: number) {
-  if (!shop.dateRequestsEnabled) return undefined;
-  return publicGroupRequestPath(shop.slug, {
-    title: trip.title,
-    date: shopDayOf(trip.startsAt, shop.timezone),
-    count: remaining + 1,
-  });
-}
-
 /** Also the framed page, `embed/trip/[id]`, which sets `isEmbed`: never the query (ADR 20260726-schedule-embed). */
-// length-ok: over the limit when the rule was set
 export async function TripDetailPage({
   params,
   searchParams,
@@ -153,35 +129,11 @@ export async function TripDetailPage({
   const locale = await requestLocale(shop.defaultLocale);
   // The units this visitor thinks in, after the shop's.
   const readerUnits = await requestReaderUnits(locale);
-  // Every list price on this page is in the shop's own currency — a Cozumel
-  // shop quotes pesos. Amounts a diver has already *paid* keep the currency
-  // stored on their payment row instead (docs ADR 20260731-shop-currency).
-  const shopCurrency = toShopCurrency(shop.currency);
   const t = diverTranslator(locale);
   if (sent === "1") return <BookingSentLanding t={t} />;
   const session = auth();
   const now = nowDate();
-  const {
-    trip,
-    tripDives,
-    meetingDays,
-    crewLanguages,
-    publicCrew,
-    changeEvents,
-    knownDiver,
-    confirmed,
-    waitlistConfirmation,
-    briefing,
-    requirement,
-    siteRequirement,
-    payment,
-    mailState,
-    paymentUrl,
-    board,
-    reviewAggregate,
-    run,
-    readinessLink,
-  } = await readTripPage(db, shop, {
+  const page = await readTripPage(db, shop, {
     tripId,
     isEmbed,
     bookingToken,
@@ -191,6 +143,7 @@ export async function TripDetailPage({
     session,
     now,
   });
+  const { trip, tripDives, knownDiver, confirmed, waitlistConfirmation, briefing } = page;
   if (!trip || trip.isRehearsal) notFound();
   // A cancelled trip gets its own soft landing rather than the same bare `notFound()` as a typo'd
   // URL — a diver who followed a saved or shared link into a since-cancelled departure gets told
@@ -208,60 +161,99 @@ export async function TripDetailPage({
       />
     );
   }
-  // Public conditions off drops only the automated outlook (`publicForecast`).
-  const { crewPrediction, automatedForecast } = publicForecast(shop, trip);
   const diveBriefings = dayBriefings(tripDives, briefing.extras, t);
-  // The dock-day rhythm's full run stays on the thread the diver reaches after booking (ADR
-  // 20260827-the-divers-thread, decision 2); "The day" carries its two ends in one line.
-  const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
-  const { stripeAccount, payAtBooking, offerCodeField } = payment;
-  // The money lines the form's one block states, resolved here so the deposit
-  // and course-fee arithmetic (src/lib/money/deposits.ts, src/lib/training/courses.ts) never
-  // ships to the browser — the same reason `TripTerms` is a server component.
-  const { courseFeeCents, eLearningFeeCents } = bookingCourseFees(trip);
   // **What this trip asks of anybody**, read for every visitor rather than only for a diver who
   // already holds a seat.
-  const combinedRequirement = trip.course ? null : unionRequirements(requirement, siteRequirement);
+  const combinedRequirement = trip.course
+    ? null
+    : unionRequirements(page.requirement, page.siteRequirement);
   const skip = isEmbed || confirmed || waitlistConfirmation;
   const facts = { knownDiver, handoffToken, skip, shop, trip, now, t, locale };
   const booker = await bookerPanel(db, facts, combinedRequirement);
 
   const inPast = trip.startsAt.getTime() <= now.getTime();
-  const logEntry = inPast ? undefined : { startsAt: trip.startsAt, isCourse: !!trip.course };
-
-  // Where this departure stands against the head count it needs, if it named one.
-  const minimumSeats = inPast ? ({ kind: "none" } as const) : minimumSeatsState(trip, trip.booked);
   const full = isFull(trip);
   const where = { shopSlug, isEmbed, locale, timeZone: shop.timezone };
-  const offersAnotherBoat = !inPast && !trip.conditionsHold && !confirmed && !waitlistConfirmation;
-  const alternatives = full ? fullTripAlternatives(trip, board, where) : [];
-  const worthALookRows =
-    full || !offersAnotherBoat ? [] : worthALookList(trip, board, { ...where, now });
-  const errorMessage = error && isErrorCode(error) ? t(ERROR_MESSAGE_KEYS[error]) : undefined;
-  const tripRef = { shopSlug, tripId, embed: isEmbed };
+  const view = {
+    shop,
+    trip,
+    page,
+    booker,
+    isEmbed,
+    locale,
+    t,
+    inPast,
+    full,
+    bookingToken,
+    pay,
+    error,
+    partySize: isEmbed ? 1 : schedulePartySize(requestedPartySize),
+    alternatives: full ? fullTripAlternatives(trip, page.board, where) : [],
+    junior: juniorFacts(trip, diveBriefings, readerUnits.depth ?? shop.depthUnit),
+    now,
+    readerUnits,
+    diveBriefings,
+    bearer: Boolean(bookingToken || interestId || handoffParam),
+  };
+  const profiles = await assignedPublicStaffProfiles(db, shop.id, [trip], shop.timezone);
+  return (
+    <TripPageBody
+      view={view}
+      profiles={profiles}
+      boatPhoto={
+        isEmbed ? null : <TripBoatPhoto db={db} shopId={shop.id} boatId={boatToName(trip)} t={t} />
+      }
+    />
+  );
+}
 
-  // One `Event` for this departure, on the canonical standalone page only — the embed points its
-  // canonical here, so emitting the same graph at both URLs would be the duplication the canonical
-  // exists to resolve (docs ADR 20260729-booking-page-structured-data).
-  const structuredData = isEmbed
-    ? null
-    : departureJsonLd(shop, trip, perDiverPriceCents, reviewAggregate);
+type TripPage = Awaited<ReturnType<typeof readTripPage>>;
 
-  const conditions = (paper: boolean) => (
+type TripView = TripBookingView & {
+  page: TripPage;
+  now: Date;
+  readerUnits: Awaited<ReturnType<typeof requestReaderUnits>>;
+  diveBriefings: DiveBriefing[];
+  /** The URL carries a booking, wait-list or handoff link. */
+  bearer: boolean;
+};
+
+type LogEntry = { startsAt: Date; isCourse: boolean } | undefined;
+
+function TripConditions({ view, paper }: { view: TripView; paper: boolean }) {
+  const { shop, trip, locale, readerUnits } = view;
+  // Public conditions off drops only the automated outlook (`publicForecast`).
+  const { crewPrediction, automatedForecast } = publicForecast(shop, trip);
+  return (
     <ConditionsLine
       shop={shop}
       trip={trip}
       crewPrediction={crewPrediction}
       automatedForecast={automatedForecast}
-      crewLanguages={crewLanguagesSentence(crewLanguages, locale)}
+      crewLanguages={crewLanguagesSentence(view.page.crewLanguages, locale)}
       locale={locale}
       readerUnits={readerUnits}
       paper={paper}
     />
   );
-  const conditionsLine = conditions(false);
-  const profile = dayProfileFacts(shop, trip, meetingDays.length, readerUnits.depth);
-  const dayPlan = (
+}
+
+// The dock-day rhythm's full run stays on the thread the diver reaches after booking (ADR
+// 20260827-the-divers-thread, decision 2); "The day" carries its two ends in one line.
+function TripDay({
+  view,
+  profile,
+  logEntry,
+  boatPhoto,
+}: {
+  view: TripView;
+  profile: DayProfileFacts;
+  logEntry: LogEntry;
+  boatPhoto: ReactNode;
+}) {
+  const { shop, isEmbed, locale, diveBriefings, inPast } = view;
+  const { briefing, publicCrew, confirmed } = view.page;
+  return (
     <TripItinerary
       embed={isEmbed}
       briefings={diveBriefings}
@@ -273,8 +265,97 @@ export async function TripDetailPage({
       profile={profile}
       showIncludedGear={!!confirmed || inPast}
     >
-      {!isEmbed ? <TripBoatPhoto db={db} shopId={shop.id} boatId={boatToName(trip)} t={t} /> : null}
+      {boatPhoto}
     </TripItinerary>
+  );
+}
+
+/**
+ * **The bound** (ADR 20260904-reef-all-the-way-down, decision 1). The
+ * route, the rest of the field guide, the shop's
+ * site prose and the crew used to run down the page as five more
+ * beats — 5,782px at 390 before a diver was offered a seat. They are
+ * all still here, in this order, behind `TripPitch`'s one door. A
+ * feature that wants to sell harder opens that door; it does not add
+ * a section.
+ */
+function TripFurtherReading({
+  view,
+  profiles,
+  logEntry,
+  conditionsLine,
+}: {
+  view: TripView;
+  profiles: Awaited<ReturnType<typeof assignedPublicStaffProfiles>>;
+  logEntry: LogEntry;
+  conditionsLine: ReactNode;
+}) {
+  const { shop, trip, isEmbed, locale, diveBriefings } = view;
+  const { briefing, publicCrew, changeEvents, confirmed } = view.page;
+  return (
+    <>
+      <TripSupportingDetails
+        profiles={profiles}
+        briefings={diveBriefings}
+        crew={publicCrew}
+        locale={locale}
+        timeZone={shop.timezone}
+        logEntry={logEntry}
+        embed={isEmbed}
+        shop={shop}
+        sightings={briefing.seen}
+        siteReviews={briefing.siteReviews}
+      />
+      {confirmed ? conditionsLine : null}
+      <TripChangeLedger
+        events={publicChangeEvents(changeEvents, Boolean(confirmed), trip.startsAt)}
+        locale={locale}
+        timeZone={shop.timezone}
+        revealArrivalDetails={false}
+      />
+      {confirmed &&
+      conditionsChangedSinceBooking(
+        trip.conditionsUpdatedAt,
+        confirmed.booking.conditionsBriefedAt,
+      ) ? (
+        <ConditionsChangedNotice locale={locale} />
+      ) : null}
+    </>
+  );
+}
+
+function TripPageBody({
+  view,
+  profiles,
+  boatPhoto,
+}: {
+  view: TripView;
+  profiles: Awaited<ReturnType<typeof assignedPublicStaffProfiles>>;
+  boatPhoto: ReactNode;
+}) {
+  const { shop, trip, booker, isEmbed, locale, t, now, inPast, full, readerUnits, diveBriefings } =
+    view;
+  const { meetingDays, confirmed, waitlistConfirmation, board, reviewAggregate, run } = view.page;
+  const shopSlug = shop.slug;
+  const logEntry = inPast ? undefined : { startsAt: trip.startsAt, isCourse: !!trip.course };
+
+  // Where this departure stands against the head count it needs, if it named one.
+  const minimumSeats = inPast ? ({ kind: "none" } as const) : minimumSeatsState(trip, trip.booked);
+  const where = { shopSlug, isEmbed, locale, timeZone: shop.timezone };
+  const offersAnotherBoat = !inPast && !trip.conditionsHold && !confirmed && !waitlistConfirmation;
+  const worthALookRows =
+    full || !offersAnotherBoat ? [] : worthALookList(trip, board, { ...where, now });
+  // One `Event` for this departure, on the canonical standalone page only — the embed points its
+  // canonical here, so emitting the same graph at both URLs would be the duplication the canonical
+  // exists to resolve (docs ADR 20260729-booking-page-structured-data).
+  const structuredData = isEmbed
+    ? null
+    : departureJsonLd(shop, trip, perDiverBookingPriceCents(trip, trip.course), reviewAggregate);
+
+  const conditionsLine = <TripConditions view={view} paper={false} />;
+  const profile = dayProfileFacts(shop, trip, meetingDays.length, readerUnits.depth);
+  const dayPlan = (
+    <TripDay view={view} profile={profile} logEntry={logEntry} boatPhoto={boatPhoto} />
   );
 
   return (
@@ -295,11 +376,11 @@ export async function TripDetailPage({
           now={now}
           status={inPast ? "sailed" : full ? "full" : null}
           minimumSeats={minimumSeats}
-          conditionsLine={conditions(true)}
+          conditionsLine={<TripConditions view={view} paper />}
           requirementSentence={booker.requirementSentence}
           briefings={diveBriefings}
           profile={profile}
-          bearer={Boolean(bookingToken || interestId || handoffParam)}
+          bearer={view.bearer}
         />
         {structuredData ? <JsonLd data={structuredData} /> : null}
         <FlashParams params={["error", "pay"]} />
@@ -326,112 +407,17 @@ export async function TripDetailPage({
           >
             <ScrollToHash onlyHash="book" />
             {confirmed ? null : conditionsLine}
-            {confirmed && bookingToken ? (
-              <EmbedBookedNotice
-                shop={shop}
-                shopSlug={shopSlug}
-                locale={locale}
-                trip={trip}
-                confirmed={confirmed}
-                readinessLink={readinessLink}
-                mailState={mailState}
-                payNotice={pay}
-                paymentUrl={paymentUrl}
-              />
-            ) : waitlistConfirmation ? (
-              <WaitlistConfirmation
-                firstName={firstNameOf(waitlistConfirmation.person?.fullName, "")}
-                shopSlug={shopSlug}
-                embed={isEmbed}
-              />
-            ) : inPast ? (
-              <TripSailedNotice shopSlug={shopSlug} embed={isEmbed} />
-            ) : trip.conditionsHold ? (
-              <ConditionsHoldSection />
-            ) : full ? (
-              <TripFullSection
-                shopSlug={shopSlug}
-                trip={bookingFormTrip(trip)}
-                tripRef={tripRef}
-                requestedPartySize={isEmbed ? 1 : schedulePartySize(requestedPartySize)}
-                withAnchor={false}
-                errorMessage={errorMessage}
-                alternatives={alternatives}
-                offerWaitlist={shop.waitlistEnabled}
-                requirement={booker.requirementSentence}
-                terms={<BookingFinePrint shop={shop} trip={trip} locale={locale} />}
-              />
-            ) : (
-              <BookSpotSection
-                context={{
-                  trip: bookingFormTrip(trip),
-                  withAnchor: false,
-                  tripRef,
-                  remaining: spotsRemaining(trip),
-                  requestedPartySize: isEmbed ? 1 : schedulePartySize(requestedPartySize),
-                  groupRequestHref: groupRequestFor(shop, trip, spotsRemaining(trip)),
-                  errorMessage,
-                  payAtBooking: payAtBooking && checkoutMode(stripeAccount),
-                  offerCodeField,
-                  perDiverPriceCents,
-                  currency: shopCurrency,
-                  locale,
-                  timeZone: shop.timezone,
-                  rentalItems: shop.rentalItems,
-                  rentalPricing: shop.rentalPricing,
-                  passThroughFee: parsePassThroughFee(shop.passThroughFee),
-                  taxLine: taxLineFor(shop),
-                  deskPayment: shop.deskPayment,
-                  courseFeeCents,
-                  eLearningFeeCents,
-                  ...checkoutSeatTerms(trip, trip.course),
-                  balanceDueAt: trip.startsAt,
-                  terms: <BookingFinePrint shop={shop} trip={trip} locale={locale} />,
-                  junior: juniorFacts(trip, diveBriefings, readerUnits.depth ?? shop.depthUnit),
-                  knownDiver: booker.knownDiverPanel,
-                  tripCredit: booker.tripCredit,
-                  requirement: booker.requirementSentence,
-                  offerHandoff: offerHandoff.bind(null, tripRef),
-                }}
-              />
-            )}
+            <TripBookingSlot view={view} />
             <TripContactLine shop={shop} t={t} />
           </div>
           <div className="mt-10 space-y-10 lg:contents lg:space-y-0">
             {isEmbed ? dayPlan : null}
-            {/* **The bound** (ADR 20260904-reef-all-the-way-down, decision 1). The
-                route, the rest of the field guide, the shop's
-                site prose and the crew used to run down the page as five more
-                beats — 5,782px at 390 before a diver was offered a seat. They are
-                all still here, in this order, behind `TripPitch`'s one door. A
-                feature that wants to sell harder opens that door; it does not add
-                a section, and `page.composition.test.ts` is what says so. */}
-            <TripSupportingDetails
-              profiles={await assignedPublicStaffProfiles(db, shop.id, [trip], shop.timezone)}
-              briefings={diveBriefings}
-              crew={publicCrew}
-              locale={locale}
-              timeZone={shop.timezone}
+            <TripFurtherReading
+              view={view}
+              profiles={profiles}
               logEntry={logEntry}
-              embed={isEmbed}
-              shop={shop}
-              sightings={briefing.seen}
-              siteReviews={briefing.siteReviews}
+              conditionsLine={conditionsLine}
             />
-            {confirmed ? conditionsLine : null}
-            <TripChangeLedger
-              events={publicChangeEvents(changeEvents, Boolean(confirmed), trip.startsAt)}
-              locale={locale}
-              timeZone={shop.timezone}
-              revealArrivalDetails={false}
-            />
-            {confirmed &&
-            conditionsChangedSinceBooking(
-              trip.conditionsUpdatedAt,
-              confirmed.booking.conditionsBriefedAt,
-            ) ? (
-              <ConditionsChangedNotice locale={locale} />
-            ) : null}
             <TripAlternatives alternatives={worthALookRows} locale={locale} />
             <FirstBoatAfterwards {...{ shop, trip, locale, isEmbed, now, t }} />
           </div>

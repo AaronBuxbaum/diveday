@@ -157,30 +157,9 @@ export async function getYearToDate(
   return getMonthlyReport(db, shopId, from, to < options.now ? to : options.now, options);
 }
 
-/**
- * **The shop's year** — one read
- * over the departures that sailed and the divers who boarded them, in the
- * shop's own zone.
- *
- * Why, at length: `docs/engineering/code-notes/features-reports-reporting-year.md`, "getShopYear".
- */
-// length-ok: over the limit when the rule was set
-export async function getShopYear(
-  db: DbExecutor,
-  shopId: string,
-  options: { timeZone: string; startsOn: CalendarDate; endsOn: CalendarDate; now?: Date },
-): Promise<ShopYearInput> {
-  const { timeZone, startsOn, endsOn } = options;
-  const now = options.now ?? nowDate();
-  const today = calendarDateInTimezone(now, timeZone);
-  const year = Number(startsOn.slice(0, 4));
-  // Nothing after today is ever drawn: the year is what happened, never what
-  // is on the books.
-  const lastDay = today < endsOn ? today : endsOn;
+type ShopYearWindow = { shopId: string; timeZone: string; from: Date; to: Date; sailedBy: Date };
 
-  const { from, to } = shopDaysBounds(startsOn, endsOn, timeZone);
-  const sailedBy = new Date(now.getTime() - DEPARTURE_BUFFER_MS);
-
+function shopYearRows(db: DbExecutor, { shopId, timeZone, from, to, sailedBy }: ShopYearWindow) {
   const sailedInYear = and(
     eq(tripsWithDeleted.shopId, shopId),
     ne(tripsWithDeleted.status, "cancelled"),
@@ -212,99 +191,124 @@ export async function getShopYear(
     eq(bookings.shopId, shopId),
     inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
   );
+  return queryAll(db, [
+    () =>
+      db
+        .select({ day: localDay, boats: count(), seats: sum(tripsWithDeleted.capacity) })
+        .from(tripsWithDeleted)
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        )
+        .groupBy(sql`1`),
+    () =>
+      db
+        .select({
+          day: localDay,
+          divers: countDistinct(bookings.personId),
+          aboard: count(bookings.id),
+        })
+        .from(tripsWithDeleted)
+        .innerJoin(bookings, seated)
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        )
+        .groupBy(sql`1`),
+    () =>
+      db
+        .select({ month: localMonth, divers: countDistinct(bookings.personId) })
+        .from(tripsWithDeleted)
+        .innerJoin(bookings, seated)
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        )
+        .groupBy(sql`1`),
+    () =>
+      db
+        .select({ divers: countDistinct(bookings.personId) })
+        .from(tripsWithDeleted)
+        .innerJoin(bookings, seated)
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        ),
+    // Days per hull, not departures per hull: a boat that goes out twice in a
+    // day was at sea once. A departure with no boat on it contributes to the
+    // year's other figures and to no hull's count.
+    () =>
+      db
+        .select({
+          name: boats.name,
+          days: sql`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`.mapWith(
+            asInteger,
+          ),
+        })
+        .from(tripsWithDeleted)
+        .innerJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        )
+        .groupBy(boats.id, boats.name),
+    // The times a site was dived, from the day's plan. `trip_dives` carries no
+    // `shop_id` of its own (CR-007), so it is reached only through `trips`,
+    // and the site is scoped to the shop as well.
+    () =>
+      db
+        .select({
+          siteId: diveSites.id,
+          name: diveSites.name,
+          deletedAt: diveSites.deletedAt,
+          times: count(),
+        })
+        .from(tripDives)
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
+        .innerJoin(
+          diveSites,
+          and(eq(diveSites.id, tripDives.diveSiteId), eq(diveSites.shopId, shopId)),
+        )
+        .where(
+          and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+        )
+        .groupBy(diveSites.id, diveSites.name, diveSites.deletedAt),
+    // The shop's first day at sea, ever — the "since May" rule's only input.
+    () =>
+      db
+        .select({ startsAt: min(trips.startsAt) })
+        .from(trips)
+        .where(
+          and(
+            eq(trips.shopId, shopId),
+            ne(trips.status, "cancelled"),
+            lte(trips.startsAt, sailedBy),
+            notRehearsal(trips),
+          ),
+        ),
+  ]);
+}
+
+/**
+ * **The shop's year** — one read
+ * over the departures that sailed and the divers who boarded them, in the
+ * shop's own zone.
+ *
+ * Why, at length: `docs/engineering/code-notes/features-reports-reporting-year.md`, "getShopYear".
+ */
+export async function getShopYear(
+  db: DbExecutor,
+  shopId: string,
+  options: { timeZone: string; startsOn: CalendarDate; endsOn: CalendarDate; now?: Date },
+): Promise<ShopYearInput> {
+  const { timeZone, startsOn, endsOn } = options;
+  const now = options.now ?? nowDate();
+  const today = calendarDateInTimezone(now, timeZone);
+  const year = Number(startsOn.slice(0, 4));
+  // Nothing after today is ever drawn: the year is what happened, never what
+  // is on the books.
+  const lastDay = today < endsOn ? today : endsOn;
+
+  const { from, to } = shopDaysBounds(startsOn, endsOn, timeZone);
+  const sailedBy = new Date(now.getTime() - DEPARTURE_BUFFER_MS);
 
   const [dayRows, diverRows, monthRows, windowDivers, boatRows, siteRows, firstSailed] =
-    await queryAll(db, [
-      () =>
-        db
-          .select({ day: localDay, boats: count(), seats: sum(tripsWithDeleted.capacity) })
-          .from(tripsWithDeleted)
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          )
-          .groupBy(sql`1`),
-      () =>
-        db
-          .select({
-            day: localDay,
-            divers: countDistinct(bookings.personId),
-            aboard: count(bookings.id),
-          })
-          .from(tripsWithDeleted)
-          .innerJoin(bookings, seated)
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          )
-          .groupBy(sql`1`),
-      () =>
-        db
-          .select({ month: localMonth, divers: countDistinct(bookings.personId) })
-          .from(tripsWithDeleted)
-          .innerJoin(bookings, seated)
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          )
-          .groupBy(sql`1`),
-      () =>
-        db
-          .select({ divers: countDistinct(bookings.personId) })
-          .from(tripsWithDeleted)
-          .innerJoin(bookings, seated)
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          ),
-      // Days per hull, not departures per hull: a boat that goes out twice in a
-      // day was at sea once. A departure with no boat on it contributes to the
-      // year's other figures and to no hull's count.
-      () =>
-        db
-          .select({
-            name: boats.name,
-            days: sql`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`.mapWith(
-              asInteger,
-            ),
-          })
-          .from(tripsWithDeleted)
-          .innerJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          )
-          .groupBy(boats.id, boats.name),
-      // The times a site was dived, from the day's plan. `trip_dives` carries no
-      // `shop_id` of its own (CR-007), so it is reached only through `trips`,
-      // and the site is scoped to the shop as well.
-      () =>
-        db
-          .select({
-            siteId: diveSites.id,
-            name: diveSites.name,
-            deletedAt: diveSites.deletedAt,
-            times: count(),
-          })
-          .from(tripDives)
-          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
-          .innerJoin(
-            diveSites,
-            and(eq(diveSites.id, tripDives.diveSiteId), eq(diveSites.shopId, shopId)),
-          )
-          .where(
-            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
-          )
-          .groupBy(diveSites.id, diveSites.name, diveSites.deletedAt),
-      // The shop's first day at sea, ever — the "since May" rule's only input.
-      () =>
-        db
-          .select({ startsAt: min(trips.startsAt) })
-          .from(trips)
-          .where(
-            and(
-              eq(trips.shopId, shopId),
-              ne(trips.status, "cancelled"),
-              lte(trips.startsAt, sailedBy),
-              notRehearsal(trips),
-            ),
-          ),
-    ]);
+    await shopYearRows(db, { shopId, timeZone, from, to, sailedBy });
 
   const diversByDay = new Map(diverRows.map((row) => [row.day, row]));
   const days: ShopYearDay[] = dayRows

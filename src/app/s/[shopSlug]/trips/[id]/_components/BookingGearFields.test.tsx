@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ComponentProps, useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { type GearTerms, startingGear } from "@/features/bookings/booking-party";
 import { diverTranslator } from "@/i18n/messages";
-import type { RentalPricing } from "@/lib/gear/rentals";
+import type { LastGear, RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { BookingGearFields } from "./BookingGearFields";
 
@@ -35,6 +37,31 @@ const rentalItems = [
 
 afterEach(cleanup);
 
+function GearStep({
+  rentalItems,
+  course,
+  pricing,
+  plannedDives,
+  asLastTime = null,
+  ...step
+}: GearTerms &
+  Omit<ComponentProps<typeof BookingGearFields>, "terms" | "choice" | "onChange" | "asLastTime"> & {
+    asLastTime?: LastGear | null;
+  }) {
+  const terms = { rentalItems, course, pricing, plannedDives };
+  const start = startingGear(terms, step.participantType ?? "diver", asLastTime);
+  const [choice, setChoice] = useState(start);
+  return (
+    <BookingGearFields
+      {...step}
+      terms={terms}
+      choice={choice}
+      onChange={setChoice}
+      asLastTime={start.wantsGear}
+    />
+  );
+}
+
 /** Open the per-diver disclosure — gear is opt-in, so nothing is offered until then. */
 function askForGear() {
   fireEvent.click(screen.getByLabelText("Need rental gear?"));
@@ -43,7 +70,7 @@ function askForGear() {
 describe("BookingGearFields", () => {
   it("asks one question and offers no gear until the diver says yes", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -65,7 +92,7 @@ describe("BookingGearFields", () => {
   // line items unless they unticked each one, per party member.
   it("pre-checks no paid item once the picker opens", () => {
     const { container } = renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -87,9 +114,8 @@ describe("BookingGearFields", () => {
   });
 
   it("reports a zero subtotal for a diver who never opens the gear question", () => {
-    const onSubtotalChange = vi.fn();
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -97,17 +123,15 @@ describe("BookingGearFields", () => {
         pricing={pricing}
         plannedDives={2}
         currency="usd"
-        onSubtotalChange={onSubtotalChange}
       />,
     );
 
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
+    expect(screen.queryByText(/Gear for this diver/)).not.toBeInTheDocument();
   });
 
   it("drops every pick when the diver closes the question again", () => {
-    const onSubtotalChange = vi.fn();
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -115,21 +139,20 @@ describe("BookingGearFields", () => {
         pricing={pricing}
         plannedDives={2}
         currency="usd"
-        onSubtotalChange={onSubtotalChange}
       />,
     );
 
     askForGear();
     fireEvent.click(screen.getByLabelText(/^BCD/));
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 1_500);
+    expect(screen.getByText("Gear for this diver: $15.00")).toBeInTheDocument();
 
     askForGear();
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
+    expect(screen.queryByText(/Gear for this diver/)).not.toBeInTheDocument();
   });
 
   it("explains the jargon it just put in front of a newcomer, one hover away", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -160,7 +183,7 @@ describe("BookingGearFields", () => {
 
   it("uses the diver-N heading once shown for more than one party member", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={1}
         showDiverLabel
         rentalItems={rentalItems}
@@ -177,7 +200,7 @@ describe("BookingGearFields", () => {
 
   it("field names carry the party index, so bookSpot can parse each diver separately", () => {
     const { container } = renderDiver(
-      <BookingGearFields
+      <GearStep
         index={2}
         showDiverLabel
         rentalItems={rentalItems}
@@ -199,7 +222,7 @@ describe("BookingGearFields", () => {
     // air, so its sessions must not advertise a fill the course cannot give —
     // and no student on one holds the verified card a fill needs anyway.
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -218,7 +241,7 @@ describe("BookingGearFields", () => {
 
   it("keeps the nitrox box on a course that does run on it", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -234,9 +257,8 @@ describe("BookingGearFields", () => {
   });
 
   it("quotes the set price once the diver picks the whole core kit, and adds nitrox on top", () => {
-    const onSubtotalChange = vi.fn();
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -244,7 +266,6 @@ describe("BookingGearFields", () => {
         pricing={pricing}
         plannedDives={2}
         currency="usd"
-        onSubtotalChange={onSubtotalChange}
       />,
     );
 
@@ -259,17 +280,15 @@ describe("BookingGearFields", () => {
 
     fireEvent.click(screen.getByLabelText(/^Weights/));
     expect(screen.getByText("Gear for this diver: $45.00")).toBeInTheDocument();
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 4_500);
 
     fireEvent.click(screen.getByLabelText(/I.d like nitrox/));
     // Nitrox is $12/dive × 2 planned dives = $24, added on top of the $45 set.
     expect(screen.getByText("Gear for this diver: $69.00")).toBeInTheDocument();
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 6_900);
   });
 
   it("renders nothing when the shop has priced no rental gear online", () => {
     const { container } = renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -287,7 +306,7 @@ describe("BookingGearFields", () => {
     // The same pill as the gear step on /ready, and the same drift: the marker sits before the
     // price, so "$8.00" against "$15.00" walked it a figure down the column.
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={["bcd", "regulator", "weights"]}
@@ -324,7 +343,7 @@ describe("BookingGearFields", () => {
 describe("BookingGearFields as on the last trip", () => {
   it("starts open with last trip's gear and nitrox ticked, and says why", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -344,7 +363,7 @@ describe("BookingGearFields as on the last trip", () => {
 
   it("starts closed and says nothing about a last trip without one", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -363,9 +382,8 @@ describe("BookingGearFields as on the last trip", () => {
 /** **A course whose fee includes the gear**: the booking form puts no rental on the card. */
 describe("BookingGearFields on a course that includes the gear", () => {
   it("asks nothing and charges nothing when the course runs on air", () => {
-    const onSubtotalChange = vi.fn();
     const { container } = renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -373,18 +391,16 @@ describe("BookingGearFields on a course that includes the gear", () => {
         pricing={pricing}
         plannedDives={2}
         currency="usd"
-        onSubtotalChange={onSubtotalChange}
         asLastTime={{ nitrox: false, rentedKinds: ["bcd", "regulator", "wetsuit"] }}
       />,
     );
     expect(container).toBeEmptyDOMElement();
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
+    expect(screen.queryByText(/Gear for this diver/)).not.toBeInTheDocument();
   });
 
   it("offers only the nitrox fill, at its price, with no rental line", () => {
-    const onSubtotalChange = vi.fn();
     const { container } = renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}
@@ -392,7 +408,6 @@ describe("BookingGearFields on a course that includes the gear", () => {
         pricing={pricing}
         plannedDives={2}
         currency="usd"
-        onSubtotalChange={onSubtotalChange}
         asLastTime={{ nitrox: false, rentedKinds: ["bcd", "wetsuit"] }}
       />,
     );
@@ -400,17 +415,16 @@ describe("BookingGearFields on a course that includes the gear", () => {
     expect(container.querySelectorAll('input[name^="gear-0-"]')).toHaveLength(0);
     // No rental piece's price anywhere: not the set's, not the BCD's.
     expect(container.textContent).not.toMatch(/\$45\.00|\$15\.00/);
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
+    expect(screen.queryByText(/Gear for this diver/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("I’d like nitrox ($12.00 per dive)"));
     // Two dives of nitrox, and no "Gear for this diver" line to say it twice.
-    expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 2_400);
     expect(screen.queryByText(/Gear for this diver/)).not.toBeInTheDocument();
   });
 
   it("still offers the rental gear on a course that does not include it", () => {
     renderDiver(
-      <BookingGearFields
+      <GearStep
         index={0}
         showDiverLabel={false}
         rentalItems={rentalItems}

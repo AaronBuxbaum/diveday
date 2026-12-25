@@ -42,6 +42,214 @@ function RadioRow({
   );
 }
 
+type DayOfProps = { data: LiveReadyPage; t: DiverTranslator };
+
+function DivingQuestions({ data, t }: DayOfProps) {
+  return (
+    <>
+      {/* **The question nobody was asking.** A rung is what the shop
+                gates on; currency is what actually catches people, and an
+                honest "Advanced Open Water" from 1998 with no dive since 2013
+                clears every check in this product (ADR
+                20260821-currency-is-what-catches-people). It gates nothing.
+                "Choose" posts nothing to write, never a blank. */}
+      <div className="pb-5">
+        <Field label={t("ready.lastDivedHeading")} htmlFor="last-dived">
+          <select
+            id="last-dived"
+            name="lastDivedBand"
+            defaultValue={data.lastDivedBand ?? ""}
+            className={controlClass}
+          >
+            <option value="">{t("ready.lastDivedChoose")}</option>
+            {DIVE_RECENCY_BANDS.map((band) => (
+              <option key={band} value={band}>
+                {t(`ready.diveRecency.${band}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-col gap-3 py-5">
+        <Field label={t("ready.intentHeading")} htmlFor="dive-intent">
+          <select
+            id="dive-intent"
+            name="diveIntent"
+            defaultValue={data.diveIntent ?? ""}
+            aria-describedby="dive-intent-audience"
+            className={controlClass}
+          >
+            <option value="">{t("ready.intentChoose")}</option>
+            {DIVE_INTENTS.map((intent) => (
+              <option key={intent} value={intent}>
+                {t(`booking.intent.${intent}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <p id="dive-intent-audience" className="text-sm text-muted">
+          {t("booking.intent.audience")}
+        </p>
+      </div>
+      {/* **D18's three offers, where the answer that opens them lives**
+                (ADR 20260904-reef-all-the-way-down, D18). Both gates, the saved
+                intent and the offer window, are `getReadyPageData`'s, and the
+                action re-derives them, so this renders exactly what the save
+                will accept. */}
+      {data.reEntryOffersOpen ? (
+        <div className="flex flex-col gap-3 py-5">
+          <ChoiceFieldset legend={t("booking.reEntry.legend")} bodyClassName="flex flex-col gap-1">
+            {reEntryOffersFor(data.refresherCourseOffered).map((ask) => (
+              <ChoiceRow
+                key={ask}
+                type="radio"
+                name="reEntryAsk"
+                value={ask}
+                defaultChecked={data.reEntryAsk === ask}
+                className="text-sm"
+              >
+                {t(`booking.reEntry.${ask}`)}
+              </ChoiceRow>
+            ))}
+          </ChoiceFieldset>
+          <p className="text-sm text-muted">{t("booking.reEntry.noGate")}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function HelpAsk({ data, t }: DayOfProps) {
+  const meetingInfo = [
+    data.trip.meetingPointLabel,
+    data.trip.meetingPointAddress,
+    data.trip.arrivalLandmark,
+    data.trip.arrivalParkingNote,
+    data.trip.arrivalTransitNote,
+    data.trip.arrivalLookFor,
+    data.trip.arrivalFirstInteraction,
+  ]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value));
+  const shopReachable = Boolean(data.shop.contactPhone || data.shop.contactEmail);
+
+  if (!data.helpRequestsOn && !data.helpRequest && !shopReachable) return null;
+  return (
+    <div className="py-5">
+      <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>
+      {data.helpRequestsOn ? (
+        <p className="mt-1 text-sm text-muted">{t("ready.helpBody")}</p>
+      ) : null}
+      {data.helpRequest?.status === "handled" ? (
+        <p className="mt-3 text-base font-medium text-success-strong">{t("ready.helpHandled")}</p>
+      ) : (
+        <>
+          {data.helpRequestsOn ? (
+            <fieldset className="mt-3 flex flex-col gap-2">
+              <legend className="sr-only">{t("ready.helpHeading")}</legend>
+              <RadioRow
+                name="kind"
+                value="none"
+                label={t("ready.helpNone")}
+                defaultChecked={!data.helpRequest}
+              />
+              <RadioRow
+                name="kind"
+                value="carry_gear"
+                label={t("ready.helpCarryGear")}
+                defaultChecked={data.helpRequest?.kind === "carry_gear"}
+              />
+              <RadioRow
+                name="kind"
+                value="first_timer"
+                label={t("ready.helpFirstTimer")}
+                defaultChecked={data.helpRequest?.kind === "first_timer"}
+              />
+              <RadioRow
+                name="kind"
+                value="find_group"
+                label={t("ready.helpFindGroup")}
+                defaultChecked={data.helpRequest?.kind === "find_group"}
+              />
+            </fieldset>
+          ) : null}
+          {data.helpRequest ? (
+            <p className="mt-3 text-base font-medium text-success-strong">
+              {data.helpRequest.status === "acknowledged" && data.helpRequest.helperPersonName
+                ? meetingInfo.length > 0
+                  ? t("ready.helpAcknowledged", {
+                      name: data.helpRequest.helperPersonName,
+                      meeting: meetingInfo.join(" · "),
+                    })
+                  : t("ready.helpAssignedFallback", {
+                      name: data.helpRequest.helperPersonName,
+                    })
+                : t("ready.helpSent")}
+            </p>
+          ) : null}
+          {data.helpRequest && !data.helpRequestsOn ? (
+            <SubmitButton
+              name="kind"
+              value="none"
+              pendingLabel={t("words.busy.saving")}
+              className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
+            >
+              {t("ready.helpWithdraw")}
+            </SubmitButton>
+          ) : null}
+        </>
+      )}
+      {!data.helpRequestsOn && shopReachable ? (
+        <>
+          <p className="mt-3 text-sm text-muted">{t("ready.helpAskShop")}</p>
+          <ShopContactLinks
+            phone={data.shop.contactPhone}
+            email={data.shop.contactEmail}
+            className="text-sm"
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * **A word to the crew**. Rendered
+ * only when there is something to offer: a first trip with this shop,
+ * or a return after a long gap. Budget rule 6's grammar, in order: the
+ * question names the fact it would share, the line under it says who
+ * sees it and for how long, and the box is the way back as much as the
+ * way in (`welcomeAsked` tells the save an unticked box is an answer).
+ * Nothing is shared until the diver ticks it and saves.
+ */
+function WelcomeOffer({ data, t }: DayOfProps) {
+  const offer = data.diver.welcomeOffer;
+  if (!offer) return null;
+  return (
+    <div className="py-5">
+      <h3 className="text-base font-semibold">
+        {offer.kind === "first_trip"
+          ? t("ready.welcomeFirstTripQuestion")
+          : t("ready.welcomeReturningQuestion", { years: offer.years })}
+      </h3>
+      <p className="mt-1 text-sm text-muted">{t("ready.welcomeAudience")}</p>
+      <input type="hidden" name="welcomeAsked" value="1" />
+      <ChoiceRow
+        type="checkbox"
+        name="welcomeShare"
+        value="on"
+        defaultChecked={data.diver.welcomeShared}
+        className="mt-3 text-base"
+      >
+        {t("ready.welcomeShareLabel")}
+      </ChoiceRow>
+      {data.diver.welcomeShared ? (
+        <p className="mt-2 text-sm font-medium text-success-strong">{t("ready.welcomeShared")}</p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * **Day-of details** — the last step of the thread's spine, and the one that
  * absorbed four separate rows.
@@ -62,7 +270,6 @@ function RadioRow({
  * one answer. `saveDayOfDetailsFromReady` writes only the answers that changed,
  * each to its own column, so answering one still cannot blank another.
  */
-// length-ok: over the limit when the rule was set
 export function DayOfDetails({
   token,
   data,
@@ -76,18 +283,6 @@ export function DayOfDetails({
   t: DiverTranslator;
 }) {
   const diving = isDiver(data.participantType);
-  const meetingInfo = [
-    data.trip.meetingPointLabel,
-    data.trip.meetingPointAddress,
-    data.trip.arrivalLandmark,
-    data.trip.arrivalParkingNote,
-    data.trip.arrivalTransitNote,
-    data.trip.arrivalLookFor,
-    data.trip.arrivalFirstInteraction,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
-  const shopReachable = Boolean(data.shop.contactPhone || data.shop.contactEmail);
   return (
     <form action={saveDayOfDetailsFromReady.bind(null, token)}>
       {saved ? (
@@ -101,81 +296,7 @@ export function DayOfDetails({
       <div className="divide-y divide-border">
         {/* A seat that is not diving is not asked when it last dived, what the
             dive is for, or for a refresher (ADR 20261007-participant-types). */}
-        {diving ? (
-          <>
-            {/* **The question nobody was asking.** A rung is what the shop
-                gates on; currency is what actually catches people, and an
-                honest "Advanced Open Water" from 1998 with no dive since 2013
-                clears every check in this product (ADR
-                20260821-currency-is-what-catches-people). It gates nothing.
-                "Choose" posts nothing to write, never a blank. */}
-            <div className="pb-5">
-              <Field label={t("ready.lastDivedHeading")} htmlFor="last-dived">
-                <select
-                  id="last-dived"
-                  name="lastDivedBand"
-                  defaultValue={data.lastDivedBand ?? ""}
-                  className={controlClass}
-                >
-                  <option value="">{t("ready.lastDivedChoose")}</option>
-                  {DIVE_RECENCY_BANDS.map((band) => (
-                    <option key={band} value={band}>
-                      {t(`ready.diveRecency.${band}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <div className="flex flex-col gap-3 py-5">
-              <Field label={t("ready.intentHeading")} htmlFor="dive-intent">
-                <select
-                  id="dive-intent"
-                  name="diveIntent"
-                  defaultValue={data.diveIntent ?? ""}
-                  aria-describedby="dive-intent-audience"
-                  className={controlClass}
-                >
-                  <option value="">{t("ready.intentChoose")}</option>
-                  {DIVE_INTENTS.map((intent) => (
-                    <option key={intent} value={intent}>
-                      {t(`booking.intent.${intent}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <p id="dive-intent-audience" className="text-sm text-muted">
-                {t("booking.intent.audience")}
-              </p>
-            </div>
-            {/* **D18's three offers, where the answer that opens them lives**
-                (ADR 20260904-reef-all-the-way-down, D18). Both gates, the saved
-                intent and the offer window, are `getReadyPageData`'s, and the
-                action re-derives them, so this renders exactly what the save
-                will accept. */}
-            {data.reEntryOffersOpen ? (
-              <div className="flex flex-col gap-3 py-5">
-                <ChoiceFieldset
-                  legend={t("booking.reEntry.legend")}
-                  bodyClassName="flex flex-col gap-1"
-                >
-                  {reEntryOffersFor(data.refresherCourseOffered).map((ask) => (
-                    <ChoiceRow
-                      key={ask}
-                      type="radio"
-                      name="reEntryAsk"
-                      value={ask}
-                      defaultChecked={data.reEntryAsk === ask}
-                      className="text-sm"
-                    >
-                      {t(`booking.reEntry.${ask}`)}
-                    </ChoiceRow>
-                  ))}
-                </ChoiceFieldset>
-                <p className="text-sm text-muted">{t("booking.reEntry.noGate")}</p>
-              </div>
-            ) : null}
-          </>
-        ) : null}
+        {diving ? <DivingQuestions data={data} t={t} /> : null}
         {/* **The diver's own words.** Written to the note column alone, so it
             cannot blank sizes set last week. */}
         <div className="py-5">
@@ -239,117 +360,8 @@ export function DayOfDetails({
             </Field>
           </div>
         ) : null}
-        {data.helpRequestsOn || data.helpRequest || shopReachable ? (
-          <div className="py-5">
-            <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>
-            {data.helpRequestsOn ? (
-              <p className="mt-1 text-sm text-muted">{t("ready.helpBody")}</p>
-            ) : null}
-            {data.helpRequest?.status === "handled" ? (
-              <p className="mt-3 text-base font-medium text-success-strong">
-                {t("ready.helpHandled")}
-              </p>
-            ) : (
-              <>
-                {data.helpRequestsOn ? (
-                  <fieldset className="mt-3 flex flex-col gap-2">
-                    <legend className="sr-only">{t("ready.helpHeading")}</legend>
-                    <RadioRow
-                      name="kind"
-                      value="none"
-                      label={t("ready.helpNone")}
-                      defaultChecked={!data.helpRequest}
-                    />
-                    <RadioRow
-                      name="kind"
-                      value="carry_gear"
-                      label={t("ready.helpCarryGear")}
-                      defaultChecked={data.helpRequest?.kind === "carry_gear"}
-                    />
-                    <RadioRow
-                      name="kind"
-                      value="first_timer"
-                      label={t("ready.helpFirstTimer")}
-                      defaultChecked={data.helpRequest?.kind === "first_timer"}
-                    />
-                    <RadioRow
-                      name="kind"
-                      value="find_group"
-                      label={t("ready.helpFindGroup")}
-                      defaultChecked={data.helpRequest?.kind === "find_group"}
-                    />
-                  </fieldset>
-                ) : null}
-                {data.helpRequest ? (
-                  <p className="mt-3 text-base font-medium text-success-strong">
-                    {data.helpRequest.status === "acknowledged" && data.helpRequest.helperPersonName
-                      ? meetingInfo.length > 0
-                        ? t("ready.helpAcknowledged", {
-                            name: data.helpRequest.helperPersonName,
-                            meeting: meetingInfo.join(" · "),
-                          })
-                        : t("ready.helpAssignedFallback", {
-                            name: data.helpRequest.helperPersonName,
-                          })
-                      : t("ready.helpSent")}
-                  </p>
-                ) : null}
-                {data.helpRequest && !data.helpRequestsOn ? (
-                  <SubmitButton
-                    name="kind"
-                    value="none"
-                    pendingLabel={t("words.busy.saving")}
-                    className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
-                  >
-                    {t("ready.helpWithdraw")}
-                  </SubmitButton>
-                ) : null}
-              </>
-            )}
-            {!data.helpRequestsOn && shopReachable ? (
-              <>
-                <p className="mt-3 text-sm text-muted">{t("ready.helpAskShop")}</p>
-                <ShopContactLinks
-                  phone={data.shop.contactPhone}
-                  email={data.shop.contactEmail}
-                  className="text-sm"
-                />
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {/* **A word to the crew**. Rendered
-            only when there is something to offer: a first trip with this shop,
-            or a return after a long gap. Budget rule 6's grammar, in order: the
-            question names the fact it would share, the line under it says who
-            sees it and for how long, and the box is the way back as much as the
-            way in (`welcomeAsked` tells the save an unticked box is an answer).
-            Nothing is shared until the diver ticks it and saves. */}
-        {data.diver.welcomeOffer ? (
-          <div className="py-5">
-            <h3 className="text-base font-semibold">
-              {data.diver.welcomeOffer.kind === "first_trip"
-                ? t("ready.welcomeFirstTripQuestion")
-                : t("ready.welcomeReturningQuestion", { years: data.diver.welcomeOffer.years })}
-            </h3>
-            <p className="mt-1 text-sm text-muted">{t("ready.welcomeAudience")}</p>
-            <input type="hidden" name="welcomeAsked" value="1" />
-            <ChoiceRow
-              type="checkbox"
-              name="welcomeShare"
-              value="on"
-              defaultChecked={data.diver.welcomeShared}
-              className="mt-3 text-base"
-            >
-              {t("ready.welcomeShareLabel")}
-            </ChoiceRow>
-            {data.diver.welcomeShared ? (
-              <p className="mt-2 text-sm font-medium text-success-strong">
-                {t("ready.welcomeShared")}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        <HelpAsk data={data} t={t} />
+        <WelcomeOffer data={data} t={t} />
       </div>
       <div className="pt-2">
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass({ size: "sm" })}>

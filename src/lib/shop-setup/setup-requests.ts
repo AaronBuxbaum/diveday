@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DiverMessageKey } from "@/i18n/messages";
+import type { DiverMessageKey, DiverMessageKeyUnder } from "@/i18n/messages";
 import { toEmail } from "@/lib/people/email";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -32,13 +32,16 @@ export const SETUP_CURRENT_SYSTEMS = [
 
 export type SetupCurrentSystem = (typeof SETUP_CURRENT_SYSTEMS)[number];
 
-/** Where each answer's words live in the diver bundle. */
-export const SETUP_CURRENT_SYSTEM_KEYS: Record<SetupCurrentSystem, DiverMessageKey> = {
-  paper: "marketing.setUp.current.paper",
-  spreadsheet: "marketing.setUp.current.spreadsheet",
-  booking_system: "marketing.setUp.current.bookingSystem",
-  shop_software: "marketing.setUp.current.shopSoftware",
-  other: "marketing.setUp.current.other",
+/** Where each answer's words live under `marketing.setUp` in the diver bundle. */
+export const SETUP_CURRENT_SYSTEM_KEYS: Record<
+  SetupCurrentSystem,
+  DiverMessageKeyUnder<"marketing.setUp">
+> = {
+  paper: "current.paper",
+  spreadsheet: "current.spreadsheet",
+  booking_system: "current.bookingSystem",
+  shop_software: "current.shopSoftware",
+  other: "current.other",
 };
 
 /**

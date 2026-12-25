@@ -20,6 +20,133 @@ import { otherSeatPriceLines, perDiverWords } from "./TripHeader";
 import { TripTerms } from "./TripTerms";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
 
+function PaperDates({
+  trip,
+  meetingDays,
+  locale,
+  zone,
+  t,
+}: {
+  trip: Trip;
+  meetingDays: readonly TripMeetingDay[];
+  locale: string;
+  zone: string;
+  t: DiverTranslator;
+}) {
+  return meetingDays.length > 1 ? (
+    <ol className="mt-1 text-base">
+      {meetingDays.map((day) => (
+        <li key={day.id}>
+          {t("trip.meetingDayLabel", {
+            number: day.dayNumber,
+            date: formatDateWithYear(day.startsAt, locale, zone),
+            timeRange: formatTimeRangeTz(day.startsAt, day.endsAt, locale, zone),
+          })}
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p className="mt-1 text-base">
+      {formatDateWithYear(trip.startsAt, locale, zone)} ·{" "}
+      {formatTimeRangeTz(trip.startsAt, trip.endsAt, locale, zone)}
+    </p>
+  );
+}
+
+/** Sailed, full, on a hold or short of its head count. A boat that sailed says so and nothing live. */
+function PaperStanding({
+  status,
+  conditionsHold,
+  minimumSeats,
+  locale,
+  zone,
+  t,
+}: {
+  status: "sailed" | "full" | null;
+  conditionsHold: boolean;
+  minimumSeats: MinimumSeatsState;
+  locale: string;
+  zone: string;
+  t: DiverTranslator;
+}) {
+  const sailed = status === "sailed";
+  const hold = conditionsHold && !sailed;
+  const short = minimumSeats.kind === "short" || minimumSeats.kind === "due" ? minimumSeats : null;
+  if (!status && !hold && !short) return null;
+  return (
+    <Rule>
+      {status ? (
+        <p className="font-semibold">
+          {t(sailed ? "booking.sailedHeading" : "booking.fullHeading")}
+        </p>
+      ) : null}
+      {hold ? (
+        <>
+          <p className="font-semibold">{t("trip.conditionsHoldHeading")}</p>
+          <p className="text-sm">{t("trip.conditionsHoldBody")}</p>
+        </>
+      ) : null}
+      {short ? (
+        <p className="text-sm">
+          {t("trip.minimumSeatsNotice", {
+            minimum: short.minimum,
+            deadline: formatDateTimeTz(short.decidesAt, locale, zone),
+          })}
+        </p>
+      ) : null}
+    </Rule>
+  );
+}
+
+function PaperDay({
+  shop,
+  briefings,
+  profile,
+  locale,
+  t,
+}: {
+  shop: Shop;
+  briefings: readonly DiveBriefing[];
+  profile: DayProfileFacts;
+  locale: string;
+  t: DiverTranslator;
+}) {
+  const coursePlan = courseDayPlan(profile.course, t, profile.depthUnit, profile.dayCount);
+  const rhythm = dayRhythmLine(profile, briefings, t, locale, shop.timezone);
+  if (briefings.length === 0 && !coursePlan) return null;
+  return (
+    <Rule>
+      <h2 className="font-semibold">{t("trip.theDay")}</h2>
+      {rhythm ? <p className="mt-1 text-sm">{rhythm}</p> : null}
+      {coursePlan ? <CoursePlan plan={coursePlan} t={t} locale={locale} /> : null}
+      <ul className="mt-2 space-y-2">
+        {briefings.map(({ dive, diveSite, creatures }) => {
+          const depth = diveSite
+            ? diveSiteDepthText(t, diveSite, shop.depthUnit, profile.readerDepthUnit ?? null)
+            : null;
+          const site = diveSite?.name ?? t("trip.siteToBeConfirmed");
+          const names = [dive.title, site].filter(
+            (name, index, all): name is string => !!name && all.indexOf(name) === index,
+          );
+          return (
+            <li key={dive.id} className="text-sm">
+              <span className="font-semibold">
+                {t("trip.diveNumber", { number: dive.diveNumber })}
+              </span>{" "}
+              · {[...names, depth].filter(Boolean).join(" · ")}
+              {creatures.length > 0 ? (
+                <span className="block">
+                  {t("trip.lookFor")}: {creatures.map((card) => card.name).join(", ")}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </Rule>
+  );
+}
+
 /**
  * **A departure on paper**: what the public trip page prints,
  * framed (`embed/trip/[id]`) or not. The page's screen never reaches a
@@ -39,7 +166,6 @@ import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
  * booking, wait-list or handoff state is drawn, and a page opened by one of
  * those links (`bearer`) prints with no margin (`PublicPaperSheet`).
  */
-// length-ok: over the limit when the rule was set
 export function TripPaperSheet({
   shop,
   trip,
@@ -81,11 +207,6 @@ export function TripPaperSheet({
         courseDepthFormat(t, shop.depthUnit),
       )
     : null;
-  const coursePlan = courseDayPlan(profile.course, t, profile.depthUnit, profile.dayCount);
-  const rhythm = dayRhythmLine(profile, briefings, t, locale, zone);
-  // A boat that sailed says so and nothing live: no hold, no cancellation window.
-  const sailed = status === "sailed";
-  const hold = trip.conditionsHold && !sailed;
   return (
     <PublicPaperSheet
       shop={shop}
@@ -102,24 +223,7 @@ export function TripPaperSheet({
       bearer={bearer}
     >
       <h1 className="font-brand-display text-xl leading-tight font-extrabold">{trip.title}</h1>
-      {meetingDays.length > 1 ? (
-        <ol className="mt-1 text-base">
-          {meetingDays.map((day) => (
-            <li key={day.id}>
-              {t("trip.meetingDayLabel", {
-                number: day.dayNumber,
-                date: formatDateWithYear(day.startsAt, locale, zone),
-                timeRange: formatTimeRangeTz(day.startsAt, day.endsAt, locale, zone),
-              })}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-1 text-base">
-          {formatDateWithYear(trip.startsAt, locale, zone)} ·{" "}
-          {formatTimeRangeTz(trip.startsAt, trip.endsAt, locale, zone)}
-        </p>
-      )}
+      <PaperDates trip={trip} meetingDays={meetingDays} locale={locale} zone={zone} t={t} />
       {trip.isPrivate ? <p className="mt-1 text-sm">{t("trip.privateCharter")}</p> : null}
       {trip.course ? (
         <p className="mt-1 text-sm">
@@ -135,29 +239,14 @@ export function TripPaperSheet({
       {otherPrices.length > 0 ? (
         <p className="text-sm tabular-nums">{otherPrices.map(({ line }) => line).join(" · ")}</p>
       ) : null}
-      {status || hold || minimumSeats.kind === "short" || minimumSeats.kind === "due" ? (
-        <Rule>
-          {status ? (
-            <p className="font-semibold">
-              {t(sailed ? "booking.sailedHeading" : "booking.fullHeading")}
-            </p>
-          ) : null}
-          {hold ? (
-            <>
-              <p className="font-semibold">{t("trip.conditionsHoldHeading")}</p>
-              <p className="text-sm">{t("trip.conditionsHoldBody")}</p>
-            </>
-          ) : null}
-          {minimumSeats.kind === "short" || minimumSeats.kind === "due" ? (
-            <p className="text-sm">
-              {t("trip.minimumSeatsNotice", {
-                minimum: minimumSeats.minimum,
-                deadline: formatDateTimeTz(minimumSeats.decidesAt, locale, zone),
-              })}
-            </p>
-          ) : null}
-        </Rule>
-      ) : null}
+      <PaperStanding
+        status={status}
+        conditionsHold={trip.conditionsHold}
+        minimumSeats={minimumSeats}
+        locale={locale}
+        zone={zone}
+        t={t}
+      />
       {requirementSentence ? (
         <Rule>
           <p className="text-sm">{requirementSentence}</p>
@@ -177,40 +266,10 @@ export function TripPaperSheet({
           t={t}
         />
       ) : null}
-      {briefings.length > 0 || coursePlan ? (
-        <Rule>
-          <h2 className="font-semibold">{t("trip.theDay")}</h2>
-          {rhythm ? <p className="mt-1 text-sm">{rhythm}</p> : null}
-          {coursePlan ? <CoursePlan plan={coursePlan} t={t} locale={locale} /> : null}
-          <ul className="mt-2 space-y-2">
-            {briefings.map(({ dive, diveSite, creatures }) => {
-              const depth = diveSite
-                ? diveSiteDepthText(t, diveSite, shop.depthUnit, profile.readerDepthUnit ?? null)
-                : null;
-              const site = diveSite?.name ?? t("trip.siteToBeConfirmed");
-              const names = [dive.title, site].filter(
-                (name, index, all): name is string => !!name && all.indexOf(name) === index,
-              );
-              return (
-                <li key={dive.id} className="text-sm">
-                  <span className="font-semibold">
-                    {t("trip.diveNumber", { number: dive.diveNumber })}
-                  </span>{" "}
-                  · {[...names, depth].filter(Boolean).join(" · ")}
-                  {creatures.length > 0 ? (
-                    <span className="block">
-                      {t("trip.lookFor")}: {creatures.map((card) => card.name).join(", ")}
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </Rule>
-      ) : null}
+      <PaperDay shop={shop} briefings={briefings} profile={profile} locale={locale} t={t} />
       <Rule>
         {conditionsLine}
-        {sailed ? null : <TripTerms shop={shop} trip={trip} locale={locale} />}
+        {status === "sailed" ? null : <TripTerms shop={shop} trip={trip} locale={locale} />}
       </Rule>
     </PublicPaperSheet>
   );

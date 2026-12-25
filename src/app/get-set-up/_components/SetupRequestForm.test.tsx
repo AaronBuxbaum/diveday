@@ -1,36 +1,22 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SetupRequestForm, type SetupRequestFormWords } from "./SetupRequestForm";
+import { diverTranslator } from "@/i18n/messages";
+import { renderDiver } from "@/test/intl";
+import { SetupRequestForm } from "./SetupRequestForm";
+
+const diver = diverTranslator("en-US");
 
 vi.mock("../actions", () => ({ submitSetupRequestAction: vi.fn() }));
 
 afterEach(cleanup);
 
-const words: SetupRequestFormWords = {
-  shopName: "Shop name",
-  region: "Town or region",
-  currentSystem: "Current tool",
-  notSpecified: "Not specified",
-  current: {
-    paper: "Paper",
-    spreadsheet: "Spreadsheets",
-    booking_system: "A booking system",
-    shop_software: "Dive-shop software",
-    other: "Something else",
-  },
-  whichSystem: "Which one?",
-  anotherSystem: "Another one",
-  contactName: "Your name",
-  email: "Email",
-  phone: "Phone",
-  optional: "(optional)",
-  website: "Website",
-  submit: "Send",
-  sending: "Sending…",
-  errors: { required: "Fill this in.", invalid: "Check this one.", email: "Check the address." },
-  rateLimited: "Too many tries.",
-};
+const renderForm = (props: Partial<Parameters<typeof SetupRequestForm>[0]> = {}) =>
+  renderDiver(<SetupRequestForm source="pricing" systems={systems} {...props} />, "en-US", [
+    "marketing.setUp",
+    "common",
+  ]);
 
 const systems = [
   { slug: "fareharbor", name: "FareHarbor" },
@@ -43,9 +29,7 @@ const systems = [
  */
 describe("SetupRequestForm, which system", () => {
   it("asks for contact details before optional migration routing", () => {
-    const { container } = render(
-      <SetupRequestForm source="pricing" words={words} systems={systems} />,
-    );
+    const { container } = renderForm();
     const email = screen.getByRole("textbox", { name: "Email" });
     const tool = screen.getByRole("combobox", { name: /^Current tool/ });
     expect(email.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -53,30 +37,28 @@ describe("SetupRequestForm, which system", () => {
   });
 
   it("asks which one only after a booking system or dive-shop software", () => {
-    render(<SetupRequestForm source="pricing" words={words} systems={systems} />);
-    expect(screen.queryByText("Which one?")).toBeNull();
+    renderForm();
+    expect(screen.queryByText(diver("marketing.setUp.whichSystem"))).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "paper" } });
-    expect(screen.queryByText("Which one?")).toBeNull();
+    expect(screen.queryByText(diver("marketing.setUp.whichSystem"))).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "booking_system" } });
-    expect(screen.getByText("Which one?")).toBeInTheDocument();
+    expect(screen.getByText(diver("marketing.setUp.whichSystem"))).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "FareHarbor" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "Another one" })).toHaveAttribute("value", "");
+    expect(
+      screen.getByRole("radio", { name: diver("marketing.setUp.anotherSystem") }),
+    ).toHaveAttribute("value", "");
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "spreadsheet" } });
     expect(screen.queryByRole("radio", { name: "FareHarbor" })).toBeNull();
   });
 
   it("starts answered for a reader who came from a guide's door", () => {
-    render(
-      <SetupRequestForm
-        source="switching-fareharbor-concierge"
-        words={words}
-        systems={systems}
-        preselect={{ currentSystem: "booking_system", currentSystemGuide: "fareharbor" }}
-      />,
-    );
+    renderForm({
+      source: "switching-fareharbor-concierge",
+      preselect: { currentSystem: "booking_system", currentSystemGuide: "fareharbor" },
+    });
     expect(screen.getByRole("combobox")).toHaveValue("booking_system");
     expect(screen.getByRole("radio", { name: "FareHarbor" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "FareHarbor" })).toHaveAttribute(
@@ -88,7 +70,7 @@ describe("SetupRequestForm, which system", () => {
 
 describe("SetupRequestForm asks nothing about boat, shore or pool", () => {
   it("shows no box for what the shop runs, since every feature is on for a new shop", () => {
-    render(<SetupRequestForm source="pricing" words={words} systems={systems} />);
+    renderForm();
     expect(screen.queryAllByRole("checkbox")).toEqual([]);
   });
 });
