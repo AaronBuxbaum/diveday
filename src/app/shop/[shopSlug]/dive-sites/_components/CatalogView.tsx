@@ -90,7 +90,7 @@ export async function CatalogView({
 
   const catalog = await listGlobalDiveSiteTemplates(db, {
     page: requestedPage,
-    shop,
+    reader: shop,
     filter: matches,
   });
   const pageHref = (target: number) => hrefFor({ page: target });

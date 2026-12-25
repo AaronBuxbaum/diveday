@@ -46,7 +46,7 @@ const fareFromReceiptsCents = (landingSessionId?: string | null) => {
 };
 
 export const fareHeldCents =
-  sql`(case when ${bookingPayments.provider} is null then ${bookingPayments.amountCents} + coalesce(${fareFromReceiptsCents()}, 0) else ${bookingPayments.manualHeldCents} + ${fareFromReceiptsCents()} end)`
+  sql`(case when ${bookingPayments.provider} is null then ${bookingPayments.amountCents} + coalesce(${fareFromReceiptsCents()}, 0) else ${bookingPayments.handHeldCents} + ${fareFromReceiptsCents()} end)`
     .mapWith(asInteger)
     .nullable();
 
@@ -68,7 +68,7 @@ const packageDiveCoversSeat = sql`exists (select 1 from ${divePackageEntitlement
 
 const tripCreditCoversSeat = sql`exists (select 1 from ${tripCreditEntries} where ${tripCreditEntries.shopId} = ${bookings.shopId} and ${tripCreditEntries.bookingId} = ${bookings.id} and ${tripCreditEntries.kind} = 'redeem' and not exists (select 1 from trip_credit_entries restored where restored.shop_id = ${tripCreditEntries.shopId} and restored.restores_entry_id = ${tripCreditEntries.id}))`;
 
-const staffClearedSeatWithoutMoney = sql`coalesce((select ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'waived') and ${bookingPaymentEvents.manualHeldCents} = 0 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.operation} = 'manual_mark' order by ${bookingPaymentEvents.occurredAt} desc, ${bookingPaymentEvents.seq} desc limit 1), false)`;
+const staffClearedSeatWithoutMoney = sql`coalesce((select ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'waived') and coalesce(${bookingPaymentEvents.sourceHeldCents}, 0) = 0 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.operation} = 'manual_mark' order by ${bookingPaymentEvents.occurredAt} desc, ${bookingPaymentEvents.seq} desc limit 1), false)`;
 
 const receiptsHoldOnlyExtras =
   sql`(${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney})`.mapWith(
@@ -76,7 +76,7 @@ const receiptsHoldOnlyExtras =
   );
 
 export const paidOnlyExtras =
-  sql`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 then ${receiptsHoldOnlyExtras} else false end)`.mapWith(
+  sql`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.handHeldCents} = 0 then ${receiptsHoldOnlyExtras} else false end)`.mapWith(
     asBoolean,
   );
 
@@ -87,7 +87,7 @@ export async function heldForExtrasAlone(
   const [seat] = await db
     .select({
       extrasAlone:
-        sql`${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 and ${receiptsHoldOnlyExtras}`.mapWith(
+        sql`${bookingPayments.provider} is not null and ${bookingPayments.handHeldCents} = 0 and ${receiptsHoldOnlyExtras}`.mapWith(
           asBoolean,
         ),
     })
@@ -100,11 +100,11 @@ export async function heldForExtrasAlone(
   return seat?.extrasAlone ?? false;
 }
 
-type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "manualHeldCents">;
+type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "handHeldCents">;
 
 function handHeldCents(seat: SeatMoney | null): number | null {
   if (!seat || seat.status === "unpaid") return 0;
-  return seat.provider === null ? seat.amountCents : seat.manualHeldCents;
+  return seat.provider === null ? seat.amountCents : seat.handHeldCents;
 }
 
 export async function seatFareCovered(

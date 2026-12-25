@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { sendAndRecordNotification } from "@/db/messages/notifications";
-import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { optedOutPhones } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import type { NotificationDeliveryStatus } from "@/db/schema";
@@ -12,7 +13,6 @@ import {
   type NotificationProvider,
   notificationProviderSignal,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
   waiverLinkText,
 } from "@/lib/messages/notifications";
@@ -45,7 +45,7 @@ export type WaiverDelivery =
 async function waiverTextProviders(db: DbExecutor, shopId: string): Promise<CourtesyProviders> {
   const senders = await whatsAppProvidersForShops(db, [shopId]);
   return {
-    sms: stopListedSmsProvider(db, smsProviderFromEnvironment()),
+    sms: textsFor(db, shopId),
     whatsapp: senders.get(shopId) ?? null,
   };
 }
@@ -66,7 +66,7 @@ export async function canTextNumber(
   if (!to) return false;
   const providers = injected ?? (await waiverTextProviders(db, shopId));
   if (!shopCanText(providers)) return false;
-  return !((await providers.sms.isStopListed?.(to)) ?? false);
+  return !(await providers.sms.isStopListed(to));
 }
 
 /** Seats a text can reach, by `canTextNumber`'s rule, in one STOP-list read. */

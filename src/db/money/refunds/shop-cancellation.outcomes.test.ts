@@ -78,7 +78,6 @@ it("leaves a package mark with no dives behind it to a person", async () => {
   await setSeatSource(ctx.db, {
     ...seat,
     status: "paid",
-    amountCents: 0,
     currency: "usd",
     provider: "dive_package",
     source: { from: "dive_package" },

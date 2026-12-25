@@ -12,14 +12,14 @@ const PHONE = "+13055557766";
 const EMAIL = "recap@simulator.amazonses.com";
 const ctx = fileScopedShopContext();
 
-async function dueRecap() {
+async function dueRecap(reach: { email: string | null } = { email: EMAIL }) {
   const { db, shop, reef, bookingId, afterTrip } = await recapFixtureContext(ctx, {
     fullName: "Wynn Held",
     email: EMAIL,
   });
   await db
     .update(peopleWithRemoved)
-    .set({ phone: PHONE })
+    .set({ phone: PHONE, email: reach.email })
     .where(eq(peopleWithRemoved.email, EMAIL));
   const ses = recordingSes();
   const sms = fakeSms();
@@ -82,5 +82,25 @@ describe("a recap email the demo shop's hold kept back", () => {
     const pressed = await recap.press();
     expect(pressed).toMatchObject({ ok: true, summary: { sent: 0 } });
     expect(pressed.ok && pressed.summary.failed).toBeGreaterThan(0);
+  });
+});
+
+describe("a recap text the demo shop's hold kept back", () => {
+  it("is recorded as held and settled, for a diver with only a phone", async () => {
+    const recap = await dueRecap({ email: null });
+    await recap.pass();
+    const rows = await recap.rows();
+    expect(rows).toEqual([
+      expect.objectContaining({
+        kind: "trip_recap",
+        channel: "sms",
+        status: "failed",
+        sendErrorCode: "demo_shop_held",
+      }),
+    ]);
+    advanceClock();
+    await recap.pass();
+    expect(await recap.rows()).toEqual(rows);
+    expect(recap.texts()).toEqual([]);
   });
 });

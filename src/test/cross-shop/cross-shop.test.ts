@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: the list of functions a second shop is tried on is read from the source of `src/db`; a function missing from it would be a function nobody tries.
 import { describe, expect, it } from "vitest";
 import { readFunctions, takesShop, UNSEEN } from "./discover";
 import { findShopAValues, LEAK_MARKER, shapeOf, stringsIn } from "./oracle";
@@ -321,6 +321,16 @@ describe("the oracle", () => {
     expect(findShopAValues(null, fingerprint)).toEqual([]);
     const echoed = { tripId: SHOP_A_TRIP, found: false };
     expect(findShopAValues(echoed, fingerprint, stringsIn(["shop-b", SHOP_A_TRIP]))).toEqual([]);
+  });
+
+  it("finds an id a call carries in a list, a set, a map or a key", () => {
+    const hidden = [
+      [SHOP_A_TRIP],
+      new Set([SHOP_A_TRIP]),
+      new Map([[SHOP_A_TRIP, 1]]),
+      { [SHOP_A_TRIP]: 1 },
+    ];
+    for (const value of hidden) expect(stringsIn({ value })).toContain(SHOP_A_TRIP);
   });
 
   it("shapes an answer so two shops' answers differ only when their data does", () => {

@@ -109,6 +109,7 @@ export const PERMISSIONS = {
   callDayBlowout: ["owner", "manager", "captain"],
   // ADR 20261007-participant-types
   overrideCertBlock: TRIP_DEFINERS,
+  certifyStudent: TRIP_DEFINERS,
   // ADR 20260724-gear-fit-fallback
   overrideGearRequest: ["owner", "manager", "instructor", "divemaster"],
   grantTripCredit: OWNER_OR_MANAGER,

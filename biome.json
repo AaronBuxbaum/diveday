@@ -813,10 +813,9 @@
     },
     {
       "includes": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "!src/features/messages/phone-line-type.ts",
-        "!src/features/messages/phone-line-type.test.ts"
+        "src/db/messages/text-door.ts",
+        "src/db/messages/text-door.demo.test.ts",
+        "src/lib/messages/notifications/**"
       ],
       "linter": {
         "rules": {
@@ -830,6 +829,48 @@
                     "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!src/features/messages/phone-line-type.ts",
+        "!src/features/messages/phone-line-type.test.ts",
+        "!src/db/messages/text-door.ts",
+        "!src/db/messages/text-door.demo.test.ts",
+        "!src/lib/messages/notifications/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["libphonenumber-js", "libphonenumber-js/**"],
+                    "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
+                  }
+                ],
+                "paths": {
+                  "@/lib/messages/notifications": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  },
+                  "@/lib/messages/notifications/index": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  },
+                  "@/lib/messages/notifications/sms": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  }
+                }
               }
             }
           }
@@ -912,6 +953,18 @@
                   }
                 ],
                 "paths": {
+                  "@/lib/messages/notifications": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  },
+                  "@/lib/messages/notifications/index": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  },
+                  "@/lib/messages/notifications/sms": {
+                    "importNames": ["smsProviderFromEnvironment"],
+                    "message": "Send through textsFor(db, shopId) in src/db/messages/text-door.ts: it holds a demo shop and a number that replied STOP."
+                  },
                   "next/navigation": {
                     "importNames": ["notFound"],
                     "message": "A capability page answers its own dead token in the page with its expired-link card; notFound() sends a diver holding a dead link to DiveDay's sales homepage (issue 914)."
@@ -1012,23 +1065,15 @@
     },
     {
       "includes": [
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-seating-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-payment-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-waiver-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/roster-identity-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/details-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/conditions-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/terms-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/series-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/crew-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/print-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/notes-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/departure-note-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/dock-rider-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/*-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/trips/**/*-action.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/actions.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/*-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/orders/**/*-action.ts",
         "src/app/actions/lost-items.ts"
       ],
-      "plugins": ["./scripts/lint-rules/tripActionGates.grit"]
+      "plugins": ["./scripts/lint-rules/actionGates.grit"]
     },
     {
       "includes": ["src/app/**/*.tsx", "src/components/**/*.tsx", "!**/*.test.tsx"],

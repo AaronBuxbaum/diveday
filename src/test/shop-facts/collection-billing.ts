@@ -3,7 +3,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
-import { getBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
@@ -18,7 +18,6 @@ import {
 } from "@/db/schema";
 import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { closePricingMonth } from "@/features/money/pricing-volume";
-import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";
 import { DAY_MS } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
@@ -245,12 +244,15 @@ export async function seedMixedCashReceipt(
   const fact = await seedMixedDeposit(db, shop, now);
   const previous = await getBookingPayment(db, shop.id, fact.bookingId);
   if (!previous) throw new FactRefused("not_available");
-  await setBookingPayment(db, {
+  await setSeatSource(db, {
     shopId: shop.id,
     bookingId: fact.bookingId,
     status: "paid",
     currency: "usd",
-    ...heldAfterDepositReceipt(previous, { kind: "money", amountCents: 7_000, method: "cash" }),
+    source: { from: "hand", holds: 7_000 },
+    method: "cash",
+    provider: previous.provider,
+    providerRef: previous.providerRef,
     recordedByPersonId: actorId,
   });
   return fact;

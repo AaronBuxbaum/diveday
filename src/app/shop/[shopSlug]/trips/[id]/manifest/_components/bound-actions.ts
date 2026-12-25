@@ -32,7 +32,7 @@ import {
  * (`../manifest-bound.ts`).
  */
 export function bindManifestActions(
-  actionContext: ManifestActionContext,
+  context: ManifestActionContext,
   /** Whether the reader may start an incident report here (`mayStartTripIncidentReport`). */
   reader: {
     mayStartIncidentReport: boolean;
@@ -49,14 +49,14 @@ export function bindManifestActions(
    */
   printedMedicalAlerts?: PrintedMedicalAlerts,
 ) {
-  const { tripId } = actionContext;
+  const { tripId } = context;
   return {
-    rollCall: rollCallAction.bind(null, actionContext),
-    crewRollCall: crewRollCallAction.bind(null, actionContext),
+    rollCall: rollCallAction.bind(null, context),
+    crewRollCall: crewRollCallAction.bind(null, context),
     // The count on deck belongs to the checkpoint that is open.
-    recordDeckCount: recordDeckCountAction.bind(null, actionContext),
+    recordDeckCount: recordDeckCountAction.bind(null, context),
     // A participation note is about the dive this checkpoint follows.
-    recordDiveParticipation: recordDiveParticipationAction.bind(null, actionContext),
+    recordDiveParticipation: recordDiveParticipationAction.bind(null, context),
     // The note carries its own checkpoint and the action re-proves it, so this
     // one takes the narrower context that has none.
     addPrivateNote: addManifestPrivateNoteAction.bind(null, { tripId }),
@@ -107,11 +107,11 @@ export function bindManifestActions(
     },
     // Named as `BuddyTeamsPanel` takes them, so the page hands them on whole.
     buddyTeams: {
-      formBuddyTeamAction: formBuddyTeamAction.bind(null, actionContext),
-      teamUpPartiesAction: teamUpPartiesAction.bind(null, actionContext),
-      addBuddyTeamMemberAction: addBuddyTeamMemberAction.bind(null, actionContext),
-      removeBuddyTeamMemberAction: removeBuddyTeamMemberAction.bind(null, actionContext),
-      dissolveBuddyTeamAction: dissolveBuddyTeamAction.bind(null, actionContext),
+      formBuddyTeamAction: formBuddyTeamAction.bind(null, context),
+      teamUpPartiesAction: teamUpPartiesAction.bind(null, context),
+      addBuddyTeamMemberAction: addBuddyTeamMemberAction.bind(null, context),
+      removeBuddyTeamMemberAction: removeBuddyTeamMemberAction.bind(null, context),
+      dissolveBuddyTeamAction: dissolveBuddyTeamAction.bind(null, context),
     },
   };
 }

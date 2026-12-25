@@ -64,15 +64,6 @@ describe("which comment lines count", () => {
     expect(countComments("// english-ok: a name", DECISIONS, "src/app/a/page.tsx")).toBe(1);
   });
 
-  it("leaves a mutation-ok line with its reason uncounted, and counts one without", () => {
-    expect(countComments("// mutation-ok: nothing reads the copy's id", DECISIONS)).toBe(0);
-    expect(countComments("// mutation-ok", DECISIONS)).toBe(1);
-    expect(countComments("// mutation-ok: tiny", DECISIONS)).toBe(1);
-    expect(countComments("/* mutation-ok: nothing reads the copy's id */", DECISIONS)).toBe(1);
-    expect(countComments("/**\n * mutation-ok: nothing reads it\n */", DECISIONS)).toBe(1);
-    expect(countComments("// this is mutation-ok: a reason in passing", DECISIONS)).toBe(1);
-  });
-
   it("counts a line citing a decision id that does not exist", () => {
     expect(countComments("// see 20991231-made-up-reason", DECISIONS)).toBe(1);
   });

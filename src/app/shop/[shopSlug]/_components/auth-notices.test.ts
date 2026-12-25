@@ -8,6 +8,7 @@ import {
   type LandedRefusalNotice,
   TODAY_REFUSAL_NOTICES,
 } from "@/lib/platform/staff-notices";
+import { ORDERS_INDEX_NOTICES } from "../orders/_lib/orders-index-notices";
 import { NOTICES as ORDER_DETAIL_NOTICES } from "../orders/[id]/order-detail-keys";
 import { BLOWOUT_NOTICES } from "../trips/[id]/_components/blowout/BlowoutPageBody";
 import { TRIP_NOTICE_KEYS } from "../trips/[id]/_components/trip-notice-resolution";
@@ -40,6 +41,8 @@ const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key?: StaffMessage
   "not-authorized": TRIP_NOTICE_KEYS,
   "dispute-not-authorized": ORDER_DETAIL_NOTICES,
   "refund-not-authorized": BLOWOUT_NOTICES,
+  "void-failed": ORDER_DETAIL_NOTICES,
+  "not-authorized-refund": ORDERS_INDEX_NOTICES,
   "not-authorized-merge": DIVER_NOTICE_KEYS,
 };
 

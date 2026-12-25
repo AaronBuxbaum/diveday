@@ -596,6 +596,54 @@ describe("money taken outside Stripe", () => {
     ]);
   });
 
+  it("leaves June's cash in June when the card pays the rest in July", async () => {
+    const db = context.db;
+    const shop = await freshShop(db);
+    const reef = await trip(db, shop.shopId, new Date("2031-07-04T13:00:00Z"));
+    const diver = await person(db, shop.shopId, "Cash then card");
+    const bookingId = await book(db, shop.shopId, reef, diver);
+    const rest = await openSeatCheckout(db, {
+      shopId: shop.shopId,
+      tripId: reef,
+      bookingIds: [bookingId],
+      cents: 6_000,
+      isDeposit: false,
+      accountId: "acct_rest",
+      sessionId: "cs_rest",
+      paymentIntentId: "pi_rest",
+    });
+    const seat = { shopId: shop.shopId, bookingId, currency: "usd" as const };
+    const paidInJuly = { status: "paid" as const, updatedAt: new Date("2031-07-02T09:00:00Z") };
+    await db.insert(bookingPaymentEvents).values(
+      paymentEntries([
+        { ...seat, status: "deposit_paid", amountCents: 3_000, updatedAt: MID_JUNE },
+        {
+          ...seat,
+          ...paidInJuly,
+          amountCents: 6_000,
+          provider: "stripe",
+          providerRef: "cs_rest",
+          receiptSource: { checkoutId: rest.id },
+        },
+      ]).map((entry) => (entry.status === "paid" ? { ...entry, amountCents: 9_000 } : entry)),
+    );
+    const months = [
+      { startUtc: JUNE, endUtc: JULY },
+      { startUtc: JULY, endUtc: new Date("2031-08-01T00:00:00Z") },
+    ];
+    const lines = [];
+    for (const month of months) {
+      const detail = await getMonthMoneyDetail(db, {
+        shopId: shop.shopId,
+        ...month,
+        now: NOW,
+        shopMoney: SHOP_MONEY,
+      });
+      lines.push(detail.lines);
+    }
+    expect(lines).toEqual([[{ line: "funDives", cents: 3_000 }], []]);
+  });
+
   it("adds the shop's imported history, net of its refunds, in the shop's currency only", async () => {
     const db = context.db;
     const shop = await freshShop(db);

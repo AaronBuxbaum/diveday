@@ -11,15 +11,21 @@ import { referralStudentAction } from "../referral-actions";
 import { clearTrainingDiveAction, markTrainingDiveAction } from "../training-mark-actions";
 
 /**
- * A course session's three acts of teaching on the Trip page, bound to this departure: certify a
- * student, write their next step, mark their learning materials done. The materials tick is drawn
+ * A course session's acts of teaching on the Trip page, bound to this departure; Certify only for a
+ * staffer who may certify a student. The materials tick is drawn
  * per seat only when the course carries materials (`TripGuests.courseHasMaterials`, ADR
  * 20261008-course-learning-materials).
  */
-export function courseRosterActions(isCourseSession: boolean, tripId: string) {
+export function courseRosterActions(
+  isCourseSession: boolean,
+  mayCertifyStudent: boolean,
+  tripId: string,
+) {
   if (!isCourseSession) return {};
   return {
-    certifyDiverAction: certifyDiverFromRosterAction.bind(null, tripId),
+    certifyDiverAction: mayCertifyStudent
+      ? certifyDiverFromRosterAction.bind(null, tripId)
+      : undefined,
     saveCourseNextStepAction: saveCourseNextStepAction.bind(null, tripId),
     markCardProcessedAction: markCardProcessedAction.bind(null, tripId),
     setCourseMaterialsDoneAction: setCourseMaterialsDoneAction.bind(null, tripId),

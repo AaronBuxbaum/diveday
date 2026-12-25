@@ -84,7 +84,7 @@ describe("recording external refunds", () => {
         sourceNote={null}
         refundNote={null}
         allowedStatuses={["paid", "refunded"]}
-        mark={{ ...MARK, manualHeldCents: 7_000, handMarkRefused: true }}
+        mark={{ ...MARK, handHeldCents: 7_000, handMarkRefused: true }}
       />,
     );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "refunded" } });

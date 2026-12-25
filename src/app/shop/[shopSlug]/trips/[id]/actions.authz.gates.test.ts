@@ -72,6 +72,9 @@ const RULES = {
   overridesCertBlock: {
     lets: (roles: readonly Role[] | undefined) => can(roles, "overrideCertBlock"),
   },
+  certifiesStudents: {
+    lets: (roles: readonly Role[] | undefined) => can(roles, "certifyStudent"),
+  },
 } as const satisfies Record<string, Rule>;
 
 type RuleName = keyof typeof RULES;
@@ -233,7 +236,7 @@ const ACTIONS: Record<string, Entry> = {
   withdrawCrewAwayAcknowledgementAction: onCharter("anyStaff", (f) =>
     crew.withdrawCrewAwayAcknowledgementAction({ tripId: f.charter, personId: f.crewPerson }),
   ),
-  certifyDiverFromRosterAction: onCourse("anyStaff", (f) =>
+  certifyDiverFromRosterAction: onCourse("certifiesStudents", (f) =>
     course.certifyDiverFromRosterAction(
       f.courseSession,
       form({ bookingId: f.courseSeat, personId: f.coursePerson, award: "open_water" }),

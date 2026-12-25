@@ -188,10 +188,10 @@ it("takes the deposit off a part-cash seat whose rental invoice waits apart from
     bookingId: sam,
     status: "paid",
     amountCents: PRICE,
-    manualHeldCents: BALANCE,
+    handHeldCents: BALANCE,
     method: "cash",
     currency: "usd",
-    provider: "mixed",
+    provider: "stripe",
     providerRef: "cs_party_deposit",
   });
   advanceClock();

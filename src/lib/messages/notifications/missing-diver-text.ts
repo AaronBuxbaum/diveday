@@ -1,5 +1,5 @@
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { PlainTextProvider } from "./courtesy";
+import type { ShopTexts } from "./courtesy";
 import { smsRecipient } from "./sms";
 
 /** The missing-diver alarm as an owner's text: H-20261220-text-owners-missing-diver */
@@ -29,7 +29,7 @@ type TextableOwner = { personId: string; locale: string | null; phone: string | 
 /** Each owner is claimed before the send and never tried twice: H-20261220-text-owners-missing-diver */
 export async function textOwnersOnce(input: {
   owners: readonly TextableOwner[];
-  sms: PlainTextProvider;
+  sms: ShopTexts;
   claim: (personId: string) => Promise<boolean>;
   body: (locale: string | null) => string;
   stop?: () => Promise<boolean>;
@@ -39,7 +39,7 @@ export async function textOwnersOnce(input: {
   for (const owner of input.owners) {
     if (await input.stop?.()) break;
     const to = input.sms.configured === false ? null : smsRecipient(owner.phone);
-    if (!to || (await input.sms.isStopListed?.(to))) continue;
+    if (!to || (await input.sms.isStopListed(to))) continue;
     if (!(await input.claim(owner.personId))) continue;
     const delivery = await input.sms.send({ to, body: input.body(owner.locale) });
     if (delivery.status === "sent") sent += 1;

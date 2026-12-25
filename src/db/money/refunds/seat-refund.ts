@@ -99,8 +99,8 @@ export async function sendBackToCard(
     reason: "not_stripe" | "not_connected" | "not_refundable";
   }>
 > {
-  const { provider, providerRef, amountCents, currency } = payment;
-  if (provider !== "stripe" || !providerRef) {
+  const { provider, providerRef, alsoByHand, amountCents, currency } = payment;
+  if (provider !== "stripe" || alsoByHand || !providerRef) {
     return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
   }
   if (!amountCents) {

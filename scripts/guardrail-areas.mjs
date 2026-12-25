@@ -55,13 +55,12 @@ export function isTestFile(file) {
 
 /** The files that decide whether a change is fine, with the plain words for each kind. */
 const RULE_FILES = [
-  ["check", "a repository check", /^scripts\/check-[^/]+\.mjs$/],
+  ["check", "a repository check", /^scripts\/(?:check-[^/]+|voice\/[^/]+)\.mjs$/],
   [
     "registry",
     "the list of repository checks",
-    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|fetch-base-coverage|diff-counts)\.mjs$/,
+    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|diff-counts)\.mjs$/,
   ],
-  ["floors", "a stored allowance", /^scripts\/cross-shop-coverage\.json$/],
   [
     "policy",
     "the setting that makes an uncaught breakage drill block or only warn",
@@ -73,6 +72,7 @@ const RULE_FILES = [
     "the list of database functions the cross-shop sweep calls by hand",
     /^src\/test\/cross-shop\/hand-filled(?:-[\w-]+)?\.ts$/,
   ],
+  ["sweep", "the cross-shop leak test and its calls", /^src\/test\/cross-shop\/.+\.ts$/],
   [
     "verdict",
     "what makes CI fail or the risk card speak",

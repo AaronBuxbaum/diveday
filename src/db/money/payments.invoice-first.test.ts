@@ -67,16 +67,16 @@ describe("a second checkout on a seat paid partly in cash", () => {
       bookingId: two.bookingId,
       status: "deposit_paid",
       amountCents: DEPOSIT_CENTS + 1_000,
-      manualHeldCents: 1_000,
+      handHeldCents: 1_000,
       method: "cash",
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: two.sessionIds.deposit,
     });
     await two.pay("balance");
     expect(await two.seat()).toMatchObject({
       status: "deposit_paid",
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: DEPOSIT_CENTS + 1_000,
     });
     expect(await heldAsMismatch(two)).toEqual([{ amountCents: BALANCE_CENTS }]);
