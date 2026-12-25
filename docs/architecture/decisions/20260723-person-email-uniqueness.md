@@ -104,7 +104,7 @@ notice short of staff spotting a duplicate on the roster.
   is intrinsic to name-based matching, and the alternative (firing on every initial) would train
   staff to confirm reflexively and blunt the gate. Security and dive-domain reviews accepted it as a
   floor, not a regression. See [H-20260724-one-person-per-email](../../product/human-decisions/README.md) and the
-  [identity match key glossary entry](../../product/glossary.md#modeling-notes).
+  [identity match key glossary entry](../../product/glossary/modeling-notes.md).
 - **Amended 2026-11-06 (Aaron: experience beats speculative hardening):** a different name on a
   known email no longer holds the seat. It is another diver on a shared inbox and gets a record of
   its own, holding no email, so the unique index stands and the address stays with the record that

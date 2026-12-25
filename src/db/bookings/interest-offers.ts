@@ -745,6 +745,7 @@ function madeByTheList(db: AppDb): SQL {
  * (person-less date offers lapse after 48 hours). Deal rows the last-minute list made do not count (ADR
  * 20261017-one-interest-with-a-scope, R2). Advice, never a gate.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function invitableSeats(
   db: AppDb,
   trip: typeof tripsWithDeleted.$inferSelect,

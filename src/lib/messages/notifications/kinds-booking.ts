@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { emailSchema } from "@/lib/people/person-fields";
 import { MAX_ELEARNING_CODE_LENGTH } from "@/lib/training/course-codes";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import {
   centsSchema,
-  emailAddressSchema,
   learningMaterialsSchema,
   localeSchema,
   meetingPointSchema,
@@ -15,7 +15,7 @@ export const bookingConfirmationSchema = z.object({
   kind: z.literal("booking_confirmation"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -58,7 +58,7 @@ export const waiverRequestSchema = z.object({
   /** Present for trip-issued links; omitted for an independent person waiver. */
   bookingId: z.uuid().optional(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -77,7 +77,7 @@ export const guardianReleaseCopySchema = z.object({
   kind: z.literal("guardian_release_copy"),
   waiverRecordId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   guardianName: z.string().trim().min(1).max(120),
   diverName: z.string().trim().min(1).max(120),
@@ -94,7 +94,7 @@ export const signedReleaseCopySchema = z.object({
   kind: z.literal("signed_release_copy"),
   waiverRecordId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -115,7 +115,7 @@ export const bookingHandoffSchema = z.object({
   kind: z.literal("booking_handoff"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -129,7 +129,7 @@ export const readinessLinkSchema = z.object({
   kind: z.literal("readiness_link"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -155,7 +155,7 @@ const seatOfferBase = z.object({
   /** The departure interest the offer is for. */
   interestId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -207,7 +207,7 @@ export const checkoutRecoverySchema = z.object({
   kind: z.literal("checkout_recovery"),
   checkoutId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   tripTitle: tripTitleSchema,

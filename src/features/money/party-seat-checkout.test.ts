@@ -8,12 +8,12 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/
 import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { listPaidAfterCloseCheckouts } from "./checkouts-paid-after-close";
 import { startPartySeatCheckout } from "./party-seat-checkout";
@@ -80,14 +80,14 @@ function input(
 describe("canPayPartySeats", () => {
   it("is true for a lead of a connected shop, and never for a member's page", async () => {
     const f = await leadWithSeat();
-    expect(liveSeat(await getReadyPageData(f.db, f.leadBookingId)).canPayPartySeats).toBe(true);
-    expect(liveSeat(await getReadyPageData(f.db, f.seatBookingId)).canPayPartySeats).toBe(false);
+    expect(liveSeat(await readyPageOf(f.db, f.leadBookingId)).canPayPartySeats).toBe(true);
+    expect(liveSeat(await readyPageOf(f.db, f.seatBookingId)).canPayPartySeats).toBe(false);
   });
 
   it("is false once the lead has cancelled", async () => {
     const f = await leadWithSeat();
     await cancelBooking(f.db, f.shop.id, f.leadBookingId);
-    const cancelled = await getReadyPageData(f.db, f.leadBookingId);
+    const cancelled = await readyPageOf(f.db, f.leadBookingId);
     expect(cancelled?.kind).toBe("cancelled");
     expect(cancelled).not.toHaveProperty("canPayPartySeats");
   });

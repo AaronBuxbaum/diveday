@@ -137,6 +137,12 @@ flat leaves every subscribed calendar on the old `DTSTART` (issue #1165). The
 `trips_revision_follows_the_clock` trigger bumps it on every update that changes `starts_at`, so no
 writer can forget; a writer bumps by hand only for the other material change, a new site list.
 
+Two more triggers draw the offline numbers a saved roll call mark is checked against
+(`src/db/boarding/offline-generation.ts`): `bookings_offline_generation_follows_the_seat` when a
+seat's status, person or departure changes, `trips_offline_generation_follows_the_meeting` when a
+trip's status, start, end or boat does. Setting either column by hand is refused (`offlineGeneration`
+lint rule).
+
 ## Tenant isolation
 
 Every domain table carries `shop_id`; every query filters by the session's shop; a lookup by id,

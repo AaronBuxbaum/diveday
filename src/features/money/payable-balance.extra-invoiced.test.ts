@@ -5,7 +5,6 @@ import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-suppor
 import { createOrder } from "@/db/money/orders";
 import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { bookings, tripsWithDeleted } from "@/db/schema/index";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { emailsFor } from "@/features/messages/reminders.test-support";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -14,6 +13,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -45,7 +45,7 @@ beforeEach(async () => {
   advanceClock();
 });
 
-const readyBalance = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;
+const readyBalance = async () => liveSeat(await readyPageOf(ctx.db, seat)).payableBalanceCents;
 
 async function weekOutReminder() {
   const email = fakeEmail();

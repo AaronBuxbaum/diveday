@@ -141,8 +141,8 @@ async function main() {
 
   if (failures.length > 0) {
     console.error(
-      "vocabulary: a string uses a word config/vocabulary.mjs settled against (the table that opens " +
-        "docs/product/glossary.md; the Spanish reasoning is src/i18n/locales/es-ES/README.md). " +
+      "vocabulary: a string uses a word config/vocabulary.mjs settled against (`node scripts/check-glossary.mjs " +
+        "--index` prints the table; the Spanish reasoning is src/i18n/locales/es-ES/README.md). " +
         "Say the row's word, or add the string to the row's `allow` with why it means something else:\n" +
         failures.map((item) => `- ${item}`).join("\n"),
     );

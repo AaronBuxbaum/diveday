@@ -18,11 +18,11 @@ import {
 } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { deleteDiver } from "@/features/people/divers/store";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { insertPerson } from "@/test/rows";
 import {
   assignHelpRequestHelper,
@@ -170,7 +170,7 @@ describe("day-of help requests", () => {
         { personId: helper.person.id, fullName: helper.person.fullName },
       ]),
     });
-    const ready = liveSeat(await getReadyPageData(db, seat.booking.id, now));
+    const ready = liveSeat(await readyPageOf(db, seat.booking.id, now));
     expect(ready.helpRequest).toMatchObject({
       status: "acknowledged",
       helperPersonName: helper.person.fullName,
@@ -371,9 +371,9 @@ describe("day-of help requests", () => {
       expectedStatus: "requested",
     });
     if (!assigned.ok) throw new Error("expected helper assignment");
-    expect(
-      liveSeat(await getReadyPageData(db, seat.booking.id)).helpRequest?.helperPersonName,
-    ).toBe(helper.person.fullName);
+    expect(liveSeat(await readyPageOf(db, seat.booking.id)).helpRequest?.helperPersonName).toBe(
+      helper.person.fullName,
+    );
 
     expect(
       await changeTripCrew(db, shop.id, trip.id, {
@@ -381,7 +381,7 @@ describe("day-of help requests", () => {
         operation: "unassign",
       }),
     ).toBe(true);
-    expect(liveSeat(await getReadyPageData(db, seat.booking.id)).helpRequest).toMatchObject({
+    expect(liveSeat(await readyPageOf(db, seat.booking.id)).helpRequest).toMatchObject({
       status: "requested",
       helperPersonId: null,
       helperPersonName: null,
@@ -414,7 +414,7 @@ describe("day-of help requests", () => {
     expect(completed.ok).toBe(true);
     expect(await setTripCrew(db, shop.id, trip.id, [])).toBe(true);
     // Handled keeps who helped; only an acknowledged promise goes back to the desk.
-    expect(liveSeat(await getReadyPageData(db, seat.booking.id)).helpRequest).toMatchObject({
+    expect(liveSeat(await readyPageOf(db, seat.booking.id)).helpRequest).toMatchObject({
       status: "handled",
       helperPersonId: helper.person.id,
     });

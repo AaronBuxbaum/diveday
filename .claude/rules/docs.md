@@ -29,8 +29,8 @@ doc to update when.
   may claim.
 - **Human-owned decisions** live in [product/human-decisions/](../../docs/product/human-decisions/README.md);
   an agent records an outcome there only when a human made the call. Its id is `H-YYYYMMDD-slug`
-  (the date of the call and a few words of the question), never the next integer; the README's
-  index is generated (`pnpm regen`) and `pnpm check:repo human-decisions` fails on a duplicate, a
+  (the date of the call and a few words of the question), never the next integer; `node scripts/check-human-decisions.mjs --index`
+  prints the index, and `pnpm check:repo human-decisions` fails on a duplicate, a
   numbered `H-<n>` or a citation that names no file. Current direction lives in
   [product/features/](../../docs/product/features/roadmap.md); shipped slices move to
   [product/shipped.md](../../docs/product/shipped.md).
