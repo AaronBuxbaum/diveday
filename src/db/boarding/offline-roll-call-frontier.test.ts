@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import {
+  canonicalRollCallEvidenceId,
+  clientRollCallEvidenceId,
+} from "@/lib/boarding/roll-call-causality";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { offlineFrontierMatches, standingFrontier } from "./offline-roll-call-frontier";
 
@@ -70,12 +73,17 @@ it("asks the device to have seen exactly what stands", async () => {
   expect(await ask([], { captured: [root, client(2)], current: [root], observed: [root] })).toBe(
     false,
   );
+  const stands = { captured: [root], current: [root, client(10)] };
+  expect(await ask([row(10, [root])], { ...stands, observed: [root, client(10)] })).toBe(true);
+  expect(await ask([row(10, [root])], { ...stands, observed: [root, client(11)] })).toBe(false);
 });
 
 it("refuses a newer statement no device sent, even one that names the signed copy", async () => {
   const online = { ...row(10, [root]), clientEventId: null };
-  const id = `event:${online.id}`;
+  const id = canonicalRollCallEvidenceId(online);
   expect(await ask([online], { current: [id], observed: [id] })).toBe(false);
+  const both = [client(11), id];
+  expect(await ask([online, row(11, [root])], { current: both, observed: both })).toBe(false);
 });
 
 it("refuses a descendant whose own copy started from something else", async () => {

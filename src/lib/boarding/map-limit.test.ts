@@ -31,6 +31,19 @@ describe("mapWithLimit", () => {
         return n;
       }),
     ).rejects.toThrow("boom");
-    expect(started).not.toContain(6);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(started).toEqual([1, 2]);
+  });
+
+  it("runs one at a time when given a limit under one", async () => {
+    let running = 0;
+    let peak = 0;
+    await mapWithLimit([1, 2, 3], 0, async () => {
+      running += 1;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      running -= 1;
+    });
+    expect(peak).toBe(1);
   });
 });
