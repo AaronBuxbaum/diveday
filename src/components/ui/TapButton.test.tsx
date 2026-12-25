@@ -17,12 +17,14 @@ describe("TapButton", () => {
     const page = serverMarkup(ui);
     const button = within(page).getByRole("button", { name: "Go" });
     expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("data-tap-waiting");
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
 
     await wake(page, ui);
     expect(within(page).getByRole("button", { name: "Go" })).toBe(button);
     expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("data-tap-waiting");
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });

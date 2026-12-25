@@ -9,5 +9,12 @@ export function TapButton({
   ...button
 }: Omit<ComponentProps<"button">, "type"> & { type?: "button" | "submit" }) {
   const live = useHydrated();
-  return <button {...button} type={type} disabled={disabled || !live} />;
+  return (
+    <button
+      {...button}
+      type={type}
+      disabled={disabled || !live}
+      data-tap-waiting={live ? undefined : ""}
+    />
+  );
 }
