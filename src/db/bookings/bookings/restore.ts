@@ -13,6 +13,7 @@ import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, includingRemoved, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { courseSeatRefusal } from "./course-seats";
@@ -141,12 +142,12 @@ async function restoreBookingIn(
   // Same trip-row lock as createBooking, taken before the booking is read:
   // another tap may be undoing, moving or selling this very seat.
   if (!(await lockSeat(tx, { shopId, bookingId }))) return "not_found";
-  const [booking] = await tx
+  const locked = await tx
     .select()
     .from(bookings)
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
-  if (!booking) return "not_found";
+  const booking = firstRow(locked, "the seat under its departure's lock");
   // A double-tapped Undo (or a checked-in/no-show booking) is already on
   // the roster — restoring would clobber that state, not undo a removal.
   if (booking.status !== "cancelled") return "already_active";
