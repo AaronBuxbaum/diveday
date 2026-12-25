@@ -5,8 +5,14 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { OFFLINE_NOTICE_CLASS, StatusMessage } from "@/features/boarding/manifest-deck";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 
-// mutation-ok: how many placeholder rows the shape draws, nothing more
-const PLACEHOLDER_ROWS = [0, 1, 2];
+function PlaceholderRow() {
+  return (
+    <div className="border-t border-border py-4 last:border-b">
+      <Bone className="h-5 w-56 max-w-full" />
+      <Bone className="mt-2 h-4 w-40 max-w-full" />
+    </div>
+  );
+}
 
 /**
  * The page's shape with no words, in `boat-mode` like the view: the segment's `loading.tsx`, the
@@ -19,12 +25,9 @@ export function OfflineManifestSkeleton() {
         <Bone className="h-4 w-32" />
         <Bone className="mt-2 h-9 w-64 max-w-full" />
         <div className="mt-8">
-          {PLACEHOLDER_ROWS.map((i) => (
-            <div key={i} className="border-t border-border py-4 last:border-b">
-              <Bone className="h-5 w-56 max-w-full" />
-              <Bone className="mt-2 h-4 w-40 max-w-full" />
-            </div>
-          ))}
+          <PlaceholderRow />
+          <PlaceholderRow />
+          <PlaceholderRow />
         </div>
       </Pending>
     </main>

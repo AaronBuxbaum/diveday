@@ -38,13 +38,7 @@ describe("OfflineManifestList", () => {
       });
       const t = offlineManifestTranslator(locale);
       const { getByText } = render(
-        <OfflineManifestList
-          t={t}
-          shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-          list={[saved]}
-          message=""
-          discardNotice={null}
-        />,
+        <OfflineManifestList t={t} list={[saved]} message="" discardNotice={null} />,
       );
       const notice = getByText(t("shared.offlineManifest.reconcile.pendingExpiryWarning"));
       expect(notice.closest('[role="status"]')).not.toBeNull();
@@ -73,28 +67,14 @@ describe("OfflineManifestList", () => {
     });
     const t = offlineManifestTranslator("en-US");
     const { queryByText, rerender } = render(
-      <OfflineManifestList
-        t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-        list={[saved]}
-        message=""
-        discardNotice={null}
-      />,
+      <OfflineManifestList t={t} list={[saved]} message="" discardNotice={null} />,
     );
     expect(queryByText(t("shared.offlineManifest.reconcile.pendingExpiryWarning"))).not.toBeNull();
     const settled = {
       ...saved,
       events: saved.events.map((event) => ({ ...event, syncStatus: "applied" as const })),
     };
-    rerender(
-      <OfflineManifestList
-        t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-        list={[settled]}
-        message=""
-        discardNotice={null}
-      />,
-    );
+    rerender(<OfflineManifestList t={t} list={[settled]} message="" discardNotice={null} />);
     expect(queryByText(t("shared.offlineManifest.reconcile.pendingExpiryWarning"))).toBeNull();
   });
 
@@ -113,13 +93,7 @@ describe("OfflineManifestList", () => {
     });
     const t = offlineManifestTranslator("en-US");
     const { queryByText } = render(
-      <OfflineManifestList
-        t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-        list={[saved]}
-        message=""
-        discardNotice={null}
-      />,
+      <OfflineManifestList t={t} list={[saved]} message="" discardNotice={null} />,
     );
     expect(queryByText(t("shared.offlineManifest.reconcile.pendingExpiryWarning"))).toBeNull();
   });
@@ -173,7 +147,6 @@ describe("OfflineManifestList", () => {
         const { container } = render(
           <OfflineManifestList
             t={offlineManifestTranslator(locale)}
-            shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
             list={[saved]}
             message=""
             discardNotice={null}
@@ -188,7 +161,6 @@ describe("OfflineManifestList", () => {
     const { container } = render(
       <OfflineManifestList
         t={offlineManifestTranslator("en-US")}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
         list={[savedCopy()]}
         message=""
         discardNotice={null}
@@ -204,7 +176,6 @@ describe("OfflineManifestList", () => {
       const { container } = render(
         <OfflineManifestList
           t={t}
-          shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
           list={[savedCopy()]}
           message=""
           discardNotice={null}
@@ -221,7 +192,6 @@ describe("OfflineManifestList", () => {
     const { container } = render(
       <OfflineManifestList
         t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
         list={[savedCopy()]}
         message=""
         discardNotice={null}
@@ -239,7 +209,6 @@ describe("OfflineManifestList", () => {
     const { container } = render(
       <OfflineManifestList
         t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
         list={[savedCopy()]}
         message=""
         discardNotice={null}
@@ -258,7 +227,6 @@ describe("OfflineManifestList", () => {
       const { container } = render(
         <OfflineManifestList
           t={offlineManifestTranslator("en-US")}
-          shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
           list={[]}
           message=""
           discardNotice={null}
@@ -277,7 +245,6 @@ describe("OfflineManifestList", () => {
     const { container } = render(
       <OfflineManifestList
         t={t}
-        shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
         list={[savedCopy()]}
         message=""
         discardNotice={null}
@@ -297,14 +264,7 @@ describe("OfflineManifestList", () => {
     it(`says the saved copies could not be opened when the read failed (${locale})`, () => {
       const t = offlineManifestTranslator(locale);
       const { container } = render(
-        <OfflineManifestList
-          t={t}
-          shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-          list={[]}
-          message=""
-          discardNotice={null}
-          readFailed
-        />,
+        <OfflineManifestList t={t} list={[]} message="" discardNotice={null} readFailed />,
       );
       expect(container.textContent).toContain(t("shared.offlineManifest.list.readFailedHeading"));
       expect(container.textContent).toContain(t("shared.offlineManifest.single.readFailedHint"));

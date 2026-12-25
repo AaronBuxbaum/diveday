@@ -64,18 +64,6 @@ export const VENDORED_SKILL_OVERRIDES = [
     fix: "set the description to: Implement a spec's whole ticket graph on one integration branch, fanning out subagents only for independent tickets. One spec or ticket: implement.",
   },
   {
-    phrase: "Writing, explore: mine raw fragments, no structure yet.",
-    fix: "set the description to: Writing step 1 (explore): collect raw fragments in one file, no structure. Then writing-shape or writing-beats.",
-  },
-  {
-    phrase: "Writing, exploit: shape raw material into an article, paragraph by paragraph.",
-    fix: "set the description to: Writing step 2 (exploit), arguing each block: shape a fragments file into an article, paragraph by paragraph. Or writing-beats.",
-  },
-  {
-    phrase: "Writing, exploit; assemble raw material into a journey of beats",
-    fix: "set the description to: Writing step 2 (exploit), picking among next beats: walk a fragments file as a journey of beats, each term grounded first. Or writing-shape.",
-  },
-  {
     phrase: "Manages stacked PRs and splits multi-part work into reviewable branches",
     skills: ["gh-stack"],
     fix: 'set the description to: "Stacked PRs with the gh-stack CLI: create, view, edit, push, submit, sync, rebase, merge or check out a stack, or split work into reviewable branches."',

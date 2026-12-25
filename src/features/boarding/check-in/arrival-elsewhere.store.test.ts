@@ -3,7 +3,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking, insertPerson } from "@/test/rows";
-import { arrivalElsewhere } from "./arrival-elsewhere.store";
+import { arrivalElsewhere, readArrivalLookup } from "./arrival-elsewhere.store";
 
 const ctx = fileScopedShopContext();
 
@@ -36,5 +36,22 @@ describe("arrivalElsewhere (fifth loop, item 12)", () => {
   it("never reads another shop's people", async () => {
     const { db } = ctx;
     expect(await arrivalElsewhere(db, crypto.randomUUID(), "Priya", nowDate())).toEqual([]);
+  });
+});
+
+describe("readArrivalLookup", () => {
+  it("answers a name with that diver's row and who else matches, and nothing without one", async () => {
+    const { db, shop } = ctx;
+    const now = nowDate();
+    const found = await readArrivalLookup(db, shop.id, "Priya Sharma", now);
+    expect(found.counterOpen).toBe(true);
+    expect(found.rows.map((row) => row.personName)).toEqual(["Priya Sharma"]);
+    expect(found.elsewhere.map((person) => person.fullName)).toEqual(["Priya Sharma"]);
+
+    expect(await readArrivalLookup(db, shop.id, "", now)).toEqual({
+      rows: [],
+      counterOpen: true,
+      elsewhere: [],
+    });
   });
 });

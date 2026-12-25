@@ -110,3 +110,25 @@ it("uses whole counts and local guidance only for lionfish, and preserves a draf
   expect(quantity).toHaveAttribute("step", "0.01");
   expect(quantity).toHaveValue(3);
 });
+
+it.each([
+  { ok: true, targetId: undefined },
+  { ok: false, reason: "stale" },
+])("keeps the chosen kind on screen after the answer %o", async (answer) => {
+  save.mockResolvedValue(answer);
+  renderStaff(
+    <ConservationActions tripId="departure">
+      <ConservationForm tripId="departure" />
+    </ConservationActions>,
+  );
+  const user = userEvent.setup();
+  const kind = screen.getByRole("combobox", { name: staff("trips.conservation.kind") });
+  await user.selectOptions(kind, "lionfish_count");
+  await user.type(screen.getByRole("spinbutton", { name: "Quantity" }), "3");
+  await user.click(screen.getByRole("button", { name: staff("trips.conservation.add") }));
+  await screen.findByText(
+    answer.ok ? staff("trips.conservation.saved") : staff("trips.conservation.errors.stale"),
+  );
+  expect(kind).toHaveValue("lionfish_count");
+  expect(screen.getByText(copy.lionfishHint)).toBeVisible();
+});

@@ -13,6 +13,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { CARD_RULES, type CardKind, type CardOfKind } from "./card-rules";
@@ -31,7 +32,7 @@ import { activeCertificationReviewerId, type CardSubject, subjectColumns } from 
 function agencyFromCourseAgency(courseAgency: string | null): CertificationAgency {
   // A course with no stated agency yields "other", the same answer an
   // unrecognised one gets — never a throw, and never a guess at PADI.
-  const normalized = (courseAgency ?? "").trim().toLowerCase();
+  const normalized = courseAgency?.trim().toLowerCase();
   return isOneOf(certificationAgency.enumValues, normalized) ? normalized : "other";
 }
 
@@ -164,7 +165,7 @@ export async function issueShopCard<K extends CardKind>(
       .limit(1);
     if (existing) return null;
     const now = nowDate();
-    const [row] = await tx
+    const inserted = await tx
       .insert(cards)
       .values({
         ...subjectColumns(input),
@@ -182,7 +183,7 @@ export async function issueShopCard<K extends CardKind>(
           : undefined),
       })
       .returning();
-    return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
+    return rule.asCard(firstRow(inserted, "the card just issued"));
   });
 }
 
@@ -210,16 +211,11 @@ async function shopIssuedCourse(
     .limit(1)
     .for("no key update");
   if (!person) return null;
-  const [trip] = await tx
-    .select({ id: trips.id, courseId: trips.courseId })
-    .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
-    .limit(1);
-  if (!trip?.courseId) return null;
   const [course] = await tx
     .select({ agency: courses.agency, isIntroCourse: courses.isIntroCourse })
-    .from(courses)
-    .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, input.shopId)))
+    .from(trips)
+    .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!course) return null;
   const [booking] = await tx

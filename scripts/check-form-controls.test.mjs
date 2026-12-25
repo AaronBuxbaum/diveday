@@ -115,14 +115,14 @@ describe("a raw submit button in a form that posts to an action", () => {
     expect(rawSubmits(source)).toEqual([]);
   });
 
-  it("honours the opt-out on the line or within three lines above", () => {
+  it("is not let off by a comment above it", () => {
     const source = lines(
       "<form action={record}>",
       "  {/* diveday:allow-raw-submit: the popup must open in the click */}",
       '  <button type="submit">Print</button>',
       "</form>",
     );
-    expect(rawSubmits(source)).toEqual([]);
+    expect(rawSubmits(source)).toHaveLength(1);
   });
 });
 

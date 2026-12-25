@@ -6,6 +6,7 @@
  * (`day.spec.ts`) does the driving and hands its findings back here.
  */
 
+import { stripVTControlCharacters } from "node:util";
 import { DAY_STATES as WORLD_DAY_STATES } from "@/features/day/world";
 
 const MINUTE_MS = 60 * 1000;
@@ -208,10 +209,8 @@ export function renderTranscript({ shopSlug, timeZone, dayStart, startedAt, fini
 
 function escapeCell(text) {
   return (
-    String(text)
-      // Playwright colours its assertion messages; a transcript is read raw.
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes are exactly what this strips.
-      .replace(/\u001b\[[0-9;]*m/g, "")
+    // Playwright colours its assertion messages; a transcript is read raw.
+    stripVTControlCharacters(String(text))
       .replace(/\r?\n/g, " ")
       // **Backslashes first, or the pipe escape below eats its own.** A
       // Playwright assertion message carries them routinely -- a regex in a

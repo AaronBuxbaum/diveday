@@ -8,7 +8,11 @@ import { controls, savedCopy } from "./section-fixtures.test-support";
 
 const t = controls().t;
 
-function roster(checkpoint: "departure" | "after_dive_1", crewPersonId?: string) {
+function roster(
+  checkpoint: "departure" | "after_dive_1",
+  crewPersonId?: string,
+  crewState: "boarded" | "not_boarded" = "not_boarded",
+) {
   const current = savedCopy().snapshot;
   const manifest = current.manifests[0];
   if (!manifest?.divers[0] || !manifest.divers[1] || !manifest.crew[0])
@@ -24,7 +28,7 @@ function roster(checkpoint: "departure" | "after_dive_1", crewPersonId?: string)
     recordedByName: "Sal",
   };
   manifest.crew[0].rollCall = {
-    state: "not_boarded",
+    state: crewState,
     occurredAt: "2026-08-01T13:00:00.000Z",
     recordedByName: "Sal",
   };
@@ -64,6 +68,12 @@ describe("ReviewRoster", () => {
       `Marcus Reed — ${missing}`,
       `Dana Divemaster — ${missing}`,
     ]);
+  });
+
+  it("reads a crew member counted aboard as boarded", () => {
+    expect(rows(roster("departure", undefined, "boarded")).at(-1)).toBe(
+      `Dana Divemaster — ${t("shared.presence.boarded")}`,
+    );
   });
 
   it("links a crew member's review to the live manifest at that checkpoint", () => {

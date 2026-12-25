@@ -199,6 +199,60 @@ describe("a counter arrival queued with no signal", () => {
     ).resolves.toEqual({ ok: false, reason: "snapshot_invalid" });
   });
 
+  it("refuses an undo whose own clocks put it outside the plausible window", async () => {
+    const { db, shop, staff, booking } = await readySeat();
+    const seat = { shopId: shop.id, bookingId: booking.id, recordedByPersonId: staff.id };
+    await expect(checkInBooking(db, seat)).resolves.toMatchObject({ ok: true });
+    await expect(
+      undoCheckInBooking(db, { ...seat, ...queued({ clientEventId: undefined }) }),
+    ).resolves.toEqual({ ok: false, reason: "snapshot_invalid" });
+  });
+
+  it("judges a reopened seat's queued arrival against the seat's earlier life too", async () => {
+    const { db, shop, staff, booking } = await readySeat();
+    const seat = { shopId: shop.id, bookingId: booking.id, recordedByPersonId: staff.id };
+    await expect(checkInBooking(db, seat)).resolves.toMatchObject({ ok: true });
+    const [earlierLife] = await db
+      .select({ seq: bookingArrivalEvents.seq, occurredAt: bookingArrivalEvents.occurredAt })
+      .from(bookingArrivalEvents)
+      .where(eq(bookingArrivalEvents.bookingId, booking.id));
+    if (!earlierLife) throw new Error("the check-in left no trail");
+    await db
+      .update(bookings)
+      .set({ arrivalTrailAfterSeq: earlierLife.seq })
+      .where(eq(bookings.id, booking.id));
+
+    const older = new Date(earlierLife.occurredAt.getTime() - 30 * MINUTE);
+    await expect(
+      checkInBooking(db, { ...seat, ...queued({ occurredAt: older }) }),
+    ).resolves.toEqual({ ok: false, reason: "newer_event_exists" });
+    const newer = new Date(earlierLife.occurredAt.getTime() + MINUTE);
+    await expect(
+      checkInBooking(db, {
+        ...seat,
+        ...queued({ occurredAt: newer }),
+        now: new Date(newer.getTime() + MINUTE),
+      }),
+    ).resolves.toEqual({ ok: true, bookingId: booking.id, personName: expect.any(String) });
+  });
+
+  it("refuses a tap about another departure in the words its door uses", async () => {
+    const { db, shop, staff, booking } = await readySeat();
+    const seat = {
+      shopId: shop.id,
+      bookingId: booking.id,
+      recordedByPersonId: staff.id,
+      expectedTripId: crypto.randomUUID(),
+    };
+    for (const act of [checkInBooking, undoCheckInBooking]) {
+      await expect(act(db, seat)).resolves.toEqual({ ok: false, reason: "not_found" });
+      await expect(act(db, { ...seat, ...queued() })).resolves.toEqual({
+        ok: false,
+        reason: "snapshot_invalid",
+      });
+    }
+  });
+
   /**
    * Two devices, one seat. The desk's own undo is recorded live at 09:00; a
    * tablet that has been out of signal since 08:00 syncs an arrival stamped
@@ -328,12 +382,14 @@ describe("a counter arrival queued with no signal", () => {
    */
   it("still applies an undo that names no arrival", async () => {
     const { db, shop, staff, booking } = await readySeat();
+    const tapped = queued({ occurredAt: new Date(nowDate().getTime() - 3 * HOUR) });
+    const undone = queued({ occurredAt: new Date(nowDate().getTime() - MINUTE) });
     await expect(
       checkInBooking(db, {
         shopId: shop.id,
         bookingId: booking.id,
         recordedByPersonId: staff.id,
-        ...queued({ occurredAt: new Date(nowDate().getTime() - 3 * HOUR) }),
+        ...tapped,
       }),
     ).resolves.toMatchObject({ ok: true });
     await expect(
@@ -341,9 +397,18 @@ describe("a counter arrival queued with no signal", () => {
         shopId: shop.id,
         bookingId: booking.id,
         recordedByPersonId: staff.id,
-        ...queued({ occurredAt: new Date(nowDate().getTime() - MINUTE) }),
+        ...undone,
       }),
     ).resolves.toMatchObject({ ok: true });
+    const trail = await db
+      .select()
+      .from(bookingArrivalEvents)
+      .where(eq(bookingArrivalEvents.bookingId, booking.id))
+      .orderBy(bookingArrivalEvents.seq);
+    expect(trail).toMatchObject([
+      { status: "arrived", ...tapped },
+      { status: "cleared", ...undone },
+    ]);
   });
 
   /** A queued tap from a device signed into another shop reaches nothing here. */
@@ -363,17 +428,22 @@ describe("a counter arrival queued with no signal", () => {
    * Every tap leaves a row, live ones included — the fact the two orderings
    * above have nothing to compare against without.
    */
-  it("records a live check-in in the same trail, marked live", async () => {
+  it("records a live check-in in the same trail, marked live, with no device evidence", async () => {
     const { db, shop, staff, booking } = await readySeat();
+    const { clientEventId, offlineSnapshotSavedAt } = queued();
     await checkInBooking(db, {
       shopId: shop.id,
       bookingId: booking.id,
       recordedByPersonId: staff.id,
+      clientEventId,
+      offlineSnapshotSavedAt,
     });
     await undoCheckInBooking(db, {
       shopId: shop.id,
       bookingId: booking.id,
       recordedByPersonId: staff.id,
+      clientEventId,
+      offlineSnapshotSavedAt,
     });
     const trail = await db
       .select()
@@ -381,7 +451,12 @@ describe("a counter arrival queued with no signal", () => {
       .where(eq(bookingArrivalEvents.bookingId, booking.id))
       .orderBy(bookingArrivalEvents.seq);
     expect(trail.map((row) => row.status)).toEqual(["arrived", "cleared"]);
-    expect(trail.every((row) => row.source === "live" && row.clientEventId === null)).toBe(true);
+    for (const row of trail)
+      expect(row).toMatchObject({
+        source: "live",
+        clientEventId: null,
+        offlineSnapshotSavedAt: null,
+      });
   });
 
   /**

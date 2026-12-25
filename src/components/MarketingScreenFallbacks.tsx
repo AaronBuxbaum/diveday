@@ -9,6 +9,7 @@ import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { WalkCursor, WalkScroll, WalkTyped } from "@/components/WalkTyped";
+import { SAMPLE } from "@/content/sample-day";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
@@ -42,9 +43,8 @@ export function AppBar({ label, inset = MOCK_INSET_X }: { label: string; inset?:
     <div
       className={`flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 border-b border-border bg-surface ${inset} py-3 text-xs text-muted`}
     >
-      {/* i18n-exempt: sample shop name used only in marketing mockups */}
       <span className="font-semibold tracking-wide whitespace-nowrap text-primary uppercase">
-        Blue Mantis Divers
+        {SAMPLE.shop}
       </span>
       <span className="whitespace-nowrap">{label}</span>
     </div>
@@ -239,8 +239,7 @@ export function FrontDeskReadinessFallback({
             </span>
           </p>
           <h3 className="mt-1 text-sm font-semibold">{t("fallback.tripName")}</h3>
-          {/* i18n-exempt: sample site, boat and crew used only in marketing mockups */}
-          <p className="text-xs text-muted">French Reef · Mantis II · Keiko Tanaka</p>
+          <p className="text-xs text-muted">{SAMPLE.tripLine}</p>
           <ReadinessBar className="mt-3" ready={readyCount} blocked={blockedCount} of={12} />
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
             <span data-walk-pop={unsigned ? undefined : ""}>

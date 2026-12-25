@@ -7,6 +7,8 @@ import { LogoMark } from "@/components/Logo";
 import { PublicShopHeaderHeight } from "@/components/PublicShopHeaderHeight";
 import { PublicShopNav, type PublicShopNavItem } from "@/components/PublicShopNav";
 import { tapTargetLinkClass } from "@/components/ui/button";
+import { RawImage } from "@/components/ui/RawImage";
+import { SHOP_WORDMARK_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { FIND_YOUR_BOOKING_PATH, publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -90,13 +92,11 @@ export function PublicShopHeader({
         <div className="device-text-public-identity flex min-w-0 flex-wrap items-center justify-between gap-x-[8px]">
           <Link
             href={publicSchedulePath(shop.slug)}
-            // diveday:allow-type-ramp: the shop name is a wordmark, not a heading
-            className={`font-brand-display flex min-h-11 max-w-full flex-auto ${shop.logoUrl ? "min-w-[calc(2rem_+_8px_+_2em)]" : "min-w-11"} items-center gap-[8px] text-lg font-semibold tracking-tight`}
+            className={`font-brand-display flex min-h-11 max-w-full flex-auto ${shop.logoUrl ? "min-w-[calc(2rem_+_8px_+_2em)]" : "min-w-11"} items-center gap-[8px] ${SHOP_WORDMARK_CLASS}`}
           >
             {/* The shop's logo is the nav's mark beside its name; it stood as an orphan tile beside the hero. */}
             {shop.logoUrl ? (
-              // biome-ignore lint/performance/noImgElement: dynamic user-uploaded logo
-              <img
+              <RawImage
                 src={shop.logoUrl}
                 alt=""
                 className="size-8 shrink-0 rounded-inset border border-border bg-surface object-cover"

@@ -80,6 +80,7 @@ export function RowMenu({
   }, [setOpen]);
   useMenuDismissal({ open, close, inside: [rootRef], returnFocus: triggerRef });
   const panelRef = useRef<HTMLDivElement>(null);
+  const placePanel = useRef(() => {});
   const [upward, setUpward] = useState(false);
   const openedUpward = useRef(false);
   const [inlineEnd, setInlineEnd] = useState(0);
@@ -88,7 +89,6 @@ export function RowMenu({
   // Measured before paint, so a list near the foot never flashes downward
   // first. The tab bar is fixed over the foot below `lg` (`--tabbar-h`), and a
   // list that opened under it would hide its last act — Delete, on the Inbox.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the panel's content can change its height
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) {
@@ -125,7 +125,7 @@ export function RowMenu({
       );
       setInlineEnd(rtl ? containedLeft - root.left : root.right - containedLeft - width);
     };
-    positionPanel();
+    placePanel.current = positionPanel;
     // A scroll moves the "⋯" against the fixed tab bar as surely as a resize
     // does: a list that opened downward mid-page slid under the bar as the
     // reader scrolled on, hiding every act but the last
@@ -141,8 +141,10 @@ export function RowMenu({
       window.removeEventListener("resize", positionPanel);
       window.removeEventListener("scroll", positionPanel, scrollOptions);
       observer?.disconnect();
+      placePanel.current = () => {};
     };
-  }, [open, children]);
+  }, [open]);
+  useLayoutEffect(() => placePanel.current());
 
   // The first act takes focus as the list opens, so a keyboard reader lands in
   // the list they opened, and Escape hands it back to the "⋯".

@@ -1,14 +1,8 @@
-import {
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useMemo, useReducer, useRef, useState } from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import type { FormDraftProps } from "@/components/FormDraft";
+import { useFillForm } from "@/components/use-fill-form";
+import { useNewestAnswer } from "@/components/use-newest-answer";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { diveDraftReducer, openingDiveDraft } from "./add-panel-dives";
 import { crewAboard, type PatternFill, patternFillReducer } from "./add-panel-pattern";
@@ -21,6 +15,8 @@ import type {
   BuilderTideWindowInput,
   DiveMode,
 } from "./builder-types";
+
+export const OPENING_TIMES = { startTime: "08:30", endTime: "12:30" };
 
 /**
  * **What the add panel holds while a departure is being written** — the disclosure, the controlled
@@ -79,16 +75,14 @@ export function useAddPanel({
     { startExpanded, siteId: initialSite?.id ?? "" },
     openingDiveDraft,
   );
-  /** The departure's date, mirrored so the repeat fieldset can seed its weekday. */
-  const [startDate, setStartDate] = useState(dateIso);
-
-  /** The quick row's site select: always mounted, so the effect reaches the form through it. */
-  const tideAnchor = useRef<HTMLSelectElement>(null);
+  /** When it leaves, mirrored so the repeat fieldset can seed its weekday and the tide its hour. */
+  const [start, setStart] = useState({ date: dateIso, time: OPENING_TIMES.startTime });
   const tideLine = useSiteTide({
     loadTideWindow,
     diveSiteId: dives.siteId,
-    startDate,
-    anchor: tideAnchor,
+    date: start.date,
+    startTime: start.time,
+    diveMode,
   });
   const weekday = useWeekdayPattern({
     locale,
@@ -116,10 +110,10 @@ export function useAddPanel({
     setDiveSiteId: (siteId: string) => changeDives({ type: "sited", siteId }),
     diveSeed: dives.seed,
     toggleExpanded: () => changeDives({ type: "toggled" }),
-    startDate,
-    setStartDate,
+    startDate: start.date,
+    setStartDate: (date: string) => setStart((current) => ({ ...current, date })),
+    setStartTime: (time: string) => setStart((current) => ({ ...current, time })),
     tideLine,
-    tideAnchor,
     ...weekday,
   };
 }
@@ -131,58 +125,20 @@ export function useAddPanel({
  */
 function useSiteTide({
   loadTideWindow,
-  diveSiteId,
-  startDate,
-  anchor,
-}: {
+  ...departure
+}: BuilderTideWindowInput & {
   loadTideWindow?: (input: BuilderTideWindowInput) => Promise<string | null>;
-  diveSiteId: string;
-  startDate: string;
-  anchor: RefObject<HTMLSelectElement | null>;
 }) {
-  const [tideLine, setTideLine] = useState<string | null>(null);
-  // Both server reads in this file arrive as fresh functions on every refresh of the route.
-  const canAskTide = loadTideWindow !== undefined;
-  const askTide = useEffectEvent((input: BuilderTideWindowInput) =>
-    loadTideWindow ? loadTideWindow(input) : Promise.resolve(null),
-  );
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!canAskTide || !diveSiteId) {
-      setTideLine(null);
-      return;
-    }
-    const form = anchor.current?.form ?? null;
-    let live = true;
-    // Typing a time fires `change` per keystroke-committed box, so two asks can be in flight at
-    // once and the network decides which lands last.
-    let latest = 0;
-    const ask = () => {
-      const fields = form ? new FormData(form) : null;
-      latest += 1;
-      const asked = latest;
-      void askTide({
-        diveSiteId,
-        date: startDate,
-        startTime: String(fields?.get("startTime") ?? ""),
-        diveMode: String(fields?.get("diveMode") ?? "boat"),
-      }).then(
-        (line) => {
-          if (live && asked === latest) setTideLine(line);
-        },
-        () => {
-          if (live && asked === latest) setTideLine(null);
-        },
-      );
-    };
-    ask();
-    form?.addEventListener("change", ask);
-    return () => {
-      live = false;
-      form?.removeEventListener("change", ask);
-    };
-  }, [canAskTide, diveSiteId, startDate, anchor]);
-  return tideLine;
+  const { diveSiteId, date, startTime, diveMode } = departure;
+  const [tide, setTide] = useState<{ diveSiteId: string; line: string | null } | null>(null);
+  useNewestAnswer({
+    question:
+      loadTideWindow && diveSiteId ? [diveSiteId, date, startTime, diveMode].join("|") : null,
+    ask: async () => loadTideWindow?.(departure) ?? null,
+    onAnswer: (line) => setTide({ diveSiteId, line }),
+    onFailure: () => setTide(null),
+  });
+  return tide?.diveSiteId === diveSiteId ? tide.line : null;
 }
 
 /** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
@@ -202,9 +158,6 @@ function useWeekdayPattern({
   plain: boolean;
   openingMode: DiveMode;
 }) {
-  const askPattern = useEffectEvent((date: string) =>
-    loadPattern ? loadPattern(date) : Promise.resolve(null),
-  );
   // The form is `FieldGrid as="form"`, which takes no ref; the anchor below is
   // its first child, and `closest("form")` is the form.
   const patternAnchor = useRef<HTMLSpanElement>(null);
@@ -215,33 +168,24 @@ function useWeekdayPattern({
   const markPatternEdited = () => {
     patternEdited.current = true;
   };
-  const canAskPattern = loadPattern !== undefined;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!plain || !canAskPattern) return;
-    let live = true;
-    void askPattern(dateIso).then((found) => {
-      if (live && found) changeFill({ type: "found", pattern: found });
-    });
-    return () => {
-      live = false;
-    };
-  }, [plain, canAskPattern, dateIso]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const element = patternAnchor.current?.closest("form");
-    if (fill.at !== "found" || !options || !element || patternEdited.current) return;
-    applyFormFields(element, fill.pattern.fields);
-    changeFill({ type: "filled" });
-  }, [fill, options]);
+  useNewestAnswer({
+    question: plain && loadPattern ? dateIso : null,
+    ask: async () => loadPattern?.(dateIso) ?? null,
+    onAnswer: (found) => {
+      if (found) changeFill({ type: "found", pattern: found });
+    },
+  });
+  useFillForm(patternAnchor, fill.at === "found" && options ? fill.pattern.fields : null, {
+    unless: () => patternEdited.current,
+    onFilled: () => changeFill({ type: "filled" }),
+  });
   const pattern = fill.at === "filled" ? fill.pattern : null;
   const startBlank = () => {
     const element = ownForm();
     if (element) {
       applyFormFields(element, {
         ...Object.fromEntries(Object.keys(pattern?.fields ?? {}).map((name) => [name, ""])),
-        startTime: "08:30",
-        endTime: "12:30",
+        ...OPENING_TIMES,
         capacity: "12",
         diveMode: openingMode,
         lensId: "",

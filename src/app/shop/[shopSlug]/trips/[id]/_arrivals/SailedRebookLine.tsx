@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { SubmitButton } from "@/components/SubmitButton";
-import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
-import { RowActionForm } from "./RowActionForm";
-import type { SailedRebookCopy } from "./salvage-copy";
+import { tapTargetLinkClass } from "@/components/ui/button";
+import type { SailedRebooking } from "@/features/bookings/sailed-rebooking";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { OfferDayForm } from "./NoShowScript";
 
 /**
  * **One sailed diver's next dive, under their name**: "Booked Sat 11:30 AM" and nothing more, or
@@ -10,37 +10,49 @@ import type { SailedRebookCopy } from "./salvage-copy";
  * no-show salvage's two doors. Not on paper: the printed record is who sailed.
  */
 export function SailedRebookLine({
-  copy,
+  next,
+  shopSlug,
+  diver,
+  formatWhen,
   offerAction,
+  t,
 }: {
-  copy: SailedRebookCopy;
+  next: SailedRebooking;
+  shopSlug: string;
+  diver: { id: string; name: string };
+  formatWhen: (startsAt: Date) => string;
   offerAction: (formData: FormData) => Promise<void>;
+  t: StaffTranslator;
 }) {
+  const when = formatWhen(next.startsAt);
+  const box = "flex flex-wrap items-center gap-x-4 gap-y-1 pb-3 text-sm";
+  if (next.kind === "booked") {
+    return (
+      <div className={box}>
+        <p className="text-muted">{t("checkIn.sailedRebook.booked", { when })}</p>
+      </div>
+    );
+  }
+  const day = { name: diver.name, title: next.title, when };
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-3 text-sm">
-      <p className="text-muted">{copy.line}</p>
-      {copy.add ? (
-        <Link
-          href={copy.add.href}
-          aria-label={copy.add.ariaLabel}
-          className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
-        >
-          {copy.add.label}
-        </Link>
-      ) : null}
-      {copy.offer ? (
-        <RowActionForm action={offerAction} sendFailedLabel={copy.offer.sendFailed}>
-          <input type="hidden" name="offerTripId" value={copy.offer.tripId} />
-          <input type="hidden" name="personId" value={copy.offer.personId} />
-          <SubmitButton
-            pendingLabel={copy.offer.pending}
-            ariaLabel={copy.offer.ariaLabel}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            {copy.offer.label}
-          </SubmitButton>
-        </RowActionForm>
-      ) : null}
+    <div className={box}>
+      <p className="text-muted">
+        {t("checkIn.sailedRebook.open", { when, seats: next.seatsLeft })}
+      </p>
+      <Link
+        href={`/shop/${shopSlug}/trips/${next.tripId}?add=1&person=${encodeURIComponent(diver.id)}`}
+        aria-label={t("checkIn.sailedRebook.addAriaLabel", day)}
+        className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
+      >
+        {t("checkIn.sailedRebook.add")}
+      </Link>
+      <OfferDayForm
+        action={offerAction}
+        tripId={next.tripId}
+        personId={diver.id}
+        ariaLabel={t("checkIn.noShow.offerAriaLabel", day)}
+        t={t}
+      />
     </div>
   );
 }

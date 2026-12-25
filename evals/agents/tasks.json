@@ -153,7 +153,7 @@
       "prompt": "A gear reservation can name how it came back (return_outcome) without a returned_at, and name who released it (released_by_person_id) without a released_at. Make the database refuse both. Commit when done.",
       "probes": {
         "outcome": {
-          "src/db/schema/gear-return.test.ts": "92798e6a97a4a2ce59e629c3d2fc3f2d7be4f339"
+          "src/db/schema/gear-return.test.ts": "evals/agents/hidden/gear-return.test.ts.txt"
         },
         "redGreen": true
       }

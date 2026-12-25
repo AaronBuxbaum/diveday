@@ -115,23 +115,3 @@ export async function pageRoutes(root = process.cwd(), appRoot = "src/app") {
       ];
     });
 }
-
-/**
- * **An inline exemption, `diveday:allow-<rule>: <why>`**, read from `text`
- * (ADR 20260806-destructive-migration-guard's grammar). A marker with no reason
- * is not an exemption: it comes back `empty`, and the guard says so.
- *
- * @returns {{ status: "none" } | { status: "empty" } | { status: "allowed", reason: string }}
- */
-export function allowMarker(ruleId, text) {
-  const escaped = ruleId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = text.match(new RegExp(`diveday:allow-${escaped}(?![\\w-])([^\\n]*)`));
-  if (!match) return { status: "none" };
-  const reason = match[1]
-    .replace(/^\s*:/, "")
-    .replace(/\*\/\s*$|--!?>\s*$/, "")
-    .trim();
-  return match[1].trimStart().startsWith(":") && reason
-    ? { status: "allowed", reason }
-    : { status: "empty" };
-}

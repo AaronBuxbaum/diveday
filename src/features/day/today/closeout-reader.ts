@@ -110,7 +110,7 @@ function closeoutTripRows(
       and(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        // diveday:allow-rehearsal: Today keeps a rehearsal in the water on its spine; a past day does not.
+        // Today keeps a rehearsal in the water on its spine; a past day does not.
         ...(options.rehearsals === false ? [notRehearsal(trips)] : []),
         ...(options.tripId ? [eq(trips.id, options.tripId)] : []),
         gte(trips.startsAt, bounds.from),

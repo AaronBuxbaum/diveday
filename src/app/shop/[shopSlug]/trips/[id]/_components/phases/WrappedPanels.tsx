@@ -28,12 +28,10 @@ import {
   REMEDY_ACTION,
   TripCard,
 } from "../trip-ink";
-import type { WaterStanding } from "../water-standing";
+import type { WaterStanding, WaterStop } from "../water-standing";
 import type { CloseOutItem } from "../wrapped-close-out";
 import type { WrappedRecords } from "../wrapped-records";
-
-// copy-type-ok: there when the rule was set
-type Words = { locale: string; timeZone: string; t: StaffTranslator };
+import type { PanelReader } from "./panel-reader";
 
 function listOf(locale: string, items: readonly string[]): string {
   return cachedListFormat(locale, { style: "long", type: "conjunction" }).format(items);
@@ -53,7 +51,7 @@ export function CloseOutCard({
   notMadeDive?: number | null;
   shopSlug: string;
   tripId: string;
-} & Omit<Words, "timeZone">) {
+} & Omit<PanelReader, "timeZone">) {
   if (items.length === 0) return null;
   const trip = (...rest: string[]) => shopPath(shopSlug, "trips", tripId, ...rest);
   const row = (
@@ -225,12 +223,118 @@ export function IncidentsLine({
   );
 }
 
+function diveFact(
+  stop: Extract<WaterStop, { kind: "dive" }>,
+  {
+    depth,
+    mayUndoNotMade,
+    tripId,
+    locale,
+    timeZone,
+    t,
+  }: PanelReader & {
+    depth: (meters: number) => string;
+    mayUndoNotMade: boolean;
+    tripId: string;
+  },
+): Fact {
+  const { logged, count } = stop;
+  const value = [
+    stop.site,
+    logged?.enteredAt && logged.exitedAt
+      ? formatTimeRange(logged.enteredAt, logged.exitedAt, locale, timeZone)
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // Recorded not made: its own value, with who and when beneath, never as a count.
+  const notMade = count ? null : (stop.notMade ?? null);
+  const detail = [
+    notMade
+      ? t("trips.clock.wrapped.notMadeBy", {
+          name: notMade.by,
+          // A record from another day names it, so yesterday's never reads
+          // as this morning's (a page read the day after, a liveaboard).
+          time:
+            calendarDateInTimezone(notMade.at, timeZone) ===
+            calendarDateInTimezone(nowDate(), timeZone)
+              ? formatTime(notMade.at, locale, timeZone)
+              : formatWeekdayTime(notMade.at, locale, timeZone),
+        })
+      : null,
+    count || notMade ? null : t("trips.clock.wrapped.notCounted"),
+    logged || !value || notMade ? null : t("trips.clock.wrapped.notLogged"),
+    logged?.maxDepthMeters != null
+      ? t("trips.clock.wrapped.deepest", { depth: depth(logged.maxDepthMeters) })
+      : null,
+    count?.complete && count.at
+      ? t("trips.clock.wrapped.countedBack", { time: formatTime(count.at, locale, timeZone) })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    key: `dive-${stop.dive}`,
+    label: t("trips.clock.water.dive", { dive: stop.dive }),
+    value: notMade
+      ? t("trips.clock.wrapped.notMade")
+      : value || (logged ? t("trips.clock.wrapped.none") : t("trips.clock.wrapped.notLogged")),
+    detail: detail || null,
+    action:
+      notMade && mayUndoNotMade ? (
+        <form action={undoDiveNotMadeAction.bind(null, tripId)}>
+          <input type="hidden" name="dive" value={stop.dive} />
+          <SubmitButton pendingLabel={t("words.busy.saving")} className={LINK}>
+            {t("trips.clock.wrapped.notMadeUndo")}
+          </SubmitButton>
+        </form>
+      ) : null,
+  };
+}
+
+function aboardFacts(
+  records: WrappedRecords | undefined,
+  { shopSlug, tripId, t }: { shopSlug: string; tripId: string; t: StaffTranslator },
+): Fact[] {
+  if (!records) return [];
+  const rows: Fact[] = [];
+  if (records.seen) {
+    const { dive } = records.seen;
+    rows.push({
+      key: "seen",
+      label: t("trips.clock.wrapped.seen"),
+      value: t("trips.clock.wrapped.species", { count: records.seen.species }),
+      action: (
+        <Link
+          href={`${shopPath(shopSlug, "trips", tripId, "manifest")}${dive ? `?checkpoint=after_dive_${dive}` : ""}`}
+          className={LINK}
+        >
+          {t("trips.clock.water.openRollCall")}
+        </Link>
+      ),
+    });
+  }
+  if (records.leftAboard) {
+    rows.push({
+      key: "leftAboard",
+      label: t("desk.lostFound.heading"),
+      value: t("trips.clock.wrapped.items", { count: records.leftAboard.count }),
+      // Under More, which opens for it.
+      action: (
+        <a href="#found-aboard" className={LINK}>
+          {t("trips.about.view")}
+        </a>
+      ),
+    });
+  }
+  return rows;
+}
+
 /**
  * **What happened**, one block: each dive as recorded (site, times, deepest, when its count
  * closed), opening in place to its log once its count has begun; then the incident reports,
  * no-shows and turn-aways.
  */
-// length-ok: over the limit when the rule was set
 export function WhatHappenedCard({
   standing,
   depth,
@@ -261,68 +365,19 @@ export function WhatHappenedCard({
   mayUndoNotMade?: boolean;
   shopSlug: string;
   tripId: string;
-} & Words) {
+} & PanelReader) {
   const none = t("trips.clock.wrapped.none");
+  const dives = standing.timeline.flatMap((stop) =>
+    stop.kind === "dive"
+      ? [
+          {
+            dive: stop.dive,
+            row: diveFact(stop, { depth, mayUndoNotMade, tripId, locale, timeZone, t }),
+          },
+        ]
+      : [],
+  );
   const rows: Fact[] = [];
-  const dives: { dive: number; row: (typeof rows)[number] }[] = [];
-  for (const stop of standing.timeline) {
-    if (stop.kind !== "dive") continue;
-    const { logged, count } = stop;
-    const value = [
-      stop.site,
-      logged?.enteredAt && logged.exitedAt
-        ? formatTimeRange(logged.enteredAt, logged.exitedAt, locale, timeZone)
-        : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    // Recorded not made: its own value, with who and when beneath, never as a count.
-    const notMade = count ? null : (stop.notMade ?? null);
-    const detail = [
-      notMade
-        ? t("trips.clock.wrapped.notMadeBy", {
-            name: notMade.by,
-            // A record from another day names it, so yesterday's never reads
-            // as this morning's (a page read the day after, a liveaboard).
-            time:
-              calendarDateInTimezone(notMade.at, timeZone) ===
-              calendarDateInTimezone(nowDate(), timeZone)
-                ? formatTime(notMade.at, locale, timeZone)
-                : formatWeekdayTime(notMade.at, locale, timeZone),
-          })
-        : null,
-      count || notMade ? null : t("trips.clock.wrapped.notCounted"),
-      logged || !value || notMade ? null : t("trips.clock.wrapped.notLogged"),
-      logged?.maxDepthMeters != null
-        ? t("trips.clock.wrapped.deepest", { depth: depth(logged.maxDepthMeters) })
-        : null,
-      count?.complete && count.at
-        ? t("trips.clock.wrapped.countedBack", { time: formatTime(count.at, locale, timeZone) })
-        : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    dives.push({
-      dive: stop.dive,
-      row: {
-        key: `dive-${stop.dive}`,
-        label: t("trips.clock.water.dive", { dive: stop.dive }),
-        value: notMade
-          ? t("trips.clock.wrapped.notMade")
-          : value || (logged ? none : t("trips.clock.wrapped.notLogged")),
-        detail: detail || null,
-        action:
-          notMade && mayUndoNotMade ? (
-            <form action={undoDiveNotMadeAction.bind(null, tripId)}>
-              <input type="hidden" name="dive" value={stop.dive} />
-              <SubmitButton pendingLabel={t("words.busy.saving")} className={LINK}>
-                {t("trips.clock.wrapped.notMadeUndo")}
-              </SubmitButton>
-            </form>
-          ) : null,
-      },
-    });
-  }
   if (incidents.reports.length > 0) {
     rows.push({
       key: "incidents",
@@ -343,35 +398,7 @@ export function WhatHappenedCard({
       value: listOf(locale, turnedAway),
     });
   }
-  if (records?.seen) {
-    const { dive } = records.seen;
-    rows.push({
-      key: "seen",
-      label: t("trips.clock.wrapped.seen"),
-      value: t("trips.clock.wrapped.species", { count: records.seen.species }),
-      action: (
-        <Link
-          href={`${shopPath(shopSlug, "trips", tripId, "manifest")}${dive ? `?checkpoint=after_dive_${dive}` : ""}`}
-          className={LINK}
-        >
-          {t("trips.clock.water.openRollCall")}
-        </Link>
-      ),
-    });
-  }
-  if (records?.leftAboard) {
-    rows.push({
-      key: "leftAboard",
-      label: t("desk.lostFound.heading"),
-      value: t("trips.clock.wrapped.items", { count: records.leftAboard.count }),
-      // Under More, which opens for it.
-      action: (
-        <a href="#found-aboard" className={LINK}>
-          {t("trips.about.view")}
-        </a>
-      ),
-    });
-  }
+  rows.push(...aboardFacts(records, { shopSlug, tripId, t }));
   return (
     <TripCard
       heading={t("trips.clock.wrapped.whatHappened")}
@@ -414,7 +441,7 @@ export function MoneyCard({
   cancelled,
   locale,
   t,
-}: { money: TripMoney; cancelled: boolean } & Omit<Words, "timeZone">) {
+}: { money: TripMoney; cancelled: boolean } & Omit<PanelReader, "timeZone">) {
   const amount = (cents: number) => formatMoneyCents(cents, money.currency, locale);
   // A trip that never sailed owes the shop nothing and rented nothing: what
   // came in is what its refunds are about (the call-off record holds them).

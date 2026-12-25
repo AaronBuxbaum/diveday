@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CALENDAR_DATE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** What a day holds, in the four kinds the strip draws as dots. */
@@ -16,8 +17,6 @@ export type StripDay = {
 };
 
 const DOT = "size-2 rounded-full";
-// diveday:allow-type-ramp: a date numeral in a calendar cell, not a heading
-const NUMERAL = "text-lg font-semibold tabular-nums";
 
 /** One dot per kind a day holds, so a day reads as busy, away or short-handed before it is opened. */
 function Dots({ day }: { day: StripDay }) {
@@ -74,7 +73,7 @@ export function StaffingWeekStrip({
                   <span className="text-xs font-semibold uppercase tracking-wide text-muted">
                     {day.weekday}
                   </span>
-                  <span className={`${NUMERAL} ${day.isToday ? "text-primary" : ""}`}>
+                  <span className={`${CALENDAR_DATE_CLASS} ${day.isToday ? "text-primary" : ""}`}>
                     {day.day}
                   </span>
                   <span className="sr-only">

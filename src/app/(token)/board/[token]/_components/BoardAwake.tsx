@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BOARD_NOTICE_CLASS } from "@/components/ui/typography";
 import { useAfterDelay } from "@/components/use-after-delay";
 import { useInterval } from "@/components/use-interval";
 import { useScreenAwake } from "@/components/use-screen-awake";
@@ -37,8 +38,7 @@ function BehindNotice({ stale }: { stale: string }) {
   const [behind, setBehind] = useState(false);
   useAfterDelay(!behind, STALE_AFTER_MS, () => setBehind(true));
   return behind ? (
-    // diveday:allow-type-ramp: a lobby screen read from across the room
-    <p className="bg-warning-tint px-4 py-3 text-center text-xl font-bold text-warning sm:text-2xl">
+    <p className={`bg-warning-tint px-4 py-3 text-center text-warning ${BOARD_NOTICE_CLASS}`}>
       {stale}
     </p>
   ) : null;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
+import { useHydrated } from "@/components/use-hydrated";
 
 /**
  * The eyebrow's rung, spelled here rather than imported from `ShopPageHeader`:
@@ -39,6 +40,7 @@ export function DemoStartStrip({
   onDismiss: () => void;
 }) {
   const [dismissed, setDismissed] = useState(false);
+  const hydrated = useHydrated();
   if (dismissed || dismissedOnShop) return null;
   return (
     <section
@@ -51,6 +53,7 @@ export function DemoStartStrip({
         <button
           type="button"
           aria-label={copy.dismissStarts}
+          disabled={!hydrated}
           className={buttonClass({ variant: "ghost", size: "icon-sm" })}
           onClick={() => {
             setDismissed(true);
@@ -65,7 +68,7 @@ export function DemoStartStrip({
           <button
             key={choice.id}
             type="button"
-            disabled={pending}
+            disabled={pending || !hydrated}
             className={buttonClass({
               variant: "secondary",
               size: "sm",

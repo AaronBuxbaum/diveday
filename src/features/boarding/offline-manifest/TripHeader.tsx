@@ -33,15 +33,10 @@ export function OfflineTripHeader({
           chip.kind === "connectivity" ? (
             <ConnectivityStatus
               offlineLabel={t("shared.connectivity.offlineWithCopy")}
-              unanswered={
-                // mutation-ok: online, this chip is drawn only when the site did not answer
-                servedWithoutAnswer
-                  ? {
-                      label: t("shared.connectivity.unansweredWithCopy"),
-                      title: t("shared.connectivity.unansweredTitle"),
-                    }
-                  : undefined
-              }
+              unanswered={{
+                label: t("shared.connectivity.unansweredWithCopy"),
+                title: t("shared.connectivity.unansweredTitle"),
+              }}
               copy={{
                 online: t("shared.connectivity.online"),
                 onlineTitle: t("shared.connectivity.onlineTitle"),

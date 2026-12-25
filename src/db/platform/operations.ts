@@ -745,18 +745,16 @@ export async function pagedDiverActivity(
       if (!usable) return 0;
       const [row] = await db
         .select({ count: count() })
-        // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
         .from(activityEvents)
-        .where(theirs);
+        .where(and(eq(activityEvents.shopId, shopId), theirs));
       return row?.count ?? 0;
     },
     fetchRows: async (offset, limit) =>
       usable
         ? await db
             .select()
-            // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
             .from(activityEvents)
-            .where(theirs)
+            .where(and(eq(activityEvents.shopId, shopId), theirs))
             .orderBy(desc(activityEvents.occurredAt), desc(activityEvents.seq))
             .limit(limit)
             .offset(offset)

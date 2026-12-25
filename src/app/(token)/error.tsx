@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /**
  * **One backstop for every page a link opens** (claim, confirm-contact, invite, ready,
@@ -10,7 +10,7 @@ import { ErrorPage } from "@/components/ErrorPage";
  * namespace `./layout.tsx` mounts above this boundary (ADR 20260803-error-boundary-copy-bridge).
  */
 export default function TokenError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage title={t("title")} body={t("bodyDone")} resetLabel={t("tryAgain")} onReset={reset} />
   );

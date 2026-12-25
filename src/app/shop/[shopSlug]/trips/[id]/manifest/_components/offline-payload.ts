@@ -4,7 +4,7 @@ import type {
 } from "@/db/boarding/pre-departure-check";
 import type { readOfflineManifestRoster } from "@/features/boarding/offline-manifest-snapshots";
 import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
-import { depthWarningText } from "@/i18n/depth-labels";
+import { savedCopyDepthText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type OfflineManifestShop, serializeManifests } from "@/lib/boarding/offline-manifests";
@@ -71,10 +71,7 @@ export function offlineManifestPayload({
           };
         }),
       },
-      resolveJuniorAdvisory: (advisory) =>
-        advisory.params.verificationReasons?.length
-          ? t("shared.offlineManifest.juniorCheckRequired")
-          : depthWarningText(t, advisory),
+      resolveJuniorAdvisory: (advisory) => savedCopyDepthText(t, advisory),
     }),
     ...(boundaries ? { rollCallDayBoundaries: boundaries } : {}),
     rollCallMeetingDays: meetingWindows?.map((day) => ({

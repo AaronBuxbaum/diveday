@@ -107,12 +107,13 @@ function dayBoundaries(marks: DayMarks): SQL {
 
 /**
  * **The meeting day a roll-call result belongs to** (0-based, `rollCallDayOf`
- * in SQL): the day selected at capture. Absent retained multi-day context
- * remains -1; capture timestamps never assign it. One-day departures use 0.
+ * in SQL): the day selected at capture, else 0 on a one-day departure and -1 on a longer
+ * one. `thisTrip` is nested to keep its column's table name: bare, `trip_id` binds to "d".
  */
 export function rollCallDayIndex(marks: DayMarks): SQL<number> {
+  const thisTrip = sql`d.trip_id = ${marks.tripId}`;
   return sql`coalesce(${marks.meetingDay}, case when
-    (select count(*) from ${tripScheduleDays} d where d.trip_id = ${marks.tripId}) > 1
+    (select count(*) from ${tripScheduleDays} d where ${thisTrip}) > 1
     then -1 else 0 end)`.mapWith(asInteger);
 }
 
