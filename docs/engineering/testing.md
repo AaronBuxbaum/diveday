@@ -232,7 +232,7 @@ and is printed. Both run in about four seconds.
 `src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.model.test.ts` walks one $120 seat
 through the real roster payment action (seven hand marks, by an owner and by a captain) and the
 real webhook writer (`setBookingPaymentIfNotFinal`, an online charge and an online deposit), four
-moves deep. The walk runs as three tests, each taking a third of the first moves and then any move,
+moves deep. The walk runs as seven tests, one for each first hand mark and then any move,
 so that each finishes well inside its time limit; the test file holds each one's counts. A ledger kept beside the walk counts money in
 and money back, and every step must keep the row's held money at or under what came in less what
 went back, never below zero, the manual part inside the whole; a captain never lands a write-off

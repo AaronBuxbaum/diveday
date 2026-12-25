@@ -46,7 +46,7 @@ export async function tellOwnersPaymentsRestricted(
     if (!shop) return { status: "no_shop", sent: 0 };
     // A demo's owner address is anybody's, and its account is test mode.
     if (shop.isDemo) return { status: "demo", sent: 0 };
-    const origin = input.origin ?? publicAppUrl();
+    const { origin = publicAppUrl() } = input;
 
     const owners = await db
       .selectDistinct({
