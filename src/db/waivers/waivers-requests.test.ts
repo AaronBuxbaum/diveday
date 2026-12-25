@@ -1,10 +1,17 @@
 import { and, eq, getTableColumns, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
+import {
+  bookings,
+  capabilities,
+  peopleWithRemoved,
+  waiverRecords,
+  waiverTemplates,
+} from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   clearAnswers,
@@ -13,7 +20,8 @@ import {
   recordMedicalEvaluationForShop,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken, threadWaiverKey } from "./waivers-completion";
+import { getWaiverForToken, threadWaiverKey } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   hasLivePersonWaiverRequest,
   issueWaiverRequest,
@@ -567,5 +575,24 @@ describe("issuing for a shop with no current release", () => {
       .from(waiverRecords)
       .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.bookingId, booking.id)));
     expect(records).toEqual([]);
+  });
+
+  it("hands back no key for a seat given up, or a link revoked, as the release opens", async () => {
+    const { db, shop, booking, person } = await waiverContext();
+    const seatGone = withRacingStatement(
+      db,
+      /^select "waiver_records"."id", "waiver_records"."status", "waiver_records"."template_id"/,
+      (executor) =>
+        executor.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id)),
+    );
+    expect(
+      await issueWaiverRequest(seatGone, { shopId: shop.id, bookingId: booking.id, now }),
+    ).toEqual({ ok: false, reason: "booking_not_found" });
+    const revoked = withRacingStatement(db, / from "capabilities"/, (executor) =>
+      executor.update(capabilities).set({ revokedAt: now }),
+    );
+    expect(
+      await issueWaiverRequest(revoked, { shopId: shop.id, personId: person.id, now }),
+    ).toEqual({ ok: false, reason: "person_not_found" });
   });
 });

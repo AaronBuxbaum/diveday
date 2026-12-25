@@ -3,10 +3,8 @@ import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages
 import type { DiverLocale } from "@/i18n/settings";
 import type { ArrivalStatus } from "@/lib/boarding/arrival";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import type {
-  OfflineManifestEnvelope,
-  OfflineRollCallResult,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { OfflineStatement } from "./queue-roll-call";
 
@@ -19,6 +17,8 @@ export type OfflineRecordReceipt = {
 };
 
 export type RollCallRefusal = { ok: false; message: ReactNode };
+
+export type RecordOutcome = OfflineRecordReceipt | RollCallRefusal | false;
 
 export type LivePerson = {
   photoPath?: string | null;
@@ -52,7 +52,7 @@ export type OfflineTripControls = {
   refusedTaps?: ReadonlySet<string>;
   message: string;
   /** Opened by the worker because DiveDay did not answer: never worded as live or current. */
-  servedWithoutAnswer: boolean;
+  servedWithoutAnswer?: boolean;
   copyCaveat: CopyCaveat;
   /** Offered once DiveDay answers in time and nothing waits to send; never followed. */
   liveOffer: string | null;
@@ -68,10 +68,9 @@ export type OfflineTripControls = {
     subject: { bookingId: string } | { crewPersonId: string },
     statement: OfflineStatement,
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
-    // biome-ignore lint/suspicious/noConfusingVoidType: A callback without a confirmed outcome must never produce a receipt.
-  ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | void>;
+  ) => Promise<RecordOutcome> | Promise<void>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
-  reviewTenant?: () => Promise<{ shopSlug: string; round: number } | null>;
+  reviewTenant?: () => Promise<{ shopSlug: string; round: number }>;
   onReviewEnvelope?: (envelope: OfflineManifestEnvelope) => void;
 };

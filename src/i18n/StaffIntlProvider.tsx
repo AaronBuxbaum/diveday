@@ -1,7 +1,7 @@
-import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { nowDate } from "@/lib/time/clock";
+import { parseStaffWords } from "./parse-staff-words";
 import { pickStaffMessages, type StaffMessagePath } from "./pick-staff-messages";
+import { StaffWordsProvider } from "./StaffWordsProvider";
 import { toDiverLocale } from "./settings";
 import { staffMessagesFor } from "./staff-messages";
 
@@ -10,7 +10,7 @@ import { staffMessagesFor } from "./staff-messages";
  * `useStaffTranslations()` (ADR 20260811-staff-copy-provider): a file (`calendar`), a section
  * (`schedule.builder`) or one message (`words.busy.adding`). All of it is serialized into the page,
  * so name the smallest that covers the subtree; `pnpm check:repo intl-providers` refuses a short list.
- * Every config prop is explicit, for `DiverIntlProvider`'s reason.
+ * The words travel already parsed (ADR 20261224-staff-words-parsed-on-the-server).
  */
 export function StaffIntlProvider({
   locale,
@@ -25,14 +25,12 @@ export function StaffIntlProvider({
 }) {
   const resolved = toDiverLocale(locale);
   return (
-    <NextIntlClientProvider
+    <StaffWordsProvider
       locale={resolved}
-      messages={pickStaffMessages(staffMessagesFor(resolved), namespaces)}
       timeZone={timeZone}
-      now={nowDate()}
-      formats={{}}
+      words={parseStaffWords(pickStaffMessages(staffMessagesFor(resolved), namespaces))}
     >
       {children}
-    </NextIntlClientProvider>
+    </StaffWordsProvider>
   );
 }

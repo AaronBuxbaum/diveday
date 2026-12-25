@@ -8,15 +8,16 @@ import { CAPABILITY_MAX_TTL_MS, CAPABILITY_MIN_TTL_MS } from "@/lib/bookings/boo
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
-  issueBookingCapabilities,
   issueBookingCapability,
-  mintBookingCapabilities,
-  resolveRevokedBookingCapability,
-  revokeBookingCapabilities,
-  staleBookingCapabilityForToken,
   verifyBookingCapability,
   verifyStrandedBookingCapability,
 } from "./booking-capabilities";
+import { issueBookingCapabilities, mintBookingCapabilities } from "./booking-capability-batch";
+import { revokeBookingCapabilities } from "./booking-capability-lifecycle";
+import {
+  resolveRevokedBookingCapability,
+  staleBookingCapabilityForToken,
+} from "./booking-capability-stale";
 import { cancelBooking, createBooking } from "./bookings";
 
 async function seededContext() {
@@ -514,7 +515,7 @@ describe("resolveRevokedBookingCapability (self-cancel confirmation, docs ADR 20
         token: issued?.token ?? "",
         purpose: "readiness",
       }),
-    ).toEqual({ bookingId });
+    ).toEqual({ shopId: shop.id, bookingId });
   });
 
   it("rejects an unknown/garbage token, same as the strict check", async () => {

@@ -3,6 +3,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
+import { SAMPLE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { AppBar, MOCK_BODY, MOCK_SECONDARY_BUTTON } from "./MarketingScreenFallbacks";
@@ -24,26 +25,25 @@ function RowCaret() {
 }
 
 /**
- * **The arrival desk** — a trip's Check-in phase inside the arrivals window
- * (`src/app/shop/[shopSlug]/trips/[id]/_arrivals/arrival-desk.tsx`): "7 of 9
- * here" over the desk's bar (`CounterInstrument.tsx`), then the fix list's
- * groups (`_components/RosterSection.tsx`, `GuestFixList.tsx`). Can't board
- * yet: a held seat, whose identity check (`src/components/IdentityCheck.tsx`)
- * asks whether the booking is the same person, and which has no Check in tap.
- * To come: a guest with the bordered Check in button (`ArrivalTap.tsx`). Here: one of the
+ * **The arrival desk** — a trip's Check-in phase inside the arrivals window: "7 of 9
+ * here" over the desk's bar, then the fix list's groups. Can't board yet: a held seat,
+ * whose identity check asks whether the booking is the same person, and which has no
+ * Check in tap. To come: a guest with the bordered Check in button. Here: one of the
  * seven, its tap turned to "Checked in". Left out: the opened guest's "Not
  * here" sheet (`NoShowConfirm`), the other six who are here, and Add a guest.
  *
  * `state="ready"` is Priya at the counter with her Check in tap. `state="checkedIn"`
  * is a moment later: her tap turned to "Checked in", her row in that band, the count
- * one higher, and no To come group, because the list draws a group only when someone
- * is in it.
+ * one higher, and no To come group: the list draws a group only with someone in it.
  *
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/arrival-desk.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/seat-at-desk.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/CounterInstrument.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/ArrivalTap.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixSection.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixRow.tsx
  * @mirrors src/components/IdentityCheck.tsx
  */
 export function ArrivalDeskFallback({
@@ -92,8 +92,7 @@ export function ArrivalDeskFallback({
           </div>
           <div className="px-4 py-2.5">
             <div className="flex items-center gap-2">
-              {/* i18n-exempt: sample diver name used only in marketing mockups */}
-              <p className="min-w-0 flex-1 text-sm font-semibold">Diego Alvarez</p>
+              <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.heldDiver}</p>
               <RowCaret />
             </div>
             <p className="flex items-baseline gap-2 text-xs text-danger">
@@ -102,8 +101,8 @@ export function ArrivalDeskFallback({
                 {held === "card"
                   ? t("fallback.arrivalDesk.cardReason")
                   : t("fallback.arrivalDesk.heldReason", {
-                      bookedAs: "Mateo Rossi",
-                      name: "Diego Alvarez",
+                      bookedAs: SAMPLE.heldDiverBookedAs,
+                      name: SAMPLE.heldDiver,
                     })}
               </span>
             </p>
@@ -124,8 +123,7 @@ export function ArrivalDeskFallback({
                 <p className={groupLabelClass()}>{t("fallback.arrivalDesk.ready", { count: 1 })}</p>
               </div>
               <div className="flex items-center gap-2 px-4 py-1.5">
-                {/* i18n-exempt: sample diver name used only in marketing mockups */}
-                <p className="min-w-0 flex-1 text-sm font-semibold">Priya Sharma</p>
+                <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.readyDiver}</p>
                 <button
                   type="button"
                   disabled
@@ -145,8 +143,7 @@ export function ArrivalDeskFallback({
           </div>
           {checkedIn ? (
             <div className="flex items-center gap-2 px-4 py-1.5">
-              {/* i18n-exempt: sample diver name used only in marketing mockups */}
-              <p className="min-w-0 flex-1 text-sm font-semibold">Priya Sharma</p>
+              <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.readyDiver}</p>
               <button
                 type="button"
                 disabled
@@ -159,8 +156,7 @@ export function ArrivalDeskFallback({
             </div>
           ) : null}
           <div className="flex items-center gap-2 px-4 py-1.5">
-            {/* i18n-exempt: sample diver name used only in marketing mockups */}
-            <p className="min-w-0 flex-1 text-sm font-semibold">Tom Okafor</p>
+            <p className="min-w-0 flex-1 text-sm font-semibold">{SAMPLE.aboardDiver}</p>
             <button
               type="button"
               disabled

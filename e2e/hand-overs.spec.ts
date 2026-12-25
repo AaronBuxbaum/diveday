@@ -1,17 +1,11 @@
 import { DEMO_COMPLETED_TRIP_TITLE } from "../src/db/seed/more-trip-defs";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openBoatCheck, openDeckDetails } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  counterPath,
-  openBoatCheck,
-  openDeckDetails,
-  openMoreSettings,
-  openTripFromBoard,
-  openTripTab,
-  seededTripId,
-} from "./helpers";
+import { counterPath, openMoreSettings } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { openTripFromBoard, openTripTab, seededTripId } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

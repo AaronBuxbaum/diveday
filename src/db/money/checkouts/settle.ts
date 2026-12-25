@@ -64,11 +64,235 @@ function logPaidDisqualified(
   });
 }
 
+type ReportedTotals = { settledTotalCents?: number | null; settledTaxCents?: number | null };
+
+async function recordPaidAfterClose(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  { settledTotalCents, settledTaxCents }: ReportedTotals,
+): Promise<void> {
+  // Charged after close: listed for staff to refund (`listPaidAfterCloseCheckouts`); first report stands.
+  if (checkout.paidAfterCloseAt === null || checkout.collectionNeedsReview) {
+    const exactTotal =
+      checkout.settledTotalCents ??
+      (settledTotalCents !== undefined &&
+      settledTotalCents !== null &&
+      Number.isSafeInteger(settledTotalCents) &&
+      settledTotalCents >= 0
+        ? settledTotalCents
+        : null);
+    const exactTax =
+      checkout.taxCents ??
+      (settledTaxCents !== undefined &&
+      settledTaxCents !== null &&
+      Number.isSafeInteger(settledTaxCents) &&
+      settledTaxCents >= 0 &&
+      exactTotal !== null &&
+      settledTaxCents <= exactTotal
+        ? settledTaxCents
+        : null);
+    await tx
+      .update(checkoutsOfEitherPurpose)
+      .set({
+        paidAfterCloseAt: checkout.paidAfterCloseAt ?? nowDate(),
+        collectionNeedsReview: exactTotal === null || (checkout.taxEnabled && exactTax === null),
+        settledTotalCents: exactTotal,
+        taxCents: exactTax,
+        paidAfterCloseCents: exactTotal ?? checkout.paidAfterCloseCents ?? checkout.totalCents,
+      })
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, checkout.id),
+          eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        ),
+      );
+  }
+  await recordCheckoutCollection(tx, checkout.shopId, checkout.id);
+  logPaidDisqualified(checkout, checkout.status);
+}
+
+function readSettlement(
+  checkout: BookingCheckout,
+  { settledTotalCents, settledTaxCents }: ReportedTotals,
+) {
+  let reportedOverCeiling = false;
+  // Stripe's totals only when usable; a recorded figure is never overwritten.
+  const reportedSettledCents =
+    settledTotalCents !== undefined &&
+    settledTotalCents !== null &&
+    Number.isInteger(settledTotalCents) &&
+    settledTotalCents >= 0
+      ? settledTotalCents
+      : null;
+  const reportedTaxCents =
+    checkout.taxEnabled &&
+    settledTaxCents !== undefined &&
+    settledTaxCents !== null &&
+    Number.isInteger(settledTaxCents) &&
+    settledTaxCents >= 0
+      ? settledTaxCents
+      : null;
+  // Tax on top widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
+  const taxCeiling = taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents);
+  const settledCeiling = checkout.totalCents + taxCeiling;
+  if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
+    log("checkout.tax_over_total", "error", {
+      shopId: checkout.shopId,
+      checkoutId: checkout.id,
+      stripeSessionId: checkout.stripeSessionId,
+      reportedTaxCents,
+      reportedSettledCents,
+    });
+  }
+  const usableTaxCents =
+    reportedTaxCents === null
+      ? null
+      : Math.min(reportedTaxCents, reportedSettledCents ?? checkout.totalCents);
+  if (reportedSettledCents !== null && reportedSettledCents > settledCeiling) {
+    reportedOverCeiling = true;
+    log("checkout.settled_total_over_asked", "error", {
+      shopId: checkout.shopId,
+      checkoutId: checkout.id,
+      stripeSessionId: checkout.stripeSessionId,
+      reportedCents: reportedSettledCents,
+      askedCents: checkout.totalCents,
+      taxCents: taxCeiling,
+    });
+  }
+  const usableSettledCents =
+    reportedSettledCents === null ? null : Math.min(reportedSettledCents, settledCeiling);
+  const settledCents = checkout.settledTotalCents ?? usableSettledCents;
+  const taxCents = checkout.taxCents ?? usableTaxCents;
+  const contradictoryTax =
+    (reportedTaxCents !== null && reportedTaxCents > (settledCents ?? checkout.totalCents)) ||
+    (settledCents !== null && taxCents !== null && taxCents > settledCents);
+
+  // A held checkout stops the percent plan's close (`closePricingMonth`); a consistent re-read clears it (money-ai-03).
+  const cleanRead =
+    reportedSettledCents !== null &&
+    !reportedOverCeiling &&
+    (!checkout.taxEnabled || reportedTaxCents !== null) &&
+    (reportedTaxCents ?? 0) <= reportedSettledCents;
+  const clearsReview =
+    checkout.status === "completed" &&
+    checkout.collectionNeedsReview &&
+    cleanRead &&
+    (checkout.settledTotalCents === null || checkout.settledTotalCents === reportedSettledCents);
+  return {
+    reportedSettledCents,
+    reportedTaxCents,
+    reportedOverCeiling,
+    settledCents,
+    taxCents,
+    contradictoryTax,
+    clearsReview,
+  };
+}
+
+async function repairCompletedCheckout(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  settlement: ReturnType<typeof readSettlement>,
+): Promise<BookingCheckout[]> {
+  const { reportedSettledCents, reportedTaxCents, reportedOverCeiling } = settlement;
+  const { settledCents, taxCents, contradictoryTax, clearsReview } = settlement;
+  // A replay over an already-completed checkout still backfills a
+  // settled total the original completion never had (an older webhook
+  // payload, an internal repair run), so the repaired payment rows
+  // are written from Stripe's figure rather than the asked one.
+  const needsRepair =
+    clearsReview ||
+    (checkout.settledTotalCents === null && settledCents !== null) ||
+    (checkout.taxCents === null && taxCents !== null) ||
+    (contradictoryTax && !checkout.collectionNeedsReview);
+  if (!needsRepair) return [checkout];
+  return tx
+    .update(checkoutsOfEitherPurpose)
+    .set(
+      clearsReview
+        ? {
+            settledTotalCents: reportedSettledCents,
+            taxCents: checkout.taxEnabled ? reportedTaxCents : checkout.taxCents,
+            collectionNeedsReview: false,
+          }
+        : {
+            settledTotalCents: settledCents,
+            taxCents,
+            collectionNeedsReview:
+              checkout.collectionNeedsReview || reportedOverCeiling || contradictoryTax,
+          },
+    )
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, checkout.id),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+      ),
+    )
+    .returning();
+}
+
+async function completePendingCheckout(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  settlement: ReturnType<typeof readSettlement>,
+): Promise<BookingCheckout[]> {
+  const { reportedOverCeiling, settledCents, taxCents, contradictoryTax } = settlement;
+  return tx
+    .update(checkoutsOfEitherPurpose)
+    .set({
+      status: "completed",
+      completedAt: nowDate(),
+      settledTotalCents: settledCents,
+      collectionNeedsReview: reportedOverCeiling || contradictoryTax,
+      taxCents,
+    })
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, checkout.id),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+      ),
+    )
+    .returning();
+}
+
+async function settleEverySeat(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  updated: BookingCheckout,
+): Promise<void> {
+  const linked = await linkedSeats(tx, checkout.id);
+
+  const shares = seatAsks(checkout, linked);
+  const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
+  const taxAllocation = allocateSettledTotal(shares, centsOrZero(updated.taxCents));
+  // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
+  for (const [bookingId, shareCents] of allocation) {
+    const taxShareCents = mustExist(taxAllocation.get(bookingId), "the seat's share of the tax");
+    await recordSeatTax(tx, checkout.id, bookingId, taxShareCents);
+    const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
+    const wholeShareWentBack = amountCents === 0 && amountCents !== shareCents;
+    if (wholeShareWentBack) continue;
+    await setBookingPaymentIfNotFinal(tx, {
+      shopId: checkout.shopId,
+      bookingId,
+      // `deposit_paid` clears the readiness gate; the balance is collected later.
+      status: checkout.isDeposit ? "deposit_paid" : "paid",
+      amountCents,
+      currency: checkout.currency,
+      provider: "stripe",
+      providerRef: checkout.stripeSessionId,
+      // The money trail appends only on a change (ADR 20260803-booking-payment-events).
+      operation: "checkout_settled",
+      receiptSource: { checkoutId: checkout.id },
+    });
+  }
+}
+
 /**
  * Mark a checkout paid from Stripe's evidence and cascade every booking through the payment gate in one transaction.
  * Idempotent and self-healing: a completed checkout re-runs the cascade; refunded or waived seats never regress (CR-004).
  */
-// length-ok: over the limit when the rule was set
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutPaidBySessionId(
   db: DbExecutor,
   {
@@ -130,190 +354,21 @@ export async function markCheckoutPaidBySessionId(
     // Only `pending` or `completed`: an expired checkout (Stripe's session can still complete from an old tab) is
     // never resurrected, as `refreshCheckoutFromStripe` also enforces. `completed` falls through to repair a partial run.
     if (checkout.status !== "pending" && checkout.status !== "completed") {
-      // Charged after close: listed for staff to refund (`listPaidAfterCloseCheckouts`); first report stands.
-      if (checkout.paidAfterCloseAt === null || checkout.collectionNeedsReview) {
-        const exactTotal =
-          checkout.settledTotalCents ??
-          (settledTotalCents !== undefined &&
-          settledTotalCents !== null &&
-          Number.isSafeInteger(settledTotalCents) &&
-          settledTotalCents >= 0
-            ? settledTotalCents
-            : null);
-        const exactTax =
-          checkout.taxCents ??
-          (settledTaxCents !== undefined &&
-          settledTaxCents !== null &&
-          Number.isSafeInteger(settledTaxCents) &&
-          settledTaxCents >= 0 &&
-          exactTotal !== null &&
-          settledTaxCents <= exactTotal
-            ? settledTaxCents
-            : null);
-        await tx
-          .update(checkoutsOfEitherPurpose)
-          .set({
-            paidAfterCloseAt: checkout.paidAfterCloseAt ?? nowDate(),
-            collectionNeedsReview:
-              exactTotal === null || (checkout.taxEnabled && exactTax === null),
-            settledTotalCents: exactTotal,
-            taxCents: exactTax,
-            paidAfterCloseCents: exactTotal ?? checkout.paidAfterCloseCents ?? checkout.totalCents,
-          })
-          .where(
-            and(
-              eq(checkoutsOfEitherPurpose.id, checkout.id),
-              eq(checkoutsOfEitherPurpose.purpose, "fare"),
-            ),
-          );
-      }
-      await recordCheckoutCollection(tx, checkout.shopId, checkout.id);
-      logPaidDisqualified(checkout, checkout.status);
+      await recordPaidAfterClose(tx, checkout, { settledTotalCents, settledTaxCents });
       return null;
     }
 
-    // Stripe's totals only when usable; a recorded figure is never overwritten.
-    const reportedSettledCents =
-      settledTotalCents !== undefined &&
-      settledTotalCents !== null &&
-      Number.isInteger(settledTotalCents) &&
-      settledTotalCents >= 0
-        ? settledTotalCents
-        : null;
-    const reportedTaxCents =
-      checkout.taxEnabled &&
-      settledTaxCents !== undefined &&
-      settledTaxCents !== null &&
-      Number.isInteger(settledTaxCents) &&
-      settledTaxCents >= 0
-        ? settledTaxCents
-        : null;
-    // Tax on top widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
-    const taxCeiling = taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents);
-    const settledCeiling = checkout.totalCents + taxCeiling;
-    if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
-      log("checkout.tax_over_total", "error", {
-        shopId: checkout.shopId,
-        checkoutId: checkout.id,
-        stripeSessionId: checkout.stripeSessionId,
-        reportedTaxCents,
-        reportedSettledCents,
-      });
-    }
-    const usableTaxCents =
-      reportedTaxCents === null
-        ? null
-        : Math.min(reportedTaxCents, reportedSettledCents ?? checkout.totalCents);
-    if (reportedSettledCents !== null && reportedSettledCents > settledCeiling) {
-      reportedOverCeiling = true;
-      log("checkout.settled_total_over_asked", "error", {
-        shopId: checkout.shopId,
-        checkoutId: checkout.id,
-        stripeSessionId: checkout.stripeSessionId,
-        reportedCents: reportedSettledCents,
-        askedCents: checkout.totalCents,
-        taxCents: taxCeiling,
-      });
-    }
-    const usableSettledCents =
-      reportedSettledCents === null ? null : Math.min(reportedSettledCents, settledCeiling);
-    const settledCents = checkout.settledTotalCents ?? usableSettledCents;
-    const taxCents = checkout.taxCents ?? usableTaxCents;
-    const contradictoryTax =
-      (reportedTaxCents !== null && reportedTaxCents > (settledCents ?? checkout.totalCents)) ||
-      (settledCents !== null && taxCents !== null && taxCents > settledCents);
-
-    // A held checkout stops the percent plan's close (`closePricingMonth`); a consistent re-read clears it (money-ai-03).
-    const cleanRead =
-      reportedSettledCents !== null &&
-      !reportedOverCeiling &&
-      (!checkout.taxEnabled || reportedTaxCents !== null) &&
-      (reportedTaxCents ?? 0) <= reportedSettledCents;
-    const clearsReview =
-      checkout.status === "completed" &&
-      checkout.collectionNeedsReview &&
-      cleanRead &&
-      (checkout.settledTotalCents === null || checkout.settledTotalCents === reportedSettledCents);
+    const settlement = readSettlement(checkout, { settledTotalCents, settledTaxCents });
+    reportedOverCeiling = settlement.reportedOverCeiling;
     const written =
       checkout.status === "completed"
-        ? // A replay over an already-completed checkout still backfills a
-          // settled total the original completion never had (an older webhook
-          // payload, an internal repair run), so the repaired payment rows
-          // below are written from Stripe's figure rather than the asked one.
-          clearsReview ||
-          (checkout.settledTotalCents === null && settledCents !== null) ||
-          (checkout.taxCents === null && taxCents !== null) ||
-          (contradictoryTax && !checkout.collectionNeedsReview)
-          ? await tx
-              .update(checkoutsOfEitherPurpose)
-              .set(
-                clearsReview
-                  ? {
-                      settledTotalCents: reportedSettledCents,
-                      taxCents: checkout.taxEnabled ? reportedTaxCents : checkout.taxCents,
-                      collectionNeedsReview: false,
-                    }
-                  : {
-                      settledTotalCents: settledCents,
-                      taxCents,
-                      collectionNeedsReview:
-                        checkout.collectionNeedsReview || reportedOverCeiling || contradictoryTax,
-                    },
-              )
-              .where(
-                and(
-                  eq(checkoutsOfEitherPurpose.id, checkout.id),
-                  eq(checkoutsOfEitherPurpose.purpose, "fare"),
-                ),
-              )
-              .returning()
-          : [checkout]
-        : await tx
-            .update(checkoutsOfEitherPurpose)
-            .set({
-              status: "completed",
-              completedAt: nowDate(),
-              settledTotalCents: settledCents,
-              collectionNeedsReview: reportedOverCeiling || contradictoryTax,
-              taxCents,
-            })
-            .where(
-              and(
-                eq(checkoutsOfEitherPurpose.id, checkout.id),
-                eq(checkoutsOfEitherPurpose.purpose, "fare"),
-              ),
-            )
-            .returning();
+        ? await repairCompletedCheckout(tx, checkout, settlement)
+        : await completePendingCheckout(tx, checkout, settlement);
     const updated = firstRow(written, "the checkout under its lock");
     await recordCheckoutCollection(tx, updated.shopId, updated.id);
     firstCompletion = checkout.status === "pending";
 
-    const linked = await linkedSeats(tx, checkout.id);
-
-    const shares = seatAsks(checkout, linked);
-    const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
-    const taxAllocation = allocateSettledTotal(shares, centsOrZero(updated.taxCents));
-    // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
-    for (const [bookingId, shareCents] of allocation) {
-      const taxShareCents = mustExist(taxAllocation.get(bookingId), "the seat's share of the tax");
-      await recordSeatTax(tx, checkout.id, bookingId, taxShareCents);
-      const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
-      const wholeShareWentBack = amountCents === 0 && amountCents !== shareCents;
-      if (wholeShareWentBack) continue;
-      await setBookingPaymentIfNotFinal(tx, {
-        shopId: checkout.shopId,
-        bookingId,
-        // `deposit_paid` clears the readiness gate; the balance is collected later.
-        status: checkout.isDeposit ? "deposit_paid" : "paid",
-        amountCents,
-        currency: checkout.currency,
-        provider: "stripe",
-        providerRef: checkout.stripeSessionId,
-        // The money trail appends only on a change (ADR 20260803-booking-payment-events).
-        operation: "checkout_settled",
-        receiptSource: { checkoutId: checkout.id },
-      });
-    }
+    await settleEverySeat(tx, checkout, updated);
     // One sale per checkout for the books (H-20261014-checkouts-reach-the-books), keyed so a replay sends nothing twice.
     await enqueueCheckoutIntegrationEvent(tx, {
       shopId: updated.shopId,
@@ -407,6 +462,7 @@ async function settleTipCheckout(
  * (ADR 20260803-async-payment-failed). `booking_payments` is untouched: no payment row was ever written. Matches only
  * a `pending` row of the expected account, so it can never demote a settled checkout.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutPaymentFailedBySessionId(
   db: DbExecutor,
   stripeSessionId: string,
@@ -432,6 +488,7 @@ export async function markCheckoutPaymentFailedBySessionId(
 }
 
 /** A Stripe-expired session can no longer be paid; pending → expired, payments untouched. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markCheckoutExpiredBySessionId(
   db: DbExecutor,
   stripeSessionId: string,

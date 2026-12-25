@@ -2,14 +2,12 @@
 
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { heldSendSecondsLeft } from "./send-hold-seconds";
 
-export type SendHoldCopy = {
+export type SendHoldCopy = Pick<StaffMessages["shared"]["sendHold"], "undo"> & {
   /** "Sending…" — said for the whole hold, beside Undo. */
-  // copy-type-ok: there when the rule was set
-  sendingNow: string;
-  // copy-type-ok: there when the rule was set
-  undo: string;
+  sendingNow: StaffMessages["words"]["busy"]["sending"];
 };
 
 /**
@@ -104,15 +102,10 @@ export function SendHold<Outcome>({
     return () => clearInterval(timer);
   }, [ticket]);
 
-  const seconds = ticket ? heldSendSecondsLeft(ticket.holdMs, elapsedMs) : 0;
-
   // Release at zero. The server decides whether the hold has drained; a
-  // `pending` answer is a skewed clock, and the next tick asks again — which
-  // is why the tick (`elapsedMs`) is a dependency: at zero, `seconds` stops
-  // changing, and an effect keyed on it alone never asked a second time.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `elapsedMs` is the retry trigger, read through `seconds`.
+  // `pending` answer is a skewed clock, and the next tick (`elapsedMs`) asks again.
   useEffect(() => {
-    if (!ticket || seconds > 0 || busy.current) return;
+    if (!ticket || busy.current || heldSendSecondsLeft(ticket.holdMs, elapsedMs) > 0) return;
     busy.current = true;
     setReleasing(true);
     void release(ticket.id)
@@ -125,7 +118,7 @@ export function SendHold<Outcome>({
       .finally(() => {
         busy.current = false;
       });
-  }, [ticket, seconds, elapsedMs, release, onOutcome]);
+  }, [ticket, elapsedMs, release, onOutcome]);
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

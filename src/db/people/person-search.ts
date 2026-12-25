@@ -1,5 +1,5 @@
 import { and, eq, ilike, or, type SQL, sql } from "drizzle-orm";
-import type { people, peopleWithRemoved } from "@/db/schema";
+import { accentBlind, digitsOnly, type people, type peopleWithRemoved } from "@/db/schema";
 import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
@@ -11,9 +11,7 @@ import { containsPattern } from "@/lib/platform/like-pattern";
  * extensions and other free text in `people.phone`; unanchored matching also
  * lets a local number find an E.164 value without a country code.
  *
- * Keep the digits SQL expression identical to the expression index in
- * `src/db/schema/core.ts` (`people_phone_digits_trgm_idx`); the source check in
- * `src/db/platform/search-indexes.test.ts` enforces that coupling. Shorter phone needles
+ * The digits expression is the index's own (`digitsOnly`). Shorter phone needles
  * use only the raw match because they cannot use a trigram index and are too
  * broad to return useful phone results.
  */
@@ -27,10 +25,7 @@ export function personSearchMatch(
   const digits = phoneDigits(query);
   const phoneMatch =
     digits.length >= MIN_PHONE_SEARCH_DIGITS
-      ? or(
-          ilike(person.phone, like),
-          sql`regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
-        )
+      ? or(ilike(person.phone, like), sql`${digitsOnly(person.phone)} like ${`%${digits}%`}`)
       : ilike(person.phone, like);
   return and(
     eq(person.shopId, search.shopId),
@@ -40,9 +35,8 @@ export function personSearchMatch(
 
 /**
  * Case- and accent-blind substring match on a person's name: "jose" finds José and "munoz"
- * finds Muñoz, whichever side carries the accent. The expression must stay identical to
- * `people_full_name_trgm_idx` in `src/db/schema/core.ts` (`src/db/platform/search-indexes.test.ts`
- * holds the two together), or Postgres scans every person on each keystroke.
+ * finds Muñoz, whichever side carries the accent. The expression is the index's own
+ * (`accentBlind`), so Postgres never scans every person on each keystroke.
  */
 export function personNameMatch(
   person: typeof people | typeof peopleWithRemoved,
@@ -52,5 +46,5 @@ export function personNameMatch(
 }
 
 function personNameLike(person: typeof people | typeof peopleWithRemoved, like: string): SQL {
-  return sql`immutable_unaccent(${person.fullName}) ilike immutable_unaccent(${like})`;
+  return sql`${accentBlind(person.fullName)} ilike ${accentBlind(like)}`;
 }

@@ -8,7 +8,7 @@ import { MarketingNavView } from "./MarketingNavView";
 
 const diver = diverTranslator("en-US");
 
-// harness-mock-ok: there when the rule was set
+// harness-mock-ok: the nav is drawn where URL data is unavailable, and `@/test/client-navigation` always answers a path; only a throwing hook shows the nav never asks.
 vi.mock("next/navigation", () => ({
   usePathname: () => {
     throw new Error("URL data is unavailable in the static navigation fallback");

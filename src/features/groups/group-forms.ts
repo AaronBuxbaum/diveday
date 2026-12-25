@@ -1,8 +1,8 @@
-import { z } from "zod";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
-import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { toEmail } from "@/lib/people/email";
+import { DIVER_EMAIL_MAX, emailSchema } from "@/lib/people/person-fields";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -32,8 +32,6 @@ export const START_FIELDS = [
 export type StartField = (typeof START_FIELDS)[number];
 export type GroupFieldError = "required" | "invalid" | "email" | "past";
 
-const emailShape = z.email().max(DIVER_EMAIL_MAX);
-
 /** One line of text: a typed line break never reaches an email's subject. */
 function oneLine(value: string, max: number): string {
   return value.replace(/\s+/g, " ").trim().slice(0, max);
@@ -49,7 +47,7 @@ export function parseStartForm(values: Record<StartField, string>) {
   const data = {
     name: text(values, "name", GROUP_TEXT_MAX),
     leaderName: text(values, "leaderName", GROUP_TEXT_MAX),
-    leaderEmail: text(values, "leaderEmail", DIVER_EMAIL_MAX).toLowerCase(),
+    leaderEmail: toEmail(text(values, "leaderEmail", DIVER_EMAIL_MAX)),
     tripDate: text(values, "tripDate", 10),
     timeZone: text(values, "timeZone", 80),
     place: text(values, "place", GROUP_PLACE_MAX),
@@ -58,7 +56,7 @@ export function parseStartForm(values: Record<StartField, string>) {
   for (const field of ["name", "leaderName", "leaderEmail", "tripDate", "place"] as const) {
     if (!data[field]) errors[field] = "required";
   }
-  if (data.leaderEmail && !emailShape.safeParse(data.leaderEmail).success) {
+  if (data.leaderEmail && !emailSchema.safeParse(data.leaderEmail).success) {
     errors.leaderEmail = "email";
   }
   if (!isValidTimeZone(data.timeZone)) errors.timeZone = "invalid";
@@ -78,11 +76,11 @@ export function parseStartForm(values: Record<StartField, string>) {
 /** The shared link's two boxes. */
 export function parseJoinForm(values: { fullName: string; email: string }) {
   const fullName = oneLine(values.fullName, GROUP_TEXT_MAX);
-  const email = values.email.trim().toLowerCase();
+  const email = toEmail(values.email);
   const errors: Partial<Record<"fullName" | "email", GroupFieldError>> = {};
   if (!fullName) errors.fullName = "required";
   if (!email) errors.email = "required";
-  else if (!emailShape.safeParse(email).success) errors.email = "email";
+  else if (!emailSchema.safeParse(email).success) errors.email = "email";
   return Object.keys(errors).length > 0
     ? ({ ok: false, errors } as const)
     : ({ ok: true, data: { fullName, email } } as const);

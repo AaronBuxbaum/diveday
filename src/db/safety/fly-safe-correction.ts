@@ -1,5 +1,3 @@
-// file-length-ok: over the limit when the rule was set
-import { createHash } from "node:crypto";
 import {
   and,
   eq,
@@ -12,7 +10,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import {
@@ -22,18 +19,10 @@ import {
   leaseFree,
   leaseHeldBy,
 } from "@/db/platform/lease";
-import { freshEachTurn, inLongList, isTransactionExecutor } from "@/db/platform/query-helpers";
-import {
-  bookings,
-  notificationSendQueue,
-  people,
-  peopleWithRemoved,
-  shops,
-  trips,
-} from "@/db/schema";
+import { freshEachTurn, isTransactionExecutor } from "@/db/platform/query-helpers";
+import { bookings, people, shops, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
-import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
   type Notification,
   type NotificationDelivery,
@@ -42,7 +31,8 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
-import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { nowDate } from "@/lib/time/clock";
+import { hasCrossed, rungOffsetMs } from "@/lib/trips/departure-clock";
 import {
   type FlySafeExposure,
   openFlySafeExposures,
@@ -62,207 +52,12 @@ import { lockLiveFlySafeBooking } from "./fly-safe-queued";
  * the longest wait the night-before email can say (`flySafeHours`, at most 48).
  * Past it, every figure the diver was told has run out on its own.
  */
-export const FLY_SAFE_CORRECTION_WINDOW_MS = 48 * HOUR_MS;
+export const FLY_SAFE_CORRECTION_WINDOW_MS = rungOffsetMs("fly_safe_correction_closes");
 
 /** Expired workers may be retried; provider acceptance can therefore be duplicated after a crash. */
 export const FLY_SAFE_CORRECTION_LEASE_MS = 15 * 60 * 1000;
+
 const MAX_AUTOMATIC_CORRECTION_CLAIMS = 3;
-
-/** The night-before email went out carrying the fly-safe line: remember what it said. */
-export async function recordFlySafeTold(
-  db: DbExecutor,
-  input: {
-    shopId: string;
-    bookingId: string;
-    hours: number;
-    recipientEmail?: string;
-    recipientPersonId?: string;
-    expectedTripId?: string;
-    exposureId?: string;
-    accepted?: boolean;
-  },
-): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    const locked = await lockLiveFlySafeBooking(tx, input.shopId, input.bookingId);
-    if (!locked) return false;
-    const changedSubject =
-      (!!input.recipientPersonId && input.recipientPersonId !== locked.personId) ||
-      (!!input.expectedTripId && input.expectedTripId !== locked.tripId);
-    if (changedSubject) {
-      await tx
-        .update(bookings)
-        .set({
-          flySafeRecipientSealed: null,
-          flySafeRecipientUnknown: true,
-          flySafeHoursTold: input.hours,
-          flySafeCorrectedAt: null,
-          flySafeCorrectionId: null,
-          ...leaseCleared(flySafeCorrectionLease),
-        })
-        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
-      return false;
-    }
-    if (!input.recipientEmail) return false;
-    const previous = locked.flySafeRecipientSealed
-      ? openFlySafeExposures(locked.flySafeRecipientSealed, input.shopId, input.bookingId)
-      : [];
-    if (!previous) return false;
-    const exposureId = input.exposureId ?? crypto.randomUUID();
-    const existing = previous.find((prior) => prior.id === exposureId);
-    if (existing) {
-      if (input.accepted && !existing.accepted) {
-        existing.accepted = true;
-        const updated = sealFlySafeExposures(previous, input.shopId, input.bookingId);
-        if (!updated) return false;
-        await tx
-          .update(bookings)
-          .set({ flySafeRecipientSealed: updated })
-          .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
-      }
-      return true;
-    }
-    const exposure: FlySafeExposure = {
-      id: exposureId,
-      email: input.recipientEmail,
-      hours: input.hours,
-      correctionId: null,
-      corrected: false,
-      accepted: input.accepted ?? true,
-    };
-    const sealed = sealFlySafeExposures([...previous, exposure], input.shopId, input.bookingId);
-    if (!sealed) return false;
-    await tx
-      .update(bookings)
-      .set({
-        flySafeHoursTold: input.hours,
-        flySafeRecipientSealed: sealed,
-        flySafeRecipientUnknown:
-          locked.flySafeRecipientUnknown ||
-          (locked.flySafeHoursTold !== null && !locked.flySafeRecipientSealed),
-        flySafeCorrectedAt: null,
-        flySafeCorrectionId: null,
-        flySafeCorrectionAttempts: 0,
-        ...leaseCleared(flySafeCorrectionLease),
-      })
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.personId, locked.personId),
-        ),
-      );
-    return true;
-  });
-}
-
-/**
- * A sent figure or an ambiguous retryable provider failure may have reached
- * the diver. The latter is conservative exposure, not evidence of acceptance
- * or of a successfully persisted retry.
- */
-export function deliveryCarriesFigure(delivery: NotificationDelivery): boolean {
-  return (
-    delivery.status === "sent" || (delivery.status === "failed" && delivery.retryable === true)
-  );
-}
-
-/**
- * Record a sent or potentially accepted night-before figure, so a later
- * decompression change can correct it even when provider failure is ambiguous.
- */
-export async function rememberFlySafeTold(
-  db: DbExecutor,
-  input: {
-    shopId: string;
-    bookingId: string;
-    notification: Notification;
-    delivery: NotificationDelivery;
-  },
-): Promise<void> {
-  const { notification } = input;
-  if (!deliveryCarriesFigure(input.delivery) || notification.kind !== "trip_reminder_24h") return;
-  if (notification.flySafeHours === undefined) return;
-  await recordFlySafeTold(db, {
-    shopId: input.shopId,
-    bookingId: input.bookingId,
-    hours: notification.flySafeHours,
-    recipientEmail: notification.personId ? notification.to : undefined,
-    recipientPersonId: notification.personId,
-    expectedTripId: notification.tripId,
-    exposureId: notification.flySafeExposureId,
-    accepted: input.delivery.status === "sent",
-  });
-}
-
-/** Persist a possible exposure before crossing the provider boundary. */
-export async function prepareFlySafeExposure(
-  db: AppDb,
-  notification: Notification,
-): Promise<Notification> {
-  if (notification.kind !== "trip_reminder_24h" || notification.flySafeHours === undefined)
-    return notification;
-  const id = notification.flySafeExposureId ?? crypto.randomUUID();
-  const candidate = { ...notification, flySafeExposureId: id };
-  try {
-    if (
-      candidate.personId &&
-      (await recordFlySafeTold(db, {
-        shopId: candidate.shopId,
-        bookingId: candidate.bookingId,
-        hours: notification.flySafeHours,
-        recipientEmail: candidate.to,
-        recipientPersonId: candidate.personId,
-        expectedTripId: candidate.tripId,
-        exposureId: id,
-        accepted: false,
-      }))
-    )
-      return candidate;
-  } catch (error) {
-    log("reminder.fly_safe_exposure_record_failed", "error", {
-      shopId: candidate.shopId,
-      bookingId: candidate.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
-    });
-  }
-  const { flySafeHours: _hours, ...withoutHours } = candidate;
-  return { ...withoutHours, flySafeAskCrew: true };
-}
-
-/** Remove a pre-send reservation when the provider definitively refused it. */
-export async function discardRefusedFlySafeExposure(
-  db: AppDb,
-  notification: Notification,
-): Promise<void> {
-  if (notification.kind !== "trip_reminder_24h" || !notification.flySafeExposureId) return;
-  await db.transaction(async (tx) => {
-    const seat = await lockLiveFlySafeBooking(tx, notification.shopId, notification.bookingId);
-    if (!seat?.flySafeRecipientSealed) return;
-    const entries = openFlySafeExposures(
-      seat.flySafeRecipientSealed,
-      notification.shopId,
-      notification.bookingId,
-    );
-    if (!entries) return;
-    const exposure = entries.find((entry) => entry.id === notification.flySafeExposureId);
-    if (!exposure || exposure.corrected || exposure.correctionId) return;
-    const remaining = entries.filter((entry) => entry.id !== notification.flySafeExposureId);
-    const sealed = remaining.length
-      ? sealFlySafeExposures(remaining, notification.shopId, notification.bookingId)
-      : null;
-    if (remaining.length && !sealed) return;
-    await tx
-      .update(bookings)
-      .set({
-        flySafeRecipientSealed: sealed,
-        flySafeHoursTold:
-          remaining.at(-1)?.hours ?? (seat.flySafeRecipientUnknown ? seat.flySafeHoursTold : null),
-      })
-      .where(
-        and(eq(bookings.id, notification.bookingId), eq(bookings.shopId, notification.shopId)),
-      );
-  });
-}
 
 /** Reconcile the seat's current departure after a reminder is accepted or its delivery is uncertain. */
 export async function correctFlySafeForBooking(
@@ -279,6 +74,7 @@ export async function correctFlySafeForBooking(
 }
 
 /** Retry unqueued or refused corrections on the next scheduled reminder pass. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function retryOwedFlySafeCorrections(
   db: AppDb,
   input: { now: Date; emailProvider: NotificationProvider },
@@ -373,219 +169,12 @@ export async function correctFlySafeForPerson(
 }
 
 /**
- * Seats on this departure told a fly-safe wait and not yet corrected, from
- * rows a reader already holds: the details form's warning, read off the
- * pulse's own seats so it costs no query.
- */
-export function flySafeToldUncorrected(
-  seats: readonly {
-    status: string;
-    flySafeHoursTold: number | null;
-    flySafeCorrectedAt: Date | null;
-  }[],
-): number {
-  return seats.filter(
-    (seat) =>
-      seatIsHeld(seat.status) && seat.flySafeHoursTold !== null && seat.flySafeCorrectedAt === null,
-  ).length;
-}
-
-/**
  * What a pass did: how many corrections went, how many did not go now
  * (`failed`, which counts a send queued for the next pass), and the divers it
  * could not reach at all (no address, a refused send), by name, so the
  * staffer who ticked the box knows whom to call.
  */
 export type FlySafeCorrectionOutcome = { told: number; failed: number; unreached: string[] };
-
-type FlySafeFollowUp = {
-  bookingId: string;
-  name: string;
-  status: "queued" | "follow_up";
-  fingerprint: string;
-  trip: { id: string; title: string; startsAt: Date };
-};
-
-/**
- * Staff-visible state, derived from the durable queue and exposure ledger, on one departure or every one:
- * in departure, diver-name, and booking order.
- */
-async function readFlySafeFollowUps(
-  db: DbExecutor,
-  input: { shopId: string; tripId?: string; includeAcknowledged?: boolean },
-): Promise<FlySafeFollowUp[]> {
-  const seats = await db
-    .select({
-      id: bookings.id,
-      personId: bookings.personId,
-      participantType: bookings.participantType,
-      name: people.fullName,
-      sealed: bookings.flySafeRecipientSealed,
-      unknown: bookings.flySafeRecipientUnknown,
-      acknowledged: bookings.flySafeAcknowledgementFingerprint,
-      trip: { id: trips.id, title: trips.title, startsAt: trips.startsAt },
-      timezone: shops.timezone,
-    })
-    .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
-    .innerJoin(shops, eq(shops.id, trips.shopId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        input.tripId ? eq(trips.id, input.tripId) : undefined,
-        notRehearsal(trips),
-        isNotNull(bookings.flySafeHoursTold),
-        isNull(people.anonymizedAt),
-      ),
-    );
-  const [anySeat] = seats;
-  if (!anySeat) return [];
-  const entriesBySeat = seats.map((seat) => ({
-    seat,
-    entries: seat.sealed ? openFlySafeExposures(seat.sealed, input.shopId, seat.id) : null,
-  }));
-  const keys = entriesBySeat.flatMap(({ seat, entries }) =>
-    (entries ?? [])
-      .filter((entry) => entry.correctionId)
-      .map((entry) => `fly-safe-correction/${seat.id}/${entry.correctionId}`),
-  );
-  const queued = keys.length
-    ? await db
-        .select({ key: notificationSendQueue.idempotencyKey, status: notificationSendQueue.status })
-        .from(notificationSendQueue)
-        .where(
-          and(
-            eq(notificationSendQueue.shopId, input.shopId),
-            inLongList(notificationSendQueue.idempotencyKey, keys),
-          ),
-        )
-    : [];
-  const queueByKey = new Map(queued.map((row) => [row.key, row.status]));
-  const plans = await readReminderFlySafeHours(
-    db,
-    { id: input.shopId, timezone: anySeat.timezone },
-    seats,
-  );
-  const followUps = entriesBySeat.flatMap(({ seat, entries }, index): FlySafeFollowUp[] => {
-    const hours = plans[index] ?? null;
-    let pending = false;
-    let followUp = seat.unknown || !entries;
-    const affected: string[] = [];
-    for (const entry of entries ?? []) {
-      const state = entry.correctionId
-        ? queueByKey.get(`fly-safe-correction/${seat.id}/${entry.correctionId}`)
-        : undefined;
-      if (state === "queued" || state === "processing") {
-        pending = true;
-        affected.push(entry.id);
-      } else if (
-        (state === "failed" && entry.corrected) ||
-        (!entry.corrected && entry.hours !== hours)
-      ) {
-        followUp = true;
-        affected.push(entry.id);
-      }
-    }
-    if (!followUp && !pending) return [];
-    const fingerprint = createHash("sha256")
-      .update(JSON.stringify([seat.personId, hours, seat.unknown || !entries, affected.sort()]))
-      .digest("hex");
-    if (!input.includeAcknowledged && seat.acknowledged === fingerprint) return [];
-    return [
-      {
-        bookingId: seat.id,
-        name: seat.name,
-        status: followUp ? "follow_up" : "queued",
-        fingerprint,
-        trip: seat.trip,
-      },
-    ];
-  });
-  return followUps.sort((a, b) => {
-    const byTripTime = a.trip.startsAt.getTime() - b.trip.startsAt.getTime();
-    if (byTripTime !== 0) return byTripTime;
-    const leftName = a.name.toLowerCase();
-    const rightName = b.name.toLowerCase();
-    if (leftName < rightName) return -1;
-    if (leftName > rightName) return 1;
-    if (a.bookingId < b.bookingId) return -1;
-    if (a.bookingId > b.bookingId) return 1;
-    return 0;
-  });
-}
-
-/** Trip-specific view, without the acknowledgement token. */
-export async function listFlySafeFollowUps(
-  db: AppDb,
-  input: { shopId: string; tripId: string; now?: Date },
-) {
-  return (await readFlySafeFollowUps(db, input)).map(
-    ({ fingerprint: _fingerprint, trip: _trip, ...item }) => item,
-  );
-}
-
-/** Resolve only the exact state the staff member reviewed; never mark email as delivered. */
-export async function acknowledgeFlySafeFollowUp(
-  db: AppDb,
-  input: {
-    shopId: string;
-    bookingId: string;
-    actorPersonId: string;
-    fingerprint: string;
-  },
-): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    const [actor] = await tx
-      .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
-      .where(
-        and(
-          eq(peopleWithRemoved.id, input.actorPersonId),
-          eq(peopleWithRemoved.shopId, input.shopId),
-          isNull(peopleWithRemoved.deletedAt),
-          isNull(peopleWithRemoved.anonymizedAt),
-        ),
-      )
-      .limit(1)
-      // A shared lock blocks erasure but is compatible with identity repointing's person reads.
-      .for("share");
-    if (!actor) return false;
-    const [seat] = await lockSeatRows(
-      tx
-        .select()
-        .from(bookings)
-        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
-    );
-    if (!seat) return false;
-    const task = (
-      await readFlySafeFollowUps(tx, {
-        shopId: input.shopId,
-        tripId: seat.tripId,
-        includeAcknowledged: true,
-      })
-    ).find((item) => item.bookingId === seat.id);
-    if (!task || task.fingerprint !== input.fingerprint) return false;
-    await tx
-      .update(bookings)
-      .set({
-        flySafeAcknowledgementFingerprint: task.fingerprint,
-        flySafeAcknowledgedAt: nowDate(),
-        flySafeAcknowledgedByPersonId: actor.id,
-      })
-      .where(and(eq(bookings.id, seat.id), eq(bookings.shopId, input.shopId)));
-    return true;
-  });
-}
-
-/** The same follow-up list, on every trip. */
-export async function listShopFlySafeFollowUps(db: AppDb, input: { shopId: string; now?: Date }) {
-  return (await readFlySafeFollowUps(db, { shopId: input.shopId })).map(({ trip, ...item }) => ({
-    ...item,
-    tripId: trip.id,
-    tripTitle: trip.title,
-  }));
-}
 
 async function mutateFlySafeExposure(
   db: AppDb,
@@ -696,55 +285,45 @@ async function sendFlySafeCorrectionUnderFence(
   );
 }
 
-/**
- * **Send each diver told a fly-safe wait the one correction**.
- *
- * Only for a live, scheduled, non-rehearsal departure within the 48-hour
- * window, and a live seat whose recorded interval differs from the current
- * full-itinerary plan or no longer has a numeric plan. The correction goes
- * to the protected original reminder recipient, including held seats.
- *
- * A lease prevents concurrent workers from sending the same correction. A
- * crashed worker's lease expires; a crash after provider acceptance may send
- * a duplicate. The corrected timestamp is written only after acceptance or
- * confirmed queue persistence, and a token fences a superseded worker.
- */
-// length-ok: over the limit when the rule was set
-export async function sendFlySafeCorrections(
-  db: AppDb,
-  input: {
-    shopId: string;
-    tripId: string;
-    /** Limit a move or reminder reconciliation to the affected seat. */
-    bookingId?: string;
-    /** Fence a seat discovered for a particular person against reassignment. */
-    expectedPersonId?: string;
-    /** Limit background retries; an explicit staff action may try again. */
-    automatic?: boolean;
-    now?: Date;
-    emailProvider?: NotificationProvider;
-    /** The one send door; a test passes one that throws to prove the put-back. */
-    send?: (
-      db: AppDb,
-      notification: Notification,
-      provider?: NotificationProvider,
-    ) => Promise<NotificationDelivery>;
-  },
-): Promise<FlySafeCorrectionOutcome> {
-  const outcome: FlySafeCorrectionOutcome = { told: 0, failed: 0, unreached: [] };
-  const send = input.send ?? sendNotification;
-  const now = input.now ?? nowDate();
+type FlySafeCorrectionsInput = {
+  shopId: string;
+  tripId: string;
+  /** Limit a move or reminder reconciliation to the affected seat. */
+  bookingId?: string;
+  /** Fence a seat discovered for a particular person against reassignment. */
+  expectedPersonId?: string;
+  /** Limit background retries; an explicit staff action may try again. */
+  automatic?: boolean;
+  now?: Date;
+  emailProvider?: NotificationProvider;
+  /** The one send door; a test passes one that throws to prove the put-back. */
+  send?: (
+    db: AppDb,
+    notification: Notification,
+    provider?: NotificationProvider,
+  ) => Promise<NotificationDelivery>;
+};
+
+async function correctableDeparture(db: AppDb, input: FlySafeCorrectionsInput, now: Date) {
   const [row] = await db
     .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
-  if (row?.trip.status !== "scheduled") return outcome;
-  // biome-ignore lint/plugin/departureOffset: the longest fly-safe wait after the boat is due back, not a lateness grace
-  if (now.getTime() > row.trip.endsAt.getTime() + FLY_SAFE_CORRECTION_WINDOW_MS) return outcome;
-  const { trip, shop } = row;
+  if (row?.trip.status !== "scheduled") return null;
+  if (hasCrossed("fly_safe_correction_closes", row.trip, now)) return null;
+  return row;
+}
 
+type Departure = NonNullable<Awaited<ReturnType<typeof correctableDeparture>>>;
+
+async function staleSeatPlans(
+  db: AppDb,
+  input: FlySafeCorrectionsInput,
+  { trip, shop }: Departure,
+  now: Date,
+): Promise<Map<string, number | null>> {
   // A held seat is corrected too, using the original recipient snapshot.
   const owed = await db
     .select({
@@ -773,7 +352,6 @@ export async function sendFlySafeCorrections(
       ),
     );
   const plans = new Map<string, number | null>();
-  const stale: string[] = [];
   const hoursBySeat = await readReminderFlySafeHours(
     db,
     shop,
@@ -787,31 +365,37 @@ export async function sendFlySafeCorrections(
       !entries ||
       entries.some((entry) => !entry.corrected && entry.hours !== hours)
     ) {
-      stale.push(seat.id);
       plans.set(seat.id, hours);
     }
   }
-  if (stale.length === 0) return outcome;
-  const { token: leaseId, set: lease } = leaseClaim(
-    flySafeCorrectionLease,
-    now,
-    FLY_SAFE_CORRECTION_LEASE_MS,
-  );
-  const claimed = await db
+  return plans;
+}
+
+function claimSeatsToCorrect(
+  db: AppDb,
+  input: FlySafeCorrectionsInput,
+  claim: {
+    seatIds: string[];
+    leaseId: string;
+    lease: ReturnType<typeof flySafeCorrectionLease.columns>;
+  },
+  now: Date,
+) {
+  return db
     .update(bookings)
     .set({
-      ...lease,
-      flySafeCorrectionId: leaseId,
+      ...claim.lease,
+      flySafeCorrectionId: claim.leaseId,
       flySafeCorrectionAttempts: sql`${bookings.flySafeCorrectionAttempts} + 1`,
     })
     .where(
       and(
         eq(bookings.shopId, input.shopId),
-        eq(bookings.tripId, trip.id),
+        eq(bookings.tripId, input.tripId),
         input.expectedPersonId ? eq(bookings.personId, input.expectedPersonId) : undefined,
         seatHeld,
         isNotNull(bookings.flySafeHoursTold),
-        inArray(bookings.id, stale),
+        inArray(bookings.id, claim.seatIds),
         isNull(bookings.flySafeCorrectedAt),
         input.automatic
           ? lt(bookings.flySafeCorrectionAttempts, MAX_AUTOMATIC_CORRECTION_CLAIMS)
@@ -824,9 +408,13 @@ export async function sendFlySafeCorrections(
       personId: bookings.personId,
       recipient: bookings.flySafeRecipientSealed,
     });
-  if (claimed.length === 0) return outcome;
+}
 
-  const recipients = await db
+type ClaimedSeat = Awaited<ReturnType<typeof claimSeatsToCorrect>>[number];
+type Recipient = Awaited<ReturnType<typeof correctionRecipients>>[number];
+
+function correctionRecipients(db: AppDb, shopId: string, claimed: ClaimedSeat[]) {
+  return db
     .select({
       id: people.id,
       fullName: people.fullName,
@@ -836,137 +424,210 @@ export async function sendFlySafeCorrections(
     .from(people)
     .where(
       and(
-        eq(people.shopId, input.shopId),
+        eq(people.shopId, shopId),
         inArray(
           people.id,
           claimed.map((seat) => seat.personId),
         ),
       ),
     );
+}
+
+type CorrectionRun = {
+  input: FlySafeCorrectionsInput;
+  departure: Departure;
+  leaseId: string;
+  now: Date;
+  provider: NotificationProvider;
+  outcome: FlySafeCorrectionOutcome;
+};
+
+function countUnreached(run: CorrectionRun, person: Recipient | undefined): void {
+  run.outcome.failed += 1;
+  run.outcome.unreached.push(person?.fullName ?? "");
+}
+
+function wentOrQueued(delivery: NotificationDelivery): boolean {
+  return (
+    delivery.status === "sent" ||
+    (delivery.status === "failed" && delivery.retryable === true && delivery.retryQueued === true)
+  );
+}
+
+async function correctExposure(
+  db: AppDb,
+  run: CorrectionRun,
+  seat: ClaimedSeat,
+  person: Recipient,
+  exposure: FlySafeExposure,
+): Promise<"done" | "lease_lost"> {
+  const { input, leaseId, now, provider, outcome } = run;
+  const { trip, shop } = run.departure;
+  if (!exposure.email) {
+    countUnreached(run, person);
+    return "done";
+  }
+  const correctionId = crypto.randomUUID();
+  const prepared = await mutateFlySafeExposure(db, {
+    seatId: seat.id,
+    shopId: shop.id,
+    tripId: trip.id,
+    leaseId,
+    expectedPersonId: input.expectedPersonId,
+    now,
+    change: (values) => {
+      const entry = values.find((value) => value.id === exposure.id);
+      if (entry && !entry.corrected) entry.correctionId = correctionId;
+    },
+  });
+  if (!prepared) return "lease_lost";
+  await db
+    .update(bookings)
+    .set({ flySafeCorrectionId: correctionId })
+    .where(
+      and(
+        eq(bookings.id, seat.id),
+        eq(bookings.shopId, shop.id),
+        leaseHeldBy(flySafeCorrectionLease, leaseId),
+      ),
+    );
+  const notification: Notification = {
+    kind: "fly_safe_correction",
+    correctionId,
+    seatId: seat.id,
+    shopId: shop.id,
+    to: exposure.email,
+    locale: recipientLocale(person.locale, shop.defaultLocale),
+    shopName: shop.name,
+    tripTitle: trip.title,
+    startsAt: trip.startsAt,
+    timezone: shop.timezone,
+  };
+  const delivery = input.send
+    ? await input.send(db, notification, provider)
+    : await sendFlySafeCorrectionUnderFence(db, {
+        notification,
+        provider,
+        expectedPersonId: seat.personId,
+        expectedTripId: trip.id,
+        exposureId: exposure.id,
+        leaseId,
+        now,
+      });
+  if (delivery === null) {
+    countUnreached(run, person);
+    return "done";
+  }
+  if (input.send && wentOrQueued(delivery)) {
+    await mutateFlySafeExposure(db, {
+      seatId: seat.id,
+      shopId: shop.id,
+      tripId: trip.id,
+      leaseId,
+      expectedPersonId: input.expectedPersonId,
+      now,
+      change: (values) => {
+        const entry = values.find(
+          (value) => value.id === exposure.id && value.correctionId === correctionId,
+        );
+        if (entry) entry.corrected = true;
+      },
+    });
+  }
+  if (!wentOrQueued(delivery)) countUnreached(run, person);
+  else if (delivery.status === "sent") outcome.told += 1;
+  else outcome.failed += 1;
+  return "done";
+}
+
+async function correctSeat(
+  db: AppDb,
+  run: CorrectionRun,
+  seat: ClaimedSeat,
+  person: Recipient | undefined,
+  plan: number | null | undefined,
+): Promise<boolean> {
+  const { trip, shop } = run.departure;
+  const entries = seat.recipient ? openFlySafeExposures(seat.recipient, shop.id, seat.id) : null;
+  if (!person || !entries) {
+    countUnreached(run, person);
+    return false;
+  }
+  const [current] = await freshEachTurn(
+    db
+      .select({ unknown: bookings.flySafeRecipientUnknown })
+      .from(bookings)
+      .where(and(eq(bookings.id, seat.id), eq(bookings.shopId, shop.id))),
+  );
+  if (current?.unknown) countUnreached(run, person);
+  for (const exposure of entries) {
+    if (exposure.corrected || exposure.hours === plan) continue;
+    if ((await correctExposure(db, run, seat, person, exposure)) === "lease_lost") break;
+  }
+  return mutateFlySafeExposure(db, {
+    seatId: seat.id,
+    shopId: shop.id,
+    tripId: trip.id,
+    leaseId: run.leaseId,
+    expectedPersonId: run.input.expectedPersonId,
+    now: run.now,
+    change: () => {},
+    finish: true,
+  });
+}
+
+/**
+ * **Send each diver told a fly-safe wait the one correction**.
+ *
+ * Only for a live, scheduled, non-rehearsal departure within the 48-hour
+ * window, and a live seat whose recorded interval differs from the current
+ * full-itinerary plan or no longer has a numeric plan. The correction goes
+ * to the protected original reminder recipient, including held seats.
+ *
+ * A lease prevents concurrent workers from sending the same correction. A
+ * crashed worker's lease expires; a crash after provider acceptance may send
+ * a duplicate. The corrected timestamp is written only after acceptance or
+ * confirmed queue persistence, and a token fences a superseded worker.
+ */
+export async function sendFlySafeCorrections(
+  db: AppDb,
+  input: FlySafeCorrectionsInput,
+): Promise<FlySafeCorrectionOutcome> {
+  const outcome: FlySafeCorrectionOutcome = { told: 0, failed: 0, unreached: [] };
+  const now = input.now ?? nowDate();
+  const departure = await correctableDeparture(db, input, now);
+  if (!departure) return outcome;
+  const plans = await staleSeatPlans(db, input, departure, now);
+  if (plans.size === 0) return outcome;
+  const { token: leaseId, set: lease } = leaseClaim(
+    flySafeCorrectionLease,
+    now,
+    FLY_SAFE_CORRECTION_LEASE_MS,
+  );
+  const claimed = await claimSeatsToCorrect(
+    db,
+    input,
+    { seatIds: [...plans.keys()], leaseId, lease },
+    now,
+  );
+  if (claimed.length === 0) return outcome;
+
+  const recipients = await correctionRecipients(db, input.shopId, claimed);
   const personById = new Map(recipients.map((person) => [person.id, person]));
-  const provider = notificationProviderForDb(input.emailProvider);
+  const run: CorrectionRun = {
+    input,
+    departure,
+    leaseId,
+    now,
+    provider: notificationProviderForDb(input.emailProvider),
+    outcome,
+  };
   // A seat leaves this set only once its correction went or was queued; what is left at any exit, a throw too, has its claim put back.
   const unsent = new Set(claimed.map((seat) => seat.id));
-  const unreached = (personId: string) => {
-    outcome.failed += 1;
-    outcome.unreached.push(personById.get(personId)?.fullName ?? "");
-  };
   try {
     for (const seat of claimed) {
       const person = personById.get(seat.personId);
-      const entries = seat.recipient
-        ? openFlySafeExposures(seat.recipient, shop.id, seat.id)
-        : null;
-      const plan = plans.get(seat.id);
-      if (!person || !entries) {
-        unreached(seat.personId);
-        continue;
-      }
-      const [current] = await freshEachTurn(
-        db
-          .select({ unknown: bookings.flySafeRecipientUnknown })
-          .from(bookings)
-          .where(and(eq(bookings.id, seat.id), eq(bookings.shopId, shop.id))),
-      );
-      if (current?.unknown) unreached(seat.personId);
-      for (const exposure of entries) {
-        if (exposure.corrected || exposure.hours === plan) continue;
-        if (!exposure.email) {
-          unreached(seat.personId);
-          continue;
-        }
-        const correctionId = crypto.randomUUID();
-        const prepared = await mutateFlySafeExposure(db, {
-          seatId: seat.id,
-          shopId: shop.id,
-          tripId: trip.id,
-          leaseId,
-          expectedPersonId: input.expectedPersonId,
-          now,
-          change: (values) => {
-            const entry = values.find((value) => value.id === exposure.id);
-            if (entry && !entry.corrected) entry.correctionId = correctionId;
-          },
-        });
-        if (!prepared) break;
-        await db
-          .update(bookings)
-          .set({ flySafeCorrectionId: correctionId })
-          .where(
-            and(
-              eq(bookings.id, seat.id),
-              eq(bookings.shopId, shop.id),
-              leaseHeldBy(flySafeCorrectionLease, leaseId),
-            ),
-          );
-        const notification: Notification = {
-          kind: "fly_safe_correction",
-          correctionId,
-          seatId: seat.id,
-          shopId: shop.id,
-          to: exposure.email,
-          locale: recipientLocale(person.locale, shop.defaultLocale),
-          shopName: shop.name,
-          tripTitle: trip.title,
-          startsAt: trip.startsAt,
-          timezone: shop.timezone,
-        };
-        const delivery = input.send
-          ? await send(db, notification, provider)
-          : await sendFlySafeCorrectionUnderFence(db, {
-              notification,
-              provider,
-              expectedPersonId: seat.personId,
-              expectedTripId: trip.id,
-              exposureId: exposure.id,
-              leaseId,
-              now,
-            });
-        if (delivery === null) {
-          unreached(seat.personId);
-          continue;
-        }
-        if (
-          input.send &&
-          (delivery.status === "sent" ||
-            (delivery.status === "failed" && delivery.retryable && delivery.retryQueued === true))
-        ) {
-          await mutateFlySafeExposure(db, {
-            seatId: seat.id,
-            shopId: shop.id,
-            tripId: trip.id,
-            leaseId,
-            expectedPersonId: input.expectedPersonId,
-            now,
-            change: (values) => {
-              const entry = values.find(
-                (value) => value.id === exposure.id && value.correctionId === correctionId,
-              );
-              if (entry) entry.corrected = true;
-            },
-          });
-        }
-        if (
-          delivery.status === "sent" ||
-          (delivery.status === "failed" && delivery.retryable && delivery.retryQueued === true)
-        ) {
-          if (delivery.status === "sent") outcome.told += 1;
-          else outcome.failed += 1;
-        } else unreached(seat.personId);
-      }
-      if (
-        await mutateFlySafeExposure(db, {
-          seatId: seat.id,
-          shopId: shop.id,
-          tripId: trip.id,
-          leaseId,
-          expectedPersonId: input.expectedPersonId,
-          now,
-          change: () => {},
-          finish: true,
-        })
-      )
-        unsent.delete(seat.id);
+      if (await correctSeat(db, run, seat, person, plans.get(seat.id))) unsent.delete(seat.id);
     }
   } finally {
     if (unsent.size > 0) {

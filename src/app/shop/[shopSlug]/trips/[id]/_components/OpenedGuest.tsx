@@ -23,6 +23,7 @@ import {
 import { MoveSeatControl } from "./MoveSeatControl";
 import { RemovePaymentChoice } from "./RemovePaymentChoice";
 import type { RosterRowContext } from "./RosterRow";
+import type { ArrivalAct } from "./roster-model";
 import type { RowOutstanding } from "./roster-row-outstanding";
 import type { RowReasonLines } from "./roster-row-reasons";
 import type { RosterSeat } from "./roster-seat";
@@ -163,12 +164,189 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
   return facts;
 }
 
+type SeatMoves = NonNullable<Seat["moveSeat"]>;
+
+function NeverMind({ t }: { t: Seat["t"] }) {
+  return <GuestActionDismiss>{t("words.dismiss.neverMind")}</GuestActionDismiss>;
+}
+
+function GuestMenu({
+  seat,
+  context: { trip },
+  moves,
+  acts,
+}: {
+  seat: Seat;
+  context: RosterRowContext;
+  moves: SeatMoves | null;
+  acts: readonly ArrivalAct[];
+}) {
+  const { booking, person, t } = seat;
+  const menuRow = menuRowClass("quiet", { gutter: false });
+  return (
+    <GuestMoreMenu bookingId={booking.id} label={t("trips.clock.more")}>
+      <Link href={`/shop/${trip.shopSlug}/divers/${person.id}`} className={menuRow}>
+        {t("trips.folio.openProfile")}
+      </Link>
+      {seat.offersCreateOrder ? (
+        <Link
+          href={`/shop/${trip.shopSlug}/orders?add=1&personId=${person.id}&bookingId=${booking.id}`}
+          className={menuRow}
+        >
+          {t("trips.roster.createOrder")}
+        </Link>
+      ) : null}
+      {moves ? <GuestMenuAction action="move">{t("trips.roster.moveSeat")}</GuestMenuAction> : null}
+      {acts.map((act) => (
+        <GuestMenuAction key={act.key} action={act.key}>
+          {act.label}
+        </GuestMenuAction>
+      ))}
+      <GuestMenuAction action="cancel" tone="danger">
+        {t("trips.roster.removeBooking")}
+      </GuestMenuAction>
+    </GuestMoreMenu>
+  );
+}
+
+function MoveSheet({
+  seat,
+  moves,
+  refusal,
+}: {
+  seat: Seat;
+  moves: SeatMoves;
+  refusal: string | undefined;
+}) {
+  const { booking, t } = seat;
+  return (
+    <GuestActionSheet id={`move-booking-${booking.id}`} action="move">
+      <MoveSeatControl
+        sheet
+        dismiss={<NeverMind t={t} />}
+        bookingId={booking.id}
+        targets={moves.targets.map((target) => ({
+          ...target,
+          availability: t(
+            target.seatsLeft > 0
+              ? "trips.roster.moveSeatAvailability"
+              : "trips.roster.moveSeatFull",
+            { count: Math.max(0, target.seatsLeft) },
+          ),
+        }))}
+        action={moves.action}
+        refusal={refusal}
+        carriedChartersNote={seat.carriedChartersNote}
+        partySeats={moves.partySeats}
+        partyNote={
+          moves.partySeats
+            ? t("trips.roster.moveSeatParty", { count: moves.partySeats })
+            : undefined
+        }
+      />
+    </GuestActionSheet>
+  );
+}
+
+function CancelSheet({ seat }: { seat: Seat }) {
+  const { booking, person, t } = seat;
+  return (
+    <GuestActionSheet action="cancel">
+      {seat.removeRefusedAboard ? (
+        // The boat carried this seat or may be carrying it (H-20261015-aboard-diver-removal-at):
+        // the sheet says why it will not cancel, and there is nothing to confirm.
+        <p role="status" className="text-sm font-medium text-danger">
+          {t(
+            seat.removeRefusedAboard === "uncertain"
+              ? "trips.roster.removePresenceUncertain"
+              : seat.removeRefusedAboard === "uncounted"
+                ? "trips.roster.removeUncounted"
+                : "trips.roster.removeAboard",
+            { name: person.fullName },
+          )}
+        </p>
+      ) : (
+        // A cancel inside the shop's refund window fires an automatic Stripe refund the Undo
+        // banner cannot claw back, so it asks first (docs/design/principles.md §7).
+        <form action={seat.removeBookingAction} className="space-y-3">
+          <input type="hidden" name="bookingId" value={booking.id} />
+          <p className="text-sm">{seat.removeConfirm.text}</p>
+          {seat.removeConfirm.choice ? (
+            <RemovePaymentChoice choice={seat.removeConfirm.choice} t={t} />
+          ) : null}
+          {seat.carriedChartersNote ? (
+            <p className="text-sm text-muted">{seat.carriedChartersNote}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-3">
+            <SubmitButton
+              pendingLabel={t("words.busy.removing")}
+              className={buttonClass({ variant: "danger", size: "sm" })}
+            >
+              {t("trips.roster.removeBookingConfirmButton")}
+            </SubmitButton>
+            <NeverMind t={t} />
+          </div>
+        </form>
+      )}
+    </GuestActionSheet>
+  );
+}
+
+function GuestFacts({ seat, context }: { seat: Seat; context: RosterRowContext }) {
+  const { booking, person, t, showsPersonDetail } = seat;
+  const { locale, shopTimezone: timeZone } = context.trip;
+  const facts = factsOnFile(seat, context);
+  return (
+    <div data-guest-facts="" className="divide-y divide-border border-t border-border">
+      {facts.map((fact) => (
+        <GuestFact key={fact.key} label={fact.label} value={fact.value} door={fact.door} />
+      ))}
+      <SeatEmergencyContact
+        row
+        bookingId={booking.id}
+        held={!showsPersonDetail}
+        contact={
+          showsPersonDetail
+            ? { name: person.emergencyContactName, phone: person.emergencyContactPhone }
+            : {
+                name: booking.heldEmergencyContactName ?? null,
+                phone: booking.heldEmergencyContactPhone ?? null,
+              }
+        }
+        holdOpen={seat.holdOpen}
+        t={t}
+        saveEmergencyContactAction={seat.saveEmergencyContactAction}
+      />
+      {seat.setParticipantTypeAction ? (
+        <SeatComingAs
+          row
+          booking={booking}
+          t={t}
+          certRefused={seat.participantTypeCertBookingId === booking.id}
+          setParticipantTypeAction={seat.setParticipantTypeAction}
+        />
+      ) : null}
+      <SeatPickup row booking={booking} t={t} updatePickupAction={seat.updatePickupAction} />
+      <SeatLunchNote row booking={booking} t={t} updateAction={seat.updateDietaryNoteAction} />
+      <SeatNotes
+        row
+        bookingId={booking.id}
+        notes={seat.notes}
+        t={t}
+        locale={locale}
+        shopTimezone={timeZone}
+        addNoteAction={seat.addNoteAction}
+        deleteNoteAction={seat.deleteNoteAction}
+      />
+    </div>
+  );
+}
+
 /**
  * **A guest opened in place** (ADR 20261117-trip-page-clock, "one list, one menu"): what fixes them
  * first, then one list of facts (`GuestFact`: card, waiver, gear, last dive, who to call, pickup,
  * lunch, coming as, notes), each changed from the word at its row's end.
  */
-// length-ok: over the limit when the rule was set
 export function OpenedGuest({
   seat,
   context,
@@ -189,15 +367,10 @@ export function OpenedGuest({
   identityContact: ReactNode;
 }) {
   const { booking, person, t, arrival, showsPersonDetail, identityUnconfirmed } = seat;
-  const { rows, actions, trip } = context;
-  const { locale, shopTimezone: timeZone } = trip;
-  const facts = factsOnFile(seat, context);
-
-  const menuRow = menuRowClass("quiet", { gutter: false });
+  const { rows, actions } = context;
   const moves = seat.moveSeat && seat.moveSeat.targets.length > 0 ? seat.moveSeat : null;
   const moveRefusal = moves?.refusal?.bookingId === booking.id ? moves.refusal.text : undefined;
   const acts = arrival?.acts?.get(booking.id) ?? [];
-  const neverMind = <GuestActionDismiss>{t("words.dismiss.neverMind")}</GuestActionDismiss>;
   return (
     <GuestActionsProvider
       initial={moveRefusal ? "move" : null}
@@ -205,100 +378,14 @@ export function OpenedGuest({
       openOnHash={{ [`move-booking-${booking.id}`]: "move" }}
     >
       <div data-opened-guest={booking.id} className="space-y-4">
-        <GuestMoreMenu bookingId={booking.id} label={t("trips.clock.more")}>
-          <Link href={`/shop/${trip.shopSlug}/divers/${person.id}`} className={menuRow}>
-            {t("trips.folio.openProfile")}
-          </Link>
-          {seat.offersCreateOrder ? (
-            <Link
-              href={`/shop/${trip.shopSlug}/orders?add=1&personId=${person.id}&bookingId=${booking.id}`}
-              className={menuRow}
-            >
-              {t("trips.roster.createOrder")}
-            </Link>
-          ) : null}
-          {moves ? (
-            <GuestMenuAction action="move">{t("trips.roster.moveSeat")}</GuestMenuAction>
-          ) : null}
-          {acts.map((act) => (
-            <GuestMenuAction key={act.key} action={act.key}>
-              {act.label}
-            </GuestMenuAction>
-          ))}
-          <GuestMenuAction action="cancel" tone="danger">
-            {t("trips.roster.removeBooking")}
-          </GuestMenuAction>
-        </GuestMoreMenu>
-        {moves ? (
-          <GuestActionSheet id={`move-booking-${booking.id}`} action="move">
-            <MoveSeatControl
-              sheet
-              dismiss={neverMind}
-              bookingId={booking.id}
-              targets={moves.targets.map((target) => ({
-                ...target,
-                availability: t(
-                  target.seatsLeft > 0
-                    ? "trips.roster.moveSeatAvailability"
-                    : "trips.roster.moveSeatFull",
-                  { count: Math.max(0, target.seatsLeft) },
-                ),
-              }))}
-              action={moves.action}
-              refusal={moveRefusal}
-              carriedChartersNote={seat.carriedChartersNote}
-              partySeats={moves.partySeats}
-              partyNote={
-                moves.partySeats
-                  ? t("trips.roster.moveSeatParty", { count: moves.partySeats })
-                  : undefined
-              }
-            />
-          </GuestActionSheet>
-        ) : null}
+        <GuestMenu seat={seat} context={context} moves={moves} acts={acts} />
+        {moves ? <MoveSheet seat={seat} moves={moves} refusal={moveRefusal} /> : null}
         {acts.map((act) => (
           <GuestActionSheet key={act.key} action={act.key}>
             {act.sheet}
           </GuestActionSheet>
         ))}
-        <GuestActionSheet action="cancel">
-          {seat.removeRefusedAboard ? (
-            // The boat carried this seat or may be carrying it (H-20261015-aboard-diver-removal-at):
-            // the sheet says why it will not cancel, and there is nothing to confirm.
-            <p role="status" className="text-sm font-medium text-danger">
-              {t(
-                seat.removeRefusedAboard === "uncertain"
-                  ? "trips.roster.removePresenceUncertain"
-                  : seat.removeRefusedAboard === "uncounted"
-                    ? "trips.roster.removeUncounted"
-                    : "trips.roster.removeAboard",
-                { name: person.fullName },
-              )}
-            </p>
-          ) : (
-            // A cancel inside the shop's refund window fires an automatic Stripe refund the Undo
-            // banner cannot claw back, so it asks first (docs/design/principles.md §7).
-            <form action={seat.removeBookingAction} className="space-y-3">
-              <input type="hidden" name="bookingId" value={booking.id} />
-              <p className="text-sm">{seat.removeConfirm.text}</p>
-              {seat.removeConfirm.choice ? (
-                <RemovePaymentChoice choice={seat.removeConfirm.choice} t={t} />
-              ) : null}
-              {seat.carriedChartersNote ? (
-                <p className="text-sm text-muted">{seat.carriedChartersNote}</p>
-              ) : null}
-              <div className="flex flex-wrap gap-3">
-                <SubmitButton
-                  pendingLabel={t("words.busy.removing")}
-                  className={buttonClass({ variant: "danger", size: "sm" })}
-                >
-                  {t("trips.roster.removeBookingConfirmButton")}
-                </SubmitButton>
-                {neverMind}
-              </div>
-            </form>
-          )}
-        </GuestActionSheet>
+        <CancelSheet seat={seat} />
         {chips ? <div className="flex flex-wrap items-center gap-3">{chips}</div> : null}
         <div className="space-y-4 empty:hidden">
           <GuestRequirements
@@ -331,48 +418,7 @@ export function OpenedGuest({
           // card and no contact, a wrong fact rather than an absent one.
           <p className="text-sm text-muted">{t("trips.roster.identityWithheldDetails")}</p>
         )}
-        <div data-guest-facts="" className="divide-y divide-border border-t border-border">
-          {facts.map((fact) => (
-            <GuestFact key={fact.key} label={fact.label} value={fact.value} door={fact.door} />
-          ))}
-          <SeatEmergencyContact
-            row
-            bookingId={booking.id}
-            held={!showsPersonDetail}
-            contact={
-              showsPersonDetail
-                ? { name: person.emergencyContactName, phone: person.emergencyContactPhone }
-                : {
-                    name: booking.heldEmergencyContactName ?? null,
-                    phone: booking.heldEmergencyContactPhone ?? null,
-                  }
-            }
-            holdOpen={seat.holdOpen}
-            t={t}
-            saveEmergencyContactAction={seat.saveEmergencyContactAction}
-          />
-          {seat.setParticipantTypeAction ? (
-            <SeatComingAs
-              row
-              booking={booking}
-              t={t}
-              certRefused={seat.participantTypeCertBookingId === booking.id}
-              setParticipantTypeAction={seat.setParticipantTypeAction}
-            />
-          ) : null}
-          <SeatPickup row booking={booking} t={t} updatePickupAction={seat.updatePickupAction} />
-          <SeatLunchNote row booking={booking} t={t} updateAction={seat.updateDietaryNoteAction} />
-          <SeatNotes
-            row
-            bookingId={booking.id}
-            notes={seat.notes}
-            t={t}
-            locale={locale}
-            shopTimezone={timeZone}
-            addNoteAction={seat.addNoteAction}
-            deleteNoteAction={seat.deleteNoteAction}
-          />
-        </div>
+        <GuestFacts seat={seat} context={context} />
         {seat.flaggedPrompts.length > 0 || (arrival && identityContact) ? (
           <details className="group/private">
             <summary className={`${INLINE_SUMMARY} text-sm font-semibold`}>

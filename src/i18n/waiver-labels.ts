@@ -1,4 +1,4 @@
-import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**

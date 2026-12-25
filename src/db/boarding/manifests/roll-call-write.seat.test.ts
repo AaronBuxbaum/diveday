@@ -120,6 +120,13 @@ describe("a live review confirmation", () => {
     expect(await marks()).toEqual([]);
   });
 
+  it("is refused where this shop's devices carry no proofs", async () => {
+    const confirm = await confirmation();
+    witnesses(false);
+    expect(await seatMark(confirm)).toStrictEqual(refused);
+    expect(await marks()).toEqual([]);
+  });
+
   it("without an id is refused with nothing to remember it by", async () => {
     expect(await seatMark({ ...(await confirmation()), clientEventId: undefined })).toStrictEqual({
       ok: false,

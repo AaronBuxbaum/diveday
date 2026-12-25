@@ -13,7 +13,7 @@ import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
 import { courses, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema/index";
-import { convertImportedSiteProseToUnit } from "@/db/sites/dive-sites";
+import { convertImportedSiteProseToUnit } from "@/db/sites/dive-site-template-updates";
 import { listNonBoatOfferOptions } from "@/db/trips/blowout-alternatives";
 import { readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { createTrip, setTripStatus } from "@/db/trips/trips";

@@ -105,7 +105,6 @@ export function Wordmark({
       <LogoMark className={inline ? "size-4 shrink-0 text-primary" : "size-6 text-primary"} />
       <span>
         {inline ? (
-          // i18n-exempt: brand name
           <span className="font-semibold text-foreground">DiveDay.</span>
         ) : (
           <>

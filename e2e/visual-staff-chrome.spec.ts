@@ -6,8 +6,6 @@
  */
 import { staffPassengerCount } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { factValue } from "./fact-values";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
   offlineCopySaved,
@@ -16,20 +14,14 @@ import {
   openManifestPerson,
   openOnThisPhone,
   personPanel,
-} from "./helpers";
+} from "./deck-helpers";
+import { factValue } from "./fact-values";
+import { expect, signedInAsOwner, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  openReefTrip,
-  SPANISH,
-  SURFACE_TIMEOUT_MS,
-  settleOfflineShellWorker,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, SPANISH, staffCopy } from "./visual-harness";
+import { settleOfflineShellWorker } from "./visual-offline-record";
+import { liveRosterConfirmation, openReefTrip } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 

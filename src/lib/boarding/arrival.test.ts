@@ -23,6 +23,8 @@ describe("the counter's vocabulary", () => {
   it("breaks a shared timestamp on queue order", () => {
     const same = "2026-09-07T10:00:00.000Z";
     expect(latestArrival([at(same), at(same, "cleared")])).toBeUndefined();
+    const earlier = "2026-09-07T09:00:00.000Z";
+    expect(latestArrival([at(same), at(earlier, "cleared")])).toMatchObject({ occurredAt: same });
     expect(latestArrival([at(same, "cleared"), at(same)])).toMatchObject({ status: "arrived" });
   });
 

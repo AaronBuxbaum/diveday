@@ -1,12 +1,15 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookingCapabilities, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
-import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
+import { createCourseForm } from "@/db/training/course-forms";
+import { setCourseFormRequirements } from "@/db/training/course-forms-requirements";
 import { listStaff } from "@/db/trips/trips";
+import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { issueAndDeliverWaiver } from "./waiver-issue";
+import { withRacingStatement } from "@/test/racing-statement";
+import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
 const ctx = fileScopedShopContext({ realShop: true });
@@ -20,6 +23,7 @@ async function signedCourseSeat() {
     .select({
       bookingId: bookings.id,
       personId: bookings.personId,
+      tripId: tripsWithDeleted.id,
       courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
@@ -66,7 +70,7 @@ async function signedCourseSeat() {
     });
     expect(completed).toMatchObject({ ok: true });
   }
-  return { db, shop, bookingId: seat.bookingId };
+  return { db, shop, bookingId: seat.bookingId, personId: seat.personId, tripId: seat.tripId };
 }
 
 async function formsLinks(bookingId: string) {
@@ -108,5 +112,76 @@ describe("the course-forms link and a lead-typed minor's address (issue #4033)",
 
     expect(result).toMatchObject({ ok: true, delivery: "link_only" });
     expect(await formsLinks(bookingId)).toHaveLength(1);
+  });
+
+  const failing: CourtesyProviders = {
+    whatsapp: null,
+    sms: { send: async () => ({ status: "failed", code: "provider_error" }) },
+  };
+
+  it.each([
+    ["no number on file", null, failing, "no_phone"],
+    ["a text the carrier refused", "+13055550177", failing, "failed"],
+    ["no sender set up", "+13055550177", undefined, "unconfigured"],
+  ] as const)(
+    "names why a forms text did not go: %s",
+    async (_why, phone, textProviders, delivery) => {
+      vi.stubEnv("APP_HOST", "https://diveday.test");
+      const { db, shop, bookingId, personId } = await signedCourseSeat();
+      await db.update(peopleWithRemoved).set({ phone }).where(eq(peopleWithRemoved.id, personId));
+      expect(
+        await issueAndDeliverWaiver(db, shop.id, bookingId, { channel: "sms", textProviders }),
+      ).toMatchObject({ ok: true, delivery, path: expect.stringContaining("/") });
+    },
+  );
+
+  it("hands over the forms path when there is no address to mail or no app origin", async () => {
+    vi.stubEnv("APP_HOST", "https://diveday.test");
+    const { db, shop, bookingId, personId } = await signedCourseSeat();
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, personId));
+    const batch = await deliverWaiverBatch(db, shop.id, {
+      bookingIds: [bookingId],
+      channel: "email",
+      actorPersonId: null,
+    });
+    expect(batch.links).toEqual([
+      expect.objectContaining({ reason: "no_email", path: expect.stringContaining("/") }),
+    ]);
+    vi.stubEnv("APP_HOST", "");
+    expect(await issueAndDeliverWaiver(db, shop.id, bookingId)).toMatchObject({
+      ok: true,
+      delivery: "no_app_origin",
+    });
+  });
+
+  it("sends no forms on a rehearsal, only the link for the desk", async () => {
+    vi.stubEnv("APP_HOST", "https://diveday.test");
+    const { db, shop, bookingId, tripId } = await signedCourseSeat();
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, tripId));
+    expect(await issueAndDeliverWaiver(db, shop.id, bookingId, { channel: "email" })).toMatchObject(
+      { ok: true, delivery: "link_only" },
+    );
+  });
+
+  it("falls back to the signed release when the seat is given up before the link is made", async () => {
+    vi.stubEnv("APP_HOST", "https://diveday.test");
+    const { db, shop, bookingId } = await signedCourseSeat();
+    const racing = withRacingStatement(
+      db,
+      /"ends_at".*"contact_typed_by_lead_at".* from "bookings".*for /,
+      (executor) =>
+        executor.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId)),
+    );
+    expect(await issueAndDeliverWaiver(racing, shop.id, bookingId)).toMatchObject({
+      ok: false,
+      reason: "already_completed",
+    });
+    expect(await formsLinks(bookingId)).toEqual([]);
   });
 });

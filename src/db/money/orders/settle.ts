@@ -3,12 +3,9 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
-import {
-  finishRefundedSettlementHolds,
-  hasUndrawnSettlementHold,
-} from "@/db/money/payment-operations";
-import { getBookingPayment, setBookingPaymentIfNotFinal, setSeatSource } from "@/db/money/payments";
-import { heldOnOtherSources } from "@/db/money/seat-checkouts";
+import { finishRefundedSettlementHolds } from "@/db/money/payment-operations";
+import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderStatus, PaymentEventOperation } from "@/db/schema";
 import { orders, stripeRefundFailures } from "@/db/schema";
@@ -65,32 +62,113 @@ type OrderPatch = OrderPatchFields &
       }
   );
 
-async function takeRefundOffSeat(
+async function reversedCentsOf(
   tx: AppTransaction,
-  order: Order & { bookingId: string },
-  refund: { gaveBack: number; operation: PaymentEventOperation },
-) {
-  await lockSeatsInOrder(tx, [order.bookingId]);
-  // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
-  const currentSeat = await getBookingPayment(tx, order.shopId, order.bookingId);
-  const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
-  const { heldCents } = await heldOnOtherSources(tx, order.shopId, order.bookingId, {
-    orderId: order.id,
-  });
-  const stillHeldCents = manualHeldCents + heldCents;
-  await setSeatSource(tx, {
-    source: { from: { orderId: order.id }, gaveBack: refund.gaveBack },
-    shopId: order.shopId,
-    bookingId: order.bookingId,
-    status: order.status === "refunded" && stillHeldCents === 0 ? "refunded" : "partly_refunded",
-    amountCents: order.amountPaidCents + stillHeldCents,
-    manualHeldCents,
-    method: manualHeldCents > 0 ? (currentSeat?.method ?? null) : null,
-    currency: order.currency,
-    provider: manualHeldCents > 0 ? "mixed" : "stripe",
-    providerRef: order.stripeInvoiceId,
-    operation: refund.operation,
-  });
+  current: Order,
+  patch: OrderPatch,
+): Promise<number | null> {
+  // Resolved against `current`, inside the lock. Clamped so a provider
+  // reporting more than the order still holds cannot drive
+  // `amount_paid_cents` through its non-negative check constraint.
+  const refundedTotalCents =
+    patch.refundedTotalCents !== undefined && patch.refundedTotalAsOf
+      ? Math.max(
+          0,
+          patch.refundedTotalCents -
+            (await refundFailuresSince(tx, current.id, patch.refundedTotalAsOf)),
+        )
+      : patch.refundedTotalCents;
+  const requestedReverseCents =
+    refundedTotalCents !== undefined
+      ? Math.max(0, refundedTotalCents - current.refundedCents)
+      : patch.reverseCents;
+  return requestedReverseCents === undefined
+    ? null
+    : Math.min(requestedReverseCents, current.amountPaidCents);
+}
+
+function leftAfterReversal(partCents: number, reversedCents: number, amountPaidCents: number) {
+  if (amountPaidCents <= 0) return 0;
+  const reversedPart = Math.round((partCents * Math.max(0, reversedCents)) / amountPaidCents);
+  return Math.max(0, partCents - Math.min(partCents, reversedPart));
+}
+
+async function applyOrderToSeat(
+  tx: AppTransaction,
+  updated: Order,
+  refund: { reversedCents: number | null; operation: OrderPatch["refundOperation"] },
+): Promise<void> {
+  if (updated.status === "paid" && updated.bookingId) {
+    await setBookingPaymentIfNotFinal(tx, {
+      shopId: updated.shopId,
+      bookingId: updated.bookingId,
+      status: "paid",
+      amountCents: updated.totalCents,
+      currency: updated.currency,
+      provider: "stripe",
+      providerRef: updated.stripeInvoiceId,
+      receiptSource: { orderId: updated.id },
+      operation: "order_settled",
+    });
+  } else if (
+    (updated.status === "refunded" || updated.status === "partly_refunded") &&
+    updated.bookingId
+  ) {
+    await lockSeatsInOrder(tx, [updated.bookingId]);
+    await takeRefundOffSeat(tx, {
+      shopId: updated.shopId,
+      bookingId: updated.bookingId,
+      from: { orderId: updated.id },
+      cents: refund.reversedCents ?? 0,
+      operation: refund.operation ?? "order_refunded",
+      pointsAt: { provider: "stripe", providerRef: updated.stripeInvoiceId },
+    });
+    await finishRefundedSettlementHolds(
+      tx,
+      updated.shopId,
+      { orderId: updated.id },
+      updated.refundedCents,
+    );
+  }
+  if (updated.status === "paid") {
+    await grantPackageEntitlementsForPaidOrder(tx, {
+      shopId: updated.shopId,
+      orderId: updated.id,
+      purchasedAt: updated.paidAt ?? undefined,
+    });
+  }
+}
+
+async function announceOrderUpdate(
+  tx: AppTransaction,
+  updated: Order,
+  reversedCents: number | null,
+): Promise<void> {
+  if (updated.status === "paid") {
+    await enqueueOrderIntegrationEvent(tx, {
+      shopId: updated.shopId,
+      orderId: updated.id,
+      eventType: "order.paid",
+      idempotencyKey: `order:${updated.id}:paid`,
+      status: updated.status,
+      amountPaidCents: updated.amountPaidCents,
+      refundedCents: updated.refundedCents,
+    });
+  } else if (updated.status === "void") {
+    await recordOrderCollection(tx, updated.shopId, updated.id);
+    await enqueueVoidedOrderEvent(tx, updated);
+  } else if (updated.status === "refunded" || updated.status === "partly_refunded") {
+    await enqueueOrderIntegrationEvent(tx, {
+      shopId: updated.shopId,
+      orderId: updated.id,
+      eventType: "order.refunded",
+      idempotencyKey: `order:${updated.id}:refund:${updated.refundedCents}`,
+      status: updated.status,
+      amountPaidCents: updated.amountPaidCents,
+      refundedCents: updated.refundedCents,
+      refundCents: reversedCents ?? undefined,
+    });
+  }
 }
 
 /**
@@ -98,7 +176,6 @@ async function takeRefundOffSeat(
  * `FOR UPDATE` so a replayed webhook serializes. Refuses transitions outside `orderTransitionAllowed`. Re-applies
  * the cascade for "paid"/"refunded" so a replay self-heals (CR-004); a refunded or waived booking never regresses.
  */
-// length-ok: over the limit when the rule was set
 export async function applyOrderUpdate(
   db: DbExecutor,
   order: Order,
@@ -114,25 +191,7 @@ export async function applyOrderUpdate(
       return current;
     }
 
-    // Resolved against `current`, inside the lock. Clamped so a provider
-    // reporting more than the order still holds cannot drive
-    // `amount_paid_cents` through its non-negative check constraint.
-    const refundedTotalCents =
-      patch.refundedTotalCents !== undefined && patch.refundedTotalAsOf
-        ? Math.max(
-            0,
-            patch.refundedTotalCents -
-              (await refundFailuresSince(tx, current.id, patch.refundedTotalAsOf)),
-          )
-        : patch.refundedTotalCents;
-    const requestedReverseCents =
-      refundedTotalCents !== undefined
-        ? Math.max(0, refundedTotalCents - current.refundedCents)
-        : patch.reverseCents;
-    const reversedCents =
-      requestedReverseCents === undefined
-        ? null
-        : Math.min(requestedReverseCents, current.amountPaidCents);
+    const reversedCents = await reversedCentsOf(tx, current, patch);
     // Stripe's cumulative figure says nothing this row does not already hold:
     // the refund was DiveDay's own, or this is an older event arriving late.
     // Nothing to write, and no `order.refunded` to emit a second time.
@@ -148,36 +207,13 @@ export async function applyOrderUpdate(
     const taxCents =
       reversedCents === null
         ? (patch.taxCents ?? current.taxCents)
-        : current.amountPaidCents > 0
-          ? Math.max(
-              0,
-              current.taxCents -
-                Math.min(
-                  current.taxCents,
-                  Math.round(
-                    (current.taxCents * Math.max(0, reversedCents)) / current.amountPaidCents,
-                  ),
-                ),
-            )
-          : 0;
+        : leftAfterReversal(current.taxCents, reversedCents, current.amountPaidCents);
 
     // Prorate the pass-through fee like tax: it is a third party's money, and the monthly report subtracts it in full.
     const passThroughCents =
       reversedCents === null
         ? current.passThroughCents
-        : current.amountPaidCents > 0
-          ? Math.max(
-              0,
-              current.passThroughCents -
-                Math.min(
-                  current.passThroughCents,
-                  Math.round(
-                    (current.passThroughCents * Math.max(0, reversedCents)) /
-                      current.amountPaidCents,
-                  ),
-                ),
-            )
-          : 0;
+        : leftAfterReversal(current.passThroughCents, reversedCents, current.amountPaidCents);
 
     if (!orderTransitionAllowed(current.status, status, "invoice")) {
       log("order.illegal_status_transition", "error", {
@@ -221,69 +257,8 @@ export async function applyOrderUpdate(
     if (!updated) return null;
     await recordOrderCollection(tx, updated.shopId, updated.id);
 
-    if (updated.status === "paid" && updated.bookingId) {
-      await setBookingPaymentIfNotFinal(tx, {
-        shopId: updated.shopId,
-        bookingId: updated.bookingId,
-        status: "paid",
-        amountCents: updated.totalCents,
-        currency: updated.currency,
-        provider: "stripe",
-        providerRef: updated.stripeInvoiceId,
-        receiptSource: { orderId: updated.id },
-        operation: "order_settled",
-      });
-    } else if (
-      (updated.status === "refunded" || updated.status === "partly_refunded") &&
-      updated.bookingId
-    ) {
-      if (!(await hasUndrawnSettlementHold(tx, updated.shopId, { orderId: updated.id }))) {
-        await takeRefundOffSeat(
-          tx,
-          { ...updated, bookingId: updated.bookingId },
-          { gaveBack: reversedCents ?? 0, operation: patch.refundOperation ?? "order_refunded" },
-        );
-      }
-      await finishRefundedSettlementHolds(
-        tx,
-        updated.shopId,
-        { orderId: updated.id },
-        updated.refundedCents,
-      );
-    }
-    if (updated.status === "paid") {
-      await grantPackageEntitlementsForPaidOrder(tx, {
-        shopId: updated.shopId,
-        orderId: updated.id,
-        purchasedAt: updated.paidAt ?? undefined,
-      });
-    }
-
-    if (updated.status === "paid") {
-      await enqueueOrderIntegrationEvent(tx, {
-        shopId: updated.shopId,
-        orderId: updated.id,
-        eventType: "order.paid",
-        idempotencyKey: `order:${updated.id}:paid`,
-        status: updated.status,
-        amountPaidCents: updated.amountPaidCents,
-        refundedCents: updated.refundedCents,
-      });
-    } else if (updated.status === "void") {
-      await recordOrderCollection(tx, updated.shopId, updated.id);
-      await enqueueVoidedOrderEvent(tx, updated);
-    } else if (updated.status === "refunded" || updated.status === "partly_refunded") {
-      await enqueueOrderIntegrationEvent(tx, {
-        shopId: updated.shopId,
-        orderId: updated.id,
-        eventType: "order.refunded",
-        idempotencyKey: `order:${updated.id}:refund:${updated.refundedCents}`,
-        status: updated.status,
-        amountPaidCents: updated.amountPaidCents,
-        refundedCents: updated.refundedCents,
-        refundCents: reversedCents ?? undefined,
-      });
-    }
+    await applyOrderToSeat(tx, updated, { reversedCents, operation: patch.refundOperation });
+    await announceOrderUpdate(tx, updated, reversedCents);
     return updated;
   });
 }
@@ -310,6 +285,7 @@ export type InvoicePaidOutcome =
   | { status: "not_found" };
 
 /** Called from the Stripe webhook: marks the order that owns this invoice paid and cascades to its booking. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function applyInvoicePaid(
   db: DbExecutor,
   input: {
@@ -376,6 +352,7 @@ export async function applyInvoicePaid(
 }
 
 /** Record which PaymentIntent paid the invoice, the handle later reversal events carry (ADR 20261009-stripe-reversals-reach-diveday); write-once. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordOrderPaymentIntent(
   db: DbExecutor,
   input: { stripeInvoiceId: string; paymentIntentId: string; expectedAccountId?: string },
@@ -417,6 +394,7 @@ async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date):
 }
 
 /** Raise the refunded total to Stripe's through `applyOrderUpdate`, so balance, seat, Reports and integrations move together. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function applyStripeRefundedTotalToOrder(
   db: DbExecutor,
   order: Order,
@@ -441,6 +419,7 @@ export async function applyStripeRefundedTotalToOrder(
   return { status: "refunded", order: updated };
 }
 
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markOrderVoidedByInvoiceId(
   db: DbExecutor,
   stripeInvoiceId: string,

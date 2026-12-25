@@ -5,6 +5,7 @@ export const interestsFacts = {
   interests: {
     retention: { outside: "contact data, kept until requested erasure" },
     export: "file",
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -28,6 +29,9 @@ export const interestsFacts = {
   dateRequestOfferBookings: {
     retention: { outside: "removed with either record it links" },
     export: "file",
+    erasure: {
+      kept: "which date-request offer answered which booking, by two ids only. The linked booking is scrubbed by erasure, and the request's identifying fields are blanked; keeping the link prevents the same offer from holding capacity twice",
+    },
   },
   interestReplies: {
     retention: {
@@ -35,6 +39,7 @@ export const interestsFacts = {
         "cascades with the date interest it answers, and blanked by the erasure that blanks it",
     },
     export: "file",
+    erasure: "swept",
     people: {
       sentByPersonId: {
         kind: "actor",

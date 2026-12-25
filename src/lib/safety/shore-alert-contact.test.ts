@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import {
   nextShoreAlertContact,
   type ShoreAlertContact,
@@ -17,7 +18,7 @@ const NONE: ShoreAlertContact = {
   confirmedAt: null,
 };
 const ON_FILE: ShoreAlertContact = {
-  email: "shore@example.com",
+  email: toEmail("shore@example.com"),
   consentAt: EARLIER,
   consentByPersonId: OWNER,
   confirmedAt: CONFIRMED,
@@ -85,7 +86,7 @@ describe("nextShoreAlertContact", () => {
       ok: true,
       change: "set",
       value: {
-        email: "Shore@Example.com",
+        email: "shore@example.com",
         consentAt: NOW,
         consentByPersonId: MANAGER,
         confirmedAt: null,
@@ -102,7 +103,7 @@ describe("nextShoreAlertContact", () => {
     expect(save(ON_FILE, "SHORE@example.com", true)).toEqual({
       ok: true,
       change: "unchanged",
-      value: { ...ON_FILE, email: "SHORE@example.com" },
+      value: ON_FILE,
     });
   });
 

@@ -46,17 +46,14 @@ reason.
 
 ## Genuinely exempt
 
-Each needs a stated reason; the check requires the text after the colon.
-
-- `{/* i18n-exempt: reason */}` — that line and the next.
-- `// i18n-exempt-file: reason` — the whole file.
-
-Legitimate cases: a scanner false positive, a brand name, a code sample. Also exempt by
-convention and needing no marker:
+No comment skips a line or a file. A scanner false positive is fixed in the scanner, with a test.
+These are not read at all:
 
 - **Static `metadata.title`** — Next resolves it before locale negotiation can run.
-- **`src/content/**` and test files** — `check-copy.mjs` does not read them: starter content a shop
-  copies and then owns, and fixtures a test reads back.
+- **`src/content/**`, `src/db/seed/**`, test files and fixtures** — starter content a shop copies and
+  then owns, the names the demo and the drawn marketing screens use (`src/content/sample-day.ts`),
+  cited page titles (`src/content/switching-sources.ts`), and words a test reads back.
+- **Mail to DiveDay's own founder** — the two files in `founderMailFiles`.
 - **The waiver body and medical questionnaire** — legally reviewed wording; translating it is a
   sign-off decision (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit in [human-decisions/](../../../docs/product/human-decisions/README.md)),
   not an engineering one.
@@ -68,8 +65,7 @@ like everything else on those routes, with their words in `content/marketing.jso
 key registries — they hold `DiverMessageKey` values and structure (slugs, ordering, URLs,
 the price figure), and the words live in the bundles under `marketing.price/export/capabilities/
 featurePages/guides.*`. These files are listed in `check-copy.mjs`'s `proseFreeFiles`
-and hard-fail on any prose literal without an `// i18n-exempt: reason` marker (reserved for
-genuine non-language: proper names, cited document titles, currency figures). When a new data
+and hard-fail on any prose literal; a proper name or a cited title goes to `src/content`. When a new data
 module starts feeding words to a page, add it to `proseFreeFiles` in the same change.
 
 **Adding any user-visible sentence means adding it to every locale's bundle at once** — there is

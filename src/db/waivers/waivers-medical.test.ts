@@ -7,7 +7,8 @@ import { createTrip, listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
-import { isUnresolvedMedicalHold, shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
@@ -223,6 +224,11 @@ describe("physician medical clearance", () => {
         .where(eq(waiverRecords.bookingId, booking.id));
 
       expect((await getMedicalClearanceDocument(db, shop.id, record.id))?.url).toBe(url);
+    });
+
+    it("reads nothing for an id that is not one", async () => {
+      const { db, shop } = await heldContext();
+      expect(await getMedicalClearanceDocument(db, shop.id, "not-a-uuid")).toBeNull();
     });
 
     it("never reaches another shop's record, on the id alone", async () => {

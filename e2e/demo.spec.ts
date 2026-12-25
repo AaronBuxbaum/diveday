@@ -199,7 +199,7 @@ test("demo role switcher moves from owner to instructor and back", async ({ page
 // buyer), duplicating the in-app role switcher one click away. Role-by-role
 // exploration is covered by the switcher test above; the diver preview is the
 // online booking page's own demo door, which opens the demo as a diver on the
-// shop's public schedule (see marketing.spec.ts).
+// shop's public schedule (see marketing-product.spec.ts).
 
 test("an onboarded shop is a real shop, not demo mode", async ({ page }) => {
   // Unique per run: an onboarded shop is a real shop, so nothing ever clears it —

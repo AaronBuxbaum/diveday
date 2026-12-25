@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { cancelBooking } from "@/db/bookings/bookings";
 import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
+import { callTripBlowout } from "@/db/trips/blowouts";
+import { setTripCrew } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { seatDiver } from "@/features/bookings/seat-diver";
 import { fileScopedShopContext } from "@/test/db";
+import { manifestOpenOn } from "@/test/open-manifest";
 
 const ctx = fileScopedShopContext();
 
@@ -15,22 +21,9 @@ const ctx = fileScopedShopContext();
  * that change the roster from somewhere else while a captain is walking to the
  * boat (ADR 20260804-manifest-web-push, decision 1).
  *
- * Mocked at the seam rather than below it: what matters is that each writer
+ * Heard by a manifest open on the departure: what matters is that each writer
  * announces, not how the announcement travels.
  */
-// db-mock-ok: there when the rule was set
-vi.mock("./manifest-events", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./manifest-events")>();
-  return { ...actual, publishManifestEvent: vi.fn() };
-});
-
-const { publishManifestEvent } = await import("./manifest-events");
-const { seatDiver } = await import("@/features/bookings/seat-diver");
-const { cancelBooking } = await import("@/db/bookings/bookings");
-const { setTripCrew } = await import("@/db/trips/trips-crew");
-const { callTripBlowout } = await import("@/db/trips/blowouts");
-const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-
 async function context() {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -43,18 +36,14 @@ async function context() {
     .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!staff) throw new Error("expected a seeded staff person");
-  return { db, shop, trip, staffId: staff.id };
+  return { db, shop, trip, staffId: staff.id, manifest: manifestOpenOn(shop.id, trip.id) };
 }
-
-beforeEach(() => {
-  vi.mocked(publishManifestEvent).mockReset();
-});
 
 describe("writes that announce a manifest change", () => {
   it("announces when a diver is seated", async () => {
     // The archetypal case: a walk-in seated at the counter while the captain
     // is already on the dock.
-    const { db, shop, trip, staffId } = await context();
+    const { db, shop, trip, staffId, manifest } = await context();
 
     const outcome = await seatDiver(db, {
       participantType: "diver",
@@ -67,11 +56,11 @@ describe("writes that announce a manifest change", () => {
     });
     expect(outcome.ok).toBe(true);
 
-    expect(publishManifestEvent).toHaveBeenCalledWith(db, shop.id, trip.id);
+    expect(manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("announces when a booking is canceled", async () => {
-    const { db, shop, trip } = await context();
+    const { db, shop, trip, manifest } = await context();
     const [booking] = await db
       .select({ id: bookings.id })
       .from(bookings)
@@ -81,42 +70,42 @@ describe("writes that announce a manifest change", () => {
 
     await cancelBooking(db, shop.id, booking.id);
 
-    expect(publishManifestEvent).toHaveBeenCalledWith(db, shop.id, trip.id);
+    expect(manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("does not announce when the cancel matched nothing", async () => {
     // A miss changed no roster, so it must not spend the coalescing budget or
     // wake a phone.
-    const { db, shop } = await context();
+    const { db, shop, manifest } = await context();
     await cancelBooking(db, shop.id, "11111111-1111-1111-1111-111111111111");
-    expect(publishManifestEvent).not.toHaveBeenCalled();
+    expect(manifest.refreshes()).toBe(0);
   });
 
   it("announces when the crew changes", async () => {
-    const { db, shop, trip, staffId } = await context();
+    const { db, shop, trip, staffId, manifest } = await context();
     await setTripCrew(db, shop.id, trip.id, [staffId]);
-    expect(publishManifestEvent).toHaveBeenCalledWith(db, shop.id, trip.id);
+    expect(manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("does not announce when a crew change was refused", async () => {
     // A tripId that isn't this shop's changes nothing — `setTripCrew` returns
     // false, and a refusal must stay silent.
     const { db, shop, staffId } = await context();
-    const refused = await setTripCrew(db, shop.id, "11111111-1111-1111-1111-111111111111", [
-      staffId,
-    ]);
+    const unknown = "11111111-1111-1111-1111-111111111111";
+    const elsewhere = manifestOpenOn(shop.id, unknown);
+    const refused = await setTripCrew(db, shop.id, unknown, [staffId]);
     expect(refused).toBe(false);
-    expect(publishManifestEvent).not.toHaveBeenCalled();
+    expect(elsewhere.refreshes()).toBe(0);
   });
 
   it("announces when the departure is blown out", async () => {
-    const { db, shop, trip, staffId } = await context();
+    const { db, shop, trip, staffId, manifest } = await context();
     const outcome = await callTripBlowout(db, {
       shopId: shop.id,
       tripId: trip.id,
       calledByPersonId: staffId,
     });
     expect(outcome.ok).toBe(true);
-    expect(publishManifestEvent).toHaveBeenCalledWith(db, shop.id, trip.id);
+    expect(manifest.refreshes()).toBeGreaterThan(0);
   });
 });

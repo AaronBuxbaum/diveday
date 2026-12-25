@@ -12,14 +12,8 @@ import { factValue } from "./fact-values";
 import { expect, settleAddPanel, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  captureStickyFoot,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, captureStickyFoot, installVisualBuildGuard, staffCopy } from "./visual-harness";
 
 const staff = staffTranslator("en-US");
 

@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { expect, it, vi } from "vitest";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
@@ -170,6 +168,34 @@ it("refuses an undelivered, revoked, or held link without spending credit", asyn
     .where(eq(bookings.id, f.booking.id));
   await revokeBookingCapabilities(f.db, { shopId: f.shop.id, bookingId: f.booking.id });
   expect(await spend(delivered.token)).toMatchObject({ ok: false });
+  expect((await readTripCredit(f.db, f.shop.id, f.diver.id, "usd")).balanceCents).toBe(10_000);
+});
+
+it("refuses a link revoked after it was read and before the seat was locked", async () => {
+  const f = await tripCreditTestFixture(ctx.db, ctx.shop);
+  await grantTripCredit(f.db, f.grant);
+  const link = await issueBookingCapability(f.db, {
+    shopId: f.shop.id,
+    bookingId: f.booking.id,
+    purpose: "readiness",
+    delivered: true,
+  });
+  if (!link) throw new Error("missing delivered link");
+  const transact = f.db.transaction.bind(f.db);
+  const spending = vi.spyOn(f.db, "transaction").mockImplementationOnce(async (...work) => {
+    await revokeBookingCapabilities(f.db, { shopId: f.shop.id, bookingId: f.booking.id });
+    return transact(...work);
+  });
+  expect(
+    await redeemOwnTripCredit(f.db, {
+      token: link.token,
+      attemptId: randomUUID(),
+      expectedFareCents: 10_000,
+      currency: "usd",
+    }),
+  ).toEqual({ ok: false, reason: "not_authorized" });
+  expect(spending).toHaveBeenCalled();
+  spending.mockRestore();
   expect((await readTripCredit(f.db, f.shop.id, f.diver.id, "usd")).balanceCents).toBe(10_000);
 });
 

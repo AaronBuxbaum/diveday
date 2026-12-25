@@ -12,7 +12,6 @@ import { blankComments } from "./source-tree.mjs";
 
 const ROOT = process.cwd();
 const ROOTS = ["src/app", "src/components", "src/features"];
-const OPT_OUT = "diveday:allow-raw-submit:";
 
 export { blankComments };
 
@@ -40,7 +39,7 @@ function innermostOpen(source, index, open, close) {
   return stack.at(-1);
 }
 
-const CONTROL = /<(?:input|select|textarea|ForgivingInput|DateField)\b/;
+const CONTROL = /<(?:input|[sS]elect|textarea|ForgivingInput|DateField)\b/;
 const NAMED = /\saria-label(?:ledby)?=|\sid=|\{\.\.\./;
 
 /** `<input>` and `<textarea>` elements whose only name is their `placeholder`, by line. */
@@ -60,7 +59,6 @@ export function placeholderOnlyControls(raw) {
 /** Raw submit buttons inside a form that posts to an action, by line. */
 export function rawSubmits(raw) {
   const source = blankComments(raw);
-  const rawLines = raw.split("\n");
   const lines = [];
   for (const match of source.matchAll(/<button\b/g)) {
     const tag = source.slice(match.index, tagEnd(source, match.index) + 1);
@@ -70,8 +68,6 @@ export function rawSubmits(raw) {
     const formTag = source.slice(form, tagEnd(source, form) + 1);
     if (!/\saction=\{/.test(formTag) || /\smethod="get"/i.test(formTag)) continue;
     const line = lineOf(source, match.index);
-    const nearby = rawLines.slice(Math.max(0, line - 4), line).join("\n");
-    if (nearby.includes(OPT_OUT)) continue;
     lines.push(line);
   }
   return lines;
@@ -86,7 +82,7 @@ export function violationsIn(file, source) {
     ),
     ...rawSubmits(source).map(
       (line) =>
-        `${file}:${line}: a raw submit button in a form that posts to an action. Use SubmitButton (name and value pass through), or say \`${OPT_OUT} <why>\`.`,
+        `${file}:${line}: a raw submit button in a form that posts to an action. Use SubmitButton (name and value pass through).`,
     ),
   ];
 }

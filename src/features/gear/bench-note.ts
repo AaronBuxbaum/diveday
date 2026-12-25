@@ -68,10 +68,3 @@ export function benchNote(value: { message: string } | null, input: BenchInput):
     ? message
     : null;
 }
-
-export function benchNoteFixture(): unknown {
-  return {
-    // i18n-exempt: a canned model answer for the browser fleet (e2e-fixtures.ts), never DiveDay copy
-    message: "New mouthpiece and a full service. The second stage was free-flowing and is fixed.",
-  };
-}

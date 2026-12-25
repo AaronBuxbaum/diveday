@@ -1,10 +1,10 @@
 import { buildTripManifest } from "@/lib/boarding/manifests";
 import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifest-events";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifest-identity";
 import type {
   OfflineArrivalEvent,
   OfflineChecklistEvent,
   OfflineManifestPayload,
-  OfflineManifestUpcomingResponse,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { unavailableReadiness } from "@/lib/boarding/readiness";

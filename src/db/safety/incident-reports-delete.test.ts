@@ -4,14 +4,13 @@ import { activityEvents, incidentReports, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
-  discardIncidentDraft,
   getIncidentReport,
   listDepartureLogIncidentReports,
   listTripIncidentReports,
   listUnfiledIncidentDrafts,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "./incident-reports";
+} from "./incident-report-reads";
+import { startIncidentReport } from "./incident-report-start";
+import { discardIncidentDraft, recordIncidentDraft } from "./incident-reports";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

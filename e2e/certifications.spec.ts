@@ -4,22 +4,24 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
-  createTrip,
   daysFromNow,
   e2eNow,
-  findTripOnBoard,
   openDiverFileGroup,
-  openFirstRosterRowWith,
-  openNewGuestForm,
   openThreadStep,
-  openTripAbout,
-  openTripTab,
   signInAsOwner,
   signOut,
-  tripPathByTitle,
 } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import {
+  createTrip,
+  findTripOnBoard,
+  openFirstRosterRowWith,
+  openNewGuestForm,
+  openTripAbout,
+  openTripTab,
+  tripPathByTitle,
+} from "./trip-page-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

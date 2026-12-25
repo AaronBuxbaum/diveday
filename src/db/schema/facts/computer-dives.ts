@@ -7,6 +7,7 @@ export const computerDivesFacts = {
       outside: "personal instrument history follows the person; requested erasure removes it",
     },
     export: "file",
+    erasure: "swept",
     people: {
       personId: { kind: "subject", merge: "move", erase: "delete", export: "own" },
     },
@@ -16,6 +17,7 @@ export const computerDivesFacts = {
       outside: "personal instrument history follows the person; requested erasure removes it",
     },
     export: "file",
+    erasure: "swept",
     people: {
       personId: { kind: "subject", merge: "move", erase: "delete", export: "own" },
     },
@@ -25,6 +27,7 @@ export const computerDivesFacts = {
       outside: "personal instrument history follows the person; requested erasure removes it",
     },
     export: "file",
+    erasure: "swept",
     people: {
       personId: { kind: "subject", merge: "move", erase: "delete", export: "own" },
     },

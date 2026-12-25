@@ -5,6 +5,7 @@ import { asText } from "@/db/platform/sql-values";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { eraseWaiverGuardianEmail } from "@/db/waivers/waiver-records";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
@@ -18,8 +19,6 @@ export type GuardianEmailErasure =
   | { ok: true; erased: number }
   | { ok: false; reason: "not_authorized" | "not_found" };
 
-const normalized = (email: string) => email.trim().toLowerCase();
-
 /**
  * Erase a co-signing guardian's email address, and only that (H-20261007-guardian-email-erasure).
  * Nulls `guardian_email` on every live release in this shop carrying it and strips it from drafts; name,
@@ -31,13 +30,13 @@ export async function eraseGuardianEmail(
   db: AppDb,
   input: { shopId: string; personId: string; email: string; actorPersonId: string; now?: Date },
 ): Promise<GuardianEmailErasure> {
-  const email = normalized(input.email);
+  const email = toEmail(input.email);
   if (!email) return { ok: false, reason: "not_found" };
   return db.transaction(async (tx) => {
     if (!(await canPerson(tx, input.shopId, input.actorPersonId, "erasePersonalData"))) {
       return { ok: false, reason: "not_authorized" } as const;
     }
-    const sameAddress = sql`lower(trim(${waiverRecords.guardianEmail})) = ${email}`;
+    const sameAddress = eq(waiverRecords.guardianEmail, email);
     // Any door's draft counts.
     const sameDraftAddress = sql`lower(trim(${waiverDrafts.guardian}->>'email')) = ${email}`;
     const draftedHere = exists(
@@ -159,8 +158,8 @@ export async function listGuardianEmails(
   const rows = [...signed, ...drafted];
   const seen = new Map<string, string>();
   for (const { email } of rows) {
-    // Both queries exclude null emails; signed rows may still contain whitespace.
-    const key = normalized(email);
+    // A draft holds the address as typed.
+    const key = toEmail(email);
     if (key && !seen.has(key)) seen.set(key, email.trim());
   }
   return [...seen.values()];

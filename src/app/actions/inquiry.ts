@@ -14,6 +14,7 @@ import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import { toDiverLocale } from "@/i18n/settings";
 import { deliverableShopContactEmail } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/training/course-inquiry";
@@ -169,7 +170,7 @@ async function submitInquiry(
     email &&
     (
       await checkRateLimit(
-        rateLimitKey("course-inquiry-ack", email.trim().toLowerCase()),
+        rateLimitKey("course-inquiry-ack", toEmail(email)),
         RATE_LIMITS.courseInquiryAck,
       )
     ).allowed

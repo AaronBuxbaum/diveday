@@ -1,4 +1,4 @@
-import type { CourseFormsForBooking } from "@/db/training/course-forms";
+import type { CourseFormsForBooking } from "@/db/training/course-forms-enrollment";
 import { nowDate } from "@/lib/time/clock";
 
 export function aCourseFormsReading(

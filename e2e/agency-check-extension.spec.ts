@@ -24,17 +24,17 @@ import {
   ssiPage,
 } from "./agency-pages";
 import { chromiumExecutableOverride, DETERMINISTIC_RENDERING_ARGS } from "./browser";
+import { scheduleCrewedOpenWaterSession } from "./course-session-helpers";
 import { test as base, expect, makeActivitySafe } from "./fixtures";
+import { processStudent } from "./process-with-agency-helper";
+import { rosterRow } from "./roster-helpers";
+import { E2E_FROZEN_CLOCK } from "./servers";
 import {
   addReturningGuest,
   findTripOnBoard,
   openNewGuestForm,
   openTripTab,
-  scheduleCrewedOpenWaterSession,
-} from "./helpers";
-import { processStudent } from "./process-with-agency-helper";
-import { rosterRow } from "./roster-helpers";
-import { E2E_FROZEN_CLOCK } from "./servers";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 
@@ -284,8 +284,7 @@ const test = base.extend<{
 }>({
   stagedVersion: [null, { option: true }],
   withheldHosts: [[], { option: true }],
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring pattern.
-  agencyPages: async ({}, use) => {
+  agencyPages: async ({ playwright: _ }, use) => {
     await use({
       ssiForm: "as-is",
       mySsi: "signed-out",

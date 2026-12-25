@@ -6,6 +6,7 @@ import { keptTypedKey } from "@/components/kept-typed-scope";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useForgetOnLanding, useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { majorToMinor } from "@/lib/money/money";
@@ -187,7 +188,7 @@ function InvoiceLineFields({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]">
         <Field label={t("orders.new.lineItemKindLabel")}>
-          <select
+          <Select
             name={`kind-${index}`}
             value={row.kind}
             onChange={(event) => change("kind", event.currentTarget.value)}
@@ -198,7 +199,7 @@ function InvoiceLineFields({
                 {kind.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("orders.new.lineItemDescriptionLabel")}>
           <input

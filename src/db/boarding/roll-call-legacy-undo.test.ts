@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { bookings, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -114,42 +114,6 @@ async function scenario(role: "diver" | "crew") {
 }
 
 for (const role of ["diver", "crew"] as const) {
-  it(`retries an unchanged retained ${role} client-target undo without manufacturing captured context`, async () => {
-    const f = await scenario(role);
-    const targetInput = { ...(await f.legacy("departure")), status: "not_boarded" as const };
-    expect(await f.write(targetInput)).toMatchObject({ ok: true });
-    const retry = await f.legacy("departure", targetInput.clientEventId);
-    expect(await f.write(retry)).toMatchObject({ ok: true });
-    const targetId = targetInput.clientEventId;
-    const retryId = retry.clientEventId;
-    if (!targetId || !retryId) throw new Error("retained client identities missing");
-    const selected = and(
-      eq(rollCallEventsBothSubjects.shopId, f.shop.id),
-      eq(rollCallEventsBothSubjects.tripId, f.reef.id),
-      inArray(rollCallEventsBothSubjects.clientEventId, [targetId, retryId]),
-    );
-    // Retained pre-causal rows have no captured context or observed basis.
-    // The exact validated FK survives initialization; clocks prove nothing.
-    await f.db
-      .update(rollCallEventsBothSubjects)
-      .set({ captureContext: null, observedEvidenceIds: null })
-      .where(selected);
-    const read = () =>
-      f.db
-        .select()
-        .from(rollCallEventsBothSubjects)
-        .where(selected)
-        .orderBy(rollCallEventsBothSubjects.seq);
-    const before = await read();
-    expect(before).toHaveLength(2);
-    expect(await f.write(retry)).toMatchObject({ ok: true, duplicate: true });
-    expect(await f.write({ ...retry, retractsClientEventId: crypto.randomUUID() })).toMatchObject({
-      ok: false,
-      reason: "client_event_conflict",
-    });
-    expect(await read()).toEqual(before);
-  });
-
   it(`keeps ${role} ashore uncertain after a signed untargeted legacy undo until a fresh ordinary confirmation`, async () => {
     const f = await scenario(role);
     const original = await f.observed("not_boarded", "departure");

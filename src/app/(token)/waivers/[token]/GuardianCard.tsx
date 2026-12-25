@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { DraftGuardian } from "@/db/schema";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -80,7 +81,7 @@ export function GuardianCard({
               : undefined
           }
         >
-          <select
+          <Select
             id="guardianRelationship"
             name="guardianRelationship"
             required
@@ -95,7 +96,7 @@ export function GuardianCard({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
       <ChoiceRow

@@ -1,5 +1,5 @@
 import type { SendStaffReplyRefusal, SendWhatsAppReopenRefusal } from "@/db/messages/staff-reply";
-import type { DiverMergeRefusal } from "@/db/people/diver-merge";
+import type { DiverMergeRefusal } from "@/db/people/diver-merge-assess";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import type { FormNotice, NoticeCodeOf } from "@/lib/platform/staff-notices";

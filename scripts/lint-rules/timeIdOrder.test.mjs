@@ -45,7 +45,9 @@ describe("timeIdOrder", () => {
     expect(refused(".orderBy(asc(t.createdAt), asc(t.id))", "src/db/trips/lenses.test.ts")).toEqual(
       [],
     );
-    expect(refused(".orderBy(asc(t.createdAt), asc(t.id))", "src/db/export/index.ts")).toEqual([]);
+    expect(
+      refused(".orderBy(asc(t.createdAt), asc(t.id))", "src/db/export/shop-context.ts"),
+    ).toEqual([]);
   });
 
   it.each([

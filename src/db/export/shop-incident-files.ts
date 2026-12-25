@@ -1,5 +1,5 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 type RecipientRow = ShopExportContext["incidentRecipientRows"][number];

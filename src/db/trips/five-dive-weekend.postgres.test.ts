@@ -7,7 +7,8 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { raceShop } from "@/test/postgres-shop";
 import { insertPerson, insertTrip } from "@/test/rows";
 import { editTrip } from "./trips-record";
-import { applyDetailsToFutureSeries, createTripSeries } from "./trips-series";
+import { createTripSeries } from "./trips-series";
+import { applyDetailsToFutureSeries } from "./trips-series-edit";
 
 /** The database boundary, on the same engine used by the real-Postgres CI job. */
 describePostgres("five-dive course constraint", () => {

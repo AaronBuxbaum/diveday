@@ -84,6 +84,10 @@ describe("checkpointGap", () => {
     expect(checkpointGap([at("departure"), at("after_dive_1")], "after_dive_1")).toBeNull();
   });
 
+  it("is null for a checkpoint the trip does not have", () => {
+    expect(checkpointGap([at("departure", { awaiting: 1 })], "after_dive_1")).toBeNull();
+  });
+
   it("does not count a diver left ashore at the dock — the dock's not boarded is settled", () => {
     expect(checkpointGap([at("departure", { notBoarded: 2 })], "departure")).toBeNull();
     expect(
@@ -130,6 +134,14 @@ describe("checkpointGap", () => {
         at("after_dive_2", { crew: [{ id: "dm", state: "boarded" }] }),
       ];
       expect(checkpointGap(list, "after_dive_1")).toMatchObject({ crew: 1 });
+    });
+
+    it("leaves out one the dock recorded ashore", () => {
+      const list = [
+        at("departure", { crew: [{ id: "dm", state: "not_boarded" }] }),
+        at("after_dive_1", { crew: [{ id: "dm" }] }),
+      ];
+      expect(checkpointGap(list, "after_dive_1")).toBeNull();
     });
 
     it("does not let a carried-forward result put somebody in the count", () => {
@@ -228,6 +240,33 @@ describe("homewardCheckpointGap", () => {
           at("after_dive_2", { awaiting: 8, crew: [{ id: "dm", state: "boarded" }] }),
         ]),
       ).toEqual({ kind: "unmarked", checkpoint: "after_dive_2", divers: 8, crew: 0, missing: 0 });
+    });
+
+    it("stays a head-count warning when somebody is recorded missing there", () => {
+      const gapWith = (counts: Parameters<typeof at>[1]) =>
+        homewardCheckpointGap([
+          at("departure"),
+          at("after_dive_1", { boarded: 8 }),
+          at("after_dive_2", counts),
+        ]);
+      expect(gapWith({ boarded: 1, notBackAboard: 1, awaiting: 6 })).toMatchObject({
+        kind: "unmarked",
+        missing: 1,
+      });
+      expect(gapWith({ notBackAboard: 1, awaiting: 7 })).toMatchObject({
+        kind: "unmarked",
+        missing: 1,
+      });
+    });
+
+    it("raises nothing when nobody is owed a count there", () => {
+      expect(
+        homewardCheckpointGap([
+          at("departure", { notBoarded: 8 }),
+          at("after_dive_1", { notBoarded: 8 }),
+          at("after_dive_2", { notBoarded: 8 }),
+        ]),
+      ).toBeNull();
     });
 
     it("stays a head-count warning when the dive before is open too", () => {
@@ -350,6 +389,28 @@ describe("laterCheckpointMissing (issue #4067)", () => {
     ];
     expect(laterCheckpointMissing(manifests, "after_dive_2")).toBeNull();
     expect(laterCheckpointMissing(manifests, "after_dive_1")).toBeNull();
+  });
+
+  it("reads a sheet printed at the dock against the counts after it", () => {
+    const manifests = [
+      named("departure", { boarded: 1 }),
+      named("after_dive_1", { notBackAboard: 1 }, ["Theo Lind"]),
+    ];
+    expect(laterCheckpointMissing(manifests, "departure")).toEqual({
+      checkpoint: "after_dive_1",
+      names: ["Theo Lind"],
+      unmarked: 0,
+    });
+  });
+
+  it("reports even one diver not marked yet", () => {
+    const manifests = [
+      named("departure", { boarded: 8 }),
+      named("after_dive_1", { boarded: 7, awaiting: 1 }),
+    ];
+    expect(laterCheckpointMissing(manifests, "departure")).toMatchObject({ unmarked: 1 });
+    expect(laterCheckpointMissing(manifests, "after_dive_1")).toBeNull();
+    expect(laterCheckpointMissing(manifests, "after_dive_4")).toBeNull();
   });
 
   it("ignores a later checkpoint nobody has counted yet", () => {

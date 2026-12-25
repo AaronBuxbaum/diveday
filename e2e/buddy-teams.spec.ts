@@ -1,17 +1,10 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openDeckPerson, openManifestPerson, personPanel } from "./deck-helpers";
 import { deckReceipt } from "./deck-receipt";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  manifestRow,
-  openDeckPerson,
-  openManifestPerson,
-  openTripFromBoard,
-  openTripPhase,
-  openTripTab,
-  personPanel,
-} from "./helpers";
+import { openTripFromBoard, openTripPhase, openTripTab } from "./trip-page-helpers";
 
 const t = staffTranslator("en-US");
 signedInAsOwner();

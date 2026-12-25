@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import {
   activityEvents,
   bookings,
@@ -13,7 +14,8 @@ import {
   waiverTemplates,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
-import { effectiveWaiverForBooking, waiverStanding } from "@/lib/waivers/waivers";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { effectiveWaiverForBooking } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { insertBooking, insertPerson, insertWaiverRecord } from "@/test/rows";

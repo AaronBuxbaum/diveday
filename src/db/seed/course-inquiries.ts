@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { DEMO_DIVER_NOTES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { interests, people } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
@@ -71,9 +72,7 @@ export async function seedCourseInquiries(
             alternateDate: null,
             dateFlexible: true,
             partySize: 1,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
-            message:
-              "Looking forward to the Benwood boat. Ready for the deep dives whenever you have space.",
+            message: DEMO_DIVER_NOTES.benwood,
             askedAt: at(-6, 19, 12),
           },
         ]
@@ -97,9 +96,7 @@ export async function seedCourseInquiries(
             alternateDate: dateAt(33),
             dateFlexible: false,
             partySize: 2,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
-            message:
-              "My partner and I have never dived. Is the three-day course beginner-friendly?",
+            message: DEMO_DIVER_NOTES.partner,
             askedAt: at(-3, 21, 41),
           },
         ]
@@ -120,8 +117,7 @@ export async function seedCourseInquiries(
             experienceLevel: "lapsed" as const,
             timing: null,
             partySize: null,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
-            message: "Certified in 2014, haven't dived since. Call me?",
+            message: DEMO_DIVER_NOTES.lapsed,
             askedAt: at(-1, 8, 5),
           },
         ]

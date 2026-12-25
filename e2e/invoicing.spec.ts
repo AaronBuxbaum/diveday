@@ -1,10 +1,11 @@
 import type { Page, Request as PlaywrightRequest } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { counterPath, seededTripId } from "./helpers";
+import { counterPath } from "./helpers";
 import { chooseOrderCustomer, chosenOrderCustomer } from "./order-customer";
 import { openBookingActions, openGuestMenu, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { seededTripId } from "./trip-page-helpers";
 
 const stripeFailedCopy = staffTranslator("en-US")("orders.new.notice.stripeFailed");
 

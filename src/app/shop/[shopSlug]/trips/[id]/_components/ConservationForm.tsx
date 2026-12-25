@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/sites/conservation";
@@ -36,16 +37,17 @@ export function ConservationForm({
   const [quantity, setQuantity] = useState(row ? String(row.quantity) : "");
   const [location, setLocation] = useState(row?.location ?? "");
   const [note, setNote] = useState(row?.note ?? "");
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
+  const [answered, setAnswered] = useState(state);
+  if (state !== answered) {
+    setAnswered(state);
     if (state?.ok && !row) {
       setQuantity("");
       setLocation("");
       setNote("");
     }
-  }, [state, row]);
+  }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={(event) => event.preventDefault()} className="space-y-4">
       {row ? (
         <>
           <input type="hidden" name="id" value={row.id} />
@@ -57,7 +59,7 @@ export function ConservationForm({
           label={t("trips.conservation.kind")}
           hint={kind === "lionfish_count" ? t("trips.conservation.lionfishHint") : undefined}
         >
-          <select
+          <Select
             name="kind"
             value={kind}
             onChange={(event) => {
@@ -71,7 +73,7 @@ export function ConservationForm({
                 {t(`trips.conservation.kinds.${kindOption}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("trips.conservation.quantity")}>
           <input

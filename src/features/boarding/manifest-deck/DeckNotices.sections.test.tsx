@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { buttonClass } from "@/components/ui/button";
 import {
   controls,
   diver,
@@ -99,7 +100,11 @@ describe("OfflineDeckSafety", () => {
         controls={ctx}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Back to dive 1" }));
+    const back = screen.getByRole("button", { name: "Back to dive 1" });
+    expect(back).toHaveClass(
+      ...buttonClass({ variant: "link", size: "sm", flush: true }).split(" "),
+    );
+    fireEvent.click(back);
     expect(ctx.setCheckpoint).toHaveBeenCalledExactlyOnceWith("after_dive_1");
   });
 
@@ -173,6 +178,7 @@ describe("OfflineDeckDelivery", () => {
 
   it("says only the caveat, quietly, on a fresh copy", () => {
     const box = delivery();
+    expect(box.querySelectorAll("p")).toHaveLength(1);
     expect(box).toHaveTextContent(/^Saved copy · Check who’s on the boat$/);
     expect(caveat()).toHaveClass("text-muted");
     expect(caveat()).not.toHaveClass("text-danger");

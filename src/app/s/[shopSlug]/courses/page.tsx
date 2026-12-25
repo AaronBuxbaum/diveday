@@ -243,12 +243,7 @@ export default async function PublicCoursesPage({
         </ul>
       ) : null}
 
-      <AgencyTabs
-        agencies={agencies}
-        current={selectedAgency}
-        hrefFor={agencyHref}
-        copy={{ label: t("courses.index.agencyTabsLabel") }}
-      />
+      <AgencyTabs agencies={agencies} current={selectedAgency} hrefFor={agencyHref} t={t} />
 
       {courseList.length === 0 ? (
         <EmptyState

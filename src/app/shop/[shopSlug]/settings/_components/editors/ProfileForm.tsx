@@ -12,6 +12,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import {
@@ -49,10 +50,10 @@ export function ProfileForm({
         <PickField shop={shop} t={t} locale={locale} />
       </Suspense>
       <Field label={t("settings.main.profile.storefrontLeads")}>
-        <select name="storefrontLeads" defaultValue={shop.storefrontLeads} className={controlClass}>
+        <Select name="storefrontLeads" defaultValue={shop.storefrontLeads} className={controlClass}>
           <option value="schedule">{t("settings.main.profile.leadsSchedule")}</option>
           <option value="courses">{t("settings.main.profile.leadsCourses")}</option>
-        </select>
+        </Select>
       </Field>
       <Field label={t("settings.main.profile.tagline")} hint={t("settings.main.optionalHint")}>
         <textarea
@@ -214,6 +215,7 @@ function BrandFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (
     <FieldGrid columns={2} className="device-text-profile-grid">
       <Field
+        group
         label={t("settings.main.profile.brandColor")}
         // The shade the storefront uses, shown as a swatch rather than spelled as a hex code.
         hint={
@@ -238,7 +240,7 @@ function BrandFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
         />
       </Field>
       <Field label={t("settings.main.profile.displayFont")}>
-        <select
+        <Select
           name="brandDisplayFont"
           defaultValue={shop.brandDisplayFont ?? ""}
           className={controlClass}
@@ -249,7 +251,7 @@ function BrandFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
               {BRAND_DISPLAY_FONTS[code].family}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </FieldGrid>
   );

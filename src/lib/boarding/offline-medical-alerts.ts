@@ -1,3 +1,4 @@
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import type { TripManifest } from "./manifest-types";
 import type { OfflineManifestPayload, OfflineMedicalAlertsSavedBy } from "./offline-manifests";
 
@@ -25,7 +26,7 @@ export function withMedicalAlertWords(
   manifests: OfflineManifestPayload["manifests"],
   words: Readonly<Record<string, OfflineMedicalAlertWords>>,
 ): OfflineManifestPayload["manifests"] {
-  return manifests.map((manifest) => ({
+  return mapNonEmpty(manifests, (manifest) => ({
     ...manifest,
     divers: manifest.divers.map((diver) => {
       if (!diver.medicalAlert) return diver;

@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { RSTC_QUESTIONNAIRE } from "./medical";
 import {
-  effectiveReleaseForRiderSeat,
-  effectiveWaiverForBooking,
-  isCompletedWaiverCurrent,
   type MedicalWaiverMark,
   medicalWaiverMark,
   medicalWarningDays,
@@ -12,9 +9,13 @@ import {
   overriddenReferralAt,
   overriddenRefusal,
   riderMedicalHold,
-  shopWaiverStanding,
+} from "./medical-mark";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
+import {
+  effectiveReleaseForRiderSeat,
+  effectiveWaiverForBooking,
+  isCompletedWaiverCurrent,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 import { clear, completedWaiver, SIGN_NOW } from "./waivers.test-support";
 
@@ -83,6 +84,14 @@ describe("medical waiver mark", () => {
       ),
     ).toBeNull();
     expect(medicalWaiverMark(null)).toBeNull();
+  });
+
+  it("surfaces nothing for a completion with no date at all", () => {
+    expect(
+      medicalWaiverMark(
+        completedWaiver({ medicalAnswers: answers, signedAt: null, completedAt: null }),
+      ),
+    ).toBeNull();
   });
 
   it("falls back to completedAt when signedAt is somehow missing", () => {
@@ -202,6 +211,11 @@ describe("physician clearance", () => {
     expect(medicalWaiverMark(cleared())?.at).not.toEqual(completedWaiver().signedAt);
   });
 
+  it("dates the mark by the day staff recorded it when the evaluation day cannot be read", () => {
+    const unread = cleared({ medicalClearanceEvaluatedOn: "2026-13-45" });
+    expect(medicalWaiverMark(unread)?.at).toEqual(unread.medicalClearedAt);
+  });
+
   it("still shows no medical mark for a hold nobody has cleared", () => {
     expect(medicalWaiverMark(completedWaiver({ status: "medical_review" }))).toBeNull();
   });
@@ -280,6 +294,22 @@ describe("overriddenRefusal", () => {
         reSigned(),
       ])?.evaluatedOn,
     ).toBe("2026-05-02");
+  });
+
+  it("names the later recorded of two refusals evaluated on one day, in either order", () => {
+    const sameDay = { medicalClearanceEvaluatedOn: "2026-05-02" } as const;
+    const first = refusal({
+      ...sameDay,
+      id: "first",
+      medicalClearanceDeclinedAt: new Date(SIGN_NOW.getTime() - 550_000),
+    });
+    const second = refusal({ ...sameDay, id: "second" });
+    for (const pair of [
+      [first, second],
+      [second, first],
+    ]) {
+      expect(overriddenRefusal(reSigned(), [...pair, reSigned()])?.recordId).toBe("second");
+    }
   });
 
   it("names the newest of several refusals", () => {
@@ -400,6 +430,24 @@ describe("overriddenRefusal", () => {
     expect(overriddenRefusal(reSigned(), [cardiacNo, earsYes, reSigned()])?.recordId).toBe(
       "refusal",
     );
+  });
+
+  it("names the last refusal decided, whichever order the records arrive in", () => {
+    const newer = refusal({
+      id: "refusal-newer",
+      medicalClearanceDeclinedAt: new Date(SIGN_NOW.getTime() - 450_000),
+    });
+    for (const records of [
+      [refusal(), newer, reSigned()],
+      [newer, refusal(), reSigned()],
+    ]) {
+      expect(overriddenRefusal(reSigned(), records)?.recordId).toBe("refusal-newer");
+    }
+  });
+
+  it("keeps the first listed of two refusals decided at the same moment", () => {
+    const twin = refusal({ id: "refusal-twin" });
+    expect(overriddenRefusal(reSigned(), [refusal(), twin, reSigned()])?.recordId).toBe("refusal");
   });
 
   it("says nothing for a diver no physician refused, or with no clean release", () => {
@@ -681,6 +729,28 @@ describe("riderMedicalHold", () => {
       kind: "not_cleared",
       at: SIGN_NOW,
       evaluatedOn: "2026-07-01",
+    });
+  });
+
+  it("gives the crew the refusal's day, riding only", () => {
+    expect(
+      medicalWarningDays(null, "UTC", {
+        kind: "not_cleared",
+        at: SIGN_NOW,
+        evaluatedOn: "2026-07-01",
+      }),
+    ).toEqual({ ridingNotClearedOn: "2026-07-01" });
+  });
+
+  it("reads the rider's own release when the list of signed records leaves it out", () => {
+    const refused = completedWaiver({
+      status: "medical_review",
+      medicalClearanceDeclinedAt: SIGN_NOW,
+    });
+    expect(riderMedicalHold(refused, [])).toEqual({
+      kind: "not_cleared",
+      at: SIGN_NOW,
+      evaluatedOn: null,
     });
   });
 

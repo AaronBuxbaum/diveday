@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { FieldActions } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { listDiverRecordNotes } from "@/db/platform/operations";
+import type { listDiverRecordNotes } from "@/db/platform/internal-notes";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { addDiverNoteAction, deleteDiverNoteAction } from "../note-actions";
@@ -89,11 +89,11 @@ export function DiverNotesSection({
           <PrivateNoteForm
             action={addDiverNoteAction.bind(null, personId)}
             resetKey={notes.length}
+            t={t}
             copy={{
-              label: t("divers.notes.addLabel"),
+              addLabel: t("divers.notes.addLabel"),
               placeholder: t("divers.notes.placeholder"),
               add: t("divers.notes.add"),
-              adding: t("words.busy.adding"),
             }}
           />
           {status ? (

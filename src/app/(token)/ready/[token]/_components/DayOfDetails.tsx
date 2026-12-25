@@ -8,6 +8,7 @@ import {
   Field,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import type { DiverTranslator } from "@/i18n/messages";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -55,7 +56,7 @@ function DivingQuestions({ data, t }: DayOfProps) {
                 "Choose" posts nothing to write, never a blank. */}
       <div className="pb-5">
         <Field label={t("ready.lastDivedHeading")} htmlFor="last-dived">
-          <select
+          <Select
             id="last-dived"
             name="lastDivedBand"
             defaultValue={data.lastDivedBand ?? ""}
@@ -67,12 +68,12 @@ function DivingQuestions({ data, t }: DayOfProps) {
                 {t(`ready.diveRecency.${band}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <div className="flex flex-col gap-3 py-5">
         <Field label={t("ready.intentHeading")} htmlFor="dive-intent">
-          <select
+          <Select
             id="dive-intent"
             name="diveIntent"
             defaultValue={data.diveIntent ?? ""}
@@ -85,7 +86,7 @@ function DivingQuestions({ data, t }: DayOfProps) {
                 {t(`booking.intent.${intent}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <p id="dive-intent-audience" className="text-sm text-muted">
           {t("booking.intent.audience")}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aTripManifest } from "@/test/manifest";
 import {
   EMPTY_EMERGENCY_REFERENCE,
   emergencyReferenceForDeparture,
@@ -73,7 +74,7 @@ describe("whether the shop has recorded anything", () => {
  */
 describe("the offline snapshot's shop identity", () => {
   it("carries the emergency reference through serialization", async () => {
-    const { serializeManifests } = await import("@/lib/boarding/offline-manifests");
+    const { serializeManifests } = await import("@/lib/boarding/offline-manifest-serialize");
     const reference = {
       lines: [{ label: "Chamber (Key Largo)", phone: "+1 305 555 0111" }],
       vessel: "Mantis I",
@@ -82,7 +83,7 @@ describe("the offline snapshot's shop identity", () => {
     };
 
     const payload = serializeManifests({
-      manifests: [],
+      manifests: [aTripManifest()],
       shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",

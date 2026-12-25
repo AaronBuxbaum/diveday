@@ -12,7 +12,7 @@ import { getRedeemableShopPromo } from "@/db/money/shop-promos";
 import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
-import { openJoinSignStep } from "@/db/waivers/waiver-issue";
+import { openJoinSignStep } from "@/db/waivers/waiver-join-send";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
 import { gearPlan } from "@/features/bookings/gear-plan";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
@@ -31,7 +31,7 @@ import {
   toDiveDeclaration,
 } from "@/lib/certifications/dive-declaration";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { diverEmailSchema } from "@/lib/people/person-fields";
+import { emailSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { publicTripPath } from "@/lib/public-site/public-routes";
@@ -474,7 +474,7 @@ export const joinWaitlist = defineTokenAnswer({
  */
 export const offerHandoff = defineTokenAnswer({
   // Reachable by anyone, so bounded per IP: otherwise a way to make a shop mail a person on demand.
-  door: publicDoor(z.tuple([tripRefSchema.extend({ tripId: z.uuid() }), diverEmailSchema]), {
+  door: publicDoor(z.tuple([tripRefSchema.extend({ tripId: z.uuid() }), emailSchema]), {
     limits: [
       { bucket: "booking-handoff-offer", config: RATE_LIMITS.capabilityAction, per: "address" },
     ],

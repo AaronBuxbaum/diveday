@@ -23,7 +23,7 @@ import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { orders } from "./payments";
+import { orders } from "./orders";
 
 /**
  * The sized pieces of a fit: the values of `SIZED_RENTAL_KINDS` (`src/lib/gear/rentals.ts`),

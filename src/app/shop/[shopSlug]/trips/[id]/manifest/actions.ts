@@ -2,19 +2,18 @@
 
 import { z } from "zod";
 import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { formPartyTeams, planPartyTeams } from "@/db/boarding/buddy-team-parties";
 import {
   addBuddyTeamMember,
   type BuddyTeamMemberInput,
   type BuddyTeamRefusal,
   dissolveBuddyTeam,
   formBuddyTeam,
-  formPartyTeams,
-  planPartyTeams,
   removeBuddyTeamMember,
 } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
-import { addInternalNote } from "@/db/platform/operations";
+import { addInternalNote } from "@/db/platform/internal-notes";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trips/trip-read-marks";

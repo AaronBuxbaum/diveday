@@ -1,4 +1,5 @@
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import type { DiverTranslator } from "@/i18n/messages";
 
 /**
  * Which agency's half of the catalog is showing — the diver-facing catalog
@@ -37,7 +38,7 @@ export function AgencyTabs({
   agencies,
   current,
   hrefFor,
-  copy,
+  t,
 }: {
   /**
    * The agencies present in the catalog this strip sits above — the publicly
@@ -48,8 +49,7 @@ export function AgencyTabs({
   /** The selected agency — always one of `agencies`; there is no unfiltered view. */
   current: string | null;
   hrefFor: (agency: string) => string;
-  // copy-type-ok: there when the rule was set
-  copy: { label: string };
+  t: DiverTranslator;
 }) {
   // One agency is not a filter — the only tab would show the list that is
   // already on screen.
@@ -75,7 +75,7 @@ export function AgencyTabs({
 
   return (
     <SegmentedControl
-      ariaLabel={copy.label}
+      ariaLabel={t("courses.index.agencyTabsLabel")}
       items={tabs}
       currentKey={current}
       currentIsLink

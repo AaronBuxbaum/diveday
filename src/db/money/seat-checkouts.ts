@@ -1,9 +1,8 @@
-import { and, eq, exists, inArray, max, ne, not, notExists, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, max, ne, notExists, type SQL, sql } from "drizzle-orm";
 import { type AnyPgColumn, alias, QueryBuilder } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { heldForSeatByCheckout, sharesNotReturnedToSeats } from "@/db/money/checkout-shares";
-import { undrawnSettlementHold } from "@/db/money/payment-operations";
-import { asBoolean, asInteger, asText } from "@/db/platform/sql-values";
+import { heldOnSeats } from "@/db/money/seat-sources";
+import { asBoolean, asText } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema";
 import {
   bookingPaymentEvents,
@@ -11,10 +10,8 @@ import {
   checkoutBookingsOfEitherPurpose,
   fareCheckouts,
   orders,
-  paymentOperationIntents,
 } from "@/db/schema";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
-import type { ReceiptSource } from "@/lib/money/seat-source";
 
 export type SeatCheckout = {
   id: string;
@@ -25,8 +22,6 @@ export type SeatCheckout = {
 };
 
 export type SeatSources = { checkouts: SeatCheckout[]; invoiceIds: string[] };
-
-export type HeldElsewhere = { heldCents: number; refundedCents: number };
 
 const capturedFromStripe = and(
   inArray(bookingPaymentEvents.provider, ["stripe", "mixed"]),
@@ -74,22 +69,6 @@ export const paidSinceSeatWasRefunded = (
         ),
       ),
   );
-
-export function providerOfMoneyHeld(
-  seat: Pick<BookingPayment, "provider">,
-  manualHeldCents: number,
-): string | null {
-  if (manualHeldCents > 0) return "mixed";
-  return seat.provider === "mixed" ? "stripe" : seat.provider;
-}
-
-export async function checkoutsThatPaidSeat(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-): Promise<SeatCheckout[]> {
-  return (await checkoutsThatPaidSeats(db, shopId, [bookingId])).get(bookingId) ?? [];
-}
 
 async function checkoutsThatPaidSeats(
   db: DbExecutor,
@@ -185,86 +164,7 @@ async function sourcesThatPaidSeats(
   );
 }
 
-async function invoicesThatPaidSeat(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  besides: ReceiptSource,
-  onlyInvoiceIds?: string[],
-): Promise<HeldElsewhere> {
-  const [row] = await db
-    .select({
-      heldCents: sql`coalesce(sum(${orders.amountPaidCents}), 0)::int`.mapWith(asInteger),
-      refundedCents: sql`coalesce(sum(${orders.refundedCents}), 0)::int`.mapWith(asInteger),
-    })
-    .from(orders)
-    .where(
-      and(
-        eq(orders.shopId, shopId),
-        eq(orders.bookingId, bookingId),
-        inArray(orders.status, ["paid", "partly_refunded", "refunded"]),
-        "orderId" in besides ? ne(orders.id, besides.orderId) : undefined,
-        or(
-          not(invoicePaidItsSeat),
-          paidSinceSeatWasRefunded(shopId, bookingId, orders.stripeInvoiceId),
-        ),
-        onlyInvoiceIds ? inArray(orders.stripeInvoiceId, onlyInvoiceIds) : undefined,
-        notExists(
-          db
-            .select({ id: paymentOperationIntents.id })
-            .from(paymentOperationIntents)
-            .where(
-              and(
-                eq(paymentOperationIntents.shopId, shopId),
-                eq(paymentOperationIntents.orderId, orders.id),
-                undrawnSettlementHold(),
-              ),
-            ),
-        ),
-      ),
-    );
-  return { heldCents: row?.heldCents ?? 0, refundedCents: row?.refundedCents ?? 0 };
-}
-
-export async function heldOnOtherSources(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  besides: ReceiptSource,
-  onSeat?: SeatSources,
-): Promise<HeldElsewhere> {
-  const paidBy = onSeat?.checkouts ?? (await checkoutsThatPaidSeat(db, shopId, bookingId));
-  const others = paidBy.filter(
-    (checkout) =>
-      checkout.paidSinceRefund &&
-      (!("checkoutId" in besides) || checkout.id !== besides.checkoutId),
-  );
-  const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides, onSeat?.invoiceIds);
-  let heldCents = invoices.heldCents;
-  for (const checkout of others)
-    heldCents += await heldForSeatByCheckout(db, { shopId, bookingId, checkoutId: checkout.id });
-  return {
-    heldCents,
-    refundedCents: others.reduce(
-      (refunded, checkout) => refunded + checkout.refundedCents,
-      invoices.refundedCents,
-    ),
-  };
-}
-
-export function paidAlongsidePointer(
-  paidBy: SeatSources,
-  checkoutId: string,
-  pointer: string | null,
-): boolean {
-  const paying = new Set<string | null>([
-    ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
-    ...paidBy.invoiceIds,
-  ]);
-  return paidBy.checkouts.some((checkout) => checkout.id === checkoutId) && paying.has(pointer);
-}
-
-type PaidCheckout = { id: string; stripeSessionId: string };
+type PaidCheckout = { id: string };
 
 type SeatHeld = { seat: BookingPayment; heldCents: number };
 
@@ -295,43 +195,9 @@ export async function seatsHeldFromCheckouts(
       ),
     );
   const seatOf = new Map(captured.map((seat) => [seat.bookingId, seat]));
-  const paidElsewhere = pairs.flatMap(({ bookingId, checkout }) => {
+  const held = await heldOnSeats(db, shopId, [...seatOf.keys()]);
+  return pairs.map(({ bookingId, checkout }) => {
     const seat = seatOf.get(bookingId);
-    return seat && seat.providerRef !== checkout.stripeSessionId ? [bookingId] : [];
+    return seat ? { seat, heldCents: held.get(bookingId)?.get(checkout.id) ?? 0 } : null;
   });
-  const sources = await sourcesThatPaidSeats(db, shopId, [...new Set(paidElsewhere)]);
-  const holds = ({ bookingId, checkout }: (typeof pairs)[number]) => {
-    const seat = seatOf.get(bookingId);
-    if (!seat) return false;
-    return (
-      seat.providerRef === checkout.stripeSessionId ||
-      paidAlongsidePointer(sources.get(bookingId) ?? NO_SOURCES, checkout.id, seat.providerRef)
-    );
-  };
-  const holding = pairs.filter(holds);
-  const shares = await sharesNotReturnedToSeats(
-    db,
-    shopId,
-    holding.map(({ bookingId, checkout }) => ({ bookingId, checkoutId: checkout.id })),
-  );
-  const shareOf = new Map(holding.map((pair, index) => [pair, shares[index] ?? 0]));
-  return pairs.map((pair) => {
-    const seat = seatOf.get(pair.bookingId);
-    if (!seat) return null;
-    const stripeHeldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
-    return { seat, heldCents: Math.min(stripeHeldCents, shareOf.get(pair) ?? 0) };
-  });
-}
-
-export async function stripeHeldAfterRefund(
-  db: DbExecutor,
-  shopId: string,
-  seat: Pick<BookingPayment, "bookingId" | "amountCents" | "manualHeldCents">,
-  checkoutId: string,
-  refundCents: number,
-): Promise<number> {
-  const heldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
-  const onSeat = await sourcesThatPaidSeat(db, shopId, seat.bookingId);
-  const elsewhere = await heldOnOtherSources(db, shopId, seat.bookingId, { checkoutId }, onSeat);
-  return Math.max(heldCents - refundCents, Math.min(heldCents, elsewhere.heldCents));
 }

@@ -110,7 +110,7 @@ describe("Pager", () => {
       label: t("reviews.paginationLabel"),
       previous: t("reviews.previousPage"),
       next: t("reviews.nextPage"),
-      position: (page, pageCount) => t("reviews.pagePosition", { page, pageCount }),
+      position: t.raw("reviews.pagePosition"),
     };
     render(<Pager page={2} pageCount={5} href={href} words={diverWords} />);
 

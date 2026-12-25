@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { planPartyTeams } from "@/db/boarding/buddy-teams";
+import { planPartyTeams } from "@/db/boarding/buddy-team-parties";
 import {
   cancelBooking,
   confirmBookingIdentity,
@@ -36,8 +36,9 @@ import {
 } from "@/features/training/course-next-step";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { readyPageOf } from "@/test/ready-page-of";
 import { insertPerson, insertTripAssignment } from "@/test/rows";
-import { getBookedCard, getReadyPageData } from "./ready";
+import { getBookedCard } from "./ready";
 import { markBookingRunningLate } from "./running-late";
 
 const ctx = fileScopedShopContext();
@@ -157,7 +158,7 @@ describe("reopening a diver's cancelled seat", () => {
       note: null,
       code: null,
     });
-    const page = await getReadyPageData(ctx.db, bookingId);
+    const page = await readyPageOf(ctx.db, bookingId);
     expect(page).toMatchObject({ kind: "held", courseMaterialsDone: false, elearningCode: null });
     expect(JSON.stringify(page)).not.toContain("Hilton");
     expect(

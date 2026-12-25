@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { EXEMPT_FILE, findCopy, looksLikeCopy, SCANS } from "./check-copy.mjs";
+import { findCopy, looksLikeCopy, SCANS } from "./check-copy.mjs";
 
 /**
  * This check is a **full gate** over `src/app` and `src/components`: any
@@ -309,12 +309,6 @@ describe("findCopy — an English fallback behind || ?? or a ternary", () => {
   it("does not read an object literal's value as a ternary branch", () => {
     expect(texts('export const metadata = { title: "Team — DiveDay" };', false)).toEqual([]);
   });
-
-  it("honours an exemption on the line", () => {
-    expect(
-      texts('const n = named("rider") ?? "Owen Quint"; // i18n-exempt: seeded fixture name', false),
-    ).toEqual([]);
-  });
 });
 
 describe("findCopy — label maps in .ts", () => {
@@ -330,43 +324,39 @@ describe("findCopy — label maps in .ts", () => {
   });
 });
 
-describe("findCopy — exemptions", () => {
-  it("honours an exemption on the line", () => {
-    expect(texts("<p>Ready to dive?</p> {/* i18n-exempt: brand name */}")).toEqual([]);
+describe("findCopy — no way past it on a line", () => {
+  it("reads a line that carries the old marker like any other", () => {
+    expect(texts("{/* i18n-exempt: brand name */}\n<p>Ready to dive?</p>")).toEqual([
+      "Ready to dive?",
+    ]);
+    expect(texts("// i18n-exempt-file: artwork\n<p>Ready to dive?</p>")).toEqual([
+      "Ready to dive?",
+    ]);
   });
 
-  it("honours an exemption on the line above", () => {
-    expect(texts("{/* i18n-exempt: brand name */}\n<p>Ready to dive?</p>")).toEqual([]);
+  it("knows the wordmark by its whole text, not by the name inside a sentence", () => {
+    expect(texts("<span>DiveDay.</span>")).toEqual([]);
+    expect(texts("<span>DiveDay is calm.</span>")).toEqual(["DiveDay is calm."]);
   });
 
-  // Narrowed 2026-09-02 (issue #1258). This was MEASURED, NOT DESIRED: the
-  // reason check was `\s*\S`, and in the JSX form the comment's own closing
-  // `*/` supplied the non-space character, so a reasonless exemption switched
-  // the line off. It now demands a letter, which is what every one of the
-  // repo's written reasons already starts with.
-  it("refuses a reasonless exemption in either comment form", () => {
-    expect(texts("{/* i18n-exempt: */}\n<p>Ready to dive?</p>")).toEqual(["Ready to dive?"]);
-    expect(texts("// i18n-exempt:\n<p>Ready to dive?</p>")).toEqual(["Ready to dive?"]);
-    // A reason still exempts, in both forms.
-    expect(texts("{/* i18n-exempt: brand name */}\n<p>Ready to dive?</p>")).toEqual([]);
-    expect(texts("// i18n-exempt: brand name\n<p>Ready to dive?</p>")).toEqual([]);
+  it("reads the gap between two entries of a record of elements as code", () => {
+    expect(texts("const I = {\n  a: (\n    <g />\n  ),\n  globe: (\n    <g />\n  ),\n};")).toEqual(
+      [],
+    );
+    expect(texts("const I = {\n  a: <g />,\n  globe: <g />,\n};")).toEqual([]);
+    const gear = ",\n        tanks:";
+    expect(texts(`<p><b>Bring your gear</b>${gear} <i>two</i></p>`)).toContain(gear);
+    expect(texts("<p><b>Gear</b>, then the boat: <i>go</i></p>")).toEqual([", then the boat:"]);
   });
 
-  it("refuses a reasonless whole-file exemption too", () => {
-    // `EXEMPT_FILE` carried the identical hole and is narrowed with it: a
-    // file-wide switch is the more dangerous of the two to leave unexplained.
-    expect(EXEMPT_FILE.test("{/* i18n-exempt-file: */}")).toBe(false);
-    expect(EXEMPT_FILE.test("{/* i18n-exempt-file: template copy */}")).toBe(true);
-  });
-
-  it("refuses an exemption that is not in a comment", () => {
-    // An escape hatch a plain string can trigger is a hole, not a hatch.
-    expect(EXEMPT_FILE.test("<p>Write i18n-exempt-file: reason to skip</p>")).toBe(false);
-    expect(EXEMPT_FILE.test("// i18n-exempt-file: generated template copy")).toBe(true);
+  it("reads the arms of a nested ternary as code", () => {
+    expect(texts("{a ? (\n b ? (\n <i />\n ) : null\n ) : (\n <p />\n )}")).toEqual([]);
+    const card = "<p>(<b>Nitrox</b>) : bring your card to the dock</p>";
+    expect(texts(card)).toContain(") : bring your card to the dock");
   });
 });
 
-describe("findCopy — code the >…< window opens on, with no exemption", () => {
+describe("findCopy — code the >…< window opens on", () => {
   it("reads an action prop's `=> void | Promise<void>` type as code, beside a sentence it still reports", () => {
     const source = [
       "type Props = {",

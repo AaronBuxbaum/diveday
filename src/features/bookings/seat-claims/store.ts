@@ -1,14 +1,10 @@
 import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import {
-  type IssuedCapability,
-  mintBookingCapabilities,
-  revokeBookingCapabilities,
-  staleClaimSeat,
-  verifyBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+import { type IssuedCapability, verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { mintBookingCapabilities } from "@/db/bookings/booking-capability-batch";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
+import { staleClaimSeat } from "@/db/bookings/booking-capability-stale";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
@@ -36,10 +32,10 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
-import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
+import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waiver-doors";
+import { confirmClaimedSeat } from "@/db/waivers/waiver-join-send";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { supersedeLiveWaivers } from "@/db/waivers/waiver-records";
-import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import { currentWaiverGenerationColumn } from "@/db/waivers/waivers-templates";
 import { seatIsHeld } from "@/lib/boarding/no-show";
@@ -371,7 +367,6 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     .update(bookings)
     .set({
       personId: person.id,
-      offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${person.id}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
       claimedAt: now,
       identityUnconfirmedAt: null,
       identityBookedAs: null,

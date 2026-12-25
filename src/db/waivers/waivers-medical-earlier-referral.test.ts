@@ -6,6 +6,7 @@ import { activityEvents, bookings, peopleWithRemoved, shops, waiverRecords } fro
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -393,6 +394,19 @@ describe("a physician's letter that predates a re-signed referral", () => {
     });
   });
 
+  it("takes a letter to the last instant of its year, and not at the year's end", async () => {
+    const ctx = await signBoth(["q3"], ["q3"]);
+    const yearOut = new Date(
+      Date.parse(`${LETTER_BETWEEN}T00:00:00.000Z`) + WAIVER_SIGNATURE_VALIDITY_MS,
+    );
+    expect(await record(ctx, LETTER_BETWEEN, yearOut)).toEqual({
+      ok: false,
+      reason: "evaluation_predates_disclosure",
+    });
+    const lastInstant = new Date(yearOut.getTime() - 1);
+    expect(await record(ctx, LETTER_BETWEEN, lastInstant)).toMatchObject({ ok: true });
+  });
+
   it("stamps which earlier referral covered the answer on the diver's trail", async () => {
     const ctx = await signBoth(["q3"], ["q3"]);
     const [first, second] = await referrals(ctx);
@@ -405,6 +419,8 @@ describe("a physician's letter that predates a re-signed referral", () => {
       code: "medical_answered_by_earlier_letter",
       actorPersonId: ctx.staff.id,
       params: expect.objectContaining({
+        actor: ctx.staff.fullName,
+        diver: ctx.person.fullName,
         referral: first?.id,
         record: second?.id,
         evaluated: LETTER_BETWEEN,
@@ -544,5 +560,21 @@ describe("a physician's letter that predates a re-signed referral", () => {
     expect(
       await earlierReferralForOpenHold(ctx.db, ctx.shop.id, ctx.person.id, ctx.shop.timezone),
     ).toBeNull();
+  });
+
+  it("covers nothing when the open referral's answers flag nobody for a physician", async () => {
+    const ctx = await signBoth(["q3"], ["q3"]);
+    const covering = () =>
+      earlierReferralForOpenHold(ctx.db, ctx.shop.id, ctx.person.id, ctx.shop.timezone);
+    expect(await covering()).toMatchObject({ referralId: expect.any(String) });
+    const open = (await referrals(ctx)).at(-1);
+    if (!open) throw new Error("open referral missing");
+    for (const medicalAnswers of [null, clearAnswers]) {
+      await ctx.db
+        .update(waiverRecords)
+        .set({ medicalAnswers })
+        .where(eq(waiverRecords.id, open.id));
+      expect(await covering()).toBeNull();
+    }
   });
 });

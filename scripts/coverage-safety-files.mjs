@@ -53,6 +53,7 @@ const EXPLICIT = [
   // boat's copy is on this phone: their paths name no manifest, but crew sail on what they say.
   "src/features/boarding/offline-auto-save.tsx",
   "src/features/boarding/on-this-phone-chip.tsx",
+  "src/components/use-page-answering.ts",
   "src/lib/trips/trips.ts",
   "src/lib/accounts/authz.ts",
   "src/db/money/checkout-shares.ts",
@@ -65,6 +66,7 @@ const EXPLICIT = [
   "src/db/money/refunds/cancellation.ts",
   "src/db/money/refunds/external.ts",
   "src/db/money/refunds/refund-claim.ts",
+  "src/db/money/refunds/repeated-refund.ts",
   "src/db/money/refunds/seat-refund.ts",
   "src/db/money/refunds/shop-cancellation.ts",
   "src/db/money/promo-caps.ts",

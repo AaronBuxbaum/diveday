@@ -13,7 +13,7 @@ import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
-import { isTransactionExecutor } from "@/db/platform/query-helpers";
+import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
@@ -35,13 +35,13 @@ import {
   effectiveWaiverForBooking,
   isCleanCompletion,
   isCompletedWaiverCurrent,
+  signatureTime,
   waiverClockInstant,
-  waiverStanding,
 } from "@/lib/waivers/waivers";
+import { threadWaiverKey, type WaiverKey, waiverLinkDoor } from "./waiver-doors";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";
 import { seatMinorDeclared } from "./waiver-signing";
 import { listSignedWaiversByPerson } from "./waivers-audit";
-import { threadWaiverKey, type WaiverKey, waiverLinkDoor } from "./waivers-completion";
 import { getCurrentWaiverTemplate, shopTimezone } from "./waivers-templates";
 
 export type IssueWaiverRefusal = {
@@ -99,8 +99,8 @@ export async function issueWaiverRequest(
   db: DbExecutor,
   input: IssueWaiverInput,
 ): Promise<IssueWaiverOutcome> {
-  // mutation-ok: an actor id is a uuid or absent, never empty, so ?? and || agree
-  const opened = await openRelease(db, { ...input, actorPersonId: input.actorPersonId ?? null });
+  const { actorPersonId = null } = input;
+  const opened = await openRelease(db, { ...input, actorPersonId });
   if (!opened.ok) return opened;
   if (input.bookingId) {
     const key = await threadWaiverKey(db, { shopId: input.shopId, bookingId: input.bookingId });
@@ -163,30 +163,29 @@ async function standingRefusals(
   personIds: string[],
   at: Date,
 ): Promise<Map<string, Date>> {
-  // mutation-ok: a template's material generation starts at 1, so ?? and || agree
-  const generation = (await getCurrentWaiverTemplate(db, shopId))?.materialGeneration ?? null;
+  const template = await getCurrentWaiverTemplate(db, shopId);
   const signed = await listSignedWaiversByPerson(db, shopId, personIds);
   const refusals = new Map<string, Date>();
   for (const [personId, personSignedWaivers] of signed) {
     const effective = effectiveWaiverForBooking({
       bookingWaiver: null,
       personSignedWaivers,
-      currentTemplateVersion: generation,
+      currentTemplateVersion: template === null ? null : template.materialGeneration,
       now: at,
     });
-    // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
-    if (waiverStanding(effective) !== "medical_not_cleared") continue;
-    // mutation-ok: a standing refusal always carries its stamp
-    if (effective?.medicalClearanceDeclinedAt)
-      refusals.set(personId, effective.medicalClearanceDeclinedAt);
+    const declinedAt = effective?.medicalClearanceDeclinedAt;
+    if (declinedAt) refusals.set(personId, declinedAt);
   }
   return refusals;
 }
 
 async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
-  // mutation-ok: a null actor holds no staff role, so the lookup would answer false as well
-  if (actorPersonId === null) return false;
-  return can(await loadActiveStaffRoles(db, shopId, actorPersonId), "retireMedicalRefusal");
+  const actors = [actorPersonId ?? []].flat();
+  const held = await queryAll(
+    db,
+    actors.map((id) => () => loadActiveStaffRoles(db, shopId, id)),
+  );
+  return held.some((roles) => can(roles, "retireMedicalRefusal"));
 }
 
 /** H-20261007-after-physician-says-no: a send that would open a release over a standing refusal. */
@@ -205,12 +204,8 @@ export async function refusalHoldsSend(
     .select({ personId: bookings.personId, bookingId: bookings.id })
     .from(bookings)
     .where(and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...bookingIds])));
-  const targets = [
-    // mutation-ok: no refusal stands over an absent person, so naming one changes nothing
-    ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
-    ...seats,
-  ];
-  if (targets.length === 0) return false; // mutation-ok: nobody to refuse; this only saves the reads
+  const seatless = [input.personId ?? []].flat();
+  const targets = [...seatless.map((personId) => ({ personId, bookingId: null })), ...seats];
   const refusals = await standingRefusals(
     db,
     input.shopId,
@@ -221,34 +216,190 @@ export async function refusalHoldsSend(
     const refusedAt = refusals.get(target.personId);
     return refusedAt ? [{ ...target, refusedAt }] : [];
   });
-  if (refused.length === 0) return false; // mutation-ok: nobody refused holds nothing below either
   const given = await db
-    .select({ personId: waiverRecords.personId, bookingId: waiverRecords.bookingId })
+    .select({
+      personId: waiverRecords.personId,
+      bookingId: waiverRecords.bookingId,
+      createdAt: waiverRecords.createdAt,
+    })
     .from(waiverRecords)
     .where(
       and(
         eq(waiverRecords.shopId, input.shopId),
         eq(waiverRecords.status, "pending"),
         isNull(waiverRecords.supersededAt),
-        or(
-          ...refused.map((target) =>
-            and(
-              eq(waiverRecords.personId, target.personId),
-              target.bookingId
-                ? eq(waiverRecords.bookingId, target.bookingId)
-                : isNull(waiverRecords.bookingId),
-              gt(waiverRecords.createdAt, target.refusedAt),
-            ),
-          ),
+        inArray(
+          waiverRecords.personId,
+          refused.map((target) => target.personId),
         ),
       ),
     );
   const held = refused.some(
     (target) =>
-      !given.some((row) => row.personId === target.personId && row.bookingId === target.bookingId),
+      !given.some(
+        (row) =>
+          row.personId === target.personId &&
+          row.bookingId === target.bookingId &&
+          row.createdAt > target.refusedAt,
+      ),
   );
   if (held) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
   return false;
+}
+
+function releaseSeat(tx: DbExecutor, shopId: string, bookingId: string) {
+  return tx
+    .select({
+      id: bookings.id,
+      personId: bookings.personId,
+      tripId: bookings.tripId,
+      minorDeclaredAt: bookings.minorDeclaredAt,
+      tripStatus: tripsWithDeleted.status,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripEndsAt: tripsWithDeleted.endsAt,
+      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+      participantType: bookings.participantType,
+    })
+    .from(bookings)
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled));
+}
+
+type ReleaseSeat = Awaited<ReturnType<typeof releaseSeat>>[number];
+
+async function lockReleaseHolder(
+  tx: DbExecutor,
+  input: OpenReleaseInput,
+): Promise<
+  | IssueWaiverRefusal
+  | { ok: true; personId: string; booking: ReleaseSeat | null; dateOfBirth: string | null }
+> {
+  const [candidate = null] = input.bookingId
+    ? await releaseSeat(tx, input.shopId, input.bookingId)
+    : [];
+  if (input.bookingId && !candidate) return { ok: false, reason: "booking_not_found" };
+  const personId = candidate?.personId ?? input.personId;
+  if (!personId) return { ok: false, reason: "person_not_found" };
+  const [lockedPerson] = await tx
+    .select({
+      id: peopleWithRemoved.id,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
+    })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
+    .for("no key update")
+    .limit(1);
+  if (!lockedPerson || lockedPerson.anonymizedAt || lockedPerson.mergedIntoPersonId)
+    return { ok: false, reason: "person_not_found" };
+  let booking = candidate;
+  if (candidate && input.bookingId) {
+    const [lockedBooking] = await lockSeatRows(releaseSeat(tx, input.shopId, input.bookingId), {
+      of: bookings,
+    });
+    if (
+      !lockedBooking ||
+      lockedBooking.personId !== candidate.personId ||
+      lockedBooking.tripId !== candidate.tripId ||
+      lockedBooking.personId !== lockedPerson.id ||
+      (input.expectedPersonId && lockedBooking.personId !== input.expectedPersonId) ||
+      (input.expectedTripId && lockedBooking.tripId !== input.expectedTripId)
+    ) {
+      return { ok: false, reason: "booking_not_found" };
+    }
+    booking = lockedBooking;
+    if (booking.tripStatus !== "scheduled") {
+      return { ok: false, reason: "booking_unavailable" };
+    }
+    if (booking.identityUnconfirmedAt) return { ok: false, reason: "identity_unconfirmed" };
+  }
+  let dateOfBirth = lockedPerson.dateOfBirth;
+  if (!booking) {
+    const [person] = await tx
+      .select({ id: people.id, dateOfBirth: people.dateOfBirth })
+      .from(people)
+      .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
+      .limit(1);
+    if (!person) return { ok: false, reason: "person_not_found" };
+    dateOfBirth = person.dateOfBirth;
+  }
+  return { ok: true, personId, booking, dateOfBirth };
+}
+
+// An unanswered referral remains evidence after its waiver row is
+// superseded. Include the person's booking referrals only while that seat
+// still belongs to them; a link may have moved with the seat to someone
+// else. The person lock serializes referral signing and physician updates.
+async function openReferralsOf(tx: DbExecutor, shopId: string, personId: string) {
+  return await tx
+    .select(WAIVER_STATE_COLUMNS)
+    .from(waiverRecords)
+    .leftJoin(bookings, and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, shopId)))
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, personId),
+        eq(waiverRecords.status, "medical_review"),
+        or(isNull(waiverRecords.bookingId), eq(bookings.personId, personId)),
+      ),
+    )
+    .for("update", { of: waiverRecords })
+    .then((rows) => rows.filter((clearedRecord) => clearedRecord.medicalClearedAt === null));
+}
+
+type HeldRelease = typeof waiverRecords.$inferSelect;
+
+function signatureStands(input: {
+  current: readonly HeldRelease[];
+  booking: ReleaseSeat | null;
+  personReferrals: Awaited<ReturnType<typeof openReferralsOf>>;
+  signer: GuardianSigner;
+  generation: number;
+  clockAt: Date;
+  refusedAt: Date | undefined;
+}): boolean {
+  const { current, booking, personReferrals, signer, generation, clockAt, refusedAt } = input;
+  if (!booking) {
+    const cleanPersonReleases = current.filter(
+      (release) =>
+        isCompletedWaiverCurrent(release, generation, clockAt) &&
+        !guardianSignatureMissing(release, signer) &&
+        // A release changed after signing stands for nothing:
+        // the fix is the fresh signature this link asks for.
+        release.integrityValid !== false,
+    );
+    // H-20261007-after-physician-says-no's amendment allows a newer person-scoped clean release to stand over
+    // an open referral. An open referral may belong to this person or one of
+    // their current bookings; either makes an older clean person release
+    // insufficient, so staff must be able to issue the next person-scoped link.
+    // The booking-scoped branch above still refuses a booking whose own release
+    // is held; that seat waits for a physician.
+    return cleanPersonReleases.some((clean) =>
+      personReferrals.every((referral) => signatureTime(clean) > signatureTime(referral)),
+    );
+  }
+  // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.
+  const outrankedByRefusal = (candidateRecord: (typeof current)[number]) =>
+    refusedAt !== undefined &&
+    isCleanCompletion(candidateRecord) &&
+    signatureTime(candidateRecord) < refusedAt.getTime();
+  return current.some(
+    (signedRecord) =>
+      signedRecord.status !== "pending" &&
+      !outrankedByRefusal(signedRecord) &&
+      !bookingRecordLapsed(
+        signedRecord,
+        generation,
+        clockAt,
+        isHeldToMedical(booking.participantType),
+      ) &&
+      !guardianSignatureMissing(signedRecord, signer) &&
+      signedRecord.integrityValid !== false,
+  );
 }
 
 /**
@@ -262,7 +413,6 @@ export async function refusalHoldsSend(
  *   terms, so a signature is never collected against wording the shop has
  *   withdrawn.
  */
-// length-ok: over the limit when the rule was set
 async function openRelease(
   db: DbExecutor,
   input: OpenReleaseInput,
@@ -271,112 +421,9 @@ async function openRelease(
 
   const issue = async (tx: DbExecutor): Promise<OpenedRelease | IssueWaiverRefusal> => {
     await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
-    const candidate = input.bookingId
-      ? await tx
-          .select({
-            id: bookings.id,
-            personId: bookings.personId,
-            tripId: bookings.tripId,
-            minorDeclaredAt: bookings.minorDeclaredAt,
-            tripStatus: tripsWithDeleted.status,
-            tripStartsAt: tripsWithDeleted.startsAt,
-            tripEndsAt: tripsWithDeleted.endsAt,
-            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-            participantType: bookings.participantType,
-          })
-          .from(bookings)
-          .innerJoin(
-            includingDeleted(tripsWithDeleted),
-            and(
-              eq(tripsWithDeleted.id, bookings.tripId),
-              eq(tripsWithDeleted.shopId, bookings.shopId),
-            ),
-          )
-          .where(
-            and(
-              eq(bookings.id, input.bookingId),
-              eq(bookings.shopId, input.shopId),
-              seatNotCancelled,
-            ),
-          )
-          .limit(1)
-          .then((rows) => rows[0] ?? null)
-      : null;
-    if (input.bookingId && !candidate) return { ok: false, reason: "booking_not_found" };
-    const personId = candidate?.personId ?? input.personId;
-    if (!personId) return { ok: false, reason: "person_not_found" };
-    const [lockedPerson] = await tx
-      .select({
-        id: peopleWithRemoved.id,
-        dateOfBirth: peopleWithRemoved.dateOfBirth,
-        anonymizedAt: peopleWithRemoved.anonymizedAt,
-        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
-      })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
-      // diveday:allow-update-lock: issuance and signing use the same person-before-waiver order.
-      .for("update")
-      .limit(1);
-    if (!lockedPerson || lockedPerson.anonymizedAt || lockedPerson.mergedIntoPersonId)
-      return { ok: false, reason: "person_not_found" };
-    let booking = candidate;
-    if (candidate && input.bookingId) {
-      const [lockedBooking] = await lockSeatRows(
-        tx
-          .select({
-            id: bookings.id,
-            personId: bookings.personId,
-            tripId: bookings.tripId,
-            minorDeclaredAt: bookings.minorDeclaredAt,
-            tripStatus: tripsWithDeleted.status,
-            tripStartsAt: tripsWithDeleted.startsAt,
-            tripEndsAt: tripsWithDeleted.endsAt,
-            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-            participantType: bookings.participantType,
-          })
-          .from(bookings)
-          .innerJoin(
-            includingDeleted(tripsWithDeleted),
-            and(
-              eq(tripsWithDeleted.id, bookings.tripId),
-              eq(tripsWithDeleted.shopId, bookings.shopId),
-            ),
-          )
-          .where(
-            and(
-              eq(bookings.id, input.bookingId),
-              eq(bookings.shopId, input.shopId),
-              seatNotCancelled,
-            ),
-          ),
-        { of: bookings },
-      );
-      if (
-        !lockedBooking ||
-        lockedBooking.personId !== candidate.personId ||
-        lockedBooking.tripId !== candidate.tripId ||
-        lockedBooking.personId !== lockedPerson.id ||
-        (input.expectedPersonId && lockedBooking.personId !== input.expectedPersonId) ||
-        (input.expectedTripId && lockedBooking.tripId !== input.expectedTripId)
-      ) {
-        return { ok: false, reason: "booking_not_found" };
-      }
-      booking = lockedBooking;
-      if (booking.tripStatus !== "scheduled") {
-        return { ok: false, reason: "booking_unavailable" };
-      }
-      if (booking.identityUnconfirmedAt) return { ok: false, reason: "identity_unconfirmed" };
-    }
-    let dateOfBirth = lockedPerson.dateOfBirth;
-    if (!booking) {
-      const [person] = await tx
-        .select({ id: people.id, dateOfBirth: people.dateOfBirth })
-        .from(people)
-        .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
-        .limit(1);
-      if (!person) return { ok: false, reason: "person_not_found" };
-      dateOfBirth = person.dateOfBirth;
-    }
+    const holder = await lockReleaseHolder(tx, input);
+    if (!holder.ok) return holder;
+    const { personId, booking, dateOfBirth } = holder;
     // A minor's solo signature is not a standing release (ADR
     // 20260907-guardian-co-signature): the tap that would have said "already
     // signed" instead supersedes it and mints a link that asks for both.
@@ -405,29 +452,7 @@ async function openRelease(
         ),
       )
       .for("update");
-    // An unanswered referral remains evidence after its waiver row is
-    // superseded. Include the person's booking referrals only while that seat
-    // still belongs to them; a link may have moved with the seat to someone
-    // else. The person lock serializes referral signing and physician updates.
-    const personReferrals = booking
-      ? []
-      : await tx
-          .select(WAIVER_STATE_COLUMNS)
-          .from(waiverRecords)
-          .leftJoin(
-            bookings,
-            and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, input.shopId)),
-          )
-          .where(
-            and(
-              eq(waiverRecords.shopId, input.shopId),
-              eq(waiverRecords.personId, personId),
-              eq(waiverRecords.status, "medical_review"),
-              or(isNull(waiverRecords.bookingId), eq(bookings.personId, personId)),
-            ),
-          )
-          .for("update", { of: waiverRecords })
-          .then((rows) => rows.filter((clearedRecord) => clearedRecord.medicalClearedAt === null));
+    const personReferrals = booking ? [] : await openReferralsOf(tx, input.shopId, personId);
     // A lock can wait past expiry or a signature: read clock and terms once all are locked.
     const now = input.now ?? nowDate();
     const template = await getCurrentWaiverTemplate(tx, input.shopId);
@@ -444,49 +469,18 @@ async function openRelease(
     const clockAt = booking
       ? waiverClockInstant({ now, startsAt: booking.tripStartsAt, endsAt: booking.tripEndsAt })
       : now;
-    const signatureTime = (
-      signing: Pick<(typeof current)[number], "signedAt" | "completedAt" | "createdAt">,
-    ) => (signing.signedAt ?? signing.completedAt ?? signing.createdAt).getTime();
-    const cleanPersonReleases = current.filter(
-      (release) =>
-        isCompletedWaiverCurrent(release, template.materialGeneration, clockAt) &&
-        !guardianSignatureMissing(release, signer) &&
-        // A release changed after signing stands for nothing:
-        // the fix is the fresh signature this link asks for.
-        release.integrityValid !== false,
-    );
-    // H-20261007-after-physician-says-no's amendment allows a newer person-scoped clean release to stand over
-    // an open referral. An open referral may belong to this person or one of
-    // their current bookings; either makes an older clean person release
-    // insufficient, so staff must be able to issue the next person-scoped link.
-    // The booking-scoped branch above still refuses a booking whose own release
-    // is held; that seat waits for a physician.
-    const cleanPersonReleaseStands = cleanPersonReleases.some((clean) =>
-      personReferrals.every((referral) => signatureTime(clean) > signatureTime(referral)),
-    );
     const refusedAt = (await standingRefusals(tx, input.shopId, [personId], clockAt)).get(personId);
-    // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.
-    const outrankedByRefusal = (candidateRecord: (typeof current)[number]) =>
-      refusedAt !== undefined &&
-      isCleanCompletion(candidateRecord) &&
-      // mutation-ok: no clean signature shares the refusal's instant; the no is recorded after it
-      signatureTime(candidateRecord) < refusedAt.getTime();
-    const alreadyStanding = booking
-      ? current.some(
-          (signedRecord) =>
-            signedRecord.status !== "pending" &&
-            !outrankedByRefusal(signedRecord) &&
-            !bookingRecordLapsed(
-              signedRecord,
-              template.materialGeneration,
-              clockAt,
-              isHeldToMedical(booking.participantType),
-            ) &&
-            !guardianSignatureMissing(signedRecord, signer) &&
-            signedRecord.integrityValid !== false,
-        )
-      : cleanPersonReleaseStands;
-    if (alreadyStanding) {
+    if (
+      signatureStands({
+        current,
+        booking,
+        personReferrals,
+        signer,
+        generation: template.materialGeneration,
+        clockAt,
+        refusedAt,
+      })
+    ) {
       return { ok: false, reason: "already_completed" };
     }
 
@@ -530,7 +524,6 @@ async function openRelease(
       templateGeneration: template.materialGeneration,
       templateBody: template.body,
     });
-    if (!record) throw new Error("openRelease: insert returned no row");
     return { ok: true, recordId: record.id };
   };
   return isTransactionExecutor(db) ? issue(db) : db.transaction(issue);

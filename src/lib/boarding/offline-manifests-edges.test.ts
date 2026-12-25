@@ -4,16 +4,21 @@ import {
   medicalAlertWordsOf,
   withMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
+import type { NonEmptyList } from "@/lib/platform/non-empty-list";
 import { anOfflineDiver, anOfflineManifest } from "@/test/offline-manifest";
+import {
+  offlineManifestMayHoldMedicalAlertWords,
+  offlineManifestPayloads,
+} from "./offline-manifest-identity";
 import {
   OFFLINE_FALLBACK_PARAM,
   offlineFallbackReason,
-  offlineManifestMayHoldMedicalAlertWords,
-  offlineManifestPayloads,
   offlineTripHref,
 } from "./offline-manifests";
 
-const manifestOf = (divers: Parameters<typeof anOfflineDiver>[0][]) => [
+const manifestOf = (
+  divers: Parameters<typeof anOfflineDiver>[0][],
+): NonEmptyList<ReturnType<typeof anOfflineManifest>> => [
   anOfflineManifest({ divers: divers.map(anOfflineDiver) }),
 ];
 

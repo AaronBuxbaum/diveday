@@ -94,7 +94,7 @@ async function rentalPaidOnline(refundedCents: number) {
     return redirectedTo(() => markPaymentAction(trip.id, form));
   };
   const blockers = async () =>
-    (await getBookingReadinessDetail(db, bookingId))?.readiness.blockers
+    (await getBookingReadinessDetail(db, shop.id, bookingId))?.readiness.blockers
       .map((blocker) => blocker.code)
       .filter((code) => code.startsWith("payment"));
   const owed = async () =>

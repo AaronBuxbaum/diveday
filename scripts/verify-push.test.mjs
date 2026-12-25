@@ -3,25 +3,25 @@ import os from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
-
 import {
   baseReplayFiles,
-  browserSpecs,
   CORES_PER_E2E_WORKER,
-  E2E_CHUNK,
   e2eWorkers,
   excerpt,
   mergeOnly,
-  notRunHere,
-  plan,
   pushRoundWarning,
   quickBase,
-  quickPlan,
   runStep,
-  stampCoverage,
-  UNIT_SHARDS,
-  writeStamps,
 } from "./verify-push.mjs";
+import {
+  browserSpecs,
+  E2E_CHUNK,
+  notRunHere,
+  plan,
+  quickPlan,
+  UNIT_SHARDS,
+} from "./verify-push-plan.mjs";
+import { stampCoverage, writeStamps } from "./verify-push-stamps.mjs";
 
 const names = (steps) => steps.map((step) => step.name);
 const base = { specs: [] };
@@ -63,7 +63,6 @@ describe("the pre-push plan", () => {
   it("runs every local check CI's red jobs came from, cheapest first", () => {
     const steps = plan({ ...base, changed: ["src/lib/x.ts"], specs: ["e2e/a.spec.ts"] });
     expect(names(steps)).toEqual([
-      "regen",
       "lint",
       "typecheck",
       "check:repo",
@@ -120,15 +119,11 @@ describe("the pre-push plan", () => {
 
   it("regenerates the export snapshot only when seed, schema or export changed", () => {
     expect(plan({ ...base, changed: ["src/db/seed/trips.ts"] })[0].args).toEqual(["regen"]);
-    expect(plan({ ...base, changed: ["src/lib/x.ts"] })[0].args).toEqual([
-      "regen",
-      "--no-snapshot",
-    ]);
+    expect(names(plan({ ...base, changed: ["src/lib/x.ts"] }))).not.toContain("regen");
   });
 
   it("stops at the static checks for a docs-only diff, as CI does", () => {
     expect(names(plan({ ...base, changed: ["docs/agents/verifying.md", "AGENTS.md"] }))).toEqual([
-      "regen",
       "lint",
       "typecheck",
       "check:repo",
@@ -212,7 +207,6 @@ describe("the quick pre-push plan", () => {
       selection: { mode: "related", files: ["src/lib/x.ts", "src/lib/y.test.ts"] },
     });
     expect(names(steps)).toEqual([
-      "regen",
       "lint",
       "typecheck",
       "check:repo",
@@ -245,7 +239,7 @@ describe("the quick pre-push plan", () => {
   });
 
   it("stops at the static checks for documents without reader tests; deletions run all units", () => {
-    const statics = ["regen", "lint", "typecheck", "check:repo", "guards"];
+    const statics = ["lint", "typecheck", "check:repo", "guards"];
     expect(names(quickPlan({ changed: ["AGENTS.md"], related: [] }))).toEqual(statics);
     expect(quickPlan({ changed: ["src/lib/gone.ts"] }).at(-1).args).toEqual([
       "exec",

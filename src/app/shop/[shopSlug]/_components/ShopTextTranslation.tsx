@@ -1,30 +1,19 @@
-import {
-  TranslationEditor,
-  type TranslationEditorCopy,
-} from "@/components/assists/TranslationEditor";
 import type { DbExecutor } from "@/db/client";
 import { readsTranslations, readTranslations } from "@/db/shop-setup/shop-text-translations";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import {
   sourceDigest,
   type TranslatableKind,
   translationBoxId,
 } from "@/lib/ai/assists/shop-translate";
 import { draftTranslationAction, saveTranslationAction } from "../content-assist-actions";
+import { TranslationEditor } from "./TranslationEditor";
 
-function translationEditorCopy(t: StaffTranslator): TranslationEditorCopy {
-  return {
-    label: t("deskAssists.translate.label"),
-    draft: t("deskAssists.translate.draft"),
-    drafting: t("deskAssists.drafting"),
-    save: t("deskAssists.translate.save"),
-    saving: t("words.busy.saving"),
-    saved: t("deskAssists.translate.saved"),
-    error: t("deskAssists.translate.error"),
-    stale: t("deskAssists.translate.stale"),
-    staleSave: t("deskAssists.translate.staleSave"),
-  };
-}
+const TRANSLATION_WORDS = [
+  "deskAssists.translate",
+  "deskAssists.drafting",
+  "words.busy.saving",
+] as const;
 
 /** One Spanish box's subject and what it holds now. */
 export type TranslationBox = {
@@ -68,13 +57,15 @@ export async function loadTranslationBox(
 export function ShopTextTranslation({
   box,
   canAssist,
-  t,
+  locale,
+  timeZone,
   maxLength,
   label,
 }: {
   box: TranslationBox | null;
   canAssist: boolean;
-  t: StaffTranslator;
+  locale: string;
+  timeZone: string;
   maxLength: number;
   /** When the page has more than one box, which one this is. */
   label: string;
@@ -82,15 +73,17 @@ export function ShopTextTranslation({
   if (!box) return null;
   const { kind, id, field } = box;
   return (
-    <TranslationEditor
-      boxId={translationBoxId(kind, id, field)}
-      defaultValue={box.text}
-      translatedFrom={box.translatedFrom}
-      stale={box.stale}
-      maxLength={maxLength}
-      save={saveTranslationAction.bind(null, { kind, id, field })}
-      draft={canAssist ? draftTranslationAction.bind(null, { kind, id, field }) : undefined}
-      copy={{ ...translationEditorCopy(t), ...(label ? { label } : {}) }}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={TRANSLATION_WORDS}>
+      <TranslationEditor
+        boxId={translationBoxId(kind, id, field)}
+        defaultValue={box.text}
+        translatedFrom={box.translatedFrom}
+        stale={box.stale}
+        maxLength={maxLength}
+        save={saveTranslationAction.bind(null, { kind, id, field })}
+        draft={canAssist ? draftTranslationAction.bind(null, { kind, id, field }) : undefined}
+        label={label}
+      />
+    </StaffIntlProvider>
   );
 }

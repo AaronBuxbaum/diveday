@@ -10,18 +10,16 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { waitForMapTilesToSettle, waitForSelectedMapToSettle } from "./selected-map-capture";
 import { E2E_FROZEN_CLOCK } from "./servers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 import {
   CATALOG_MAP_SITE_COUNT,
-  capture,
   expectOverviewMapSites,
   expectPopupInMap,
-  installVisualBuildGuard,
   openStandaloneLibraryMapPin,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
   waitForSiteLibrary,
   waitForSiteMap,
-} from "./visual-harness";
+} from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

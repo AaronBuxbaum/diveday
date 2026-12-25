@@ -7,7 +7,7 @@ import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound
 import { startPaymentOperation } from "@/db/money/payment-operations";
 import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   inboundMessages,
   incidentReports,
@@ -228,7 +228,7 @@ describe("ops alerts on the queue (task 157)", () => {
       url: "https://diveday-media.s3.us-east-1.amazonaws.com/example/projection.jpg",
     });
     if (!deletion) throw new Error("managed deletion missing");
-    await resolveMediaDeletion(db, deletion.id, { status: "failed", error: "network error" });
+    await resolveMediaDeletion(db, deletion, { status: "failed", error: "network error" });
     // No wall-clock trickery needed on the write side: reading the queue from
     // ten minutes in the *database's* future is what makes the just-started
     // intent read as stuck (same trick the stuck-payment read's own
@@ -281,7 +281,7 @@ describe("ops alerts on the queue (task 157)", () => {
       url: "https://diveday-media.s3.us-east-1.amazonaws.com/example/photo.jpg",
     });
     if (!attempt) throw new Error("expected a managed blob URL to queue");
-    await resolveMediaDeletion(db, attempt.id, { status: "failed", error: "network error" });
+    await resolveMediaDeletion(db, attempt, { status: "failed", error: "network error" });
     const t = staffTranslator("en-US");
 
     const withoutFlag = await getTodayWork(db, unfilteredToday(shop));

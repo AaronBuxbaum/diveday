@@ -1,6 +1,7 @@
 "use client";
 
 import { type ComponentPropsWithoutRef, useId, useState } from "react";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import {
   formatWallTime,
   readTypedMoney,
@@ -12,10 +13,7 @@ import {
 
 export type ForgivingKind = "time" | "phone" | "name" | "money";
 
-export type ForgivingCopy = {
-  // copy-type-ok: there when the rule was set
-  typedAs: string;
-};
+export type ForgivingCopy = StaffMessages["shared"]["forgiving"];
 
 /**
  * A text field that takes what a person would say and shows what it made of it (ADR

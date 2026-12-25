@@ -4,23 +4,20 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { insertBooking, insertInterest } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
-  return { ...actual, sendNotification: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("@/db/messages/notifications");
+let email = fakeEmail();
+
 const { offerSeats } = await import("./interest-offers");
-const { askAnytime } = await import("./interests");
+const { askAnytime } = await import("./interest-anytime");
 const { interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
@@ -45,12 +42,11 @@ async function context() {
 }
 
 function offered(): Notification[] {
-  return vi.mocked(sendNotification).mock.calls.map((call) => call[1]);
+  return email.sent;
 }
 
 beforeEach(() => {
-  vi.mocked(sendNotification).mockReset();
-  vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+  email = fakeEmail();
 });
 
 describe("a held offer rechecks its departure when it fires", () => {
@@ -79,12 +75,16 @@ describe("a held offer rechecks its departure when it fires", () => {
     });
     await db.update(tripsWithDeleted).set(change).where(eq(tripsWithDeleted.id, trip.id));
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [own.id],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [own.id],
+      },
+      email.provider,
+    );
 
     expect(outcome.results).toEqual([{ interestId: own.id, delivery: "fallback" }]);
     expect(offered()).toEqual([]);
@@ -119,12 +119,16 @@ describe("a seat released as the boat loads", () => {
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })
       .where(eq(tripsWithDeleted.id, trip.id));
 
-    await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [own.id],
-    });
+    await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [own.id],
+      },
+      email.provider,
+    );
 
     const [after] = await db.select().from(interests).where(eq(interests.id, own.id));
     expect(after?.offeredAt).not.toBeNull();
@@ -152,12 +156,16 @@ describe("an offer to someone already aboard", () => {
     });
     await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: person.id });
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [own.id, joined.interestId],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [own.id, joined.interestId],
+      },
+      email.provider,
+    );
 
     expect(outcome.results).toEqual([
       { interestId: own.id, delivery: "fallback" },
@@ -190,12 +198,16 @@ describe("an offer to someone already aboard", () => {
       { status: "cancelled" },
     );
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [own.id],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [own.id],
+      },
+      email.provider,
+    );
     expect(outcome.results).toEqual([{ interestId: own.id, delivery: "sent" }]);
   });
 });

@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import {
   acknowledgeFlySafeFollowUp,
   listShopFlySafeFollowUps,
-  recordFlySafeTold,
-  sendFlySafeCorrections,
-} from "@/db/safety/fly-safe-correction";
+} from "@/db/safety/fly-safe-follow-ups";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import {
   bookings,
   notificationSendQueue,

@@ -4,6 +4,8 @@ import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { RawImage } from "@/components/ui/RawImage";
+import { Select } from "@/components/ui/Select";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { useFrameLoaded } from "@/components/use-frame-loaded";
 import { useQrDataUrl } from "@/components/use-qr-data-url";
@@ -190,8 +192,7 @@ function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
     <div className="flex flex-col items-center gap-3 py-4">
       {qr ? (
         <>
-          {/* biome-ignore lint/performance/noImgElement: a data URL drawn in the browser */}
-          <img src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
+          <RawImage src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
           <a
             href={qr}
             download={`diveday-${shopSlug}.png`}
@@ -310,7 +311,7 @@ function LookAndLanguage({
         </div>
       </Field>
       <Field label={t("settings.embed.language")} htmlFor={ids.language}>
-        <select
+        <Select
           id={ids.language}
           value={lang}
           onChange={(event) => setLang(event.target.value)}
@@ -322,7 +323,7 @@ function LookAndLanguage({
               {localeEndonym(locale)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </FieldGrid>
   );
@@ -346,7 +347,7 @@ function ShowField({
       label={t("settings.embed.shows")}
       description={missing ? t("settings.embed.showRequired") : undefined}
     >
-      <select
+      <Select
         value={show}
         onChange={(event) => setSubject({ kind, show: event.target.value })}
         className={controlClass}
@@ -364,7 +365,7 @@ function ShowField({
             {choice.label}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

@@ -7,7 +7,14 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, shops } from "@/db/schema";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
+
+async function actorForSend(db: DbExecutor) {
+  const scoped = scopedSendActor();
+  if (scoped !== undefined) return scoped;
+  return isTransactionExecutor(db) ? null : currentSendActor();
+}
 
 /**
  * Keep erasure and a provider invocation in one order. Erasure takes the
@@ -34,13 +41,7 @@ export async function withErasureCoordinatedBookingSend<T>(
   },
   send: (tx: DbExecutor) => Promise<T>,
 ): Promise<T | null> {
-  const scopedActor = scopedSendActor();
-  const actor =
-    scopedActor !== undefined
-      ? scopedActor
-      : isTransactionExecutor(db)
-        ? null
-        : await currentSendActor();
+  const actor = await actorForSend(db);
   const coordinate = async (tx: DbExecutor) => {
     if (input.shopMaterialFence) {
       // Bound this first row-lock wait too; the trip fence applies the same
@@ -63,12 +64,8 @@ export async function withErasureCoordinatedBookingSend<T>(
     const [recipient] = await tx
       .select({
         personId: peopleWithRemoved.id,
-        tripId: bookings.tripId,
         email: bookingAddress(peopleWithRemoved),
         phone: peopleWithRemoved.phone,
-        deletedAt: peopleWithRemoved.deletedAt,
-        anonymizedAt: peopleWithRemoved.anonymizedAt,
-        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
       .from(bookings)
       .innerJoin(
@@ -83,6 +80,8 @@ export async function withErasureCoordinatedBookingSend<T>(
           eq(bookings.id, input.bookingId),
           eq(bookings.shopId, input.shopId),
           isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
+          isNull(peopleWithRemoved.mergedIntoPersonId),
         ),
       )
       // Match erasure's person-before-booking ordering, but do not lock the
@@ -90,11 +89,7 @@ export async function withErasureCoordinatedBookingSend<T>(
       .for("update", { of: peopleWithRemoved });
     if (
       !recipient ||
-      recipient.deletedAt ||
-      recipient.anonymizedAt ||
-      recipient.mergedIntoPersonId ||
       recipient.personId !== input.expectedPersonId ||
-      (input.expectedTripId !== undefined && recipient.tripId !== input.expectedTripId) ||
       (input.expectedEmail !== undefined && recipient.email !== input.expectedEmail) ||
       (input.expectedPhone !== undefined && recipient.phone !== input.expectedPhone)
     ) {
@@ -103,17 +98,19 @@ export async function withErasureCoordinatedBookingSend<T>(
 
     const [booking] = await lockSeatRows(
       tx
-        .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
+        .select({ tripId: bookings.tripId })
         .from(bookings)
-        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.personId, recipient.personId),
+            input.allowCancelled ? undefined : seatNotCancelled,
+          ),
+        ),
     );
-    if (
-      !booking ||
-      booking.personId !== input.expectedPersonId ||
-      (input.expectedTripId !== undefined && booking.tripId !== input.expectedTripId) ||
-      (booking.status === "cancelled" && !input.allowCancelled)
-    )
-      return null;
+    if (!booking) return null;
+    if (input.expectedTripId !== undefined && booking.tripId !== input.expectedTripId) return null;
 
     return withSendActor(actor, () => send(tx));
   };
@@ -135,23 +132,13 @@ export async function withErasureCoordinatedPersonSend<T>(
   },
   send: (tx: DbExecutor) => Promise<T>,
 ): Promise<T | null> {
-  const scopedActor = scopedSendActor();
-  const actor =
-    scopedActor !== undefined
-      ? scopedActor
-      : isTransactionExecutor(db)
-        ? null
-        : await currentSendActor();
+  const actor = await actorForSend(db);
   const coordinate = async (tx: DbExecutor) => {
     await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
     const [person] = await tx
       .select({
-        id: peopleWithRemoved.id,
         email: peopleWithRemoved.email,
         phone: peopleWithRemoved.phone,
-        deletedAt: peopleWithRemoved.deletedAt,
-        anonymizedAt: peopleWithRemoved.anonymizedAt,
-        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
       .from(peopleWithRemoved)
       .where(
@@ -159,15 +146,14 @@ export async function withErasureCoordinatedPersonSend<T>(
           eq(peopleWithRemoved.id, input.personId),
           eq(peopleWithRemoved.shopId, input.shopId),
           isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
+          isNull(peopleWithRemoved.mergedIntoPersonId),
         ),
       )
       .for("no key update")
       .limit(1);
     if (
       !person ||
-      person.deletedAt ||
-      person.anonymizedAt ||
-      person.mergedIntoPersonId ||
       (input.expectedEmail !== undefined && person.email !== input.expectedEmail) ||
       (input.expectedPhone !== undefined && person.phone !== input.expectedPhone)
     )

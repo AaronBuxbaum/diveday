@@ -8,6 +8,10 @@ export const activityFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportWithout: {
+      seq: "a database-wide tiebreak whose gaps count other shops' rows",
+    },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -27,6 +31,10 @@ export const activityFacts = {
   activityEvents: {
     retention: "window",
     export: "file",
+    exportWithout: {
+      seq: "a database-wide tiebreak whose gaps count other shops' rows",
+    },
+    erasure: "swept",
     people: {
       actorPersonId: {
         kind: "actor",
@@ -53,6 +61,12 @@ export const activityFacts = {
         "The shop activity log reads it as the record of changes. Staff identities resolve live. Chosen over the activity window (ADR 20260813-review-moderation-has-a-floor).",
     },
     export: "file",
+    exportWithout: {
+      seq: "a database-wide tiebreak whose gaps count other shops' rows",
+    },
+    erasure: {
+      kept: "staff-typed plan values for one departure (meeting point, conditions, sites); the person is reached only by the actor pointer, and a mention of an erased diver in a value is not redacted",
+    },
     people: {
       actorPersonId: { kind: "actor", merge: "leave", why: "who changed the departure" },
     },
@@ -63,6 +77,10 @@ export const activityFacts = {
         "A later incident review may need to know when the crew changed a departure's stage; a useful growth window would erase that evidence. Chosen over 30 days.",
     },
     export: "file",
+    exportWithout: {
+      seq: "a database-wide tiebreak whose gaps count other shops' rows",
+    },
+    erasure: { kept: "the crew moving a departure through its stages" },
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who said where the boat was" },
     },
@@ -73,6 +91,7 @@ export const activityFacts = {
         "The crew's record that a planned dive was not made, and its undo, is roll-call evidence an incident review reads beside the counts: the record and the undo both stay on the trail.",
     },
     export: { foldedInto: "activity_events.csv: a `dive_not_made` line with who and when" },
+    erasure: { kept: "the crew recording a planned dive not made, and undoing it" },
     people: {
       recordedByPersonId: {
         kind: "actor",
@@ -87,6 +106,7 @@ export const activityFacts = {
       excluded:
         "a day-old draft of one staffer's own, never a shop record (ADR 20260906-before-you-ask)",
     },
+    erasure: "swept",
     people: {
       personId: {
         kind: "actor",
@@ -98,6 +118,7 @@ export const activityFacts = {
   tripReadMarks: {
     retention: "window",
     export: { excluded: "per-staff read state, not portable to another system" },
+    erasure: { kept: "how far a staff member has read a trip’s desk lines" },
     people: {
       personId: {
         kind: "crew",
@@ -111,6 +132,7 @@ export const activityFacts = {
   todayReadMarks: {
     retention: "window",
     export: { excluded: "per-staff read state, not portable to another system" },
+    erasure: { kept: "a staff member’s Today catch-up state" },
     people: {
       personId: {
         kind: "crew",
@@ -124,5 +146,6 @@ export const activityFacts = {
   todayReadMarkEvents: {
     retention: { outside: "cascades with the 30-day mark or the event" },
     export: { excluded: "per-staff read state, not portable to another system" },
+    erasure: { kept: "IDs cascading with marks or desk lines" },
   },
 } satisfies TableFactsOf<typeof tables>;

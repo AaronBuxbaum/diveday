@@ -1,16 +1,12 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDeckDetails } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openDeckDetails } from "./helpers";
 import { capturePrintPdfs } from "./print-pdf";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
+import { liveRosterConfirmation } from "./visual-scenes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

@@ -17,6 +17,15 @@ const FIXTURE = ["@", "test", "db"].join("/");
 const ENV = ["@vitest", "environment"].join("-");
 
 describe("classifyTestFile", () => {
+  it("isolates a file whose fixture module opens its database when first imported", () => {
+    const source = [
+      'import { insertTrip } from "@/test/rows";',
+      'import { countingShopContext } from "@/test/query-count";',
+      'import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";',
+    ].join("\n");
+    expect(classifyTestFile("src/db/boarding/reads.test.ts", source)).toBe("db");
+  });
+
   it("sends an unregistered database fixture file to dbShared, wherever it lives", () => {
     const source = `import { seededShopContext } from "${FIXTURE}";`;
     expect(classifyTestFile("src/db/bookings/bookings.test.ts", source)).toBe("dbShared");

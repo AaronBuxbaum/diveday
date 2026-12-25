@@ -20,6 +20,32 @@
  * siblings import each other by file, so this barrel is never in a cycle.
  */
 
+export {
+  type CounterWaiverKey,
+  claimCounterLink,
+  closedCounterCode,
+  doorNeedsDeskGuardian,
+  getWaiverForToken,
+  type LinkWaiverKey,
+  refuseLinkSignedElsewhere,
+  refuseSignedElsewhere,
+  signedElsewhereShop,
+  staleWaiverRecordForToken,
+  type ThreadWaiverKey,
+  type TokenWaiverState,
+  threadWaiverAwaitsPhysician,
+  threadWaiverKey,
+  type WaiverKey,
+  type WaiverLinkDoor,
+  waiverLinkDoor,
+} from "./waiver-doors";
+export {
+  type EmergencyContactInput,
+  getEmergencyContactForBearer,
+  getEmergencyContactForPerson,
+  recordBookingEmergencyContact,
+  recordPersonEmergencyContact,
+} from "./waiver-emergency-contacts";
 /** Who may manage the release: the waiver pages' gate (`requireShopSurface`'s `allow`). */
 export {
   getSignedWaiverForDiver,
@@ -36,31 +62,9 @@ export {
 } from "./waivers-audit";
 export {
   type CompleteWaiverOutcome,
-  type CounterWaiverKey,
-  claimCounterLink,
-  closedCounterCode,
   completeWaiver,
-  doorNeedsDeskGuardian,
-  type EmergencyContactInput,
   type GuardianInput,
-  getEmergencyContactForBearer,
-  getEmergencyContactForPerson,
-  getWaiverForToken,
-  type LinkWaiverKey,
-  recordBookingEmergencyContact,
-  recordPersonEmergencyContact,
   recordWaiverDraft,
-  refuseLinkSignedElsewhere,
-  refuseSignedElsewhere,
-  signedElsewhereShop,
-  staleWaiverRecordForToken,
-  type ThreadWaiverKey,
-  type TokenWaiverState,
-  threadWaiverAwaitsPhysician,
-  threadWaiverKey,
-  type WaiverKey,
-  type WaiverLinkDoor,
-  waiverLinkDoor,
 } from "./waivers-completion";
 export {
   type DiverWaiverRequestStatus,

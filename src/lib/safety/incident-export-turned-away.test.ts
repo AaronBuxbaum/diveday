@@ -8,7 +8,8 @@ import {
   manifestsFor,
   TRIP,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
+import { buildIncidentExport } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /**
  * **A turned-away seat on the checkpoint warning and the departure log**.

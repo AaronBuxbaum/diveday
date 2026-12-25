@@ -73,7 +73,7 @@ export const markWaiverInPersonAction = defineAnswer({
     // whose name is the diver's own — and that redirect is what
     // emptied the form the staffer had just filled in, down to the medical tick
     //. It answers in the form instead, carrying the typed values
-    // back, and the words are still this surface's own (`paperWaiverCopy`'s
+    // back, and the words are still this surface's own (`PAPER_WAIVER_REFUSALS`'s
     // `diver`): a namesake family is sent to the counter, where the confirmation
     // the other two surfaces offer is a thing somebody actually witnessed.
     if (!outcome.ok) return paperWaiverRefused(outcome.reason, ctx.form);
@@ -225,6 +225,7 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
   evidence_required: "medical-clearance-evidence-required",
   diver_form_physician_required: "medical-clearance-diver-form-physician",
   diver_form_not_opened: "medical-clearance-diver-form-not-opened",
+  diver_form_gone: "diver-form-gone",
   staff_not_found: "waiver-error",
 };
 

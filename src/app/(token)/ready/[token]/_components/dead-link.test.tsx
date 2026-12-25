@@ -22,10 +22,12 @@ const db = vi.hoisted(() => ({
 }));
 const card = vi.hoisted(() => ({ props: vi.fn() }));
 
-vi.mock("@/db/bookings/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capability-stale", () => ({
   resolveExpiredGroupHoldOrganizer: db.resolveExpiredGroupHoldOrganizer,
   resolveRevokedBookingCapability: db.resolveRevokedBookingCapability,
   staleBookingCapabilityForToken: db.staleBookingCapabilityForToken,
+}));
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyStrandedBookingCapability: db.verifyStrandedBookingCapability,
 }));
 vi.mock("@/features/bookings/move-offer", () => ({
@@ -142,7 +144,7 @@ describe("readyDeadLink", () => {
   });
 
   it("confirms the diver's own cancel from the booking's payment row", async () => {
-    db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
+    db.resolveRevokedBookingCapability.mockResolvedValue({ shopId: "s1", bookingId: "b1" });
     db.getReadyPageData.mockResolvedValue(CANCELLED_PAGE);
     db.getBookingPayment.mockResolvedValue(null);
     db.partySeatsKeptAfterLeadCancel.mockResolvedValue([]);
@@ -152,7 +154,7 @@ describe("readyDeadLink", () => {
   });
 
   it("tells a party lead which of the seats they booked stayed (batch 6 item 10)", async () => {
-    db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
+    db.resolveRevokedBookingCapability.mockResolvedValue({ shopId: "s1", bookingId: "b1" });
     db.getReadyPageData.mockResolvedValue(CANCELLED_PAGE);
     db.getBookingPayment.mockResolvedValue(null);
     db.partySeatsKeptAfterLeadCancel.mockResolvedValue(["Pia Ortiz"]);
@@ -170,7 +172,7 @@ describe("readyDeadLink", () => {
   });
 
   it("tells a diver stranded by a called-off departure the truth, not that the link expired", async () => {
-    db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
+    db.resolveRevokedBookingCapability.mockResolvedValue({ shopId: "s1", bookingId: "b1" });
     db.getReadyPageData.mockResolvedValue(STRANDED_PAGE);
     await show();
     expect(screen.getByText("departure-cancelled")).toBeTruthy();
@@ -183,7 +185,7 @@ describe("readyDeadLink", () => {
   };
 
   it("offers the move on a live stranded link, read for the link's own booking", async () => {
-    db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
+    db.resolveRevokedBookingCapability.mockResolvedValue({ shopId: "s1", bookingId: "b1" });
     db.getReadyPageData.mockResolvedValue(STRANDED_PAGE);
     db.verifyStrandedBookingCapability.mockResolvedValue({ bookingId: "b1", shopId: "s1" });
     db.strandedMoveAsk.mockResolvedValue(OPEN);
@@ -198,7 +200,7 @@ describe("readyDeadLink", () => {
   });
 
   it("offers nothing on a revoked link, which still reads the card", async () => {
-    db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
+    db.resolveRevokedBookingCapability.mockResolvedValue({ shopId: "s1", bookingId: "b1" });
     db.getReadyPageData.mockResolvedValue(STRANDED_PAGE);
     db.verifyStrandedBookingCapability.mockResolvedValue(null);
     await show();

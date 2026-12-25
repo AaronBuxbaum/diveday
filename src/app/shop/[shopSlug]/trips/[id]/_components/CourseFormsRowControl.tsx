@@ -2,6 +2,7 @@ import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/Waive
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { guardianRelationshipText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
@@ -73,7 +74,7 @@ export function CourseFormsRowControl({
                 label={t("trips.roster.courseForms.formLabel")}
                 htmlFor={`paper-form-${bookingId}`}
               >
-                <select
+                <Select
                   id={`paper-form-${bookingId}`}
                   name="formId"
                   required
@@ -84,7 +85,7 @@ export function CourseFormsRowControl({
                       {form.title}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field
                 label={t("trips.roster.courseForms.signedOn")}
@@ -114,7 +115,7 @@ export function CourseFormsRowControl({
                     label={t("trips.roster.courseForms.guardianRelationship")}
                     htmlFor={`paper-form-relationship-${bookingId}`}
                   >
-                    <select
+                    <Select
                       id={`paper-form-relationship-${bookingId}`}
                       name="guardianRelationship"
                       required
@@ -129,7 +130,7 @@ export function CourseFormsRowControl({
                           {guardianRelationshipText(t, relationship)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 </>
               ) : null}

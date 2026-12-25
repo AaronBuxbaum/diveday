@@ -24,6 +24,16 @@ describe("a control named only by its placeholder", () => {
     expect(placeholderOnlyControls(source)).toEqual([3]);
   });
 
+  it("refuses a box after a Select inside one wrapping <Field>", () => {
+    const source = lines(
+      '<Field label={t("phone")}>',
+      '  <Select name="code">{codes}</Select>',
+      '  <input name="number" placeholder={t("number")} />',
+      "</Field>",
+    );
+    expect(placeholderOnlyControls(source)).toEqual([3]);
+  });
+
   it("refuses a textarea too, across lines", () => {
     const source = lines("<textarea", '  name="note"', '  placeholder={t("note")}', "/>");
     expect(placeholderOnlyControls(source)).toEqual([1]);
@@ -115,14 +125,14 @@ describe("a raw submit button in a form that posts to an action", () => {
     expect(rawSubmits(source)).toEqual([]);
   });
 
-  it("honours the opt-out on the line or within three lines above", () => {
+  it("is not let off by a comment above it", () => {
     const source = lines(
       "<form action={record}>",
       "  {/* diveday:allow-raw-submit: the popup must open in the click */}",
       '  <button type="submit">Print</button>',
       "</form>",
     );
-    expect(rawSubmits(source)).toEqual([]);
+    expect(rawSubmits(source)).toHaveLength(1);
   });
 });
 

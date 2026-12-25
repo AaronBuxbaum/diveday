@@ -12,7 +12,7 @@ import {
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearServiceKind } from "./gear";
-import { orders } from "./payments";
+import { orders } from "./orders";
 import { customerGearItems, workOrderEvents, workOrders } from "./work-orders";
 
 export const customerGearNoticeKind = pgEnum("customer_gear_notice_kind", [

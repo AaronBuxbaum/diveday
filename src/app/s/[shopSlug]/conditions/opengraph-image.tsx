@@ -5,16 +5,18 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { readMorningReport } from "@/features/public-site/morning-report";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
+import { diverTranslator } from "@/i18n/messages";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
-// i18n-exempt-file: link-preview card rendered for crawlers with no visitor
-// locale context, the same carve-out as the shop's own `opengraph-image.tsx`.
+const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+
 /**
  * The card a shop posts its Morning Report with: its newest crew record, in the crew's words, under
  * the day and time of the dive with its zone, since a shared card is read days later and far away.
  */
-export const alt = "A dive shop's latest report from the water on DiveDay.";
+export const alt = t("linkCards.conditions.alt");
 
 export const size = { width: 1200, height: 630 };
 
@@ -25,7 +27,7 @@ function plainCard() {
     <div style={CARD_STYLE}>
       {OG_WORDMARK}
       <div style={{ display: "flex", fontSize: 56, fontWeight: 600, letterSpacing: "-0.03em" }}>
-        Morning Report
+        {t("linkCards.conditions.title")}
       </div>
       {ogFooter()}
     </div>,
@@ -50,14 +52,17 @@ export default async function MorningReportImage({
   });
   const latest = report.days[0]?.dives[0];
   if (!latest) return plainCard();
+  const shopT = diverTranslator(shop.defaultLocale);
   const names = marineLifeNamesIn(shop.defaultLocale);
   const seen = latest.species
     .map((entry) => (entry.slug ? names.get(entry.slug) : entry.name))
     .filter((name): name is string => Boolean(name))
     .slice(0, 3);
   const facts = [
-    latest.visibility ? `Visibility ${latest.visibility}` : null,
-    latest.current ? `Current ${latest.current}` : null,
+    latest.visibility
+      ? shopT("linkCards.conditions.visibility", { value: latest.visibility })
+      : null,
+    latest.current ? shopT("linkCards.conditions.current", { value: latest.current }) : null,
   ].filter((fact): fact is string => Boolean(fact));
 
   return new ImageResponse(
@@ -75,14 +80,14 @@ export default async function MorningReportImage({
             letterSpacing: "-0.03em",
           }}
         >
-          {latest.siteName ?? "Site not named"}
+          {latest.siteName ?? shopT("linkCards.conditions.siteNotNamed")}
         </div>
         {facts.length > 0 ? (
           <div style={{ display: "flex", fontSize: 40 }}>{facts.join("   ")}</div>
         ) : null}
         {seen.length > 0 ? (
           <div style={{ display: "flex", fontSize: 32, color: OG_COLORS.muted }}>
-            {`Seen: ${seen.join(", ")}`}
+            {shopT("linkCards.conditions.seen", { species: seen.join(", ") })}
           </div>
         ) : null}
       </div>

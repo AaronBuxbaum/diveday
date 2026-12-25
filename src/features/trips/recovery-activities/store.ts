@@ -210,12 +210,14 @@ type TransitionInput = Context & { activityId: string; expectedRevision: number 
     | { kind: "cancel_activity" }
     | { kind: "capacity"; capacity: number }
   );
-// length-ok: over the limit when the rule was set
-export async function transitionRecoveryActivity(
-  db: AppDb,
-  input: TransitionInput,
-): Promise<ActivityResult> {
-  if (
+type SubjectInput = Extract<TransitionInput, { blowoutDiverId: string }>;
+type PlaceInput = Extract<TransitionInput, { participantRevision: number }>;
+type Activity = typeof recoveryActivities.$inferSelect;
+type Subject = { id: string; personId: string };
+type PlaceChange = { participantId: string } | { refusal: Refusal };
+
+function validTransition(input: TransitionInput): boolean {
+  return !(
     !["offer", "confirm", "cancel_place", "capacity", "cancel_activity"].includes(input.kind) ||
     !validContext(input) ||
     !isUuid(input.activityId) ||
@@ -226,8 +228,181 @@ export async function transitionRecoveryActivity(
       (!Number.isSafeInteger(input.participantRevision) || input.participantRevision < 0)) ||
     (input.kind === "capacity" &&
       (!Number.isSafeInteger(input.capacity) || input.capacity < 1 || input.capacity > 500))
+  );
+}
+
+async function lockSubject(
+  tx: DbExecutor,
+  input: SubjectInput,
+  blowoutId: string,
+): Promise<Subject | null> {
+  const [diver] = await tx
+    .select({ id: tripBlowoutDivers.id, personId: tripBlowoutDivers.personId })
+    .from(tripBlowoutDivers)
+    .innerJoin(
+      bookings,
+      and(
+        eq(bookings.id, tripBlowoutDivers.bookingId),
+        eq(bookings.shopId, input.shopId),
+        input.kind === "cancel_place"
+          ? undefined
+          : eq(bookings.personId, tripBlowoutDivers.personId),
+        input.kind === "cancel_place" ? undefined : isNull(bookings.identityUnconfirmedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(tripBlowoutDivers.shopId, input.shopId),
+        eq(tripBlowoutDivers.id, input.blowoutDiverId),
+        eq(tripBlowoutDivers.blowoutId, blowoutId),
+      ),
+    )
+    .for("share", { of: bookings, noWait: true });
+  // An erased identity still holds its promised place until staff explicitly cancel it.
+  const subjectAvailable =
+    diver &&
+    (input.kind === "cancel_place"
+      ? (
+          await tx
+            .select({ id: peopleWithRemoved.id })
+            .from(includingRemoved(peopleWithRemoved))
+            .where(
+              and(
+                eq(peopleWithRemoved.shopId, input.shopId),
+                eq(peopleWithRemoved.id, diver.personId),
+              ),
+            )
+            .for("share", { noWait: true })
+        ).length === 1
+      : await lockPeople(tx, input.shopId, [diver.personId]));
+  return diver && subjectAvailable ? diver : null;
+}
+
+async function prepareOffer(
+  tx: DbExecutor,
+  input: SubjectInput,
+  activity: Activity,
+  diver: Subject,
+): Promise<Refusal | null> {
+  if (
+    activity.startsAt <= nowDate() ||
+    !(await liveStaff(tx, input.shopId, activity.coordinatorPersonId))
   )
-    return fail("invalid");
+    return "unavailable";
+  const [existing] = await tx
+    .select({ id: recoveryActivityOffers.id })
+    .from(recoveryActivityOffers)
+    .where(
+      and(
+        eq(recoveryActivityOffers.shopId, input.shopId),
+        eq(recoveryActivityOffers.activityId, activity.id),
+        eq(recoveryActivityOffers.blowoutDiverId, diver.id),
+      ),
+    );
+  if (existing) return "already_prepared";
+  await tx.insert(recoveryActivityOffers).values({
+    id: input.attemptId,
+    shopId: input.shopId,
+    activityId: activity.id,
+    blowoutDiverId: diver.id,
+    actorPersonId: input.actorPersonId,
+    snapshot: {
+      title: activity.title,
+      startsAt: activity.startsAt.toISOString(),
+      endsAt: activity.endsAt.toISOString(),
+      location: activity.location,
+      revision: activity.revision,
+    },
+  });
+  return null;
+}
+
+async function changePlace(
+  tx: DbExecutor,
+  input: PlaceInput,
+  activity: Activity,
+  diver: Subject,
+): Promise<PlaceChange> {
+  const [participant] = await tx
+    .select()
+    .from(recoveryActivityParticipants)
+    .where(
+      and(
+        eq(recoveryActivityParticipants.shopId, input.shopId),
+        eq(recoveryActivityParticipants.activityId, activity.id),
+        eq(recoveryActivityParticipants.blowoutDiverId, diver.id),
+      ),
+    );
+  if ((participant?.revision ?? 0) !== input.participantRevision) return { refusal: "stale" };
+  if (input.kind === "cancel_place") {
+    if (participant?.status !== "confirmed") return { refusal: "unavailable" };
+    await tx
+      .update(recoveryActivityParticipants)
+      .set({ status: "cancelled", revision: participant.revision + 1 })
+      .where(eq(recoveryActivityParticipants.id, participant.id));
+    return { participantId: participant.id };
+  }
+  return confirmPlace(tx, input, activity, diver, participant);
+}
+
+async function confirmPlace(
+  tx: DbExecutor,
+  input: PlaceInput,
+  activity: Activity,
+  diver: Subject,
+  participant: typeof recoveryActivityParticipants.$inferSelect | undefined,
+): Promise<PlaceChange> {
+  if (
+    activity.startsAt <= nowDate() ||
+    !activity.arrangementsConfirmedAt ||
+    !(await liveStaff(tx, input.shopId, activity.coordinatorPersonId))
+  )
+    return { refusal: "unavailable" };
+  const [already] = await tx
+    .select({ id: recoveryActivityParticipants.id })
+    .from(recoveryActivityParticipants)
+    .where(
+      and(
+        eq(recoveryActivityParticipants.shopId, input.shopId),
+        eq(recoveryActivityParticipants.activityId, activity.id),
+        eq(recoveryActivityParticipants.personId, diver.personId),
+        eq(recoveryActivityParticipants.status, "confirmed"),
+      ),
+    );
+  if (already) return { refusal: "unavailable" };
+  if ((await activeCount(tx, input.shopId, activity.id)) >= activity.capacity)
+    return { refusal: "full" };
+  if (participant) {
+    await tx
+      .update(recoveryActivityParticipants)
+      .set({
+        status: "confirmed",
+        revision: participant.revision + 1,
+        confirmedAt: nowDate(),
+        confirmedByPersonId: input.actorPersonId,
+      })
+      .where(eq(recoveryActivityParticipants.id, participant.id));
+    return { participantId: participant.id };
+  }
+  const [inserted] = await tx
+    .insert(recoveryActivityParticipants)
+    .values({
+      shopId: input.shopId,
+      activityId: activity.id,
+      personId: diver.personId,
+      blowoutDiverId: diver.id,
+      status: "confirmed",
+      confirmedByPersonId: input.actorPersonId,
+    })
+    .returning({ id: recoveryActivityParticipants.id });
+  return { participantId: mustExist(inserted, "the place just confirmed").id };
+}
+
+export async function transitionRecoveryActivity(
+  db: AppDb,
+  input: TransitionInput,
+): Promise<ActivityResult> {
+  if (!validTransition(input)) return fail("invalid");
   const requestHash = fingerprint(input);
   return db
     .transaction(async (tx): Promise<ActivityResult> => {
@@ -264,143 +439,15 @@ export async function transitionRecoveryActivity(
       let participantId: string | null = null;
       let resultRevision = activity.revision;
       if (input.kind === "offer" || input.kind === "confirm" || input.kind === "cancel_place") {
-        const [diver] = await tx
-          .select({ id: tripBlowoutDivers.id, personId: tripBlowoutDivers.personId })
-          .from(tripBlowoutDivers)
-          .innerJoin(
-            bookings,
-            and(
-              eq(bookings.id, tripBlowoutDivers.bookingId),
-              eq(bookings.shopId, input.shopId),
-              input.kind === "cancel_place"
-                ? undefined
-                : eq(bookings.personId, tripBlowoutDivers.personId),
-              input.kind === "cancel_place" ? undefined : isNull(bookings.identityUnconfirmedAt),
-            ),
-          )
-          .where(
-            and(
-              eq(tripBlowoutDivers.shopId, input.shopId),
-              eq(tripBlowoutDivers.id, input.blowoutDiverId),
-              eq(tripBlowoutDivers.blowoutId, blowout.id),
-            ),
-          )
-          .for("share", { of: bookings, noWait: true });
-        // An erased identity still holds its promised place until staff explicitly cancel it.
-        const subjectAvailable =
-          diver &&
-          (input.kind === "cancel_place"
-            ? (
-                await tx
-                  .select({ id: peopleWithRemoved.id })
-                  .from(includingRemoved(peopleWithRemoved))
-                  .where(
-                    and(
-                      eq(peopleWithRemoved.shopId, input.shopId),
-                      eq(peopleWithRemoved.id, diver.personId),
-                    ),
-                  )
-                  .for("share", { noWait: true })
-              ).length === 1
-            : await lockPeople(tx, input.shopId, [diver.personId]));
-        if (!diver || !subjectAvailable) return fail("unavailable");
+        const diver = await lockSubject(tx, input, blowout.id);
+        if (!diver) return fail("unavailable");
         if (input.kind === "offer") {
-          if (
-            activity.startsAt <= nowDate() ||
-            !(await liveStaff(tx, input.shopId, activity.coordinatorPersonId))
-          )
-            return fail("unavailable");
-          const [existing] = await tx
-            .select({ id: recoveryActivityOffers.id })
-            .from(recoveryActivityOffers)
-            .where(
-              and(
-                eq(recoveryActivityOffers.shopId, input.shopId),
-                eq(recoveryActivityOffers.activityId, activity.id),
-                eq(recoveryActivityOffers.blowoutDiverId, diver.id),
-              ),
-            );
-          if (existing) return fail("already_prepared");
-          await tx.insert(recoveryActivityOffers).values({
-            id: input.attemptId,
-            shopId: input.shopId,
-            activityId: activity.id,
-            blowoutDiverId: diver.id,
-            actorPersonId: input.actorPersonId,
-            snapshot: {
-              title: activity.title,
-              startsAt: activity.startsAt.toISOString(),
-              endsAt: activity.endsAt.toISOString(),
-              location: activity.location,
-              revision: activity.revision,
-            },
-          });
+          const refusal = await prepareOffer(tx, input, activity, diver);
+          if (refusal) return fail(refusal);
         } else {
-          const [participant] = await tx
-            .select()
-            .from(recoveryActivityParticipants)
-            .where(
-              and(
-                eq(recoveryActivityParticipants.shopId, input.shopId),
-                eq(recoveryActivityParticipants.activityId, activity.id),
-                eq(recoveryActivityParticipants.blowoutDiverId, diver.id),
-              ),
-            );
-          if ((participant?.revision ?? 0) !== input.participantRevision) return fail("stale");
-          if (input.kind === "cancel_place") {
-            if (participant?.status !== "confirmed") return fail("unavailable");
-            await tx
-              .update(recoveryActivityParticipants)
-              .set({ status: "cancelled", revision: participant.revision + 1 })
-              .where(eq(recoveryActivityParticipants.id, participant.id));
-            participantId = participant.id;
-          } else {
-            if (
-              activity.startsAt <= nowDate() ||
-              !activity.arrangementsConfirmedAt ||
-              !(await liveStaff(tx, input.shopId, activity.coordinatorPersonId))
-            )
-              return fail("unavailable");
-            const [already] = await tx
-              .select({ id: recoveryActivityParticipants.id })
-              .from(recoveryActivityParticipants)
-              .where(
-                and(
-                  eq(recoveryActivityParticipants.shopId, input.shopId),
-                  eq(recoveryActivityParticipants.activityId, activity.id),
-                  eq(recoveryActivityParticipants.personId, diver.personId),
-                  eq(recoveryActivityParticipants.status, "confirmed"),
-                ),
-              );
-            if (already) return fail("unavailable");
-            if ((await activeCount(tx, input.shopId, activity.id)) >= activity.capacity)
-              return fail("full");
-            if (participant) {
-              await tx
-                .update(recoveryActivityParticipants)
-                .set({
-                  status: "confirmed",
-                  revision: participant.revision + 1,
-                  confirmedAt: nowDate(),
-                  confirmedByPersonId: input.actorPersonId,
-                })
-                .where(eq(recoveryActivityParticipants.id, participant.id));
-              participantId = participant.id;
-            } else {
-              const [inserted] = await tx
-                .insert(recoveryActivityParticipants)
-                .values({
-                  shopId: input.shopId,
-                  activityId: activity.id,
-                  personId: diver.personId,
-                  blowoutDiverId: diver.id,
-                  status: "confirmed",
-                  confirmedByPersonId: input.actorPersonId,
-                })
-                .returning({ id: recoveryActivityParticipants.id });
-              participantId = mustExist(inserted, "the place just confirmed").id;
-            }
-          }
+          const change = await changePlace(tx, input, activity, diver);
+          if ("refusal" in change) return fail(change.refusal);
+          participantId = change.participantId;
           resultRevision++;
         }
       } else if (input.kind === "capacity") {

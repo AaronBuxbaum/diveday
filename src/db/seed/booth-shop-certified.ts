@@ -89,7 +89,6 @@ const SHOP_CERTIFIED_DIVES: readonly {
  * on the second afternoon, the way `issueShopCard` writes it, so
  * their recaps carry the card and Reports counts them as certified here.
  */
-// length-ok: over the limit when the rule was set
 export async function seedShopCertified(
   db: DbExecutor,
   shopId: string,
@@ -105,8 +104,47 @@ export async function seedShopCertified(
     .from(boats)
     .where(and(eq(boats.shopId, shopId), eq(boats.name, SHOP_CERTIFIED_HULL)));
   if (!hull) return;
+  const back = await lastFreeWeekend(db, shopId, ctx.instructorId, hull.id);
+  if (back === null) return;
+  const saturday = { startsAt: at(-back, 8, 0), endsAt: at(-back, 16, 0) };
+  const sunday = { startsAt: at(-back + 1, 8, 0), endsAt: at(-back + 1, 16, 0) };
+  const days = [saturday, sunday];
+  const window = { startsAt: saturday.startsAt, endsAt: sunday.endsAt };
+  const session = await writeCertifiedSession(db, shopId, {
+    course,
+    hullId: hull.id,
+    back,
+    days,
+    window,
+    instructorId: ctx.instructorId,
+  });
+  const issuedAt = at(-back + 1, 15, 40);
+  const seated = await seatCertifiedStudents(db, shopId, {
+    ...ctx,
+    course,
+    trip: session.trip,
+    window,
+    issuedAt,
+  });
+  await countCertifiedSession(db, shopId, {
+    ...session,
+    window,
+    seated,
+    instructorId: ctx.instructorId,
+  });
+}
+
+type Window = { startsAt: Date; endsAt: Date };
+type Course = typeof courses.$inferSelect;
+type Trip = typeof tripsWithDeleted.$inferSelect;
+
+async function lastFreeWeekend(
+  db: DbExecutor,
+  shopId: string,
+  instructorId: string,
+  hullId: string,
+): Promise<number | null> {
   // The latest weekend the instructor and the hull had free, at least a week back.
-  let back = 0;
   for (let candidate = 9; candidate <= 40; candidate += 1) {
     const span = { startsAt: at(-candidate, 8, 0), endsAt: at(-candidate + 1, 16, 0) };
     const overlapping = and(
@@ -117,7 +155,7 @@ export async function seedShopCertified(
     const clashes = await db.$count(
       tripAssignments,
       and(
-        eq(tripAssignments.personId, ctx.instructorId),
+        eq(tripAssignments.personId, instructorId),
         inArray(
           tripAssignments.tripId,
           db
@@ -129,18 +167,28 @@ export async function seedShopCertified(
     );
     const hullOuts = await db.$count(
       tripsWithDeleted,
-      and(eq(tripsWithDeleted.boatId, hull.id), overlapping, isNull(tripsWithDeleted.deletedAt)),
+      and(eq(tripsWithDeleted.boatId, hullId), overlapping, isNull(tripsWithDeleted.deletedAt)),
     );
     if (clashes === 0 && hullOuts === 0) {
-      back = candidate;
-      break;
+      return candidate;
     }
   }
-  if (back === 0) return;
-  const saturday = { startsAt: at(-back, 8, 0), endsAt: at(-back, 16, 0) };
-  const sunday = { startsAt: at(-back + 1, 8, 0), endsAt: at(-back + 1, 16, 0) };
-  const days = [saturday, sunday];
-  const window = { startsAt: saturday.startsAt, endsAt: sunday.endsAt };
+  return null;
+}
+
+async function writeCertifiedSession(
+  db: DbExecutor,
+  shopId: string,
+  ctx: {
+    course: Course;
+    hullId: string;
+    back: number;
+    days: readonly Window[];
+    window: Window;
+    instructorId: string;
+  },
+) {
+  const { course, back, days, window } = ctx;
   const siteIds = new Map(
     (
       await db
@@ -161,7 +209,7 @@ export async function seedShopCertified(
       capacity: 4,
       plannedDives: SHOP_CERTIFIED_DIVES.length,
       priceCents: null,
-      boatId: hull.id,
+      boatId: ctx.hullId,
       lensId: (await siteAndLens(db, shopId, SHOP_CERTIFIED_DIVES[0]?.site ?? "", "Learning"))
         .lensId,
       createdAt: at(-back - 40, 10, 0),
@@ -210,8 +258,23 @@ export async function seedShopCertified(
     personId: ctx.instructorId,
     tripRole: "instructor",
   });
+  return { trip, logged };
+}
 
-  const issuedAt = at(-back + 1, 15, 40);
+async function seatCertifiedStudents(
+  db: DbExecutor,
+  shopId: string,
+  ctx: {
+    cohort: Cohort;
+    used: Set<string>;
+    instructorId: string;
+    course: Course;
+    trip: Trip;
+    window: Window;
+    issuedAt: Date;
+  },
+): Promise<string[]> {
+  const { course, trip, window, issuedAt } = ctx;
   const seated: string[] = [];
   for (const lead of [16, 9]) {
     const student = await firstFree(db, {
@@ -276,7 +339,21 @@ export async function seedShopCertified(
       createdAt: issuedAt,
     });
   }
+  return seated;
+}
 
+async function countCertifiedSession(
+  db: DbExecutor,
+  shopId: string,
+  ctx: {
+    trip: Trip;
+    logged: readonly { exitedAt: Date }[];
+    window: Window;
+    seated: readonly string[];
+    instructorId: string;
+  },
+): Promise<void> {
+  const { trip, logged, window, seated } = ctx;
   const counts = rollCallCheckpoints(trip.plannedDives).map((checkpoint, index) => ({
     checkpoint,
     meetingDay: index === 0 ? 0 : (SHOP_CERTIFIED_DIVES[index - 1]?.day ?? 0),

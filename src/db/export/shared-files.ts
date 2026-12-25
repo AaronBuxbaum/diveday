@@ -1,6 +1,7 @@
 import type { CsvValue } from "@/lib/records/export";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { DiverExportContext, ShopExportContext } from ".";
+import type { DiverExportContext } from "./diver-context";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 /**
@@ -267,6 +268,7 @@ export const STAFF_CREDENTIALS_CSV = sharedFile<ShopRow<"staffCredentialRows">>(
     { header: "deleted_by_person_id", in: "shop", value: (row) => row.deletedByPersonId },
     { header: "created_at", in: "both", value: (row) => row.createdAt },
     { header: "updated_at", in: "both", value: (row) => row.updatedAt },
+    { header: "revision", in: "shop", value: (row) => row.revision },
   ],
   shop: {
     rows: ({ staffCredentialRows }) => staffCredentialRows,
@@ -498,6 +500,7 @@ export const NOTIFICATION_DELIVERIES_CSV = sharedFile<ShopRow<"notificationRows"
         nameOf(personName, bookingPerson.get(row.bookingId)),
     },
     { header: "kind", in: "both", value: (row) => row.kind },
+    { header: "channel", in: "both", value: (row) => row.channel },
     { header: "status", in: "both", value: (row) => row.status },
     { header: "provider_message_id", in: "shop", value: (row) => row.providerMessageId },
     { header: "provider_status", in: "both", value: (row) => row.providerStatus },
@@ -507,6 +510,7 @@ export const NOTIFICATION_DELIVERIES_CSV = sharedFile<ShopRow<"notificationRows"
     { header: "send_error_code", in: "shop", value: (row) => row.sendErrorCode },
     { header: "send_error", in: "shop", value: (row) => row.sendError },
     { header: "attempted_at", in: "both", value: (row) => row.attemptedAt },
+    { header: "superseded_at", in: "both", value: (row) => row.supersededAt },
     { header: "created_at", in: "shop", value: (row) => row.createdAt },
   ],
   shop: {
@@ -567,6 +571,7 @@ export const ORDERS_CSV = sharedFile<ShopRow<"orderRows">>({
     { header: "voided_at", in: "shop", value: (row) => row.voidedAt },
     { header: "refunded_at", in: "both", value: (row) => row.refundedAt },
     { header: "created_at", in: "both", value: (row) => row.createdAt },
+    { header: "updated_at", in: "shop", value: (row) => row.updatedAt },
   ],
   shop: { rows: ({ orderRows }) => orderRows, note: EXPORT_FILE_NOTES["orders.csv"] },
   diver: { rows: ({ orderRows }) => orderRows, note: "Orders this shop issued to this diver." },
@@ -582,6 +587,7 @@ export const ORDER_LINE_ITEMS_CSV = sharedFile<ShopRow<"orderLineRows">>({
     { header: "description", in: "shop", value: (row) => row.description },
     { header: "quantity", in: "both", value: (row) => row.quantity },
     { header: "unit_amount_cents", in: "both", value: (row) => row.unitAmountCents },
+    { header: "package_id", in: "shop", value: (row) => row.packageId },
     { header: "created_at", in: "both", value: (row) => row.createdAt },
   ],
   shop: {
@@ -639,6 +645,7 @@ export const DIVE_PACKAGE_ENTITLEMENTS_CSV = sharedFile<ShopRow<"entitlementRows
     { header: "order_id", in: "shop", value: (row) => row.orderId },
     { header: "booking_id", in: "both", value: (row) => row.bookingId },
     { header: "consumed_at", in: "both", value: (row) => row.consumedAt },
+    { header: "expires_at", in: "both", value: (row) => row.expiresAt },
     { header: "created_at", in: "both", value: (row) => row.createdAt },
   ],
   shop: {

@@ -2,7 +2,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
-import { latestOfflineChecklistCheck } from "@/lib/boarding/offline-manifests";
+import { latestOfflineChecklistCheck } from "@/lib/boarding/offline-manifest-latest-records";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 
 /** The boat's open snags as saved, read-only: an answer waits for the dock. */
@@ -22,10 +22,7 @@ export function OfflineSnags({ view }: { view: OfflineTripView }) {
           <li key={`${snag.line}|${snag.notedBy}`} className="text-sm">
             <p className="font-medium text-ink">{snag.line}</p>
             <p className="text-muted">{snag.notedBy}</p>
-            {
-              // mutation-ok: an empty paragraph draws nothing a reader sees
-              snag.stillThere ? <p className="text-muted">{snag.stillThere}</p> : null
-            }
+            {snag.stillThere ? <p className="text-muted">{snag.stillThere}</p> : null}
           </li>
         ))}
       </ul>
@@ -61,12 +58,12 @@ export function OfflineChecklist({
         >
           <ul>
             {rejected.map((event) => {
-              const label =
-                // mutation-ok: a saved checklist item always carries a non-empty label
-                items.find((item) => item.id === event.checklistItemId)?.label ??
-                t("shared.offlineManifest.reconcile.noteChecklistReference", {
-                  reference: event.checklistItemId.slice(-8),
-                });
+              const saved = items.find((item) => item.id === event.checklistItemId);
+              const label = saved
+                ? saved.label
+                : t("shared.offlineManifest.reconcile.noteChecklistReference", {
+                    reference: event.checklistItemId.slice(-8),
+                  });
               return (
                 <li key={event.clientEventId}>
                   {t(

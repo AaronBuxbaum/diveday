@@ -1,8 +1,6 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: one test reads the pending class's `opacity: 0` from globals.css, which jsdom never applies; the capture's guard is run.
 // @vitest-environment jsdom
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,6 +8,9 @@ import {
   anIntersectionEntry,
   anIntersectionObserver,
 } from "@/test/browser-doubles";
+import { readGlobalsCss } from "@/test/stylesheet";
+import { SCROLL_BUDGET_MS } from "../../e2e/visual-budgets";
+import { paintWholeDocument } from "../../e2e/visual-settle";
 import {
   MarketingHeroMotion,
   MarketingReveal,
@@ -165,7 +166,7 @@ describe("the marketing section reveal", () => {
 describe("the hero's motion, which is the other polarity", () => {
   /**
    * `MarketingHeroMotion` fails the opposite way round, and the difference is
-   * why `PENDING_REVEAL_SELECTOR` in `e2e/visual-harness.ts` names one class and
+   * why `PENDING_REVEAL_SELECTOR` in `e2e/visual-settle.ts` names one class and
    * not both. Its animations hang off `.marketing-hero-motion-active`, so the
    * *inactive* state is the visible one: a hero whose observer never fires
    * loses an arrival and keeps its content. It fails to animate; the sections
@@ -189,53 +190,79 @@ describe("the hero's motion, which is the other polarity", () => {
 });
 
 /**
- * The half no component test can reach: the capture has to notice. Read as text
- * for the same reason `chrome.test.ts` reads `globals.css` — the corrective
- * sweep and the tripwire live in a Playwright spec that unit tests cannot
- * execute, and a rule stated in one file about another is a rule that rots
- * quietly otherwise.
+ * A page the capture's own settle can be run against: its in-page code runs in
+ * this document, whose scroll, fonts and animations jsdom does not have. Each
+ * scroll past the first screen is one pass down the page.
  */
-describe("the capture's own guard against a blank chapter", () => {
-  const read = (file: string) => readFile(path.join(process.cwd(), file), "utf8");
-
-  it("names the one class that photographs as nothing", async () => {
-    const spec = await read("e2e/visual-harness.ts");
-    expect(spec).toContain('const PENDING_REVEAL_SELECTOR = ".marketing-reveal-pending"');
+function captureStage(options: { onScroll?: (y: number) => void } = {}) {
+  const scrolls: number[] = [];
+  vi.stubGlobal("scrollTo", (_x: number, y: number) => {
+    scrolls.push(y);
+    options.onScroll?.(y);
   });
+  // Two 800px screens, so one pass is 0, 800 and back to 0.
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(1600);
+  Object.assign(document, { fonts: { ready: Promise.resolve() }, getAnimations: () => [] });
+  const page = {
+    url: () => "http://localhost/product",
+    evaluate: async (run: (arg: unknown) => unknown, arg: unknown) => run(arg),
+  };
+  return {
+    scrolls,
+    passes: () => scrolls.filter((y) => y === 800).length,
+    // @ts-expect-error -- the two members of a Playwright page the settle uses.
+    shoot: () => paintWholeDocument(page),
+  };
+}
 
-  it("refuses the capture rather than warning about it", async () => {
-    const spec = await read("e2e/visual-harness.ts");
+/** A chapter still withheld, drawn at the given size. */
+function pendingSection(width: number, height: number) {
+  const section = document.createElement("section");
+  section.className = "marketing-reveal-pending";
+  section.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
+  document.body.append(section);
+  return section;
+}
+
+describe("the capture's own guard against a blank chapter", () => {
+  it("tries to reveal a withheld section by scrolling again, then refuses the shot", async () => {
+    pendingSection(390, 900);
+    const stage = captureStage();
     // A `console.warn` is what the other settles do, and it is what let this
     // reach a baseline in the first place. This one has to throw.
-    expect(spec).toMatch(/stillPending > 0\s*\)\s*\{\s*throw new Error\(/);
+    await expect(stage.shoot()).rejects.toThrow(
+      /1 marketing section\(s\).*`\.marketing-reveal-pending` after 3 scroll-through/,
+    );
+    expect(stage.passes()).toBe(3);
   });
 
-  it("tries to fix it before it refuses, by scrolling again", async () => {
-    const spec = await read("e2e/visual-harness.ts");
-    expect(spec).toMatch(/while \(hidingSomething\(\) > 0 && revealPasses < 2\)/);
+  it("takes the shot when the second pass reveals the section", async () => {
+    const section = pendingSection(390, 900);
+    const stage = captureStage({
+      onScroll: (y) => {
+        if (y === 800 && stage.passes() === 2) section.className = "marketing-reveal-visible";
+      },
+    });
+    await expect(stage.shoot()).resolves.toBeUndefined();
+    expect(stage.passes()).toBe(2);
   });
 
   /**
-   * The guard's own blind spot, closed on purpose. A zero-area `<section>` can
-   * never satisfy the observer's `threshold: 0.01` — no area means no ratio to
-   * clear — so it wears the pending class for the page's whole life while
-   * hiding nothing at all. Counting it would sweep the document twice on every
-   * marketing capture and then refuse the shot over an element with no box.
-   * Both the sweep and the tripwire therefore count by rendered size, and this
-   * pins that they agree.
+   * A zero-area `<section>` can never satisfy the observer's `threshold: 0.01`,
+   * so it wears the pending class for the page's whole life while hiding
+   * nothing. Neither the sweep nor the refusal may count it.
    */
   it("counts what a pending element hides, not how many wear the class", async () => {
-    const spec = await read("e2e/visual-harness.ts");
-    const byRenderedSize = spec.match(/box\.width > 0 && box\.height > 0/g) ?? [];
-    expect(byRenderedSize, "the sweep and the tripwire must use the same count").toHaveLength(2);
+    pendingSection(390, 0);
+    const stage = captureStage();
+    await expect(stage.shoot()).resolves.toBeUndefined();
+    expect(stage.passes()).toBe(1);
   });
 
-  it("still holds the base style the whole risk rests on", async () => {
-    const css = await read("src/app/globals.css");
+  it("still holds the base style the whole risk rests on", () => {
     // If this ever stops being `opacity: 0`, the guard above is guarding
-    // nothing — and the tripwire would fail captures for a class that no
-    // longer hides anything.
-    expect(css).toMatch(/\.marketing-reveal-pending\s*\{[^}]*opacity:\s*0/);
+    // nothing, and would refuse captures for a class that hides nothing.
+    expect(readGlobalsCss()).toMatch(/\.marketing-reveal-pending\s*\{[^}]*opacity:\s*0/);
   });
 });
 
@@ -352,25 +379,52 @@ describe("the signal the camera waits on", () => {
 });
 
 describe("the capture waits for that signal, and bounds every pass", () => {
-  const readSpec = () => readFile(path.join(process.cwd(), "e2e/visual-harness.ts"), "utf8");
+  /** A page carries one marker per wrapped chapter, so the wait is for every one. */
+  it("waits for every chapter to decide before it scrolls past", async () => {
+    const markers = [document.createElement("div"), document.createElement("div")];
+    for (const marker of markers) marker.setAttribute(REVEAL_MARKER_ATTRIBUTE, "");
+    document.body.append(...markers);
+    markers[0].setAttribute(REVEAL_READY_ATTRIBUTE, "");
+    const stage = captureStage();
 
-  it("waits for the page to finish deciding before it scrolls past", async () => {
-    const spec = await readSpec();
-    // Gated on the server-rendered marker, so no other surface pays the wait.
-    // Every marker, not the first: a page carries one per wrapped chapter.
-    expect(spec).toContain("`[${revealMarkerAttribute}]:not([${revealReadyAttribute}])`");
-    expect(spec).toMatch(
-      /document\.querySelector\(undecided\) !== null &&\s*performance\.now\(\) < deadline/,
-    );
+    const shot = stage.shoot();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(stage.scrolls).toEqual([]);
+
+    markers[1].setAttribute(REVEAL_READY_ATTRIBUTE, "");
+    await shot;
+    expect(stage.passes()).toBe(1);
   });
 
   /**
    * Bounded by the same deadline as everything else in that pass: a page that
    * never stamps must reach the tripwire, not hold the capture open.
    */
-  it("never lets a pass begin or end after the budget is spent", async () => {
-    const spec = await readSpec();
-    const guards = spec.match(/if \(performance\.now\(\) >= deadline\) return;/g) ?? [];
-    expect(guards, "one before the first step, one before the reset").toHaveLength(2);
+  it("starts no pass once the budget is spent", async () => {
+    const marker = document.createElement("div");
+    marker.setAttribute(REVEAL_MARKER_ATTRIBUTE, "");
+    document.body.append(marker);
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => {
+      clock += SCROLL_BUDGET_MS;
+      return clock;
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stage = captureStage();
+    await stage.shoot();
+    // Only the landing at the top, which every capture ends on.
+    expect(stage.scrolls).toEqual([0]);
+  });
+
+  it("ends a pass the budget ran out in without its reset", async () => {
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const stage = captureStage({
+      onScroll: (y) => {
+        if (y === 800) clock = SCROLL_BUDGET_MS + 1;
+      },
+    });
+    await stage.shoot();
+    expect(stage.scrolls).toEqual([0, 800, 0]);
   });
 });

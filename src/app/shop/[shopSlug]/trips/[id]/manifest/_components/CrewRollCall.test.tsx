@@ -8,9 +8,9 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint, RollCallRecord } from "@/lib/boarding/manifests";
 import { aManifestCrewMember } from "@/test/manifest";
 import { instance } from "@/test/narrow";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { aRollCallRecord } from "@/test/roll-call-record";
 import { CrewRollCall } from "./CrewRollCall";
-import { renderOnDeck } from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 

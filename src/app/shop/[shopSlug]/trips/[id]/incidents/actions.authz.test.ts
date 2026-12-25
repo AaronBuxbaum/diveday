@@ -2,12 +2,9 @@ import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import type { AppDb } from "@/db/client";
-import {
-  fileIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-  startMissingDiverReport,
-} from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
+import { fileIncidentReport, recordIncidentDraft } from "@/db/safety/incident-reports";
+import { startMissingDiverReport } from "@/db/safety/missing-diver-report";
 import { bookings, incidentReports, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate } from "@/lib/time/clock";

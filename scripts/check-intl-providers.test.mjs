@@ -21,7 +21,7 @@ async function fixture(files) {
     ...Object.fromEntries(
       ERROR_BOUNDARIES_WITH_COPY.map((file) => [
         `src/app/${file}`,
-        '"use client"; const t = useTranslations("errorBoundary"); <ErrorBoundaryIntlProvider />;',
+        '"use client"; const t = useBoundaryTranslations("errorBoundary"); <ErrorBoundaryIntlProvider />;',
       ]),
     ),
   };
@@ -59,6 +59,9 @@ describe("providedNamespaces", () => {
 describe("requiredNamespaces", () => {
   it("reads a named namespace, and a bare call's key heads", () => {
     expect([...requiredNamespaces('useTranslations("party")')]).toEqual(["party"]);
+    expect([...requiredNamespaces('useBoundaryTranslations("errorBoundary")')]).toEqual([
+      "errorBoundary",
+    ]);
     expect([...requiredNamespaces('const t = useTranslations();\nt("trip.title")')]).toEqual([
       "trip",
     ]);

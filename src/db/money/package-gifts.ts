@@ -90,6 +90,7 @@ export type PackageGiftSweep = { sent: number; failed: number };
  * ticks never mail one gift twice; a provider failure goes through the send
  * queue's own retry.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDuePackageGifts(
   db: AppDb,
   options: { now?: Date; emailProvider?: NotificationProvider; appOrigin?: string | null } = {},

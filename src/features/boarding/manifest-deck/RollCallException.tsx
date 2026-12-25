@@ -1,6 +1,6 @@
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineTripControls } from "./controls";
 import {
   OFFLINE_BOAT_TARGET_CLASS,
@@ -49,14 +49,13 @@ export function RollCallException({
   const live = controls.live?.people[subjectKey];
   const busy = busyBooking === subjectKey;
   const { recordedNotBoarded, notBackAboard: missing, recordedHere } = rowState;
-  // mutation-ok: ink only; the words and the recorded state say which this is
   const ink = missing ? INK.missing : recordedNotBoarded ? INK.recorded : INK.open;
+  const { [subjectKey]: draft = "" } = noteDrafts;
   const note = (
     <RollCallNote
       subjectId={subjectKey}
       label={t("manifest.rollCallNoteLabel")}
-      // mutation-ok: a draft is a string, so an empty one and a missing one read the same
-      value={noteDrafts[subjectKey] ?? ""}
+      value={draft}
       onChange={(next) => setNoteDrafts((drafts) => ({ ...drafts, [subjectKey]: next }))}
     />
   );

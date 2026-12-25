@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { MapPinDetails } from "@/components/map/SiteMap";
-import { getGlobalDiveSiteTemplate } from "@/db/sites/dive-sites";
+import { getGlobalDiveSiteTemplate } from "@/db/sites/dive-site-templates";
 import { defineAnswer } from "@/features/platform/server-action";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";

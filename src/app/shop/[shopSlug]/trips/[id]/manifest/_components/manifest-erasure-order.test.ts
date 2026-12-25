@@ -14,8 +14,8 @@ const latch = vi.hoisted(() => {
   const held: { reached?: () => void; wait?: Promise<void>; reads: number } = { reads: 0 };
   return held;
 });
-vi.mock("@/db/boarding/buddy-teams", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/boarding/buddy-teams")>();
+vi.mock("@/db/boarding/buddy-team-reads", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/boarding/buddy-team-reads")>();
   return {
     ...actual,
     listTripBuddyTeams: async (...args: Parameters<typeof actual.listTripBuddyTeams>) => {

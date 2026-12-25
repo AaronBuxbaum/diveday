@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { activityEvents, shops } from "@/db/schema/index";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
+import { toEmailOrNull } from "@/lib/people/email";
 import { unseededTestDb } from "@/test/db";
 import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
@@ -43,7 +44,7 @@ const rowOf = async (db: AppDb, shopId: string) =>
   (await db.select().from(shops).where(eq(shops.id, shopId)))[0];
 
 const set = (db: AppDb, shopId: string, email: string | null, personId = PERSON, now = OCT_20) =>
-  setBookkeeper(db, { shopId, timeZone: TZ, email, personId, now });
+  setBookkeeper(db, { shopId, timeZone: TZ, email: toEmailOrNull(email), personId, now });
 
 /** Sets the address and confirms it through its link. */
 async function confirmed(db: AppDb, shopId: string, email = BOOKS, now = OCT_20) {

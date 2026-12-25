@@ -1,12 +1,9 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, seededTripId } from "./helpers";
-import {
-  capture,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { seededTripId } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 const staff = staffTranslator("en-US");
 

@@ -1,19 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { courseFormRecords, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { type CharterContext, charterContext, markSeat } from "@/test/training-mark-context";
-import {
-  courseFormDisplayDigest,
-  getCourseFormsForBooking,
-  signCourseFormForLink,
-  verifyCourseFormsLink,
-} from "./course-forms";
+import { getCourseFormsForBooking, verifyCourseFormsLink } from "./course-forms-enrollment";
+import { courseFormDisplayDigest, signCourseFormForLink } from "./course-forms-sign";
 
 const ctx = fileScopedShopContext();
 
@@ -170,10 +164,15 @@ describe("course forms link authorization at signing", () => {
     ).toEqual({ ok: false, reason: "version_changed" });
     expect(await recordsFor(setup)).toEqual([]);
   });
-  it("refuses a digest that is not lower-case hex, even one naming the right words", async () => {
+  it("refuses a digest that is not lower-case hex, even one naming the right words, or that names other words", async () => {
     const setup = await charterContext(ctx);
     const input = await courseSeatSigning(setup);
-    for (const displayedDigest of [input.displayedDigest.toUpperCase(), "", "0".repeat(63)]) {
+    for (const displayedDigest of [
+      input.displayedDigest.toUpperCase(),
+      "",
+      "0".repeat(63),
+      "0".repeat(64),
+    ]) {
       expect(await signCourseFormForLink(setup.db, { ...input, displayedDigest })).toEqual({
         ok: false,
         reason: "version_changed",

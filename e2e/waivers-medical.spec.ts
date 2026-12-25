@@ -1,18 +1,15 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openManifestPerson, personPanel } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { guestProfileHref, openRosterDetails, rosterRow } from "./roster-helpers";
 import {
-  expectSignedOnThread,
-  manifestRow,
   openedGuestName,
   openFirstRosterRowWith,
-  openManifestPerson,
   openTripFromBoard,
   openTripTab,
-  personPanel,
-  waiverRequestLinkAfterSend,
-} from "./helpers";
-import { guestProfileHref, openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
+import { expectSignedOnThread, waiverRequestLinkAfterSend } from "./waiver-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");
@@ -400,6 +397,6 @@ test("a diver's medical alert for the crew is signed, flagged on the manifest an
     has: page.getByRole("heading", { name: staff("waiversStaff.record.medicalAlertHeading") }),
   });
   await expect(card.getByText(ALERT)).toHaveCount(0);
-  await card.getByRole("button", { name: staff("waiversStaff.record.medicalAlertShow") }).click();
+  await card.getByRole("button", { name: staff("manifest.medicalAlertShow") }).click();
   await expect(card.getByText(ALERT)).toBeVisible();
 });

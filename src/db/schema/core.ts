@@ -33,8 +33,9 @@ import { emergencyReferenceShape } from "@/lib/safety/emergency-reference-shape"
 import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import { tripDefaultsShape } from "@/lib/trips/trip-defaults";
-import { appNowTimestamp, sameShopKey } from "./columns";
+import { accentBlind, appNowTimestamp, digitsOnly, sameShopKey } from "./columns";
 import { currencyCode } from "./currency";
+import { emailCheck } from "./email-check";
 import { jsonOf, textList } from "./json";
 
 /** Which diver medical questionnaire a shop presents. */
@@ -371,6 +372,9 @@ export const shops = pgTable(
       "gin",
       sql`${table.addressLocality} gin_trgm_ops`,
     ),
+    emailCheck("shops_contact_email_canonical", table.contactEmail),
+    emailCheck("shops_shore_alert_email_canonical", table.shoreAlertEmail),
+    emailCheck("shops_bookkeeper_email_canonical", table.bookkeeperEmail),
     check("shops_one_pick", sql`${table.pickTripId} is null or ${table.pickCourseId} is null`),
     check("shops_storefront_leads_known", sql`${table.storefrontLeads} in ('schedule', 'courses')`),
     check("shops_dock_call_minutes_nonnegative", sql`${table.dockCallMinutes} >= 0`),
@@ -654,14 +658,13 @@ export const peopleWithRemoved = pgTable(
       "people_cannot_merge_into_self",
       sql`${table.mergedIntoPersonId} is null or ${table.mergedIntoPersonId} <> ${table.id}`,
     ),
-    check("people_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
+    emailCheck("people_email_canonical", table.email),
     uniqueIndex("people_shop_email_unique")
       .on(table.shopId, table.email)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),
-    // Must match `personNameMatch` (src/db/people/person-search.ts), or Postgres skips the index.
     index("people_full_name_trgm_idx").using(
       "gin",
-      sql`immutable_unaccent(${table.fullName}) gin_trgm_ops`,
+      sql`${accentBlind(table.fullName)} gin_trgm_ops`,
     ),
     index("people_email_trgm_idx").using("gin", sql`${table.email} gin_trgm_ops`),
     index("people_phone_trgm_idx").using("gin", sql`${table.phone} gin_trgm_ops`),
@@ -670,10 +673,9 @@ export const peopleWithRemoved = pgTable(
       "people_crew_public_name_with_consent",
       sql`(${table.crewPublicConsentAt} is null) = (nullif(btrim(${table.crewPublicName}), '') is null)`,
     ),
-    // Must match `person-search.ts`'s digits expression; `[^0-9]`, as drizzle-kit drops `\D`'s backslash.
     index("people_phone_digits_trgm_idx").using(
       "gin",
-      sql`regexp_replace(coalesce(${table.phone}, ''), '[^0-9]', '', 'g') gin_trgm_ops`,
+      sql`${digitsOnly(table.phone)} gin_trgm_ops`,
     ),
     sameShopKey(table.shopId, table.anonymizedByPersonId, table),
     sameShopKey(table.shopId, table.mergedIntoPersonId, table),

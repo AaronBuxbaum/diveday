@@ -97,7 +97,7 @@ export function controls(): OfflineTripControls {
     busyArrival: null,
     noteDrafts: {},
     setNoteDrafts: vi.fn(),
-    record: vi.fn(async () => {}),
+    record: vi.fn(async () => undefined),
     recordChecklistCheck: vi.fn(async () => {}),
     recordArrival: vi.fn(async () => {}),
   };

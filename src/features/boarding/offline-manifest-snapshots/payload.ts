@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
 import { tripsPersonReadsMedicalAlertsOn } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { getTripManifests } from "@/db/boarding/manifests";
@@ -8,34 +7,28 @@ import {
   listChecklistItems,
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { bookings, tripAssignments } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
-import { depthWarningText } from "@/i18n/depth-labels";
+import { savedCopyDepthText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { mapWithLimit } from "@/lib/boarding/map-limit";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type {
-  OfflineManifestPayload,
-  OfflineManifestUpcomingResponse,
-} from "@/lib/boarding/offline-manifests";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
-import {
-  offlineRollCallWitnessEnabled,
-  signRollCallWitness,
-} from "@/lib/boarding/offline-roll-call-witness";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifest-identity";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
+import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
+import { readRosterAssignments, rollCallWitnessesOf } from "./roster-witnesses";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";
 
 /** Shared complete, fenced roster refresh for priming and causal sync receipts. */
-// length-ok: over the limit when the rule was set
 export async function buildOfflineManifestCopies(
   db: AppDb,
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>,
@@ -69,48 +62,25 @@ export async function buildOfflineManifestCopies(
         const { revision: snapshotRevision } = snapshot;
         const meetingWindows = snapshot.meetingWindows.length ? snapshot.meetingWindows : undefined;
         const snapshotId = randomUUID();
-        const witnessEnabled = offlineRollCallWitnessEnabled();
         // Generations before the roster: a witness may go stale, a stale roster never looks current.
-        const seatGenerations = new Map(
-          (witnessEnabled
-            ? await tx
-                .select({ id: bookings.id, generation: bookings.offlineAssignmentGeneration })
-                .from(bookings)
-                .where(and(eq(bookings.shopId, shop.id), eq(bookings.tripId, tripId)))
-            : []
-          ).map((seat) => [seat.id, seat.generation]),
-        );
-        const crewIncarnations = new Map(
-          (witnessEnabled
-            ? await tx
-                .select({
-                  personId: tripAssignments.personId,
-                  incarnation: tripAssignments.offlineIncarnation,
-                })
-                .from(tripAssignments)
-                .where(eq(tripAssignments.tripId, tripId))
-            : []
-          ).map((crew) => [crew.personId, crew.incarnation]),
-        );
+        const assignments = offlineRollCallWitnessEnabled()
+          ? await readRosterAssignments(tx, shop.id, tripId)
+          : null;
         // The readers use only Drizzle query methods, which both executor types implement.
         const manifests = await getTripManifests(tx, shop.id, tripId);
         if (!manifests) return null;
+        const [departure] = manifests;
         const checklistItems = await listChecklistItems(tx, shop.id);
-        const checks = checklistItems.length
-          ? await latestPreDepartureChecksForTrip(tx, shop.id, tripId)
-          : new Map();
+        const checks = await latestPreDepartureChecksForTrip(tx, shop.id, tripId);
         const vessels = await departureVessels(tx, shop.id, [tripId]);
-        const departure = manifests[0];
-        const boatSafety = departure
-          ? boatSafetySection(
-              t,
-              locale,
-              await departureBoatSafetyOfManifest(tx, shop.id, departure, {
-                timeZone: shop.timezone,
-                now,
-              }),
-            )
-          : null;
+        const boatSafety = boatSafetySection(
+          t,
+          locale,
+          await departureBoatSafetyOfManifest(tx, shop.id, departure, {
+            timeZone: shop.timezone,
+            now,
+          }),
+        );
         const payload = serializeManifests({
           manifests,
           shop: {
@@ -128,72 +98,21 @@ export async function buildOfflineManifestCopies(
             check: checks.get(item.id),
           })),
           boatSafety,
-          resolveJuniorAdvisory: (advisory) =>
-            advisory.params.verificationReasons?.length
-              ? t("shared.offlineManifest.juniorCheckRequired")
-              : depthWarningText(t, advisory),
+          resolveJuniorAdvisory: (advisory) => savedCopyDepthText(t, advisory),
         });
         const boundaries = rollCallDayBoundariesOf(meetingWindows);
-        const rollCallWitnesses: Record<string, string> = {};
-        const meetingDay = payload.rollCallMeetingDay ?? 0;
-        for (const manifest of witnessEnabled ? manifests : []) {
-          for (const crew of manifest.crew) {
-            const incarnation = crewIncarnations.get(crew.id);
-            const context = crew.rollCallContext;
-            const frontier = context?.observedEvidenceIds ?? [];
-            if (
-              !incarnation ||
-              context?.unknownMeetingDay ||
-              (context && context.meetingDay !== meetingDay) ||
-              frontier.length > 200
-            )
-              continue;
-            rollCallWitnesses[`crew:${crew.id}:${manifest.checkpoint}`] = signRollCallWitness({
-              shopId: shop.id,
-              tripId,
-              snapshotId,
-              subjectKind: "crew",
-              subjectId: crew.id,
-              checkpoint: manifest.checkpoint,
-              meetingDay,
-              meetingGeneration: snapshot.meetingGeneration,
-              assignmentGeneration: 0,
-              originalPersonId: incarnation,
-              frontier,
-            });
-          }
-          for (const diver of manifest.divers) {
-            const generation = seatGenerations.get(diver.bookingId);
-            const context = diver.rollCallContext;
-            const frontier = context?.observedEvidenceIds ?? [];
-            if (
-              generation === undefined ||
-              context?.unknownMeetingDay ||
-              (context && context.meetingDay !== meetingDay) ||
-              frontier.length > 200
-            )
-              continue;
-            rollCallWitnesses[`seat:${diver.bookingId}:${manifest.checkpoint}`] =
-              signRollCallWitness({
-                shopId: shop.id,
-                tripId,
-                snapshotId,
-                subjectKind: "seat",
-                subjectId: diver.bookingId,
-                checkpoint: manifest.checkpoint,
-                meetingDay,
-                meetingGeneration: snapshot.meetingGeneration,
-                assignmentGeneration: generation,
-                frontier,
-                ...(!diver.identityWithheld && diver.personId
-                  ? { originalPersonId: diver.personId }
-                  : {}),
-              });
-          }
-        }
+        const copy = {
+          shopId: shop.id,
+          tripId,
+          snapshotId,
+          meetingDay: payload.rollCallMeetingDay,
+          meetingGeneration: snapshot.meetingGeneration,
+        };
         return {
           ...payload,
-          ...(witnessEnabled ? { rollCallWitnesses } : {}),
+          ...(assignments
+            ? { rollCallWitnesses: rollCallWitnessesOf(copy, manifests, assignments) }
+            : {}),
           ...(boundaries ? { rollCallDayBoundaries: boundaries } : {}),
           rollCallMeetingDays: meetingWindows?.map((day) => ({
             startsAt: day.startsAt.toISOString(),
@@ -213,7 +132,7 @@ export async function buildOfflineManifestCopies(
 
   const served = payloads.filter((payload): payload is OfflineManifestPayload => payload !== null);
   // Read live per departure, so a refresh drops words this viewer may no longer hold.
-  const servedTripIds = served.flatMap((payload) => payload.manifests[0]?.trip.id ?? []);
+  const servedTripIds = served.map(({ manifests: [{ trip }] }) => trip.id);
   const readable = await tripsPersonReadsMedicalAlertsOn(db, {
     shopId: shop.id,
     personId: user.personId,

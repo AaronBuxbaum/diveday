@@ -20,9 +20,9 @@ import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   claimOfflineManifestSnapshot,
   OFFLINE_MANIFEST_STALE_READ,
-  type OfflineManifestPayload,
-  serializeManifests,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-manifest-identity";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 

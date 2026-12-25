@@ -12,6 +12,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { deleteSafetyDrillAction, recordSafetyDrillAction } from "../actions";
 import type { DrillLogView } from "./drill-log-read";
@@ -151,13 +152,13 @@ function DrillForm({ form }: { form: DrillLogView["form"] }) {
       <DisclosureRow id="drill-new" heading={form.copy.logTitle}>
         <FieldGrid as="form" action={recordSafetyDrillAction} columns={2}>
           <Field label={form.copy.kindLabel}>
-            <select name="kind" required className={controlClass} defaultValue="oxygen">
+            <Select name="kind" required className={controlClass} defaultValue="oxygen">
               {form.kinds.map((kind) => (
                 <option key={kind.value} value={kind.value}>
                   {kind.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={form.copy.dateLabel}>
             <DateField

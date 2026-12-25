@@ -3,7 +3,11 @@
 /** The departure's internal notes: add one, delete it softly, and put it back. */
 
 import { z } from "zod";
-import { addInternalNote, deleteInternalNote, restoreInternalNote } from "@/db/platform/operations";
+import {
+  addInternalNote,
+  deleteInternalNote,
+  restoreInternalNote,
+} from "@/db/platform/internal-notes";
 import { text } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { noticeUrl } from "@/lib/platform/staff-notices";

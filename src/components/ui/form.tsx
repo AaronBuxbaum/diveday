@@ -9,11 +9,14 @@ import {
   type ReactNode,
   useId,
 } from "react";
+import { InputFocusedOnArrival } from "@/components/InputFocusedOnArrival";
 import { ErrorToast, Toast } from "@/components/Toast";
+import { LabelledGroup } from "@/components/ui/LabelledGroup";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { type NoticeTone, noticeRole } from "@/components/ui/tone";
 import { DateInput } from "./DateInput";
 import { ForgivingInput } from "./ForgivingInput";
+import { Select } from "./Select";
 import { StatusMark } from "./StatusMark";
 import { StickyActionsInset } from "./StickyActionsInset";
 import { toneMark } from "./tone";
@@ -153,7 +156,7 @@ function scopedFieldId(autoId: string, name: string | undefined): string {
   return `${autoId}-${name.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
-const CONTROL_TAGS = new Set(["input", "select", "textarea"]);
+const CONTROL_TAGS = new Set(["input", "textarea"]);
 
 /** A labelled control (`docs/engineering/code-notes/components-ui-form.md`, "Field"). */
 export function Field({
@@ -166,6 +169,8 @@ export function Field({
   group = false,
   required = false,
   markRequired = true,
+  suffix,
+  below,
   className = "",
   children,
 }: {
@@ -174,8 +179,7 @@ export function Field({
   markRequired?: boolean;
   hint?: ReactNode;
   /**
-   * Beside the caption but outside the `<label>`, which names the control and forwards clicks. The
-   * wrapping fallback nests it anyway, so pass `aside` with a native control.
+   * Beside the caption but outside the `<label>`, which names the control and forwards clicks.
    */
   aside?: ReactNode;
   description?: ReactNode;
@@ -187,17 +191,23 @@ export function Field({
    * and wraps nothing, keeping a `FieldGrid` row's caption line a `<legend>` cannot.
    */
   group?: boolean;
+  /** Words on the control's own line, after it: the unit it counts in. */
+  suffix?: ReactNode;
+  /** What stands under the control and is not part of it: a writing assist, a `<datalist>`. */
+  below?: ReactNode;
   /** A required `group` gets the `*`; a group has no one control to read `required` off. */
   required?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   // A native control tag, not any element: an id cloned onto a wrapper points the label nowhere.
-  // `ForgivingInput` and `DateField` forward `id`, `required` and aria props, so they count.
+  // `Select`, `ForgivingInput` and `DateField` forward `id`, `required` and aria props, so they count.
   const isControl =
     isValidElement<ControlProps>(children) &&
     ((typeof children.type === "string" && CONTROL_TAGS.has(children.type)) ||
+      children.type === Select ||
       children.type === ForgivingInput ||
+      children.type === InputFocusedOnArrival ||
       children.type === DateField);
   const fieldId = scopedFieldId(useId(), isControl ? children.props.name : undefined);
   const descriptionId = description ? `${fieldId}-description` : undefined;
@@ -232,14 +242,12 @@ export function Field({
     </span>
   ) : null;
 
-  if (group) {
+  if (group || !(isControl || htmlFor)) {
     // `role="group"` rather than a `<fieldset>`, whose legend would leave the subgrid.
     const captionId = `${fieldId}-caption`;
     const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
     return (
-      // biome-ignore lint/a11y/useSemanticElements: a fieldset's rendered legend cannot take the FieldGrid row's caption track
-      <div
-        role="group"
+      <LabelledGroup
         aria-labelledby={captionId}
         aria-describedby={describedBy}
         className={`row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1 text-sm font-medium ${className}`}
@@ -252,41 +260,31 @@ export function Field({
         </span>
         <span className="grid content-start gap-1">
           {children}
+          {below}
           {descriptionSpan}
           {errorSpan}
         </span>
-      </div>
+      </LabelledGroup>
     );
   }
 
   if (!isControl) {
-    // No single control to clone onto. With `htmlFor` the caption is a sibling `<label>`; without,
-    // it wraps everything. A child with its own `<label>` (`ImageFileInput`) needs the former.
-    const rows = `row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1 text-sm font-medium ${className}`;
-    const body = (
-      <span className="grid content-start gap-1">
-        {children}
-        {descriptionSpan}
-        {errorSpan}
-      </span>
-    );
-    return htmlFor ? (
-      <div className={rows}>
+    // No single control to clone onto: `htmlFor` names it, and the caption is a sibling `<label>`.
+    return (
+      <div
+        className={`row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1 text-sm font-medium ${className}`}
+      >
         <span className="self-end text-pretty">
           <label htmlFor={htmlFor}>{captionContent}</label>
           {aside}
         </span>
-        {body}
-      </div>
-    ) : (
-      // biome-ignore lint/a11y/noLabelWithoutControl: the wrapping branch — the control is `children`, which the rule cannot see through
-      <label className={rows}>
-        <span className="self-end text-pretty">
-          {captionContent}
-          {aside}
+        <span className="grid content-start gap-1">
+          {children}
+          {below}
+          {descriptionSpan}
+          {errorSpan}
         </span>
-        {body}
-      </label>
+      </div>
     );
   }
 
@@ -310,7 +308,15 @@ export function Field({
       </span>
       {/* `content-start`: the shared subgrid track would otherwise stretch the control to a neighbour's height. */}
       <span className="grid content-start gap-1">
-        {control}
+        {suffix ? (
+          <span className="flex items-center gap-2">
+            {control}
+            <span className="whitespace-nowrap text-muted">{suffix}</span>
+          </span>
+        ) : (
+          control
+        )}
+        {below}
         {descriptionSpan}
         {errorSpan}
       </span>

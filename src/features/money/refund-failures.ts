@@ -6,17 +6,14 @@ import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/coll
 import {
   hasUndrawnSettlementHold,
   REFUND_FAILURE_ATTRIBUTION,
+  waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import {
-  heldOnOtherSources,
-  paidAlongsidePointer,
-  providerOfMoneyHeld,
-  sourcesThatPaidSeat,
-} from "@/db/money/seat-checkouts";
+import { providerOfMoneyHeld } from "@/db/money/seat-give-back";
+import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
-import type { BookingCheckout, BookingPayment, Order, PaymentStatus } from "@/db/schema/index";
+import type { BookingCheckout, BookingPayment, Order } from "@/db/schema/index";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -26,10 +23,13 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema/index";
+import type { ShopCurrency } from "@/lib/money/money";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
-import { capturedPaymentStatuses, isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { type ReceiptSource, statusAfterFailedRefund } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
+import { markFailedRefundOwed } from "./owed-cancellation-refunds";
 
 /**
  * A refund Stripe later reported failed puts the money back in the shop's balance. One transaction
@@ -186,27 +186,16 @@ async function reverseOnOrder(
     if (
       // mutation-ok: a null booking matches no row, and the call inside is drilled
       current.bookingId &&
-      !(await hasUndrawnSettlementHold(tx, current.shopId, { orderId: current.id }))
+      !(await waitsForTheDesk(tx, current.shopId, { orderId: current.id }))
     ) {
-      const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
-      const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
-      const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
-        orderId: current.id,
-      });
-      const lastReceipt = await lastReceiptStatus(tx, current.shopId, current.bookingId);
-      const restored = status === "paid" && lastReceipt !== "paid" ? "deposit_paid" : status;
-      await setSeatSource(tx, {
-        source: { from: { orderId: current.id }, tookBack: reversed },
+      await putFailedRefundBack(tx, {
         shopId: current.shopId,
         bookingId: current.bookingId,
-        status: checkouts.refundedCents > 0 ? "partly_refunded" : restored,
-        amountCents: amountPaidCents + manualHeldCents + checkouts.heldCents,
-        manualHeldCents,
-        method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
+        from: { orderId: current.id },
+        cents: reversed,
         currency: current.currency,
-        provider: manualHeldCents > 0 ? "mixed" : "stripe",
-        providerRef: current.stripeInvoiceId,
-        operation: "refund_failed",
+        provider: "stripe",
+        pointsAt: current.stripeInvoiceId,
       });
     }
     await tx.insert(stripeRefundFailures).values({
@@ -272,55 +261,73 @@ async function restoreRefundedSeat(
     providerRef: before.providerRef,
     operation: "refund_failed",
   });
+  await markFailedRefundOwed(tx, { shopId: checkout.shopId, bookingId: seat.bookingId });
   return seat.bookingId;
 }
 
-async function lastReceiptStatus(tx: AppTransaction, shopId: string, bookingId: string) {
-  const [receipt] = await tx
-    .select({ status: bookingPaymentEvents.status })
-    .from(bookingPaymentEvents)
-    .where(
-      and(
-        eq(bookingPaymentEvents.shopId, shopId),
-        eq(bookingPaymentEvents.bookingId, bookingId),
-        inArray(bookingPaymentEvents.status, ["paid", "deposit_paid"]),
-      ),
-    )
-    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
-    .limit(1); // mutation-ok: only the first row is read
-  return receipt?.status;
+const PAID_WITHOUT_MONEY = ["dive_package", "trip_credit"];
+
+function takesFailedRefundBack(seat: BookingPayment): boolean {
+  if (seat.provider && PAID_WITHOUT_MONEY.includes(seat.provider)) return false;
+  return seat.status === "refunded" || isCapturedPaymentStatus(seat.status);
 }
 
-async function largestHolding(tx: AppTransaction, shopId: string, bookingId: string) {
-  const [peak] = await tx
-    .select({ status: bookingPaymentEvents.status, amountCents: bookingPaymentEvents.amountCents })
-    .from(bookingPaymentEvents)
-    .where(
-      and(
-        eq(bookingPaymentEvents.shopId, shopId),
-        eq(bookingPaymentEvents.bookingId, bookingId),
-        inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
-      ),
-    )
-    .orderBy(desc(bookingPaymentEvents.amountCents), desc(bookingPaymentEvents.seq));
-  return peak;
+function gaveBackEverything(seat: BookingPayment): boolean {
+  return seat.status === "refunded" && (seat.provider === "mixed" || seat.provider === "stripe");
 }
 
-async function seatAfterFailedRefund(
+async function checkoutPaidSeat(
   tx: AppTransaction,
-  seat: BookingPayment,
-  stillRefundedCents: number,
-  reversedCents: number,
-): Promise<{ status: PaymentStatus; amountCents: number }> {
-  const amountCents = (seat.amountCents ?? 0) + reversedCents; // mutation-ok: a refunded seat holds 0, so ?? and || agree
-  const peak = await largestHolding(tx, seat.shopId, seat.bookingId);
-  if (stillRefundedCents === 0 && peak?.amountCents === amountCents) {
-    return { status: peak.status, amountCents };
-  }
-  return {
-    status: isCapturedPaymentStatus(seat.status) ? seat.status : "partly_refunded",
-    amountCents,
-  };
+  { shopId, bookingId }: BookingPayment,
+  checkoutId: string,
+): Promise<boolean> {
+  const [paid] = await tx
+    .select({ id: bookingPaymentEvents.id })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        eq(bookingPaymentEvents.checkoutId, checkoutId),
+      ),
+    )
+    .limit(1);
+  return paid !== undefined;
+}
+
+async function putFailedRefundBack(
+  tx: AppTransaction,
+  back: {
+    shopId: string;
+    bookingId: string;
+    from: ReceiptSource;
+    cents: number;
+    currency: ShopCurrency;
+    provider: string;
+    pointsAt: string | null;
+  },
+): Promise<void> {
+  const { shopId, bookingId, from, cents, currency, provider, pointsAt } = back;
+  if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
+  const seat = await getBookingPayment(tx, shopId, bookingId);
+  const change = { from, tookBack: cents };
+  const manualHeldCents = seat?.manualHeldCents ?? 0;
+  await setSeatSource(tx, {
+    source: change,
+    shopId,
+    bookingId,
+    status: statusAfterFailedRefund(
+      await seatEntriesNewestFirst(tx, { shopId, bookingId }),
+      change,
+    ),
+    manualHeldCents,
+    method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
+    currency,
+    provider: providerOfMoneyHeld({ provider }, manualHeldCents),
+    providerRef: pointsAt,
+    operation: "refund_failed",
+  });
+  await markFailedRefundOwed(tx, { shopId, bookingId });
 }
 
 async function reverseOnCheckout(
@@ -381,25 +388,23 @@ async function reverseOnCheckout(
     await capRefundsToSeats(tx, current, current.refundedCents - reversed);
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
-      const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
-      const gaveBackEverything =
-        seat?.status === "refunded" && (seat.provider === "mixed" || seat.provider === "stripe");
       if (
         seat &&
-        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
+        takesFailedRefundBack(seat) &&
+        (gaveBackEverything(seat) || (await checkoutPaidSeat(tx, seat, current.id))) &&
         !(await hasUndrawnSettlementHold(tx, current.shopId, { checkoutId: current.id }))
       ) {
-        await setSeatSource(tx, {
-          source: { from: { checkoutId: current.id }, tookBack: reversed },
+        await putFailedRefundBack(tx, {
           shopId: current.shopId,
           bookingId: seat.bookingId,
-          ...(await seatAfterFailedRefund(tx, seat, current.refundedCents - reversed, reversed)),
-          manualHeldCents: seat.manualHeldCents,
-          method: seat.method,
+          from: { checkoutId: current.id },
+          cents: reversed,
           currency: seat.currency,
-          provider: providerOfMoneyHeld(seat, seat.manualHeldCents),
-          providerRef: gaveBackEverything ? current.stripeSessionId : seat.providerRef,
-          operation: "refund_failed",
+          provider: seat.provider ?? "stripe",
+          pointsAt:
+            seat.status === "refunded" || !seat.providerRef
+              ? current.stripeSessionId
+              : seat.providerRef,
         });
       }
     }

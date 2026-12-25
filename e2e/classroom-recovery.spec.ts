@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { escapeRegExp } from "../src/lib/platform/escape-regexp";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { createTrip, daysFromNow, tripPathByTitle } from "./helpers";
+import { daysFromNow } from "./helpers";
+import { createTrip, tripPathByTitle } from "./trip-page-helpers";
 
 const t = staffTranslator("en-US");
 signedInAsOwner();

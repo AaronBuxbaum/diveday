@@ -2,6 +2,7 @@
 
 import { controlClass } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { Select } from "@/components/ui/Select";
 
 /** The schedule's one scope control: everyone, the reader, or (for a manager) any one person. */
 export function SchedulePicker({
@@ -17,7 +18,7 @@ export function SchedulePicker({
 }) {
   return (
     <QueryForm keep={{ week }}>
-      <select
+      <Select
         key={value}
         name="person"
         defaultValue={value}
@@ -30,7 +31,7 @@ export function SchedulePicker({
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
     </QueryForm>
   );
 }

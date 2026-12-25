@@ -1,13 +1,8 @@
 /** Auth/settings action states on a deterministic private shop; no real delivery or token pixels. */
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: FLOW_TIMEOUT_MS });

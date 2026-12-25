@@ -15,7 +15,6 @@ export type WalkPress = { target: string; at: number };
  */
 export function WalkPointer({ presses }: { presses: readonly [WalkPress, WalkPress, WalkPress] }) {
   const ref = useRef<HTMLSpanElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the presses are literals of the drawing
   useLayoutEffect(() => {
     const el = ref.current;
     const root = el?.parentElement;
@@ -36,7 +35,7 @@ export function WalkPointer({ presses }: { presses: readonly [WalkPress, WalkPre
     const observer = new ResizeObserver(place);
     observer.observe(root);
     return () => observer.disconnect();
-  }, []);
+  }, [presses]);
   const [first, second, third] = presses;
   return (
     <span

@@ -50,6 +50,7 @@
     "guards:stale": "node scripts/guard-refusals.mjs",
     "cost:report": "node scripts/cost-report.mjs",
     "check": "node scripts/check-all.mjs",
+    "formal": "node scripts/formal.mjs",
     "gates": "node scripts/gate-freshness.mjs",
     "risk": "node scripts/risk-card.mjs --base origin/main",
     "cancel:actions": "node scripts/cancel-actions.mjs",
@@ -78,7 +79,6 @@
     "task:metrics": "node scripts/task-metrics.mjs",
     "agent:bootstrap": "node scripts/agent-bootstrap.mjs",
     "task:state": "node scripts/agent-task-state.mjs",
-    "task:log": "node scripts/task-log.mjs",
     "visual:review": "node scripts/visual-review.mjs"
   },
   "dependencies": {
@@ -89,6 +89,7 @@
     "@aws-sdk/client-sesv2": "^3.1187.0",
     "@aws-sdk/client-sns": "^3.1187.0",
     "@electric-sql/pglite": "^0.6.3",
+    "@eloqnt/icu-minify": "^4.16.1",
     "@garmin/fitsdk": "^21.223.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@sentry/nextjs": "^11.24.0",

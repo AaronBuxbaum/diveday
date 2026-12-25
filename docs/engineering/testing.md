@@ -12,7 +12,7 @@ every other section stands.
 | Properties | Vitest via `src/test/property.ts` (fast-check), colocated `*.properties.test.ts` | a rule stated once and attacked with generated cases: admission against readiness, readiness failing closed, money, capacity, roll call, nitrox, the clock ([below](#property-tests)) | re-implementing the rule inside the test |
 | Model checks | Vitest `db`, `*.model.test.ts` | one safety rule proved in every reachable state of a small world ([below](#model-checks)) | a world too big to walk in seconds |
 | Database | Vitest `db` on PGlite, `src/db/**/*.test.ts` | queries, transactions, erasure, reset | proving a race (PGlite is one connection) |
-| Cross-shop sweep | Vitest `db`, `src/db/platform/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop is named with its reason in `not-shop-scoped.ts` ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
+| Cross-shop sweep | Vitest `db`, `src/db/platform/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop says why in a `no-shop-ok:` line above it ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
 | Real Postgres | Vitest + a `postgres:16` container, `src/db/*.postgres.test.ts` | every lock and race guard; the committed `drizzle/` set applying to a real server ([below](#the-real-postgres-suites)) | anything else |
 | Component | Vitest `ui` + Testing Library, colocated `.test.tsx` | interactive widgets: what a person clicks and sees, by role and label | class names, server pages |
 | Fetch boundary | Vitest + MSW, e.g. `src/features/boarding/offline/store.test.ts` | client code calling one of our own `/api/*` routes ([ADR 20260719](../architecture/decisions/20260719-msw-offline-sync-only.md)) | server-side providers |
@@ -701,8 +701,9 @@ may not add one ([excuses](../agents/repo-checks/excuses.md)). Logging calls, ty
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
-Before any break, the selected tests run once unbroken; a red baseline stops the run. A run tries
-at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
+Before any break, the selected tests run once unbroken; a red baseline stops the run. Those runs
+take at most half the time, files with the fewest tests first, and a file not reached is not
+broken. A run tries at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in
 `scripts/mutation/weekly-files.json` and fails a file with any survivor, or with a break it did not get
 to try. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).
@@ -903,9 +904,34 @@ named, and all picked up by that glob rather than by a list anyone has to rememb
 | `src/features/crew-and-boats/calendar-sync/feed-leaving.postgres.test.ts` | A calendar feed issued while its holder is removed or demoted: either order leaves no live feed the holder no longer earns, because all three take the staffer's `people` row lock (#3996, #4012) |
 | `postgres-harness.postgres.test.ts` | The harness itself: finishing a test never terminates a connection that is still alive, and an unreleased `holdRowLock` gate does not hang teardown |
 
+| `src/db/bookings/seat-races.postgres.test.ts`, `src/db/boarding/offline-sync-races.postgres.test.ts` | Each seat sale, and each roll-call tap, stopped before every statement it sends while another runs ("Every order", below) |
+
 A new suite needs no wiring beyond the name: write `src/db/<thing>.postgres.test.ts` against
 `@/test/postgres` and CI runs it. Do not add one outside that glob — it would skip in the unit shards
 for want of `DIVEDAY_TEST_POSTGRES_URL` and never run anywhere else.
+
+### Every order, not one race
+
+A race test picks one meeting of two transactions. `interruptAtEveryStatement`
+(`src/test/interrupt-walk.ts`) takes them all in turn: it runs the real operation against a fresh
+world, stops it before its first statement, runs another operation to its end (or until Postgres says
+it waits on a lock), lets the first go on, and asks whether the promise held. Then it stops before the
+second statement, and so on to the commit. `seat-races.postgres.test.ts` does that for every pair of
+seat operations, and `offline-sync-races.postgres.test.ts` for a phone's saved roll call meeting live
+taps, a seat move and a removal. `src/db/boarding/offline-sync.model.test.ts` walks the slower orders
+on PGlite: live taps, a page left open, a copy saved again, two phone taps sent and resent in any
+order, five steps deep.
+
+Two at a time still leaves the orders three make. `pnpm formal` covers those in a model:
+`formal/seat-sales/SeatSales.tla` writes each statement of each seat operation as one step, and TLC
+(the TLA+ model checker, pinned by hash in `scripts/formal.mjs`) visits every state. It then turns off
+each rule the code relies on, such as the boat's row lock, and fails unless the promise that rule
+protects breaks. The model is a drawing of the code, so it is only as true as its last reading: the
+**verify-seat-races** skill holds the map from step to function and shows what changed since the last reading.
+
+The model found three faults, each then reproduced by the walk above and fixed: an undo that had read
+the old boat could seat a diver on a boat that had since filled; two taps on Undo could both answer
+"restored"; and a removal could ask who was aboard the boat the diver had just been moved off.
 
 ### Reading a race test correctly
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { MedicalAlertReader } from "@/app/shop/[shopSlug]/_components/MedicalAlertReader";
 import { PrivateNoteForm } from "@/components/PrivateNoteForm";
 import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/ui/StatusMark";
-import { MedicalAlertReveal } from "@/features/boarding/medical-alert-reveal";
 import { presenceText } from "@/i18n/presence-labels";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -112,7 +112,7 @@ export function DiverRowPanel({
           <h3 className="text-base font-semibold text-primary">
             {t("manifest.medicalAlertHeading")}
           </h3>
-          <MedicalAlertReveal
+          <MedicalAlertReader
             {...medicalAlertView({
               show: showMedicalAlert?.(diver.bookingId),
               emergencyShow: emergencyShowMedicalAlert?.(diver.bookingId),
@@ -178,14 +178,7 @@ export function DiverRowPanel({
           bookingId={diver.bookingId}
           participation={context.diveParticipation.bySeat(diver.bookingId)}
           action={context.diveParticipation.action}
-          copy={{
-            label: t("manifest.participation.label", {
-              number: context.diveParticipation.diveNumber,
-            }),
-            dived: t("manifest.participation.dived"),
-            satOut: t("manifest.participation.satOut"),
-            error: t("manifest.participation.error"),
-          }}
+          diveNumber={context.diveParticipation.diveNumber}
         />
       ) : null}
       <StaffNotes notes={bookingNotes} locale={locale} timezone={timezone} t={t} />
@@ -198,11 +191,11 @@ export function DiverRowPanel({
           hiddenFields={{ bookingId: diver.bookingId }}
           resetKey={bookingNotes.filter((note) => note.scope === "booking").length}
           rows={2}
+          t={t}
           copy={{
-            label: t("trips.roster.addNoteLabel"),
+            addLabel: t("trips.roster.addNoteLabel"),
             placeholder: t("trips.roster.addNotePlaceholder"),
             add: t("trips.roster.addPrivateNote"),
-            adding: t("words.busy.adding"),
           }}
         />
       </div>

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import type { GuardianSigner } from "@/lib/people/guardian";
+import { nowMs } from "@/lib/time/clock";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RSTC_QUESTIONNAIRE } from "./medical";
+import { medicalWaiverMark } from "./medical-mark";
 import { localTypedConsentProvider, namesakeAttestationProvider } from "./signatures";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
 import {
   DEFAULT_WAIVER_BODY,
   effectiveReleaseForRiderSeat,
@@ -12,16 +15,28 @@ import {
   isCompletedWaiverCurrent,
   isSampleRelease,
   isUnresolvedMedicalHold,
-  medicalWaiverMark,
   needsMedicalReview,
   releaseLapsedForBooking,
-  shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 import { clear, completedWaiver, SIGN_NOW } from "./waivers.test-support";
 
 const firstReferralId = RSTC_QUESTIONNAIRE.questions.find((q) => q.referral)?.id ?? "";
+
+describe("a release read without a moment named", () => {
+  const signedAt = new Date(nowMs() - 60_000);
+  const lapsedAt = new Date(nowMs() - WAIVER_SIGNATURE_VALIDITY_MS);
+  const read = { personSignedWaivers: [], currentTemplateVersion: 1 };
+
+  it("is measured at the present, for a diver and a rider", () => {
+    const current = completedWaiver({ signedAt, completedAt: signedAt });
+    const lapsed = completedWaiver({ signedAt: lapsedAt, completedAt: lapsedAt });
+    for (const effective of [effectiveWaiverForBooking, effectiveReleaseForRiderSeat]) {
+      expect(effective({ ...read, bookingWaiver: current })).toBe(current);
+      expect(effective({ ...read, bookingWaiver: lapsed })).toBeNull();
+    }
+  });
+});
 
 describe("waiver domain rules", () => {
   it("fails medical readiness closed when any referral answer is yes", () => {

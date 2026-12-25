@@ -12,7 +12,7 @@ import {
 } from "@/db/gear/gear";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear-returns";
 import { listTripPrepDivers, listTripPrepDiversByTrip } from "@/db/gear/rental-fit";
-import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-report-reads";
 import { trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
@@ -186,7 +186,129 @@ export async function listPrepChecklists(
   );
 }
 
-// length-ok: over the limit when the rule was set
+type RentedPieces = Extract<ReturnType<typeof rentalFitLine>, { state: "rents" }>["items"];
+type PrepDiver = TripPrep["assignmentRows"][number]["diver"];
+
+function wantedPieces(
+  diver: PrepDiver,
+  {
+    items,
+    flaggedForFit,
+    inDrysuit,
+    fleetByKind,
+    held,
+  }: {
+    items: ReturnType<typeof staffFitPieces> | RentedPieces;
+    flaggedForFit: boolean;
+    inDrysuit: boolean;
+    fleetByKind: ReadonlyMap<string, number>;
+    held: readonly TripGearAssignment[];
+  },
+): GearAssignmentNeed[] {
+  return (
+    items
+      // A piece the catalog no longer offers still gets a picker.
+      // Filtering it out is the obvious reading and the wrong one:
+      // `assignGearUnit` is the only door that creates a
+      // booking-held reservation, so a shop that unticks drysuits
+      // while six in-service suits hang on its wall could no longer
+      // reserve one at all — the suit goes out on paper and the
+      // register says "On the wall" while it is in a diver's car,
+      // which breaks overdue and never-picked-up. The `notOffered`
+      // marker on the line is the signal; closing the door is not.
+      .flatMap((item) =>
+        gearAssignmentNeeds(item).map((need) =>
+          // A drysuit diver's fins carry a shoe size that is a
+          // starting point, never the pull (`rentalFitLine`), and
+          // their gloves are wet or dry, still to settle. Neither
+          // is DiveDay's to propose, and nothing on a flagged
+          // diver's row is.
+          flaggedForFit ||
+          ("drysuitFinFit" in item && item.drysuitFinFit) ||
+          (need.kind === "gloves" && inDrysuit)
+            ? { ...need, sizeIsAStart: true as const }
+            : need,
+        ),
+      )
+      .filter(
+        (item) =>
+          // A rider takes nothing; a snorkeler only surface kit
+          // (ADR 20261007-participant-types). Units already held
+          // stay on the row whatever the type, so nothing is lost.
+          rentsKind(diver.participantType, item.kind) &&
+          item.kind !== "weights" &&
+          (fleetByKind.get(item.kind) ?? 0) > 0 &&
+          !held.some((assignment) => assignment.kind === item.kind),
+      )
+  );
+}
+
+function assignmentRow(
+  diver: PrepDiver,
+  {
+    rentalItems,
+    todayLocal,
+    fleetByKind,
+    held,
+    serviceClocks,
+    concerns,
+    counterHeld,
+  }: {
+    rentalItems: TripPrepShop["rentalItems"];
+    todayLocal: string;
+    fleetByKind: ReadonlyMap<string, number>;
+    held: readonly TripGearAssignment[];
+    serviceClocks: Awaited<ReturnType<typeof latestServiceClocks>>;
+    concerns: Awaited<ReturnType<typeof openServiceConcerns>>;
+    counterHeld: { label: string; until: string }[];
+  },
+): TripPrep["assignmentRows"][number] {
+  // The shop's own catalog, the same one the checklist above reads: a kind
+  // the shop dropped must not send the picker hunting for a unit nobody is
+  // handing over (`rentalFitLine`, src/lib/trips/dive-prep.ts).
+  const line = rentalFitLine(
+    diver.fit,
+    rentalItems,
+    undefined,
+    held.map((assignment) => assignment.kind),
+  );
+  const inDrysuit = line.state === "rents" && line.items.some((item) => item.kind === "drysuit");
+  const assigned = held.map((assignment) => ({
+    ...assignment,
+    serviceState: gearServiceState(serviceClocks.get(assignment.gearItemId) ?? [], todayLocal),
+    serviceConcern: concerns.has(assignment.gearItemId),
+  }));
+  // Weights stay off: lead is bulk stock, never a tagged unit to be short
+  // of (glossary, "Needs staff fit"). Kinds the fleet doesn't track at all
+  // stay off too — no point offering a wetsuit picker to a shop that only
+  // tags its regulators.
+  // A diver flagged for a staff fit still gets a picker for every piece
+  // their fit asks for, each one a person's call, so the unit is reserved
+  // through the register while nothing is proposed for it (the glossary's
+  // "Gear proposal" rules out proposing for a flagged
+  // diver). Dropping the row instead sent their regulator out on paper.
+  const flaggedForFit = line.state === "needs_staff_fit";
+  const wanted =
+    line.state === "rents" || flaggedForFit
+      ? wantedPieces(diver, {
+          items: flaggedForFit ? staffFitPieces(diver.fit, rentalItems) : line.items,
+          flaggedForFit,
+          inDrysuit,
+          fleetByKind,
+          held,
+        })
+      : [];
+  return {
+    diver,
+    assigned,
+    wanted,
+    needsStaffFit: line.state === "needs_staff_fit" ? { note: line.note } : null,
+    handedOver:
+      assigned.length > 0 && assigned.every((assignment) => assignment.checkedOutAt !== null),
+    counterHeld,
+  };
+}
+
 export async function getTripPrep(
   db: AppDb,
   shop: TripPrepShop,
@@ -268,80 +390,17 @@ export async function getTripPrep(
   ]);
 
   const assignmentRows = divers
-    .map((diver) => {
-      // The shop's own catalog, the same one the checklist above reads: a kind
-      // the shop dropped must not send the picker hunting for a unit nobody is
-      // handing over (`rentalFitLine`, src/lib/trips/dive-prep.ts).
-      const line = rentalFitLine(
-        diver.fit,
-        shop.rentalItems,
-        undefined,
-        heldGearKinds(diver.bookingId),
-      );
-      const inDrysuit =
-        line.state === "rents" && line.items.some((item) => item.kind === "drysuit");
-      const assigned = (assignmentsByBooking.get(diver.bookingId) ?? []).map((assignment) => ({
-        ...assignment,
-        serviceState: gearServiceState(serviceClocks.get(assignment.gearItemId) ?? [], todayLocal),
-        serviceConcern: concerns.has(assignment.gearItemId),
-      }));
-      // Weights stay off: lead is bulk stock, never a tagged unit to be short
-      // of (glossary, "Needs staff fit"). Kinds the fleet doesn't track at all
-      // stay off too — no point offering a wetsuit picker to a shop that only
-      // tags its regulators.
-      // A diver flagged for a staff fit still gets a picker for every piece
-      // their fit asks for, each one a person's call, so the unit is reserved
-      // through the register while nothing is proposed for it (the glossary's
-      // "Gear proposal" rules out proposing for a flagged
-      // diver). Dropping the row instead sent their regulator out on paper.
-      const flaggedForFit = line.state === "needs_staff_fit";
-      const wanted =
-        line.state === "rents" || flaggedForFit
-          ? (flaggedForFit ? staffFitPieces(diver.fit, shop.rentalItems) : line.items)
-              // A piece the catalog no longer offers still gets a picker.
-              // Filtering it out is the obvious reading and the wrong one:
-              // `assignGearUnit` is the only door that creates a
-              // booking-held reservation, so a shop that unticks drysuits
-              // while six in-service suits hang on its wall could no longer
-              // reserve one at all — the suit goes out on paper and the
-              // register says "On the wall" while it is in a diver's car,
-              // which breaks overdue and never-picked-up. The `notOffered`
-              // marker on the line is the signal; closing the door is not.
-              .flatMap((item) =>
-                gearAssignmentNeeds(item).map((need) =>
-                  // A drysuit diver's fins carry a shoe size that is a
-                  // starting point, never the pull (`rentalFitLine`), and
-                  // their gloves are wet or dry, still to settle. Neither
-                  // is DiveDay's to propose, and nothing on a flagged
-                  // diver's row is.
-                  flaggedForFit ||
-                  ("drysuitFinFit" in item && item.drysuitFinFit) ||
-                  (need.kind === "gloves" && inDrysuit)
-                    ? { ...need, sizeIsAStart: true as const }
-                    : need,
-                ),
-              )
-              .filter(
-                (item) =>
-                  // A rider takes nothing; a snorkeler only surface kit
-                  // (ADR 20261007-participant-types). Units already held
-                  // stay on the row whatever the type, so nothing is lost.
-                  rentsKind(diver.participantType, item.kind) &&
-                  item.kind !== "weights" &&
-                  (fleetByKind.get(item.kind) ?? 0) > 0 &&
-                  !assigned.some((assignment) => assignment.kind === item.kind),
-              )
-          : [];
-      return {
-        diver,
-        assigned,
-        wanted,
-        needsStaffFit: line.state === "needs_staff_fit" ? { note: line.note } : null,
-        handedOver:
-          assigned.length > 0 && assigned.every((assignment) => assignment.checkedOutAt !== null),
+    .map((diver) =>
+      assignmentRow(diver, {
+        rentalItems: shop.rentalItems,
+        todayLocal,
+        fleetByKind,
+        held: assignmentsByBooking.get(diver.bookingId) ?? [],
+        serviceClocks,
+        concerns,
         counterHeld: counterHeld.get(diver.personId) ?? [],
-      };
-    })
+      }),
+    )
     .filter((row) => row.assigned.length > 0 || row.wanted.length > 0);
 
   // The cart, derived from the rows rather than counted a second time: a

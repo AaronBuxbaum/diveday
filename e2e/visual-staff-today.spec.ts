@@ -5,41 +5,31 @@ import { eveningAnswer } from "./wire-shapes";
 
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
-import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
 import {
   bookOpenWaterSession,
-  counterPath,
-  createTrip,
-  daysFromNow,
-  manifestRow,
-  offlineCopySaved,
-  openCounterFor,
-  openDeckDetails,
-  openPaperWaiverForm,
   requireCourseForm,
-  STAFF_DAY_HEADING,
   scheduleCrewedOpenWaterSession,
-  seatFromRoster,
-  seededTripId,
   writeCourseForm,
-} from "./helpers";
+} from "./course-session-helpers";
+import { manifestRow, offlineCopySaved, openDeckDetails } from "./deck-helpers";
+import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
+import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
+import { counterPath, daysFromNow, openCounterFor, STAFF_DAY_HEADING } from "./helpers";
 import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import { todayCatchUpScenario } from "./today-catch-up-helper";
+import { createTrip, seatFromRoster, seededTripId } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import {
   capture,
   diverCopy,
-  FLOW_TIMEOUT_MS,
   installVisualBuildGuard,
-  liveRosterConfirmation,
   registerExpectedVisualCapture,
-  SAILED_TRIP,
-  SURFACE_TIMEOUT_MS,
   staffCopy,
-  VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+import { liveRosterConfirmation, SAILED_TRIP } from "./visual-scenes";
 import { logArrivalFocus } from "./visual-state-diagnostics";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

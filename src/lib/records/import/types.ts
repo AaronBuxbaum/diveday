@@ -4,6 +4,8 @@ import type { Email } from "@/lib/people/email";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ImportAgency, ImportField, ImportLevel } from "./fields";
 
+export type RowCells = (field: ImportField) => string | undefined;
+
 /**
  * Every distinct shape an import-row issue can take. `src/app` looks each
  * code up in the staff bundle (`settings.import.issues.*`) and interpolates

@@ -195,6 +195,39 @@ describe("stripe invoicing provider", () => {
     warned.mockRestore();
   });
 
+  it("is unanswered once the invoice went out, unless Stripe itself refused it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const refusal = { error: { type: "invalid_request_error", code: "parameter_invalid" } };
+    const cases: Array<[unknown, string]> = [
+      [stripeResponse(refusal, 400), "failed"],
+      [stripeResponse({}, 502), "unanswered"],
+    ];
+    for (const [response, status] of cases) {
+      const fetchImpl = sequencedFetch([
+        ok({ id: "cus_1" }),
+        ok({ id: "ii_1" }),
+        ok({ id: "ii_2" }),
+        response,
+      ]);
+      const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+      expect(await provider.createInvoice(request)).toEqual({ status });
+      expect(fetchImpl.mock.calls[3][0]).toBe("https://api.stripe.com/v1/invoices");
+    }
+    vi.restoreAllMocks();
+  });
+
+  it("sends the amount as stored when the invoice names no currency", async () => {
+    const fetchImpl = sequencedFetch([
+      ok({ id: "in_1", status: "paid", total: 22_000, payment_intent: "pi_1" }),
+      ok({ id: "re_1" }),
+    ]);
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    expect(await provider.refundInvoice("acct_123", "in_1", "intent-4", 5_000)).toMatchObject({
+      status: "refunded",
+    });
+    expect(new URLSearchParams(fetchImpl.mock.calls[1][1].body).get("amount")).toBe("5000");
+  });
+
   it("marks an invoice paid out of band with one key per order and a timeout", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(ok({ id: "in_1", status: "paid" }));
     const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);

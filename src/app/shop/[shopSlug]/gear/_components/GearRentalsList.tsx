@@ -25,7 +25,7 @@ import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatCalendarDateRange } from "@/lib/time/format";
-import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 
 /**
  * **The register's Rentals view** — every open rental, trip and counter alike,

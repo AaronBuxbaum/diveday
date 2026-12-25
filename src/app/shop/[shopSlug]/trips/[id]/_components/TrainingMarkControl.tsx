@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -84,7 +85,7 @@ export function TrainingMarkControl({
               label={t("trips.roster.trainingMark.countsToward")}
               htmlFor={`training-mark-${bookingId}`}
             >
-              <select
+              <Select
                 id={`training-mark-${bookingId}`}
                 name="enrollmentBookingId"
                 required
@@ -98,7 +99,7 @@ export function TrainingMarkControl({
                     })}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <SubmitButton
               pendingLabel={t("trips.roster.trainingMark.marking")}

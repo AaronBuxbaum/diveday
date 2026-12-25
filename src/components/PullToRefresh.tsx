@@ -2,15 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import type { StaffMessages } from "@/i18n/staff-messages";
 
-export type PullToRefreshCopy = {
-  // copy-type-ok: there when the rule was set
-  pulling: string;
-  // copy-type-ok: there when the rule was set
-  release: string;
-  // copy-type-ok: there when the rule was set
-  refreshing: string;
-};
+export type PullToRefreshCopy = StaffMessages["checkIn"]["pullToRefresh"];
 
 const DEFAULT_COPY: PullToRefreshCopy = {
   pulling: "Pull down to sync…",

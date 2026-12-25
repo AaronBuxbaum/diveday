@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { useInterval } from "@/components/use-interval";
+import { useLatestRead } from "@/components/use-latest-read";
 import { loadOfflineManifest, subscribeOfflineManifestChanges } from "@/features/boarding/offline";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   isOfflineManifestExpired,
   type OfflineManifestFreshness,
@@ -24,6 +26,10 @@ const TONE: Record<OfflineManifestFreshness | "missing", string> = {
   missing: "border-warning/40 bg-warning-tint text-warning-strong",
 };
 
+const subscribeNever = () => () => {};
+const isTouchDevice = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 /**
  * Whether this departure is on this phone, read from the device's store. Green only while current; an
  * expired copy is not a boarding source. Touch devices only.
@@ -32,49 +38,49 @@ export function OnThisPhoneChip({
   tripId,
   locale,
   timeZone,
-  words,
+  t,
 }: {
   tripId: string;
   locale: string;
   timeZone: string;
-  // copy-type-ok: there when the rule was set
-  words: { saved: string; stale: string; expired: string; notSaved: string };
+  t: StaffTranslator;
 }) {
   const [saved, setSaved] = useState<SavedStamp | null | undefined>(undefined);
-  const [onPhone, setOnPhone] = useState(false);
   const [now, setNow] = useState(nowDate);
+  const onPhone = useSyncExternalStore(subscribeNever, isTouchDevice, isTouchDevice);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (typeof matchMedia !== "function" || !matchMedia("(pointer: coarse)").matches) return;
-    setOnPhone(true);
-    let current = true;
-    const read = () =>
-      loadOfflineManifest(tripId)
+  const read = useCallback(
+    (overtaken: AbortSignal) => {
+      void loadOfflineManifest(tripId)
+        .catch(() => null)
         .then((copy) => {
-          if (!current) return;
+          if (overtaken.aborted) return;
           setNow(nowDate());
           setSaved(
             copy ? { savedAt: copy.snapshot.savedAt, expiresAt: copy.snapshot.expiresAt } : null,
           );
-        })
-        .catch(() => (current ? setSaved(null) : undefined));
-    void read();
-    const unsubscribe = subscribeOfflineManifestChanges((changed) => {
-      if (changed === tripId) void read();
-    });
-    // A copy ages while the card sits open.
-    // effect-ok: over the limit when the rule was set
-    const tick = setInterval(() => setNow(nowDate()), MINUTE_MS);
-    return () => {
-      current = false;
-      unsubscribe();
-      clearInterval(tick);
-    };
-  }, [tripId]);
+        });
+    },
+    [tripId],
+  );
+  const subscribe = useCallback(
+    (again: () => void) =>
+      subscribeOfflineManifestChanges((changed) => {
+        if (changed === tripId) again();
+      }),
+    [tripId],
+  );
+  useLatestRead(onPhone ? read : null, subscribe);
+  // A copy ages while the card sits open.
+  useInterval(() => setNow(nowDate()), onPhone ? MINUTE_MS : null);
 
   if (!onPhone || saved === undefined) return null;
-  if (!saved) return <span className={`${CHIP_CLASS} ${TONE.missing}`}>{words.notSaved}</span>;
+  if (!saved)
+    return (
+      <span className={`${CHIP_CLASS} ${TONE.missing}`}>
+        {t("shared.offlineManifest.onThisPhone.notSaved")}
+      </span>
+    );
 
   const savedAt = new Date(saved.savedAt);
   const time = isSameCalendarDay(savedAt, now, timeZone)
@@ -82,6 +88,10 @@ export function OnThisPhoneChip({
     : formatDateTimeTz(savedAt, locale, timeZone);
   const expired = isOfflineManifestExpired(saved, now);
   const freshness = expired ? "stale" : offlineManifestFreshness(savedAt, now);
-  const template = expired ? words.expired : freshness === "stale" ? words.stale : words.saved;
-  return <span className={`${CHIP_CLASS} ${TONE[freshness]}`}>{fill(template, { time })}</span>;
+  const wording = expired ? "expired" : freshness === "stale" ? "stale" : "saved";
+  return (
+    <span className={`${CHIP_CLASS} ${TONE[freshness]}`}>
+      {t(`shared.offlineManifest.onThisPhone.${wording}`, { time })}
+    </span>
+  );
 }

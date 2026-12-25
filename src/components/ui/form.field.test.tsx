@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ForgivingInput } from "./ForgivingInput";
@@ -12,6 +13,7 @@ import {
   FormStatus,
   StickyFormActions,
 } from "./form";
+import { Select } from "./Select";
 
 afterEach(cleanup);
 
@@ -102,8 +104,6 @@ describe("Field error", () => {
   });
 
   it("still shows the refusal for a field wrapping something other than one control", () => {
-    // The documented fallback: a `Field` whose children are a wrapper div fall
-    // back to label-wraps-everything, and must not silently drop the message.
     render(
       <Field label="Price" error="Enter a price.">
         <div>
@@ -117,15 +117,12 @@ describe("Field error", () => {
 });
 
 /**
- * A child that is not a native control has no id to clone onto, so `Field`
- * associates its caption by *wrapping* — except when the caller names the
- * control with `htmlFor`, where wrapping would put one `<label>` inside
- * another. `ImageFileInput` is that caller: its button *is* a label around the
- * file input, and nested labels are invalid HTML whose click forwarding has two
- * candidates to choose between.
+ * A child that is not a native control has no id to clone onto, so its caption names it as a
+ * group, or by `htmlFor` when the caller names the one control inside. Never by wrapping:
+ * `ImageFileInput` is a label around a file input, and one label inside another is invalid.
  */
 describe("Field around a child that labels itself", () => {
-  it("wraps a plain composite child, so the caption still names it", () => {
+  it("names a plain composite child as a group, and wraps nothing in a label", () => {
     const { container } = render(
       <Field label="Party">
         <div>
@@ -133,8 +130,21 @@ describe("Field around a child that labels itself", () => {
         </div>
       </Field>,
     );
-    expect(container.querySelector("label")?.tagName).toBe("LABEL");
-    expect(screen.getByLabelText("Party")).toHaveAttribute("name", "party");
+    expect(container.querySelector("label")).toBeNull();
+    const group = screen.getByRole("group", { name: "Party" });
+    expect(within(group).getByRole("textbox")).toHaveAttribute("name", "party");
+  });
+
+  it("keeps a unit and what stands below out of the control's name", () => {
+    render(
+      <Field label="Seats" suffix="divers" below={<p>Counts the crew too.</p>}>
+        <input name="seats" />
+      </Field>,
+    );
+    const box = screen.getByRole("textbox", { name: "Seats" });
+    expect(box).toHaveAttribute("name", "seats");
+    expect(screen.getByText("divers").closest("label")).toBeNull();
+    expect(screen.getByText("Counts the crew too.")).toBeInTheDocument();
   });
 
   it("stops wrapping once the caller names the control, leaving one label to nest inside", () => {
@@ -445,7 +455,7 @@ describe("Field's caption wraps prettily", () => {
     expect(screen.getByText("Map image").parentElement).toHaveClass("text-pretty");
   });
 
-  it("on the wrapping branch", () => {
+  it("on the group branch", () => {
     render(
       <Field label="Party">
         <div>
@@ -453,7 +463,7 @@ describe("Field's caption wraps prettily", () => {
         </div>
       </Field>,
     );
-    expect(screen.getByText("Party")).toHaveClass("text-pretty");
+    expect(screen.getByText("Party").closest(".text-pretty")).not.toBeNull();
   });
 
   /**
@@ -534,7 +544,7 @@ describe("Field's required marker", () => {
     // only meaningful warning colour is the dissolve control.
     render(
       <Field label="Add to this team" markRequired={false}>
-        <select name="member" required />
+        <Select name="member" required />
       </Field>,
     );
     expect(screen.queryByText("*")).not.toBeInTheDocument();
@@ -543,7 +553,7 @@ describe("Field's required marker", () => {
   it("opting out never relaxes the control itself — the server refusal is real", () => {
     render(
       <Field label="Add to this team" markRequired={false}>
-        <select name="member" required data-testid="member" />
+        <Select name="member" required data-testid="member" />
       </Field>,
     );
     expect(screen.getByTestId("member")).toBeRequired();

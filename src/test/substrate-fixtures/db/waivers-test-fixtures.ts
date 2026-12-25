@@ -12,7 +12,7 @@ import {
 } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { claimCounterLink, waiverLinkDoor } from "@/db/waivers/waivers-completion";
+import { claimCounterLink, waiverLinkDoor } from "@/db/waivers/waiver-doors";
 import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "@/db/waivers/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";

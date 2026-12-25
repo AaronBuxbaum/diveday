@@ -1,8 +1,8 @@
+import { verifyStrandedBookingCapability } from "@/db/bookings/booking-capabilities";
 import {
   resolveRevokedBookingCapability,
   staleBookingCapabilityForToken,
-  verifyStrandedBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+} from "@/db/bookings/booking-capability-stale";
 import type { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getReadyPageData } from "@/features/boarding/ready";
@@ -56,7 +56,7 @@ export async function readyDeadLink({
   if (cancelled) {
     const resolved = await resolveRevokedBookingCapability(db, { token, purpose: "readiness" });
     if (resolved) {
-      const data = await getReadyPageData(db, resolved.bookingId);
+      const data = await getReadyPageData(db, resolved);
       if (data?.kind === "cancelled") {
         const locale = await requestLocale(data.shop.defaultLocale);
         return cancelledNoticeForReady(db, data, resolved.bookingId, locale, anonT);
@@ -88,7 +88,7 @@ export async function readyDeadLink({
    */
   const stranded = await resolveRevokedBookingCapability(db, { token, purpose: "readiness" });
   if (stranded) {
-    const data = await getReadyPageData(db, stranded.bookingId);
+    const data = await getReadyPageData(db, stranded);
     // A cancelled *booking* keeps its own path above; this is the diver whose seat is still live
     // under a departure that is not (`callTripBlowout` cancels the trip and leaves every booking
     // active, because whether each seat is refunded stays a per-booking staff decision).

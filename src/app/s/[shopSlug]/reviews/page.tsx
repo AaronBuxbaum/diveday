@@ -160,7 +160,7 @@ export default async function PublicReviewsPage({
           label: t("reviews.paginationLabel"),
           previous: t("reviews.previousPage"),
           next: t("reviews.nextPage"),
-          position: (at, pageCount) => t("reviews.pagePosition", { page: at, pageCount }),
+          position: t.raw("reviews.pagePosition"),
         }}
       />
     </main>

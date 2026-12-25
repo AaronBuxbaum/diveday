@@ -4,7 +4,7 @@ import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { listTripActivity } from "@/db/platform/operations";
-import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import {
   activityEvents,
   bookings,

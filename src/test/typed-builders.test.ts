@@ -8,7 +8,8 @@ import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
 import { inboundMessages, staffReplies } from "@/db/schema/notifications";
-import { bookingPayments, orders } from "@/db/schema/payments";
+import { orders } from "@/db/schema/orders";
+import { bookingPayments } from "@/db/schema/payments";
 import { executedDives, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
 import {
@@ -305,7 +306,7 @@ describe("the typed test builders", () => {
     expect(page.shop.slug).toBe(aLiveReadyPage().shop.slug);
     expect(page.detail.shop).toEqual({ name: "Blue Mantis", timezone: "America/New_York" });
     expect(page.detail.trip.endsAt.getTime()).toBeGreaterThan(page.detail.trip.startsAt.getTime());
-    expectComplete(page.detail.requirement, tripRequirements);
+    expectComplete(page.detail.requirement ?? {}, tripRequirements);
   });
 
   it("build cards and marks the table's checks and the engine's derivations accept", () => {
@@ -330,8 +331,8 @@ describe("the typed test builders", () => {
     expect(anUpcomingTrip({ course: { slug: "rescue" } }).course?.title).toBe(aCourse().title);
     const seat = aProfileBooking({ trip: { startsAt: new Date("2026-10-20T13:00:00Z") } });
     expect(seat.trip.endsAt.getTime()).toBeGreaterThan(seat.trip.startsAt.getTime());
-    const copy = anOfflineManifestEnvelope({ snapshot: { manifests: [] } });
-    expect(copy.snapshot.manifests).toEqual([]);
+    const copy = anOfflineManifestEnvelope({ snapshot: { snapshotId: "other-copy" } });
+    expect(copy.snapshot.snapshotId).toBe("other-copy");
     expect(copy.snapshot.shop.slug).toBe(anOfflineManifestEnvelope().snapshot.shop.slug);
     expect([copy.events, copy.checklistEvents, copy.arrivalEvents]).toEqual([[], [], []]);
     expect(aShop({ slug: "blue-mantis" }).slug).toBe("blue-mantis");

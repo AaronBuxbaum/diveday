@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { GearItemDetail } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -81,13 +82,13 @@ export function UnitSummary({
           <FieldGrid as="form" action={updateGearItemAction} columns={2}>
             <input type="hidden" name="gearItemId" value={item.id} />
             <Field label={t("gear.form.kind")}>
-              <select name="kind" className={controlClass} defaultValue={item.kind}>
+              <Select name="kind" className={controlClass} defaultValue={item.kind}>
                 {GEAR_KIND_ORDER.map((option) => (
                   <option key={option} value={option}>
                     {gearItemKindLabel(t, option)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("gear.form.label")} hint={t("gear.form.labelHint")}>
               <input

@@ -10,7 +10,7 @@ import type { AppDb } from "@/db/client";
 import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { personClashesByTrip } from "@/db/people/person-clashes";
-import { flySafeToldUncorrected } from "@/db/safety/fly-safe-correction";
+import { flySafeToldUncorrected } from "@/db/safety/fly-safe-told";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { tripBlowoutCause } from "@/db/trips/blowouts";
 import {
@@ -86,46 +86,25 @@ function awayOnAnyDay(
   return [...new Set(onADay.map((block) => block.personId))];
 }
 
-// length-ok: over the limit when the rule was set
-export async function getTripOverview(
+async function readOverviewWave(
   db: AppDb,
   {
     shop,
-    tripId,
+    trip,
     actorPersonId,
-    now = nowDate(),
-    sharedReads,
+    now,
+    shared,
+    pulseNeeded,
   }: {
     shop: TripOverviewShop;
-    tripId: string;
+    trip: NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
     actorPersonId: string;
-    now?: Date;
-    /**
-     * The five reads the trip page shares with `getTripGuests`
-     * (`./trip-shared-reads`), when the caller has them in hand or in flight.
-     * Omitted, this reads its own, as the print packet's call does.
-     */
-    sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>;
+    now: Date;
+    shared: TripSharedReads | null | undefined;
+    pulseNeeded: boolean;
   },
 ) {
-  const shared = await sharedReads;
-  // Handed reads that found no departure: the answer is already in.
-  if (sharedReads !== undefined && shared === null) return null;
-  const trip = shared ? shared.trip : await getTripWithBooked(db, shop.id, tripId);
-  if (!trip) return null;
-
-  const cancelled = trip.status === "cancelled";
-  // "Is this trip behind us?" — with the hour of grace every has-it-ended check
-  // carries (the close-out's readiness gate and Today's "home" both add it):
-  // boats run late, and the pulse dying at the scheduled minute told a staffer
-  // watching a boat still out that there was nothing left to watch. A cancelled
-  // departure never sailed at all.
-  const departed = !cancelled && hasReturned(trip.endsAt, now);
-  // The pulse — the state-of-the-boat strip that opens the page — only beats for
-  // a departure that is still ahead: a cancelled or departed trip has no seats to
-  // fill or blockers to clear.
-  const pulseNeeded = !cancelled && !departed;
-
+  const tripId = trip.id;
   // Every read below is one wave. The reads that wait on an answer from it —
   // the crew's ratings and shifts on who is crewing, the off-cadence list on
   // the series and the permission — chain off their own input inside the wave
@@ -254,6 +233,97 @@ export async function getTripOverview(
       ? listCrewMoveTargets(db, shop.id, trip.id, shopDayBounds(trip.startsAt, shop.timezone), now)
       : [],
   ]);
+  return {
+    staff,
+    crewAssignments,
+    requirement,
+    diveSiteList,
+    tripDiveList,
+    siteRequirement,
+    series,
+    scheduleDays,
+    canConfigure,
+    blowoutCalled,
+    diverLanguages,
+    pulseReadiness,
+    pulseWork,
+    pulseCounts,
+    crewEvidence,
+    offCadence,
+    clashes,
+    hullClashes,
+    crewAwayWorking,
+    seatClashes,
+    dockObservations,
+    crewMoveTargets,
+    awayBlocks: await awayBlocksRead,
+  };
+}
+
+export async function getTripOverview(
+  db: AppDb,
+  {
+    shop,
+    tripId,
+    actorPersonId,
+    now = nowDate(),
+    sharedReads,
+  }: {
+    shop: TripOverviewShop;
+    tripId: string;
+    actorPersonId: string;
+    now?: Date;
+    /**
+     * The five reads the trip page shares with `getTripGuests`
+     * (`./trip-shared-reads`), when the caller has them in hand or in flight.
+     * Omitted, this reads its own, as the print packet's call does.
+     */
+    sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>;
+  },
+) {
+  const shared = await sharedReads;
+  // Handed reads that found no departure: the answer is already in.
+  if (sharedReads !== undefined && shared === null) return null;
+  const trip = shared ? shared.trip : await getTripWithBooked(db, shop.id, tripId);
+  if (!trip) return null;
+
+  const cancelled = trip.status === "cancelled";
+  // "Is this trip behind us?" — with the hour of grace every has-it-ended check
+  // carries (the close-out's readiness gate and Today's "home" both add it):
+  // boats run late, and the pulse dying at the scheduled minute told a staffer
+  // watching a boat still out that there was nothing left to watch. A cancelled
+  // departure never sailed at all.
+  const departed = !cancelled && hasReturned(trip.endsAt, now);
+  // The pulse — the state-of-the-boat strip that opens the page — only beats for
+  // a departure that is still ahead: a cancelled or departed trip has no seats to
+  // fill or blockers to clear.
+  const pulseNeeded = !cancelled && !departed;
+
+  const {
+    staff,
+    crewAssignments,
+    requirement,
+    diveSiteList,
+    tripDiveList,
+    siteRequirement,
+    series,
+    scheduleDays,
+    canConfigure,
+    blowoutCalled,
+    diverLanguages,
+    pulseReadiness,
+    pulseWork,
+    pulseCounts,
+    crewEvidence,
+    offCadence,
+    clashes,
+    hullClashes,
+    crewAwayWorking,
+    seatClashes,
+    dockObservations,
+    crewMoveTargets,
+    awayBlocks,
+  } = await readOverviewWave(db, { shop, trip, actorPersonId, now, shared, pulseNeeded });
 
   // Where this departure goes, composed from the dives already loaded above — no
   // second query, and the same answer the public schedule card gives.
@@ -265,7 +335,7 @@ export async function getTripOverview(
   );
 
   const awayPersonIds = awayOnAnyDay(
-    await awayBlocksRead,
+    awayBlocks,
     scheduleDays.length ? scheduleDays : [trip],
     shop.timezone,
   );

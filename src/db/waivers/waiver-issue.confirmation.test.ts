@@ -13,7 +13,7 @@ import {
   openJoinSignStep,
   resendConfirmationWithWaiver,
   settleJoinWaiverDelivery,
-} from "./waiver-issue";
+} from "./waiver-join-send";
 import {
   getDiverWaiverChannelStates,
   getDiverWaiverRequestStatus,

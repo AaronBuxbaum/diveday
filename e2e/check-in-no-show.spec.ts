@@ -5,19 +5,15 @@ import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
   counterPath,
-  createTrip,
   daysFromNow,
   e2eNow,
-  HELD_SEND_TIMEOUT_MS,
-  openAddAGuest,
   openCounterFor,
-  openPaperWaiverForm,
   publicTripUrl,
-  seatFromRoster,
-  seededTripId,
 } from "./helpers";
 import { guestAction, openGuestMenu, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { createTrip, openAddAGuest, seatFromRoster, seededTripId } from "./trip-page-helpers";
+import { HELD_SEND_TIMEOUT_MS, openPaperWaiverForm } from "./waiver-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");

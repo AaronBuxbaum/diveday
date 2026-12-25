@@ -5,7 +5,8 @@ import { bookings } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { listShopFlySafeFollowUps, recordFlySafeTold } from "./fly-safe-correction";
+import { listShopFlySafeFollowUps } from "./fly-safe-follow-ups";
+import { recordFlySafeTold } from "./fly-safe-told";
 
 const ctx = fileScopedShopContext();
 

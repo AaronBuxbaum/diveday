@@ -34,8 +34,8 @@ vi.mock("@/features/boarding/offline", () => ({
   subscribeOfflineManifestChanges: vi.fn(() => () => {}),
   syncOfflineManifest: vi.fn(),
 }));
-vi.mock("@/lib/boarding/offline-manifests", async (original) => ({
-  ...(await original<typeof import("@/lib/boarding/offline-manifests")>()),
+vi.mock("@/lib/boarding/offline-manifest-identity", async (original) => ({
+  ...(await original<typeof import("@/lib/boarding/offline-manifest-identity")>()),
   fetchOfflineManifestIdentity: vi.fn(() =>
     new Promise<string | null>((resolve) => (identity.resolver = resolve)).then((shopSlug) =>
       shopSlug ? { shopSlug } : null,
@@ -85,13 +85,7 @@ function withDiscardedNote(tripId: string, shopSlug: string, reference: string) 
 function RootList() {
   const saved = useSavedManifest(t);
   return (
-    <OfflineManifestList
-      t={t}
-      shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-      list={saved.list}
-      message={saved.message}
-      discardNotice={null}
-    />
+    <OfflineManifestList t={t} list={saved.list} message={saved.message} discardNotice={null} />
   );
 }
 

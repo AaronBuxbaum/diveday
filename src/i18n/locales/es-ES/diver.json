@@ -4325,11 +4325,6 @@
       "extFound": "Encontró a {name} con el número de tarjeta {number}",
       "matched": "PADI muestra esta certificación. Marcada como certificada."
     },
-    "diveProfile": {
-      "stop": "Parada de seguridad · {minutes} min",
-      "max": "Máx. {depth}",
-      "minutes": "minutos"
-    },
     "seatPick": {
       "fare": "95,00 US$ × 1 buceador",
       "total": "95,00 US$"
@@ -4387,6 +4382,7 @@
     "bodySaved": "Algo salió mal al cargar esta página. Nada de lo que ya guardaste se perdió. Toca para intentarlo de nuevo.",
     "bodyDone": "Nada de lo que ya hiciste se perdió.",
     "bodyBooked": "No se reservó nada.",
+    "bodyUnsaved": "Hubo un problema en esta pantalla. Puede que tu último cambio no se haya guardado. Toca para intentarlo de nuevo.",
     "tryAgain": "Intentar de nuevo"
   },
   "notFound": {
@@ -5555,6 +5551,22 @@
       "seas": "Oleaje {feet} ft",
       "water": "Agua {degrees}°F",
       "footer": "Cifras, no un veredicto"
+    },
+    "site": {
+      "headline": "Quién reservó, quién está listo y quién está a bordo. Una sola respuesta, todo el día.",
+      "facets": "Reservas · Exenciones · Certificaciones · Preparación · El barco"
+    },
+    "schedule": {
+      "alt": "El calendario de un centro de buceo en DiveDay.",
+      "title": "Calendario de buceo"
+    },
+    "conditions": {
+      "alt": "El último informe del agua de un centro de buceo en DiveDay.",
+      "title": "Reporte de la mañana",
+      "siteNotNamed": "Sitio sin nombre",
+      "visibility": "Visibilidad {value}",
+      "current": "Corriente {value}",
+      "seen": "Visto: {species}"
     }
   }
 }

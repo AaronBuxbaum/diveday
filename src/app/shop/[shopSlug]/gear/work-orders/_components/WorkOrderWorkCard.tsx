@@ -12,6 +12,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { WorkOrderDetail } from "@/features/gear/work-order-reads";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -192,11 +193,11 @@ function PieceCare({
               <input type="hidden" name={`care.${n}.kind`} value={careKind} />
               <input type="hidden" name={`care.${n}.customerGearItemId`} value={piece.id ?? ""} />
               <Field label={careLabel} htmlFor={`care-${n}-result`}>
-                <select id={`care-${n}-result`} name={`care.${n}.result`} className={controlClass}>
+                <Select id={`care-${n}-result`} name={`care.${n}.result`} className={controlClass}>
                   <option value="">{t("workOrders.work.notDone")}</option>
                   <option value="passed">{t("workOrders.work.passed")}</option>
                   <option value="failed">{t("workOrders.work.failed")}</option>
-                </select>
+                </Select>
               </Field>
               {runsClock ? (
                 <Field

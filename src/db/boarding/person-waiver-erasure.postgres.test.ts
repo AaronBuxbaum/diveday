@@ -9,7 +9,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
+import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-person-send";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
 import type { NotificationProvider } from "@/lib/messages/notifications";

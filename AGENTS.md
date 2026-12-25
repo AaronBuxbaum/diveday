@@ -2,7 +2,7 @@
 
 Delight-first dive shop operations: **bookings, waivers, cert checks, trip prep, boat manifests**.
 We win on experience; AI agents are the developers. This file, `.claude/rules/`, `docs/`, scripts
-and tests are the provider-neutral source of truth; each rule's full text:
+and tests are the provider-neutral source of truth; what a line here leaves out:
 [docs/agents/working-rules.md](docs/agents/working-rules.md).
 
 ## Read first

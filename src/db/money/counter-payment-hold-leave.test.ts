@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drainHeldQueueRows } from "@/db/messages/held-sends";
 import { activityEvents, orders, peopleWithRemoved, shops } from "@/db/schema";
@@ -27,17 +27,23 @@ import { commitCounterPaymentHold, holdCounterPayment } from "./counter-payment-
  * `counter-payment-hold.test.ts`'s.
  */
 
-const marked = vi.fn(async () => ({ status: "paid" as const }));
-// db-mock-ok: there when the rule was set
-vi.mock("./stripe-providers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./stripe-providers")>();
-  return {
-    ...actual,
-    invoicingProviderFromEnvironment: vi.fn(() => ({ markInvoicePaidOutOfBand: marked })),
-  };
+const stripe = vi.fn<typeof fetch>(async (url) => {
+  if (!/\/invoices\/in_leave_[^/]+\/pay$/.test(String(url))) {
+    throw new Error(`unexpected Stripe call: ${String(url)}`);
+  }
+  return Response.json({ id: "in_leave", status: "paid" });
 });
 
-beforeEach(() => marked.mockClear());
+beforeEach(() => {
+  stripe.mockClear();
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_leave");
+  vi.stubGlobal("fetch", stripe);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 // A fresh database per test: money, and its subject takes row locks.
 async function fixture(options: { demo?: boolean } = {}) {
@@ -118,7 +124,7 @@ describe("a counter payment hold the screen left", () => {
       amountPaidCents: 34_000,
       paidAt: TAP,
     });
-    expect(marked).toHaveBeenCalledOnce();
+    expect(stripe).toHaveBeenCalledOnce();
     expect(await linesOf(db, order.id)).toEqual([{ code: "order_paid_cash", actor: staff }]);
     // Committed once: the sweep finds nothing left.
     expect(await heldRows(db, { id: held.id })).toHaveLength(0);
@@ -167,7 +173,7 @@ describe("a counter payment hold the screen left", () => {
     expect(await commitCounterPaymentHold(db, { shopId, heldId: held.id })).toEqual({
       status: "gone",
     });
-    expect(marked).toHaveBeenCalledOnce();
+    expect(stripe).toHaveBeenCalledOnce();
   });
 });
 

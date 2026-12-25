@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getReadyPageData } from "@/features/boarding/ready";
 import { liveSeat } from "@/test/ready-page";
 import "@/test/fake-next-server";
 import {
@@ -16,12 +17,11 @@ import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getCourseFormsForBooking } from "@/db/training/course-forms";
+import { getCourseFormsForBooking } from "@/db/training/course-forms-enrollment";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { shopClock } from "@/features/day/shop-clock";
@@ -274,7 +274,7 @@ async function readinessLinkForParty(plain: AppDb, shopId: string, size: number)
 async function readyPageReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
   if (!capability) throw new Error("the readiness link did not verify");
-  const data = liveSeat(await getReadyPageData(db, capability.bookingId));
+  const data = liveSeat(await getReadyPageData(db, capability));
   await Promise.all([
     issuePartySeatClaims(db, { shopId: data.shop.id, leadBookingId: capability.bookingId }),
     getShopBySlug(db, data.shop.slug),

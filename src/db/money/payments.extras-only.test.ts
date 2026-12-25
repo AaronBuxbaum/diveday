@@ -30,7 +30,6 @@ import {
   tripRequirements,
   tripsWithDeleted,
 } from "@/db/schema";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { entriesOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
@@ -39,6 +38,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -192,7 +192,7 @@ async function handMark(
 const payment = () => getBookingPayment(ctx.db, ctx.shop.id, seat);
 
 async function paymentBlockers() {
-  const detail = await getBookingReadinessDetail(ctx.db, seat);
+  const detail = await getBookingReadinessDetail(ctx.db, ctx.shop.id, seat);
   if (!detail) throw new Error("no readiness");
   return detail.readiness.blockers
     .map((blocker) => blocker.code)
@@ -312,7 +312,7 @@ describe("a seat that paid only for an extra", () => {
 
   it("tells the diver the fare is unpaid, and offers what is left of it", async () => {
     await payOnline(await invoice({ e_learning_fee: E_LEARNING }));
-    const page = liveSeat(await getReadyPageData(ctx.db, seat));
+    const page = liveSeat(await readyPageOf(ctx.db, seat));
     expect(page.paymentSettled).toBe(false);
     expect(page.payableBalanceCents).toBe(TUITION);
     expect(page.depositBalanceCents).toBe(TUITION);

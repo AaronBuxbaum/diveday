@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -16,6 +16,7 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { handoffHref } from "@/features/bookings/booking-handoff/rules";
 import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
 import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/certifications/dive-declaration";
+import { toEmail } from "@/lib/people/email";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
@@ -25,7 +26,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string, missing: 
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())));
+    .where(and(eq(people.shopId, shopId), eq(people.email, toEmail(email))));
   if (!person) throw new FactRefused(missing, 404);
   return person;
 }
@@ -131,7 +132,7 @@ export async function handADiverTheNextDeparture(
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(eq(people.shopId, shop.id), eq(people.email, email.toLowerCase()), seatNotCancelled))
+    .where(and(eq(people.shopId, shop.id), eq(people.email, toEmail(email)), seatNotCancelled))
     .orderBy(desc(tripsWithDeleted.startsAt))
     .limit(1);
   if (!own) throw new FactRefused("booking_not_found", 404);

@@ -32,9 +32,7 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  *   `out` or `dismiss` as a hyphen-separated word) runs on `--ease-in-soft`, and an exit written
  *   as the `animation-name:` longhand is refused.
  *
- * A line that genuinely means the refused form says `diveday:allow-<rule>: <why>` on the line or
- * the line above (tinted-ink, type-ramp, exit-curves). `--only <rule>` runs one rule; `--report
- * <rule> [prefix]` prints what that rule sees.
+ * `--only <rule>` runs one rule; `--report <rule> [prefix]` prints what that rule sees.
  *
  * @guard styles
  * @rule surfaces
@@ -73,10 +71,6 @@ function findAll(sources, holds, find) {
     if (hits.length > 0) details.set(file, hits);
   }
   return details;
-}
-
-function exemptLine(lines, index, marker) {
-  return marker.test(lines[index]) || (index > 0 && marker.test(lines[index - 1]));
 }
 
 const TOKEN_ROOTS = ["src/app", "src/components", "src/features"];
@@ -216,7 +210,6 @@ export async function scanTree(root = ROOT) {
 }
 
 const HUES = ["primary", "success", "warning", "danger", "info", "accent"];
-const ALLOW_TINTED_INK = /diveday:allow-tinted-ink/;
 
 /** `bg-success/10` with `text-success` or `text-success-strong`, at any opacity. */
 const TINTS = new Map(
@@ -252,7 +245,6 @@ export function findTintedInk(source) {
   const lines = source.split("\n");
   const found = [];
   lines.forEach((line, index) => {
-    if (exemptLine(lines, index, ALLOW_TINTED_INK)) return;
     for (const hue of HUES) {
       if (matchesTintedInk(hue, line)) found.push({ line: index + 1, text: line.trim() });
     }
@@ -269,13 +261,11 @@ const RAMP_MODULE = path.join("src", "components", "ui", "typography.ts");
  */
 const RAMP_PATTERN =
   /(?<![-:\w])(?:text-(?:lg|xl|2xl|3xl|4xl)(?:[^"'`\n]{0,40}?(?<![-:\w])font-(?:semibold|bold))|font-(?:semibold|bold)(?:[^"'`\n]{0,40}?(?<![-:\w])text-(?:lg|xl|2xl|3xl|4xl)))\b/g;
-const ALLOW_TYPE_RAMP = /diveday:allow-type-ramp:/;
 
 export function findRampSpellings(source) {
   const lines = source.split("\n");
   const found = [];
   for (const [index, line] of lines.entries()) {
-    if (exemptLine(lines, index, ALLOW_TYPE_RAMP)) continue;
     for (const match of line.matchAll(RAMP_PATTERN)) {
       found.push({ line: index + 1, text: match[0] });
     }
@@ -378,7 +368,6 @@ export async function physicalUtilitiesInTree(roots, listDirectory, readText) {
 
 const STYLESHEET = "src/app/globals.css";
 const EXIT_CURVE = "var(--ease-in-soft)";
-const ALLOW_EXIT_CURVE = /diveday:allow-exit-curve/;
 
 /** `slide-out-right` and `toast-dismiss` are exits; `board-menu-in` and `fade-in` are not. */
 export function isExitName(name) {
@@ -398,7 +387,6 @@ export function findExitAnimations(css) {
     if (trimmed.endsWith("{") && !trimmed.startsWith("@keyframes")) {
       selector = trimmed.slice(0, -1).trim();
     }
-    const exempt = exemptLine(lines, index, ALLOW_EXIT_CURVE);
     const longhand = trimmed.match(/^animation-name:\s*([^;]+);/);
     if (longhand && isExitName(longhand[1])) {
       found.push({
@@ -406,8 +394,7 @@ export function findExitAnimations(css) {
         name: longhand[1].trim(),
         declaration: trimmed,
         shape: "longhand",
-        ok: exempt,
-        exempt,
+        ok: false,
       });
       return;
     }
@@ -423,8 +410,7 @@ export function findExitAnimations(css) {
       selector,
       declaration: trimmed,
       shape: "shorthand",
-      ok: exempt || value.includes(EXIT_CURVE),
-      exempt,
+      ok: value.includes(EXIT_CURVE),
     });
   });
   return found;
@@ -456,7 +442,7 @@ export const RULES = [
     holds: (file) => under(["src"])(file) && isSourceFile(file) && !BOAT_MODE_FILES.has(file),
     find: (source) => findTintedInk(source),
     heading: "Coloured ink on a translucent fill of its own hue",
-    fix: "Use the opaque `bg-<hue>-tint` token instead of `bg-<hue>/N`, or reach for `Badge` — a translucent fill contrasts against whatever is behind the element, not against `--surface`, which is the only background the palette's ratios were computed for (docs/design/forms-and-controls.md). A line that genuinely means the translucent form says `diveday:allow-tinted-ink: <why>`.",
+    fix: "Use the opaque `bg-<hue>-tint` token instead of `bg-<hue>/N`, or reach for `Badge` — a translucent fill contrasts against whatever is behind the element, not against `--surface`, which is the only background the palette's ratios were computed for (docs/design/forms-and-controls.md).",
     clean: "tinted-ink: no coloured text sits on a translucent fill of its own hue",
   },
   {
@@ -464,7 +450,7 @@ export const RULES = [
     holds: holdsRamp,
     find: (source, file) => [...findSectionRungDrift(file, source), ...findRampSpellings(source)],
     heading: "Type-ramp violations",
-    fix: "Headings take a named level from src/components/ui/typography.ts — PAGE_TITLE_CLASS, SHELL_TITLE_CLASS, DISPLAY_TITLE_CLASS, BANNER_TITLE_CLASS, LEAD_TITLE_CLASS, SUB_TITLE_CLASS, SECTION_TITLE_CLASS, ITEM_TITLE_CLASS, or one of the four FIGURE_* levels. A genuinely off-ramp heading says `diveday:allow-type-ramp: <why>` on the line or the line above.",
+    fix: "Headings take a named level from src/components/ui/typography.ts — PAGE_TITLE_CLASS, SHELL_TITLE_CLASS, DISPLAY_TITLE_CLASS, BANNER_TITLE_CLASS, LEAD_TITLE_CLASS, SUB_TITLE_CLASS, SECTION_TITLE_CLASS, ITEM_TITLE_CLASS, or one of the four FIGURE_* levels. A new kind of heading is a new named level there.",
     clean: "type-ramp: the ramp is closed",
   },
   {
@@ -484,7 +470,7 @@ export const RULES = [
     holds: (file) => posix(file) === STYLESHEET,
     find: (css) => findExitCurveViolations(css).map((v) => ({ line: v.line, text: v.declaration })),
     heading: `Exit animations that do not leave on \`${EXIT_CURVE}\``,
-    fix: `An exit on \`var(--ease-out-soft)\` front-loads its travel and reads as a jump, a pause and a hard cut — the arrival curve on a departure (docs/design/principles.md section 5). Use \`${EXIT_CURVE}\`; leave the duration alone. An exit written as \`animation-name:\` splits the keyframe from its curve across two declarations; write the \`animation:\` shorthand. A keyframe that names itself an exit and genuinely is not one says \`diveday:allow-exit-curve: <why>\` on the declaration or the line above it.`,
+    fix: `An exit on \`var(--ease-out-soft)\` front-loads its travel and reads as a jump, a pause and a hard cut — the arrival curve on a departure (docs/design/principles.md section 5). Use \`${EXIT_CURVE}\`; leave the duration alone. An exit written as \`animation-name:\` splits the keyframe from its curve across two declarations; write the \`animation:\` shorthand. A keyframe that is not an exit is not named like one.`,
     clean: `exit-curves: every exit animation in ${STYLESHEET} runs on ${EXIT_CURVE}`,
   },
 ];

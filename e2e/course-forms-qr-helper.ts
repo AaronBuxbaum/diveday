@@ -1,16 +1,14 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
-import { expect } from "./fixtures";
 import {
   bookOpenWaterSession,
-  e2eNow,
   requireCourseForm,
   scheduleCrewedOpenWaterSession,
-  signInAsOwner,
-  signOut,
   writeCourseForm,
-} from "./helpers";
+} from "./course-session-helpers";
+import { expect } from "./fixtures";
+import { e2eNow, signInAsOwner, signOut } from "./helpers";
 import { rosterRow } from "./roster-helpers";
 
 /** Real enrollment and a single visible QR; the returned ready path stays in memory. */
