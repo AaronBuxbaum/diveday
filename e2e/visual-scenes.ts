@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
 import { staffTranslator } from "../src/i18n/staff-messages";

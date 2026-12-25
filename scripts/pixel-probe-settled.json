@@ -6,7 +6,7 @@
       "classes": ["bg-foreground", "rounded-full", "text-surface"],
       "container": "div.leaflet-marker-pane leaflet-pane",
       "reason": "The shop anchor and numbered dive-site clusters are geographic objects positioned by coordinates. Their shared Leaflet marker pane does not make them a row of peer form controls, and their different glyph/count typography distinguishes their roles. This settles only the control-row comparison; target size, focus geometry and marker overlap remain separate findings.",
-      "pointer": "src/components/map/SiteMap.tsx, the comment on geographic marker roles; docs/design/settled-questions.md"
+      "pointer": "src/components/map/site-map-layer.ts, the comment on geographic marker roles; docs/design/settled-questions.md"
     },
     {
       "check": "focus-invisible",

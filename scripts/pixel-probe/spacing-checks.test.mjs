@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { analyzeSnapshot } from "./analyze.mjs";
 import { flagsOf, page } from "./snapshot.fixtures.mjs";

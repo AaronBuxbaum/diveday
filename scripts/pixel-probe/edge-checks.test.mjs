@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { flagsOf, page } from "./snapshot.fixtures.mjs";
 

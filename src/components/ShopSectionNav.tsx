@@ -216,13 +216,12 @@ const tabClass =
  * `data-staff-chrome` lets the live manifest hide it with the bar, because a
  * roll call owns the whole phone.
  */
-// length-ok: over the limit when the rule was set
 export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   const hydratedKey = useHydratedKey();
   const pathname = usePathname() ?? "";
   const tabScrollRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLSpanElement>(null);
-  const [scrollCue, setScrollCue] = useState<"none" | "left" | "right" | "both">("none");
+  const [scrollCue, setScrollCue] = useState<ScrollCue>("none");
   const current = currentStaffSection(pathname, root, gates);
   const tabs = items.filter((item) => isOneOf(STAFF_PHONE_TABS, item.section));
   const rest = items.filter((item) => !isOneOf(STAFF_PHONE_TABS, item.section));
@@ -231,71 +230,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   useLayoutEffect(() => {
     const rail = tabScrollRef.current;
     if (!rail) return;
-
-    const update = () => {
-      // The cue consumes space itself. Measure whether the tabs would fit
-      // without it, or a cue left over from a narrow viewport can create the
-      // very overflow that keeps it visible at a wider one.
-      const cue = scrollCueRef.current;
-      const previousScroll = rail.scrollLeft;
-      if (cue) cue.style.display = "none";
-      const fitsWithoutCue = rail.scrollWidth - rail.clientWidth <= 1;
-      if (cue) {
-        cue.style.removeProperty("display");
-        rail.scrollLeft = previousScroll;
-      }
-      if (fitsWithoutCue) {
-        setScrollCue("none");
-        return;
-      }
-      const maxScroll = rail.scrollWidth - rail.clientWidth;
-      const atStart = rail.scrollLeft <= 1;
-      const atEnd = rail.scrollLeft >= maxScroll - 1;
-      setScrollCue(maxScroll <= 1 ? "none" : atStart ? "right" : atEnd ? "left" : "both");
-    };
-    let frame = 0;
-    const scheduleUpdate = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    update();
-    // A resize, a text-size change or the cue arriving can move a focused tab
-    // past the rail's edge after its own focus scrolled it in. Only a
-    // size change does this, so a swipe through the rail is never pulled back.
-    const keepFocusedTabWhole = () => {
-      const focused = document.activeElement;
-      if (focused instanceof HTMLElement && focused !== rail && rail.contains(focused)) {
-        focused.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }
-    };
-    rail.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    const resizeObserver =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(() => {
-            keepFocusedTabWhole();
-            scheduleUpdate();
-          });
-    resizeObserver?.observe(rail);
-    for (const item of rail.querySelectorAll<HTMLElement>("a, a > span")) {
-      resizeObserver?.observe(item);
-    }
-    const fontObserver =
-      typeof MutationObserver === "undefined" ? null : new MutationObserver(scheduleUpdate);
-    fontObserver?.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["style", "class"],
-    });
-    document.fonts?.addEventListener("loadingdone", scheduleUpdate);
-    return () => {
-      cancelAnimationFrame(frame);
-      rail.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      resizeObserver?.disconnect();
-      fontObserver?.disconnect();
-      document.fonts?.removeEventListener("loadingdone", scheduleUpdate);
-    };
+    return watchTabRail(rail, scrollCueRef, setScrollCue);
   }, [hydratedKey]);
   return (
     <nav
@@ -316,50 +251,17 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
           style={{ flex: `${tabs.length} 1 0%` }}
         >
           <ul className="flex h-full w-max min-w-full items-stretch">
-            {tabs.map((item) => {
-              const active = item.section === current;
-              return (
-                <li key={item.section} className="flex min-w-max flex-1">
-                  <Link
-                    href={staffDestinationHref(root, item.destination)}
-                    // Native focus already scrolls a tab into view; this only
-                    // finishes the job when it stopped short. "nearest" moves
-                    // the rail the least and, unlike "center", never asks for
-                    // an offset the rail cannot reach.
-                    onFocus={(event) =>
-                      event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
-                    }
-                    aria-current={rowAriaCurrent(active, pathname, root, item)}
-                    className={`${tabClass} ${
-                      active ? "font-semibold text-primary" : "font-medium text-muted"
-                    }`}
-                  >
-                    <span className="relative">
-                      <StaffDestinationIcon id={item.destination.id} className="size-6" />
-                      {item.destination.badge ? (
-                        // A dot over the icon's corner: the digit would crowd a
-                        // 64px tab. The sentence follows the name, for a screen
-                        // reader.
-                        <LateBlocked blocked={blocked}>
-                          {() => (
-                            <span
-                              aria-hidden="true"
-                              className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
-                            />
-                          )}
-                        </LateBlocked>
-                      ) : null}
-                    </span>
-                    <span className="whitespace-nowrap">{copy.sections[item.section]}</span>
-                    {item.destination.badge ? (
-                      <LateBlocked blocked={blocked}>
-                        {({ label }) => <span className="sr-only"> {label}</span>}
-                      </LateBlocked>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
+            {tabs.map((item) => (
+              <PhoneTab
+                key={item.section}
+                item={item}
+                active={item.section === current}
+                root={root}
+                pathname={pathname}
+                blocked={blocked}
+                copy={copy}
+              />
+            ))}
           </ul>
         </div>
         {scrollCue !== "none" ? (
@@ -391,6 +293,134 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
       </div>
     </nav>
   );
+}
+
+function PhoneTab({
+  item,
+  active,
+  root,
+  pathname,
+  blocked,
+  copy,
+}: Pick<NavProps, "root" | "blocked" | "copy"> & {
+  item: StaffNavItem;
+  active: boolean;
+  pathname: string;
+}) {
+  return (
+    <li className="flex min-w-max flex-1">
+      <Link
+        href={staffDestinationHref(root, item.destination)}
+        // Native focus already scrolls a tab into view; this only
+        // finishes the job when it stopped short. "nearest" moves
+        // the rail the least and, unlike "center", never asks for
+        // an offset the rail cannot reach.
+        onFocus={(event) =>
+          event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
+        }
+        aria-current={rowAriaCurrent(active, pathname, root, item)}
+        className={`${tabClass} ${
+          active ? "font-semibold text-primary" : "font-medium text-muted"
+        }`}
+      >
+        <span className="relative">
+          <StaffDestinationIcon id={item.destination.id} className="size-6" />
+          {item.destination.badge ? (
+            // A dot over the icon's corner: the digit would crowd a
+            // 64px tab. The sentence follows the name, for a screen
+            // reader.
+            <LateBlocked blocked={blocked}>
+              {() => (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
+                />
+              )}
+            </LateBlocked>
+          ) : null}
+        </span>
+        <span className="whitespace-nowrap">{copy.sections[item.section]}</span>
+        {item.destination.badge ? (
+          <LateBlocked blocked={blocked}>
+            {({ label }) => <span className="sr-only"> {label}</span>}
+          </LateBlocked>
+        ) : null}
+      </Link>
+    </li>
+  );
+}
+
+type ScrollCue = "none" | "left" | "right" | "both";
+
+function watchTabRail(
+  rail: HTMLElement,
+  scrollCueRef: { readonly current: HTMLElement | null },
+  setScrollCue: (cue: ScrollCue) => void,
+) {
+  const update = () => {
+    // The cue consumes space itself. Measure whether the tabs would fit
+    // without it, or a cue left over from a narrow viewport can create the
+    // very overflow that keeps it visible at a wider one.
+    const cue = scrollCueRef.current;
+    const previousScroll = rail.scrollLeft;
+    if (cue) cue.style.display = "none";
+    const fitsWithoutCue = rail.scrollWidth - rail.clientWidth <= 1;
+    if (cue) {
+      cue.style.removeProperty("display");
+      rail.scrollLeft = previousScroll;
+    }
+    if (fitsWithoutCue) {
+      setScrollCue("none");
+      return;
+    }
+    const maxScroll = rail.scrollWidth - rail.clientWidth;
+    const atStart = rail.scrollLeft <= 1;
+    const atEnd = rail.scrollLeft >= maxScroll - 1;
+    setScrollCue(maxScroll <= 1 ? "none" : atStart ? "right" : atEnd ? "left" : "both");
+  };
+  let frame = 0;
+  const scheduleUpdate = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  };
+  update();
+  // A resize, a text-size change or the cue arriving can move a focused tab
+  // past the rail's edge after its own focus scrolled it in. Only a
+  // size change does this, so a swipe through the rail is never pulled back.
+  const keepFocusedTabWhole = () => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused !== rail && rail.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  };
+  rail.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("resize", scheduleUpdate);
+  const resizeObserver =
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(() => {
+          keepFocusedTabWhole();
+          scheduleUpdate();
+        });
+  resizeObserver?.observe(rail);
+  for (const item of rail.querySelectorAll<HTMLElement>("a, a > span")) {
+    resizeObserver?.observe(item);
+  }
+  const fontObserver =
+    typeof MutationObserver === "undefined" ? null : new MutationObserver(scheduleUpdate);
+  fontObserver?.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
+  document.fonts?.addEventListener("loadingdone", scheduleUpdate);
+  return () => {
+    cancelAnimationFrame(frame);
+    rail.removeEventListener("scroll", scheduleUpdate);
+    window.removeEventListener("resize", scheduleUpdate);
+    resizeObserver?.disconnect();
+    fontObserver?.disconnect();
+    document.fonts?.removeEventListener("loadingdone", scheduleUpdate);
+  };
 }
 
 function MoreMenu({
