@@ -599,7 +599,7 @@ describe("crewClashes", () => {
     expect(await crewClashes(db, shop.id, mover.id)).toEqual([]);
     // The cancelled boat's own panel says nothing either — it is not sailing.
     expect(await crewClashes(db, shop.id, host.id)).toEqual([]);
-    await reinstateTrip(db, shop.id, host.id);
+    await reinstateTrip(db, { shopId: shop.id, tripId: host.id, actorPersonId: null });
     expect(await crewClashes(db, shop.id, mover.id)).toHaveLength(1);
     await deleteTrip(db, shop.id, host.id);
     expect(await crewClashes(db, shop.id, mover.id)).toEqual([]);

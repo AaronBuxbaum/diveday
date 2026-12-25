@@ -12,7 +12,7 @@ import {
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
-import { flushUrgentCrewNotices, recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
+import { flushUrgentCrewNotices, recordCrewRunningChange } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSystemTripActivity } from "@/db/platform/operations";
@@ -248,9 +248,10 @@ export async function cancelDeparturesBelowMinimum(
           tripIds: [updated.id],
         });
         // Its crew hear it is off (ADR 20261009-crew-hear-about-their-boats).
-        await recordCrewCalledOff(tx, {
+        await recordCrewRunningChange(tx, {
           shopId: departure.shopId,
           tripIds: [updated.id],
+          change: "called_off",
           actorPersonId: null,
           now,
         });
@@ -314,9 +315,9 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
  */
 export async function reinstateTrip(
   db: AppDb,
-  shopId: string,
-  tripId: string,
+  { shopId, tripId, actorPersonId }: ReinstateTripInput,
 ): Promise<ReinstateTripOutcome> {
+  const now = nowDate();
   return db.transaction(async (tx) => {
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [existing] = await tx
@@ -352,6 +353,7 @@ export async function reinstateTrip(
       .set({
         status: "scheduled",
         cancelledAt: null,
+        backOnUntoldAt: now,
         minimumBookings: null,
         minimumDecisionHours: null,
       })
@@ -367,10 +369,19 @@ export async function reinstateTrip(
       for (const seat of seats) {
         await resetReturnedTripCreditForReopenedBooking(tx, shopId, seat.id);
       }
+      await recordCrewRunningChange(tx, {
+        shopId,
+        tripIds: [tripId],
+        change: "back_on",
+        actorPersonId,
+        now,
+      });
     }
     return trip ? { ok: true, trip } : { ok: false, reason: "not_found" };
   });
 }
+
+type ReinstateTripInput = { shopId: string; tripId: string; actorPersonId: string | null };
 
 /** What {@link reinstateTrip} did: the departure is back, or why it is not. */
 export type ReinstateTripOutcome =

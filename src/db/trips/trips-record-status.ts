@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
+import { recordCrewRunningChange } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
 import { trips, tripsWithDeleted } from "@/db/schema";
 import type { ParticipantTermsPatch } from "@/lib/bookings/participant-terms";
@@ -204,6 +204,7 @@ export async function setTripStatus(
       .set({
         status,
         cancelledAt: now,
+        backOnUntoldAt: null,
       })
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
@@ -217,9 +218,10 @@ export async function setTripStatus(
       // The crew hear it was called off (ADR 20261009-crew-hear-about-their-boats);
       // the caller tells them once this commits (`flushUrgentCrewNotices`).
       if (before?.status === "scheduled") {
-        await recordCrewCalledOff(tx, {
+        await recordCrewRunningChange(tx, {
           shopId,
           tripIds: [tripId],
+          change: "called_off",
           actorPersonId: actorPersonId ?? null,
           now,
         });

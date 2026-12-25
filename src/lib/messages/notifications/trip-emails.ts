@@ -55,7 +55,23 @@ export function tripConditionsHoldEmail(input: TripConditionsHoldEmailInput): No
   };
 }
 
-export function tripGoingEmail(input: TripConditionsHoldEmailInput): NotificationEmail {
+const RUNNING_WORDS = {
+  going: {
+    subject: "notifications.tripGoing.subject",
+    body: "notifications.tripGoing.body",
+    seeTrip: "notifications.tripGoing.seeTrip",
+  },
+  backOn: {
+    subject: "notifications.tripBackOn.subject",
+    body: "notifications.tripBackOn.body",
+    seeTrip: "notifications.tripBackOn.seeTrip",
+  },
+} as const;
+
+function tripRunningEmail(
+  words: (typeof RUNNING_WORDS)[keyof typeof RUNNING_WORDS],
+  input: TripConditionsHoldEmailInput,
+): NotificationEmail {
   const t = diverTranslator(input.locale);
   const greeting = notificationGreeting(t, input.diverName);
   const facts = {
@@ -63,18 +79,26 @@ export function tripGoingEmail(input: TripConditionsHoldEmailInput): Notificatio
     date: formatShortDate(input.startsAt, input.locale, input.timezone),
     time: formatTimeTz(input.startsAt, input.locale, input.timezone),
   };
-  const body = t("notifications.tripGoing.body", facts);
-  const bodyHtml = t("notifications.tripGoing.body", {
+  const body = t(words.body, facts);
+  const bodyHtml = t(words.body, {
     tripTitle: `<strong>${escapeHtml(input.tripTitle)}</strong>`,
     date: escapeHtml(facts.date),
     time: escapeHtml(facts.time),
   });
-  const seeTrip = t("notifications.tripGoing.seeTrip");
+  const seeTrip = t(words.seeTrip);
   return {
-    subject: t("notifications.tripGoing.subject", { tripTitle: input.tripTitle }),
+    subject: t(words.subject, { tripTitle: input.tripTitle }),
     text: `${greeting.text}\n\n${body}\n\n${seeTrip}:\n${input.tripUrl}\n`,
     html: `<p>${greeting.html}</p><p>${bodyHtml}</p>${emailButton(input.tripUrl, seeTrip)}`,
   };
+}
+
+export function tripGoingEmail(input: TripConditionsHoldEmailInput): NotificationEmail {
+  return tripRunningEmail(RUNNING_WORDS.going, input);
+}
+
+export function tripBackOnEmail(input: TripConditionsHoldEmailInput): NotificationEmail {
+  return tripRunningEmail(RUNNING_WORDS.backOn, input);
 }
 
 export type TripMinimumNotMetEmailInput = {
