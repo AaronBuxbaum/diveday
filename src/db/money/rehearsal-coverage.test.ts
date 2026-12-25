@@ -1,17 +1,18 @@
 // source-read-ok: a new sender or outward read of trips has no test until someone writes one, so the walk finds it in the source; the last section runs a real rehearsal.
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { notificationHeldForRehearsal } from "@/db/demo/rehearsal-holds";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { loadShopExportBundleInput } from "@/db/export";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { loadShopExportCounts } from "@/db/export/counts";
+import { DIVER_EXPORT_FILES } from "@/db/export/diver-files";
+import { SHOP_EXPORT_FILES } from "@/db/export/shop-files";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   bookings,
+  buddyTeamMembers,
   divePackageEntitlements,
   executedDives,
   gearItems,
@@ -26,9 +27,17 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { tripExistsForShop } from "@/db/trips/trips-record-reads";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { rehearsalExportColumns } from "@/lib/demo/rehearsal-export";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  DEPARTURE_ROWS,
+  openRehearsalQuestions,
+  productFiles,
+  readSource,
+  readsThatForgetRehearsals,
+} from "@/test/rehearsal-reads";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { upsertShopStripeAccount } from "./stripe-accounts";
 
@@ -39,10 +48,9 @@ import { upsertShopStripeAccount } from "./stripe-accounts";
  * integrations, and never charges money. This file is the ADR's list, kept
  * true in four ways:
  *
- * 1. **Outward reads.** Every read of `trips` in a module whose answer leaves
- *    the shop's staff screens — the reports, the public site's reads, the
- *    staff calendar feed — carries `notRehearsal()`, or names the table
- *    through `includingRehearsals()`.
+ * 1. **Outward reads.** Every read of a departure, or of a table with a key to
+ *    one or to a seat on one, in a folder whose answers leave the staff screens
+ *    carries `notRehearsal()`, or says why not through `includingRehearsals()`.
  * 2. **Gates.** Each chokepoint still holds the line that makes it one.
  * 3. **Senders.** Every file that can hand a message to a provider is named
  *    here with the reason a rehearsal's message never leaves through it. A new
@@ -51,69 +59,16 @@ import { upsertShopStripeAccount } from "./stripe-accounts";
  *    doors that matter.
  */
 
-const ROOT = process.cwd();
-const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
-
-/** Modules whose answers leave the staff screens. */
-const OUTWARD_MODULES = [
-  // Reports and the numbers DiveDay itself reads.
-  "src/features/reports/reporting/store.ts",
-  "src/features/reports/report-lines/store.ts",
-  "src/features/reports/founder-metrics.ts",
-  "src/features/reports/weekly-digest/digest.ts",
-  "src/features/reports/season-scale.ts",
-  // The public site.
-  "src/db/sites/dive-sites.ts",
-  "src/features/sites/trip-sightings.ts",
-  "src/features/sites/month-sightings/store.ts",
-  // The staff calendar feed, which leaves for someone's phone calendar.
-  "src/features/crew-and-boats/calendar-sync/feed-trips.ts",
-] as const;
-
-const ANCHOR = /\.(?:from|(?:inner|left)Join)\(\s*(?:\w+\()*trips(?:WithDeleted)?\b/g;
-const FILTERED = /notRehearsal\(trips(?:WithDeleted)?\)/;
-const INCLUDED = /includingRehearsals\(/;
-
-/**
- * Named predicates that carry the filter for a whole function's reads, so each
- * query need not repeat it: the month report's `inWindow`. Every definition of
- * one in the file must itself contain `notRehearsal()`.
- */
-const CARRIERS: Record<string, readonly string[]> = {
-  "src/features/reports/reporting/store.ts": ["inWindow"],
-  "src/features/reports/season-scale.ts": ["seatIsLive"],
-};
-
-/** Definitions of `name` in `source` (`const name = and(` … `);`) that leave rehearsals in. */
-function carriersWithoutFilter(source: string, name: string): number[] {
-  const lines = source.split("\n");
-  return lines.flatMap((line, index) => {
-    if (!line.includes(`const ${name} = and(`)) return [];
-    const end = lines.findIndex((next, at) => at >= index && /\);\s*$/.test(next));
-    return lines
-      .slice(index, end + 1)
-      .join("\n")
-      .match(FILTERED)
-      ? []
-      : [index + 1];
-  });
-}
-
-/** Reads of `trips` in `source` that carry neither the filter nor `includingRehearsals()`. */
-function unguardedRehearsalReads(source: string, carriers: readonly string[] = []): number[] {
-  const lines = source.split("\n");
-  const anchors = [...source.matchAll(ANCHOR)].map((match) => ({
-    index: source.slice(0, match.index).split("\n").length - 1,
-    included: INCLUDED.test(match[0]),
-  }));
-  return anchors.flatMap(({ index, included }, position) => {
-    // To the next anchor, so one query is never covered by its neighbour's filter.
-    const end = Math.min(index + 60, anchors[position + 1]?.index ?? lines.length);
-    const window = lines.slice(index, end).join("\n");
-    const carried = carriers.some((name) => new RegExp(`\\b${name}\\b`).test(window));
-    return FILTERED.test(window) || included || carried ? [] : [index + 1];
-  });
-}
+/** Folders, and the odd file, whose answers leave the staff screens. */
+const OUTWARD_PLACES = [
+  "src/features/reports",
+  "src/features/public-site",
+  "src/features/sites",
+  "src/db/sites",
+  "src/features/boarding/safety-record.ts",
+  "src/features/crew-and-boats/calendar-sync",
+  "src/features/money/order-export.ts",
+];
 
 /** Chokepoints, and the line in each that makes it one. */
 const GATES: { file: string; holds: string; times?: number; why: string }[] = [
@@ -299,6 +254,10 @@ const SENDERS: Record<string, string> = {
     "the SMS/WhatsApp primitive; its callers are listed here",
   "src/lib/messages/notifications/web-push.ts":
     "the push primitive; its one caller is push-subscriptions",
+  "src/lib/messages/notifications/index.ts": "hands on what the chokepoint let through",
+  "src/lib/messages/notifications/missing-diver-text.ts":
+    "texts the owners `missing-diver-alerts.ts` names, which refuses a rehearsal's report",
+  "src/db/messages/sms-opt-outs.ts": "wraps the text provider; its callers are listed here",
   "src/db/messages/notifications/send.ts": "the chokepoint itself",
   "src/db/messages/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
   "src/db/messages/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,
@@ -308,8 +267,6 @@ const SENDERS: Record<string, string> = {
     "the candidate scan carries `notRehearsal()`, so no email or push",
   "src/db/boarding/manifest-events.ts":
     "calls `pushManifestChanged`, which reads with `notRehearsal()`",
-  "src/features/messages/reminders.ts":
-    "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/features/messages/reminder-delivery.ts":
     "delivers only the candidates `reminders.ts` scanned with `notRehearsal()`, and passes the chokepoint",
   "src/db/safety/fly-safe-correction.ts":
@@ -341,7 +298,6 @@ const SENDERS: Record<string, string> = {
   "src/features/bookings/find-my-booking.ts": HELD_AT_CHOKEPOINT,
   "src/features/bookings/your-days.ts": HELD_AT_CHOKEPOINT,
   "src/features/boarding/readiness-link-rescue.ts": HELD_AT_CHOKEPOINT,
-  "src/db/trip-invitations.ts": HELD_AT_CHOKEPOINT,
   "src/features/waivers/signed-release-copy.ts": HELD_AT_CHOKEPOINT,
   "src/features/waivers/waiver-guardian-copy.ts": HELD_AT_CHOKEPOINT,
   "src/features/money/party-payment-receipt.ts":
@@ -349,8 +305,6 @@ const SENDERS: Record<string, string> = {
   "src/features/bookings/seat-already-held.ts": HELD_AT_CHOKEPOINT,
   "src/db/boarding/missing-diver-alerts.ts":
     "refuses a rehearsal's report itself, before any email or push; the email is also held at the chokepoint",
-  "src/app/s/[shopSlug]/trips/[id]/actions.ts":
-    "the public trip page, which a rehearsal never reaches",
   "src/app/s/[shopSlug]/trips/[id]/send-join-mail.ts": HELD_AT_CHOKEPOINT,
   "src/db/trips/departure-notes.ts": "its departure read carries `notRehearsal()`, so no note goes",
   "src/features/bookings/move-ask-alerts.ts":
@@ -361,14 +315,15 @@ const SENDERS: Record<string, string> = {
     "its sales read carries `notRehearsal()`, so a practice run's seats email nobody",
   "src/features/day/lost-items/store.ts":
     "its tell reads the departure with `notRehearsal()`, so nobody is told",
-  "src/db/trips/trip-rescheduled.ts":
-    "its hold and its send read the departure with `notRehearsal()`, so no email or text",
   "src/db/trips/trip-rescheduled-seat.ts":
     "only `trip-rescheduled.ts` tells a seat, from a departure it read with `notRehearsal()`",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",
   "src/features/messages/sms-webhook/cancel-by-text.ts":
     "its seat read carries `notRehearsal()`, so a practice run's seat gets no link; the email is also held at the chokepoint",
+  "src/features/messages/sms-webhook/late-answer.ts":
+    "undecided: a diver who texts LATE about a rehearsal seat is answered",
+  "src/app/shop/[shopSlug]/settings/whatsapp/actions.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/messages/desk-pings.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/money/stripe-restricted.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/safety/shore-alert-tokens.ts": NOT_ABOUT_A_DEPARTURE,
@@ -394,49 +349,139 @@ const SENDERS: Record<string, string> = {
   "src/app/shop/[shopSlug]/reports/bookkeeper-actions.ts": NOT_ABOUT_A_DEPARTURE,
 };
 
+const KEPT_AS_EVIDENCE = "evidence, kept with its trip and seat ids blanked (`withoutRehearsals`)";
+const NAMES_WHAT_LEFT =
+  "undecided: the export keeps a boat snag, card, person or recovery event that names a rehearsal or its seat";
+/** Bundle files that name a departure and carry no `trip_id` or `booking_id` to drop a row by. */
+const DROPPED_ANOTHER_WAY: Record<string, string> = {
+  "waiver_records.csv": KEPT_AS_EVIDENCE,
+  "course_form_records.csv": KEPT_AS_EVIDENCE,
+  "roll_call_events.csv": KEPT_AS_EVIDENCE,
+  "buddy_teams.csv": "the diver's read carries `notRehearsal()`",
+  "interests.csv": "a rehearsal takes no wait list",
+  "shop.csv": "a pick is a public departure, and a rehearsal is private",
+  "people.csv": NAMES_WHAT_LEFT,
+  "cards.csv": NAMES_WHAT_LEFT,
+  "boat_snags.csv": NAMES_WHAT_LEFT,
+  "disruption_recovery_events.csv": NAMES_WHAT_LEFT,
+};
+
 const SENDER_CALL =
   /\b(?:sendNotification|sendNotificationBatch|sendAndRecordNotification|sendCourtesyMessage|sendWebPush|pushManifestChanged)\(/;
+/** A provider called directly; an AWS client's `send` takes a `new …Command`. */
+const PROVIDER_CALL = /\.(?:send|sendBatch|sendText)\((?!\s*new\b)/;
 
-function sourceFiles(directory: string): string[] {
-  return readdirSync(path.join(ROOT, directory), { withFileTypes: true }).flatMap((entry) => {
-    const relative = path.posix.join(directory, entry.name);
-    if (entry.isDirectory()) return sourceFiles(relative);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [relative] : [];
-  });
-}
+const NAMES_A_DEPARTURE =
+  /^(?:trip_title|(?:trip|departure)_starts_at|(?:\w+_)?(?:trip|booking)_id)$/;
+
+/** Where a rehearsal counts, or is answered, and the ADR does not say whether it should. */
+const NOT_DECIDED = [
+  "a diver who texts LATE about a rehearsal seat is answered",
+  "the export keeps a boat snag, card, person or recovery event that names a rehearsal or its seat",
+  "the owner's medical review figures count a release signed on a rehearsal seat",
+];
 
 describe("rehearsal coverage: the static walk", () => {
-  it("finds a read that forgets the filter", () => {
-    const forgot = [
-      "db",
-      "  .select()",
-      "  .from(trips)",
-      "  .where(eq(trips.shopId, shopId));",
-    ].join("\n");
-    expect(unguardedRehearsalReads(forgot)).toEqual([3]);
-    const remembered = forgot.replace(
-      "eq(trips.shopId, shopId)",
-      "and(eq(trips.shopId, shopId), notRehearsal(trips))",
-    );
-    expect(unguardedRehearsalReads(remembered)).toEqual([]);
+  const schemaImport =
+    'import { bookings, seatMarks, shops, trips, tripsWithDeleted } from "@/db/schema";\n';
+  it.each([
+    ["no filter", "db.select().from(trips).where(eq(trips.shopId, shopId))"],
+    ["a seat table alone", "db.select().from(bookings)"],
+    ["a view of a seat table", "db.select().from(seatMarks).innerJoin(shops, eq(1, 1))"],
+    ["a renamed table", 'const seat = alias(bookings, "seat"); db.select().from(seat)'],
+    ["a table it cannot see", "const read = (table) => db.select().from(table)"],
+    ["a filter an `or` lets past", "db.select().from(trips).where(or(notRehearsal(trips), x))"],
+    [
+      "a filter on an outer join",
+      "db.select().from(bookings).leftJoin(trips, notRehearsal(trips))",
+    ],
+    ["a predicate handed in untyped", "(w: SQL) => db.select().from(trips).where(w)"],
+    [
+      "a filter only inside a subquery",
+      "db.select().from(bookings).where(exists(db.select().from(trips).where(notRehearsal(trips))))",
+    ],
+    ["raw SQL", "sql`exists (select 1 from ${bookings} as seat)`"],
+    ["a bare count", "db.$count(bookings, eq(bookings.shopId, shopId))"],
+  ])("finds a read that forgets the filter: %s", (_, code) => {
+    expect(readsThatForgetRehearsals(schemaImport + code)).toEqual([2]);
   });
 
-  it.each(OUTWARD_MODULES)("%s: every read of trips leaves rehearsals out", (file) => {
-    const carriers = CARRIERS[file] ?? [];
-    expect(unguardedRehearsalReads(read(file), carriers)).toEqual([]);
-    for (const name of carriers) expect(carriersWithoutFilter(read(file), name)).toEqual([]);
+  it.each([
+    ["the filter", "db.select().from(trips).where(and(a, notRehearsal(trips)))"],
+    [
+      "the filter on an inner join",
+      "db.select().from(bookings).innerJoin(trips, and(a, notRehearsal(trips)))",
+    ],
+    [
+      "a named predicate",
+      "const w = and(a, notRehearsal(trips)); db.select().from(trips).where(w)",
+    ],
+    ["a branded predicate", "(w: RealDepartures) => db.select().from(trips).where(w)"],
+    ["a table that means them", 'db.select().from(includingRehearsals(bookings, "why"))'],
+    ["a read that means them", 'includingRehearsals(db.select().from(bookings), "why")'],
+    ["no departure", "db.select().from(shops); Array.from(trips)"],
+    ["raw SQL", "sql`select 1 from ${trips} as trip where a and not trip.is_rehearsal`"],
+  ])("passes a read that remembers: %s", (_, code) => {
+    expect(readsThatForgetRehearsals(schemaImport + code)).toEqual([]);
+  });
+
+  it("knows a departure's tables by their keys", () => {
+    for (const table of ["trips", "bookings", "seatMarks", "waiverRecords", "cards", "tripDives"])
+      expect(DEPARTURE_ROWS).toContain(table);
+    expect(DEPARTURE_ROWS).not.toContain("shops");
+    expect(DEPARTURE_ROWS).not.toContain("diveSites");
+  });
+
+  it.each(OUTWARD_PLACES)("%s: every read of a departure's rows leaves rehearsals out", (place) => {
+    const files = productFiles(place);
+    expect(files).not.toEqual([]);
+    const forgetful = files.flatMap((file) =>
+      readsThatForgetRehearsals(readSource(file), file).map((line) => `${file}:${line}`),
+    );
+    expect(
+      forgetful,
+      "filter with notRehearsal(), or say why not with includingRehearsals(…, why)",
+    ).toEqual([]);
+  });
+
+  it("lists every question the code leaves undecided, and none it has settled", () => {
+    const asked = [
+      ...OUTWARD_PLACES.flatMap(productFiles).flatMap((file) =>
+        openRehearsalQuestions(readSource(file), file),
+      ),
+      ...Object.values({ ...SENDERS, ...DROPPED_ANOTHER_WAY }).flatMap((why) =>
+        why.split(/^undecided: /).slice(1),
+      ),
+    ];
+    expect([...new Set(asked)].toSorted()).toEqual(NOT_DECIDED);
+  });
+
+  it.each([
+    ["shop", SHOP_EXPORT_FILES],
+    ["diver", DIVER_EXPORT_FILES],
+  ])("knows what drops a rehearsal's rows from every file of the %s's bundle", (_, files) => {
+    const undropped = files
+      .filter(({ header }) => header.some((column) => NAMES_A_DEPARTURE.test(column)))
+      .filter(({ file, header }) => rehearsalExportColumns(file, header).length === 0)
+      .map(({ file }) => file);
+    expect(undropped.filter((file) => !(file in DROPPED_ANOTHER_WAY))).toEqual([]);
   });
 
   it.each(GATES)("$file holds: $why", ({ file, holds, times = 1 }) => {
-    expect(read(file).split(holds).length - 1).toBeGreaterThanOrEqual(times);
+    expect(readSource(file).split(holds).length - 1).toBeGreaterThanOrEqual(times);
   });
 
   it("knows why every sender keeps a rehearsal's message in", () => {
     const senders = ["src/db", "src/app", "src/lib", "src/features"]
-      .flatMap(sourceFiles)
-      .filter((file) => SENDER_CALL.test(read(file)));
-    const unclassified = senders.filter((file) => !(file in SENDERS));
-    expect(unclassified, "classify each new sender in SENDERS, with its reason").toEqual([]);
+      .flatMap(productFiles)
+      .filter((file) => {
+        const source = readSource(file);
+        return SENDER_CALL.test(source) || PROVIDER_CALL.test(source);
+      });
+    expect(
+      senders.toSorted(),
+      "say in SENDERS why each sender holds, and drop one that sends no more",
+    ).toEqual(Object.keys(SENDERS).toSorted());
   });
 });
 
@@ -611,6 +656,21 @@ describe("rehearsal coverage: a real rehearsal", () => {
     for (const [index, row] of counts.entries()) {
       expect(row.count).toBe(bundle.tables[index].rows.length);
     }
+  });
+
+  it("is not named in the diver's own bundle, whose files carry no trip id", async () => {
+    const { db, shop, trip, bookingId, personId, ownerId } = await rehearsalWithASeat();
+    await db.insert(buddyTeamMembers).values({
+      shopId: shop.id,
+      tripId: trip.id,
+      pairId: crypto.randomUUID(),
+      bookingId,
+      pairedByPersonId: ownerId,
+    });
+    const bundle = await loadDiverExportBundleInput(db, shop.id, personId);
+    if (!bundle) throw new Error("export failed");
+    const naming = bundle.tables.filter((table) => table.rows.flat().includes(trip.title));
+    expect(naming.map((table) => table.file)).toEqual([]);
   });
 
   it("is not counted in the month's report", async () => {

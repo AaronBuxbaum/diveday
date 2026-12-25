@@ -74,7 +74,13 @@ export {
   tripCrewByTrip,
 } from "./trips-crew-reads";
 export { swapTripCrew } from "./trips-crew-swap";
-export { livePublicTripForShop, notRehearsal } from "./trips-live";
+export {
+  livePublicTripForShop,
+  noDepartureOrNotRehearsal,
+  notRehearsal,
+  type RealDepartures,
+  realDepartures,
+} from "./trips-live";
 export {
   getTripRoster,
   listTripDiverContacts,

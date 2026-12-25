@@ -22,6 +22,7 @@ import { type ShopOrderFilter, shopOrderWhere } from "@/db/money/orders";
 import {
   bookings,
   includingDeleted,
+  includingRehearsals,
   includingRemoved,
   orderLineItems,
   orders,
@@ -86,7 +87,7 @@ export async function listOrderLinesForExport(
       lineQuantity: orderLineItems.quantity,
       lineUnitAmountCents: orderLineItems.unitAmountCents,
     })
-    .from(orders)
+    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
     // The joins `listShopOrders` makes, in its shape, so `shopOrderWhere`'s
     // name, departure and trip conditions read the same columns here.
     .leftJoin(

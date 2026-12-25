@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   activityEvents,
   bookings,
+  incidentReports,
   orders,
   paymentOperationIntents,
   peopleWithRemoved,
   shops,
+  tripReviews,
   tripsWithDeleted,
   userAccounts,
   weeklyDigestSends,
@@ -21,7 +23,15 @@ import { messageFor } from "@/lib/messages/notifications/render";
 import { NO_EMERGENCY_READS } from "@/lib/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { insertAll, insertCourse, insertInterest, insertShop } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertCourse,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import {
   previewWeeklyDigest,
   readWeeklyDigestFacts,
@@ -535,6 +545,56 @@ describe("previewWeeklyDigest", () => {
     expect(crewKinds).not.toContain("gear_service");
     const ownerKinds = await kindsFor(owner.personId);
     expect(ownerKinds.includes("gear_service")).toBe(facts.grades.reports.gearServiceDue > 0);
+  });
+
+  it("counts no review or incident from a rehearsal", async () => {
+    const { db, shop, owner, monday } = await context();
+    const lastWeek = new Date(monday.getTime() - 3 * 24 * 60 * 60 * 1000);
+    const lastWeekOn = async (isRehearsal: boolean) => {
+      const trip = await insertTrip(db, shop.id, {
+        startsAt: lastWeek,
+        isRehearsal,
+        isPrivate: isRehearsal,
+      });
+      const diver = await insertPerson(db, shop.id);
+      const on = { shopId: shop.id, tripId: trip.id };
+      const seat = await insertBooking(db, { ...on, personId: diver.id });
+      await db.insert(tripReviews).values({
+        ...on,
+        bookingId: seat.id,
+        personId: diver.id,
+        rating: 5,
+        createdAt: lastWeek,
+      });
+      await db.insert(incidentReports).values({
+        ...on,
+        status: "filed",
+        kind: "other",
+        severity: "minor",
+        occurredAt: lastWeek,
+        whatHappened: "A stubbed toe",
+        locationText: "On the dock",
+        firstAidGiven: false,
+        oxygenGiven: false,
+        emergencyServicesCalled: false,
+        handoverKind: "none",
+        createdByPersonId: owner.personId,
+        filedAt: lastWeek,
+        filedByPersonId: owner.personId,
+      });
+    };
+    const counted = async () => {
+      const { reports } = (await readWeeklyDigestFacts(db, shop, monday)).grades;
+      return { reviews: reports.reviews.received, incidents: reports.safety.incidents };
+    };
+    const before = await counted();
+    await lastWeekOn(true);
+    expect(await counted()).toEqual(before);
+    await lastWeekOn(false);
+    expect(await counted()).toEqual({
+      reviews: before.reviews + 1,
+      incidents: before.incidents + 1,
+    });
   });
 
   /**

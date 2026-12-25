@@ -2,7 +2,7 @@ import { and, asc, eq, exists, lte, ne } from "drizzle-orm";
 import { listStandingDepartureMarksByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { inLongList } from "@/db/platform/query-helpers";
-import { bookings, trips } from "@/db/schema";
+import { bookings, includingRehearsals, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -46,7 +46,7 @@ export async function readSafetyRecord(
         exists(
           db
             .select({ id: bookings.id })
-            .from(bookings)
+            .from(includingRehearsals(bookings, "asked only of a departure already kept"))
             .where(
               and(
                 eq(bookings.shopId, shopId),
@@ -63,7 +63,7 @@ export async function readSafetyRecord(
 
   const riders = await db
     .select({ id: bookings.id })
-    .from(bookings)
+    .from(includingRehearsals(bookings, "asked only of the departures already kept"))
     .where(
       and(
         eq(bookings.shopId, shopId),

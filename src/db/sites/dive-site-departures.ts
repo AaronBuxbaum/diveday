@@ -37,8 +37,7 @@ export async function listUpcomingTripsForSite(
       diveMode: trips.diveMode,
     })
     .from(tripDives)
-    // The staff site page; a rehearsal is staff's own.
-    .innerJoin(includingRehearsals(trips), eq(trips.id, tripDives.tripId))
+    .innerJoin(includingRehearsals(trips, "the staff site page"), eq(trips.id, tripDives.tripId))
     .where(
       and(
         eq(tripDives.diveSiteId, diveSiteId),
@@ -97,7 +96,7 @@ export async function listUpcomingDeparturesForSite(
           exists(
             db
               .select({ one: sql`1` })
-              .from(tripDives)
+              .from(includingRehearsals(tripDives, "asked only of a departure already kept"))
               .where(
                 and(
                   eq(tripDives.tripId, tripsWithDeleted.id),
