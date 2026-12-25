@@ -6,9 +6,9 @@ import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { getShopById } from "@/db/shop-setup/shops";
 import type { DoctorReferral } from "@/db/waivers/waivers";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
 import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage";
 import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalReviewContact } from "../MedicalReviewContact";
 import { DoctorAnswers } from "./DoctorAnswers";
@@ -38,6 +38,7 @@ const online = (chunks: ReactNode) => <span>{chunks}</span>;
 export function DoctorReferralBody({
   referral,
   shop,
+  locale,
   t,
   backPath,
   revealAction,
@@ -45,13 +46,14 @@ export function DoctorReferralBody({
 }: {
   referral: DoctorReferral;
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>;
+  locale: string;
   t: DiverTranslator;
   backPath: string;
   revealAction: (previous: DoctorAnswersState, formData: FormData) => Promise<DoctorAnswersState>;
   sendAction: (previous: DoctorFormState, formData: FormData) => Promise<DoctorFormState>;
 }) {
   return (
-    <DoctorPaper>
+    <DoctorPaper action={revealAction}>
       {/* A fixed rule from `capabilityPagePrintRule`, never a request value. */}
       <style data-capability-print="">{capabilityPagePrintRule()}</style>
       <ThreadShell
@@ -102,20 +104,13 @@ export function DoctorReferralBody({
             {t("waiver.doctor.answersHeading")}
           </h2>
           {referral.answers === "locked" ? (
-            <DoctorAnswers
-              action={revealAction}
-              copy={{
-                prompt: t("waiver.doctor.answersLocked"),
-                birthdate: t("waiver.doctor.birthdateLabel"),
-                submit: t("waiver.doctor.unlock"),
-                submitting: t("waiver.doctor.unlocking"),
-                mismatch: t("waiver.doctor.unlockMismatch"),
-                rate: t("waiver.doctor.unlockRate"),
-                closed: t("waiver.doctor.unlockClosed"),
-                whole: t("waiver.doctor.answersWhole"),
-                note: t("waiver.doctor.answersNote"),
-              }}
-            />
+            <DiverIntlProvider
+              locale={locale}
+              timeZone={shop.timezone}
+              namespaces={["waiver.doctor"]}
+            >
+              <DoctorAnswers />
+            </DiverIntlProvider>
           ) : (
             <p className="mt-3 text-base text-muted">
               {referral.answers === "unfinished"
@@ -134,36 +129,30 @@ export function DoctorReferralBody({
           ) : (
             <>
               <p className="mt-3 text-base text-foreground">{t("waiver.doctor.returnUpload")}</p>
-              <DoctorFormUpload
-                action={sendAction}
-                copy={{
-                  label: t("waiver.doctor.formLabel"),
-                  choose: t("waiver.doctor.formChoose"),
-                  chooseAnother: t("waiver.doctor.formChooseAnother"),
-                  submit: t("waiver.doctor.formSubmit"),
-                  sending: t("words.busy.sending"),
-                  sent: t("waiver.doctor.formSent"),
-                  invalid: t("waiver.doctor.formInvalid", { mb: MAX_IMAGE_MB }),
-                  rate: t("waiver.doctor.formRate"),
-                  closed: t("waiver.doctor.unlockClosed"),
-                  unavailable: t("waiver.doctor.formUnavailable"),
-                }}
-                fallback={
-                  <p className="mt-4 text-base text-foreground">
-                    {shop.contactEmail
-                      ? t.rich("waiver.doctor.returnWithEmail", {
-                          emailAddress: shop.contactEmail,
-                          email: (chunks) => (
-                            <a href={`mailto:${shop.contactEmail}`} className="hover:underline">
-                              {chunks}
-                            </a>
-                          ),
-                          online,
-                        })
-                      : t.rich("waiver.doctor.returnToShop", { online })}
-                  </p>
-                }
-              />
+              <DiverIntlProvider
+                locale={locale}
+                timeZone={shop.timezone}
+                namespaces={["waiver.doctor"]}
+              >
+                <DoctorFormUpload
+                  action={sendAction}
+                  fallback={
+                    <p className="mt-4 text-base text-foreground">
+                      {shop.contactEmail
+                        ? t.rich("waiver.doctor.returnWithEmail", {
+                            emailAddress: shop.contactEmail,
+                            email: (chunks) => (
+                              <a href={`mailto:${shop.contactEmail}`} className="hover:underline">
+                                {chunks}
+                              </a>
+                            ),
+                            online,
+                          })
+                        : t.rich("waiver.doctor.returnToShop", { online })}
+                    </p>
+                  }
+                />
+              </DiverIntlProvider>
             </>
           )}
           <MedicalReviewContact shop={shop} t={t} />

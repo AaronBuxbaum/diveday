@@ -7,6 +7,7 @@ import {
   markIntegrationDeliveryDelivered,
   markIntegrationDeliveryFailed,
 } from "@/db/shop-setup/integration-events";
+import { abortAfter } from "@/lib/platform/deadline";
 import { log } from "@/lib/platform/log";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent, quickBooksConfigFromEnvironment } from "./quickbooks";
@@ -92,14 +93,11 @@ export async function dispatchDueIntegrationDeliveries(
     }
     const claimed = await claimIntegrationDelivery(db, candidate.delivery.id);
     if (!claimed) continue;
-    const deliveryController = new AbortController();
     const deliveryDeadline = Math.min(
       providerDeadline,
       monotonicNow() + INTEGRATION_DELIVERY_MAX_MS,
     );
-    // effect-ok: over the limit when the rule was set
-    const deliveryTimeout = setTimeout(
-      () => deliveryController.abort(),
+    const { controller: deliveryController, cancel: cancelDeadline } = abortAfter(
       Math.max(0, deliveryDeadline - monotonicNow()),
     );
     // The stored payload names the customer by id and nothing else; the name
@@ -148,7 +146,7 @@ export async function dispatchDueIntegrationDeliveries(
         result = { status: "failed", code: "integration_delivery_error", retryable: true };
       }
     } finally {
-      clearTimeout(deliveryTimeout);
+      cancelDeadline();
     }
 
     if (result.status === "delivered") {

@@ -325,70 +325,44 @@ const checkerJoin = and(
   isNull(checker.anonymizedAt),
 );
 
-/**
- * **Every card these divers hold that the extension could check**, keyed by
- * diver, oldest card first: the cards a departure's Trip page and the Today
- * list offer to check, and the N of a departure's "Check all N". The same rule
- * as {@link certificationForAgencyCheck}, so nothing is offered that the
- * action would refuse. A diver with none is absent.
- */
-// length-ok: over the limit when the rule was set
-export async function listAgencyCheckableCards(
-  db: AppDb,
-  input: {
-    shopId: string;
-    personIds: readonly string[];
-    /**
-     * Also the divers' pending nitrox and specialty cards, after
-     * their level cards. Off for Today's "certification pending" row, which
-     * names a level card.
-     */
-    includeListedCards?: boolean;
-  },
-): Promise<Map<string, AgencyCheckableCard[]>> {
-  const byPerson = new Map<string, AgencyCheckableCard[]>();
-  const personIds = [...new Set(input.personIds)];
-  if (personIds.length === 0) return byPerson;
-  const add = (card: AgencyCheckableCard) => {
-    const list = byPerson.get(card.personId) ?? [];
-    list.push(card);
-    byPerson.set(card.personId, list);
-  };
-  const readLevel = () =>
-    db
-      .select({
-        certificationId: cards.id,
-        personId: cards.personId,
-        agency: cards.agency,
-        level: levelCardLevel,
-        identifier: cards.identifier,
-        status: cards.status,
-        selfDeclaredAt: cards.selfDeclaredAt,
-        importedAt: cards.importedAt,
-        reviewedAt: cards.reviewedAt,
-        fullName: peopleWithRemoved.fullName,
-        dateOfBirth: peopleWithRemoved.dateOfBirth,
-        padiChecksEnabled: shops.padiChecksEnabled,
-        ...lastCheckColumns,
-      })
-      .from(cards)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
-      .innerJoin(shops, eq(shops.id, cards.shopId))
-      .leftJoin(checker, checkerJoin)
-      .where(
-        and(
-          eq(cards.shopId, input.shopId),
-          eq(cards.kind, "level"),
-          inArray(cards.personId, personIds),
-          eq(peopleWithRemoved.shopId, input.shopId),
-          isNull(cards.deletedAt),
-          isNull(peopleWithRemoved.deletedAt),
-          isNull(peopleWithRemoved.anonymizedAt),
-          // Narrowed again by `checkableQuery`; this only keeps settled cards out of the read.
-          or(eq(cards.status, "pending"), isNotNull(cards.importedAt)),
-        ),
-      )
-      .orderBy(asc(cards.createdAt), asc(cards.agency), asc(cards.level), asc(cards.id));
+function readCheckableLevelCards(db: AppDb, shopId: string, personIds: string[]) {
+  return db
+    .select({
+      certificationId: cards.id,
+      personId: cards.personId,
+      agency: cards.agency,
+      level: levelCardLevel,
+      identifier: cards.identifier,
+      status: cards.status,
+      selfDeclaredAt: cards.selfDeclaredAt,
+      importedAt: cards.importedAt,
+      reviewedAt: cards.reviewedAt,
+      fullName: peopleWithRemoved.fullName,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
+      padiChecksEnabled: shops.padiChecksEnabled,
+      ...lastCheckColumns,
+    })
+    .from(cards)
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
+    .innerJoin(shops, eq(shops.id, cards.shopId))
+    .leftJoin(checker, checkerJoin)
+    .where(
+      and(
+        eq(cards.shopId, shopId),
+        eq(cards.kind, "level"),
+        inArray(cards.personId, personIds),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(cards.deletedAt),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
+        // Narrowed again by `checkableQuery`; this only keeps settled cards out of the read.
+        or(eq(cards.status, "pending"), isNotNull(cards.importedAt)),
+      ),
+    )
+    .orderBy(asc(cards.createdAt), asc(cards.agency), asc(cards.level), asc(cards.id));
+}
+
+function checkableListedReads(db: AppDb, shopId: string, personIds: string[]) {
   // The nitrox and specialty cards, narrowed by the same rule the action
   // judges them by (`checkableListedQuery`).
   const person = {
@@ -398,7 +372,7 @@ export async function listAgencyCheckableCards(
     ...lastCheckColumns,
     ...lastCheckColumns,
   };
-  const readListed = [
+  return [
     () =>
       db
         .select({
@@ -420,10 +394,10 @@ export async function listAgencyCheckableCards(
         .leftJoin(checker, checkerJoin)
         .where(
           and(
-            eq(cards.shopId, input.shopId),
+            eq(cards.shopId, shopId),
             eq(cards.kind, "nitrox"),
             inArray(cards.personId, personIds),
-            eq(peopleWithRemoved.shopId, input.shopId),
+            eq(peopleWithRemoved.shopId, shopId),
             isNull(cards.deletedAt),
             isNull(peopleWithRemoved.deletedAt),
             isNull(peopleWithRemoved.anonymizedAt),
@@ -453,10 +427,10 @@ export async function listAgencyCheckableCards(
         .leftJoin(checker, checkerJoin)
         .where(
           and(
-            eq(cards.shopId, input.shopId),
+            eq(cards.shopId, shopId),
             eq(cards.kind, "specialty"),
             inArray(cards.personId, personIds),
-            eq(peopleWithRemoved.shopId, input.shopId),
+            eq(peopleWithRemoved.shopId, shopId),
             isNull(cards.deletedAt),
             isNull(peopleWithRemoved.deletedAt),
             isNull(peopleWithRemoved.anonymizedAt),
@@ -465,6 +439,38 @@ export async function listAgencyCheckableCards(
         )
         .orderBy(asc(cards.createdAt), asc(cards.agency), asc(cards.specialty), asc(cards.id)),
   ] as const;
+}
+
+/**
+ * **Every card these divers hold that the extension could check**, keyed by
+ * diver, oldest card first: the cards a departure's Trip page and the Today
+ * list offer to check, and the N of a departure's "Check all N". The same rule
+ * as {@link certificationForAgencyCheck}, so nothing is offered that the
+ * action would refuse. A diver with none is absent.
+ */
+export async function listAgencyCheckableCards(
+  db: AppDb,
+  input: {
+    shopId: string;
+    personIds: readonly string[];
+    /**
+     * Also the divers' pending nitrox and specialty cards, after
+     * their level cards. Off for Today's "certification pending" row, which
+     * names a level card.
+     */
+    includeListedCards?: boolean;
+  },
+): Promise<Map<string, AgencyCheckableCard[]>> {
+  const byPerson = new Map<string, AgencyCheckableCard[]>();
+  const personIds = [...new Set(input.personIds)];
+  if (personIds.length === 0) return byPerson;
+  const add = (card: AgencyCheckableCard) => {
+    const list = byPerson.get(card.personId) ?? [];
+    list.push(card);
+    byPerson.set(card.personId, list);
+  };
+  const readLevel = () => readCheckableLevelCards(db, input.shopId, personIds);
+  const readListed = checkableListedReads(db, input.shopId, personIds);
   // One wave: the level cards and, when asked for, the other two kinds, so a
   // departure's roster waits for the slowest of them and no longer.
   const [rows, nitroxRows, specialtyRows] = input.includeListedCards

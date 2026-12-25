@@ -1,4 +1,3 @@
-// source-read-ok: there when the rule was set
 import { eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +5,7 @@ import { tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
@@ -16,7 +15,9 @@ const ctx = fileScopedShopContext();
  * and `noShowClaim` over the trip's own departure.
  */
 
+import { countQueries } from "@/test/query-count";
 import { insertShop, insertTrip } from "@/test/rows";
+import { sendADepartureOut } from "@/test/shop-facts/send-a-departure-out";
 import { POST } from "./route";
 
 const secret = "e2e-test-secret";
@@ -165,16 +166,15 @@ describe("the departTrip fact", () => {
   it("carries the tenant predicate on the write, which no answer of its own can show", async () => {
     // Ids are unique, so nothing a caller can send makes the select clear one trip and the update
     // reach another: the shop filter on the write is defence in depth and invisible at runtime.
-    const { readFileSync } = await import("node:fs");
-    const path = await import("node:path");
-    const source = readFileSync(
-      path.join(process.cwd(), "src/test/shop-facts/send-a-departure-out.ts"),
-      "utf8",
+    const { db, shop } = await seededShopContext();
+    const trip = await aTripAhead(db, shop.id);
+    const log = countQueries(db);
+    await sendADepartureOut(log.db, shop.id, { tripId: trip.id, minutesAgo: 10 }, nowDate());
+    const [write, ...others] = log.statements.filter((statement) =>
+      /^update "trips"/.test(statement),
     );
-    expect(source).toContain(".update(tripsWithDeleted)");
-    expect(source.slice(source.indexOf(".update(tripsWithDeleted)"))).toContain(
-      "eq(tripsWithDeleted.shopId, shopId)",
-    );
+    expect(others).toEqual([]);
+    expect(write).toMatch(/ where .*"trips"."shop_id" = /);
   });
 
   it("refuses a body with no trip or no distance to move", async () => {

@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { yearCardCopy } from "@/app/_og/year-card-copy";
+import { yearRange, yearSentence } from "@/app/_og/year-card-words";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
 import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
@@ -67,13 +67,12 @@ export async function OurYearSection({
   reportCacheRead("our_year", cached.computedAtMs, { shopId: shop.id });
   const year = summarizeShopYear(cached.year);
   if (!year.hasActivity) return null;
-  const copy = yearCardCopy({ shopName: shop.name, year, t, locale });
   return (
     <OurYearPanel
       className={className}
       heading={t("shopYear.panel.heading")}
-      range={copy.range}
-      sentence={ourYearSentence(year, copy.sentence, t)}
+      range={yearRange(year, t, locale)}
+      sentence={ourYearSentence(year, yearSentence(year, t), t)}
     />
   );
 }

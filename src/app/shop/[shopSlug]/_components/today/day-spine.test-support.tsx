@@ -120,7 +120,15 @@ export function spineElement(context: DaySpineContext) {
     <StaffIntlProvider
       locale={DEFAULT_DIVER_LOCALE}
       timeZone="America/New_York"
-      namespaces={["today", "trips.roster", "divers", "closeout", "words", "shared"]}
+      namespaces={[
+        "today",
+        "trips.roster",
+        "trips.partyWaiverQueue.counter",
+        "divers",
+        "closeout",
+        "words",
+        "shared",
+      ]}
     >
       <DaySpine context={context} />
     </StaffIntlProvider>

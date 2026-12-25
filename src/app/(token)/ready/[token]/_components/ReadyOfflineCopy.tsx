@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { buttonClass } from "@/components/ui/button";
-import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready-offline";
+import { useKeptReadyCopy } from "@/components/use-ready-page-copy";
 
 /**
  * Keeps this page's snapshot on the diver's phone for the marina with no
@@ -19,56 +19,27 @@ import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready
  * again, on one wet tap. Removal is for a device you are on with signal, and
  * the snapshot itself has no such button.
  */
-export function ReadyOfflineCopy({
-  copy,
-}: {
-  // copy-type-ok: there when the rule was set
-  copy: { savedNote: string; remove: string; removed: string; removeFailed: string };
-}) {
-  const [offline, setOffline] = useState(false);
-  const [saved, setSaved] = useState<"no" | "kept" | "removed" | "removeFailed">("no");
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let live = true;
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    if (navigator.onLine) {
-      void keepReadyPageOnDevice().then((kept) => {
-        if (live && kept) setSaved((now) => (now === "no" ? "kept" : now));
-      });
-    } else {
-      // A page already open when the signal went: its copy is the one kept.
-      setSaved("kept");
-    }
-    return () => {
-      live = false;
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  const remove = async () => {
-    setSaved((await forgetReadyPageCopy()) ? "removed" : "removeFailed");
-  };
-  return saved === "kept" && !offline ? (
+export function ReadyOfflineCopy() {
+  const t = useTranslations("ready.keptCopy");
+  const { copy, online, remove } = useKeptReadyCopy();
+  return copy === "kept" && online ? (
     <p className="mt-2 text-sm text-muted">
-      {`${copy.savedNote} `}
+      {`${t("saved")} `}
       <button
         type="button"
         onClick={remove}
         className={buttonClass({ variant: "link", size: "sm", flush: true })}
       >
-        {copy.remove}
+        {t("remove")}
       </button>
     </p>
-  ) : saved === "removed" ? (
+  ) : copy === "removed" ? (
     <p role="status" className="mt-2 text-sm text-muted">
-      {copy.removed}
+      {t("removed")}
     </p>
-  ) : saved === "removeFailed" ? (
+  ) : copy === "removeFailed" ? (
     <p role="status" className="mt-2 text-sm text-warning-strong">
-      {copy.removeFailed}
+      {t("removeFailed")}
     </p>
   ) : null;
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
+import { useFirstTimeHere } from "@/components/use-first-time-here";
 
 /**
  * **The bubble mark on the booked ticket, rising once**.
@@ -22,20 +22,8 @@ import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
  * ticket says everything without it.
  */
 export function TicketMark({ tripId, className = "" }: { tripId: string; className?: string }) {
-  const [phase, setPhase] = useState<"waiting" | "rise" | "still">("waiting");
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const key = `diveday.ticket-risen.${tripId}`;
-    let risen = false;
-    try {
-      risen = window.localStorage.getItem(key) === "1";
-      if (!risen) window.localStorage.setItem(key, "1");
-    } catch {
-      // Private window or blocked storage: let it rise.
-    }
-    setPhase(risen ? "still" : "rise");
-  }, [tripId]);
+  const first = useFirstTimeHere(`diveday.ticket-risen.${tripId}`);
+  const phase = first === null ? "waiting" : first ? "rise" : "still";
 
   return (
     <svg

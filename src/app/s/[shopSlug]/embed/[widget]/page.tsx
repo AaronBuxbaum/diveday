@@ -1,54 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmbedCredit } from "@/components/EmbedCredit";
-import { ReviewLedger } from "@/components/ShopReviews";
-import { StarRating } from "@/components/StarRating";
-import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
-import { getTripWithBooked, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
-import {
-  getShopReviewAggregate,
-  listPublishedShopReviewsPage,
-} from "@/features/after-the-dive/reviews";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
-import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
-import { activeCourseAgencies, listActiveCourses } from "@/features/training/courses";
 import { requestTranslator } from "@/i18n/request";
-import { courseDepthFormat } from "@/i18n/unit-labels";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { toShopCurrency } from "@/lib/money/money";
-import { uuidParam } from "@/lib/platform/uuid";
 import { isEmbedWidget } from "@/lib/public-site/embed-routes";
-import {
-  publicCoursePath,
-  publicCoursesPath,
-  publicReviewsPath,
-  publicSchedulePath,
-  publicTripPath,
-} from "@/lib/public-site/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
-import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
-import { cachedFormatter } from "@/lib/time/intl-cache";
-import {
-  courseTotalCents,
-  perDiverBookingPriceCents,
-  resolveCourseContentDepths,
-} from "@/lib/training/courses";
-import { acceptsNewDivers, capacityLabel, seatsOnSale } from "@/lib/trips/trips";
-import { DepartureCard } from "./_components/DepartureCard";
 import { EmbedHeightReporter } from "./_components/EmbedHeightReporter";
+import { widgetBody } from "./_components/widget-bodies";
 
 // The widget is only ever framed, so it paints inside its own shell like every
 // route (ADR 20260804-instant-navigation).
 export const instant = true;
-
-/** How many diver quotes the reviews widget carries before it hands over to the archive. */
-const WIDGET_QUOTES = 3;
-
-/** How many courses the courses widget lists before it hands over to the catalog. */
-const WIDGET_COURSES = 6;
 
 /**
  * Four thin views of the shop's own content, each a fragment of a page a
@@ -68,7 +34,6 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
  * booking and its payment never run inside someone else's iframe (ADR
  * 20260726-schedule-embed).
  */
-// length-ok: over the limit when the rule was set
 export default async function EmbedWidgetPage({
   params,
   searchParams,
@@ -84,7 +49,6 @@ export default async function EmbedWidgetPage({
   // Switched off on the Features page: the frame says nothing, as for a missing one.
   if (!shop.embedsEnabled || (widget === "courses" && !shop.coursesEnabled)) notFound();
   const { t, locale } = await requestTranslator(shop.defaultLocale);
-  const currency = toShopCurrency(shop.currency);
   const { show, credit } = await searchParams;
   const showId = typeof show === "string" ? show : null;
   // The loader draws the crawlable credit on the host page and says so; a
@@ -93,236 +57,13 @@ export default async function EmbedWidgetPage({
   const boatName = new Map((await listBoats(db, shop.id)).map((boat) => [boat.id, boat.name]));
   const now = nowDate();
   const origin = publicAppUrl() ?? "";
-  const tz = shop.timezone;
-  // `{depth18}` markers in the shop's own course prose resolve into the shop's unit before a card
-  // reads a field, the same one-shot pass the course catalog makes (src/lib/training/courses.ts).
-  const depthFormat = courseDepthFormat(t, shop.depthUnit);
-  // **One agency's ladder, as the catalog opens.** The public courses page shows one agency at a
-  // time and opens on the first; a frame that printed every agency's Open Water, Advanced and
-  // Rescue flat was a 60-card wall on the shop's own homepage.
-  const activeCourses = async (scope: "primary" | "all") => {
-    const agency = scope === "primary" ? (await activeCourseAgencies(db, shop.id))[0] : undefined;
-    return (await listActiveCourses(db, shop.id, agency ? { agency } : {})).map((course) =>
-      resolveCourseContentDepths(withLocalizedTemplateCopy(course, locale), depthFormat),
-    );
-  };
-  // What the diver is asked for at enrollment, fee and eLearning together, the number the course
-  // page itself prints.
-  const coursePrice = (course: Parameters<typeof courseTotalCents>[0]) =>
-    money(courseTotalCents(course));
-
-  const money = (cents: number | null) =>
-    cents === null ? null : formatMoneyScanned(cents, currency, locale);
-  // The day and the time *range*, in the trip page's own words and zone
-  //: "Sat, Oct 24 · 1:30 PM – 5:00 PM EDT".
-  const when = (startsAt: Date, endsAt: Date) =>
-    `${formatShortDate(startsAt, locale, tz)} · ${formatTimeRangeTz(startsAt, endsAt, locale, tz)}`;
-  // Seats on sale under the boat's certificate, never the stated capacity.
-  const seats = (trip: { capacity: number; sellableCapacity: number; booked: number }) => {
-    const label = capacityLabel(seatsOnSale(trip));
-    if (label.kind === "full") return { text: t("fallback.full"), full: true };
-    return { text: t("fallback.spotsLeft", { count: label.remaining }), full: false };
-  };
-
-  const unavailable = (trip: { status: string; conditionsHold: boolean; startsAt: Date }) => {
-    if (acceptsNewDivers(trip, now)) return null;
-    if (trip.status === "cancelled") return t("booking.cancelledHeading");
-    if (trip.conditionsHold) return t("trip.conditionsHoldHeading");
-    return t("booking.sailedHeading");
-  };
-
-  let body: React.ReactNode;
-  if (widget === "reviews") {
-    // **The archive's rules, framed.** Only what the public archive already shows: published,
-    // moderated reviews with words, signed "Marta R." (`reviewerDisplayName`), and nothing at all
-    // from a shop that switched reviews off (ADR 20261005-optional-shop-features).
-    const [aggregate, reviewPage] = shop.reviewsEnabled
-      ? await Promise.all([
-          getShopReviewAggregate(db, shop.id),
-          listPublishedShopReviewsPage(db, shop.id, { limit: WIDGET_QUOTES }),
-        ])
-      : [null, null];
-    // **Quiet below the shelf's own threshold.** The storefront's shelf renders nothing until a
-    // rating is published, because an empty "no reviews yet" panel reads as a warning; on someone
-    // else's page it would read worse.
-    if (!aggregate || aggregate.average === null || aggregate.count === 0) {
-      return (
-        <main className="w-full">
-          <EmbedHeightReporter empty />
-        </main>
-      );
-    }
-    const average = aggregate.average;
-    body = (
-      <section aria-label={t("reviews.sectionTitle")}>
-        <div className="flex items-center justify-between gap-x-4">
-          <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <StarRating
-              rating={Math.round(average)}
-              label={t("reviews.ratingOption", { rating: Math.round(average) })}
-              tone="accent"
-              className="text-base"
-            />
-            <span className="text-base font-semibold text-foreground tabular-nums">
-              {cachedFormatter("num", Intl.NumberFormat, locale, {
-                minimumFractionDigits: 1,
-                maximumFractionDigits: 1,
-              }).format(average)}
-            </span>
-            <span className="tabular-nums">
-              {reviewPage && reviewPage.total > 0
-                ? t("reviews.ratingsAndReviews", {
-                    ratings: aggregate.count,
-                    reviews: reviewPage.total,
-                  })
-                : t("reviews.ratingsCount", { count: aggregate.count })}
-            </span>
-          </p>
-          <Link
-            href={`${origin}${publicReviewsPath(shopSlug)}`}
-            target="_top"
-            className={`${buttonClass({ variant: "secondary", size: "sm" })} shrink-0`}
-          >
-            {t("reviews.allTitle")}
-          </Link>
-        </div>
-        <ReviewLedger
-          reviews={reviewPage?.reviews ?? []}
-          // No trip titles on a third-party page: a private charter's name is not the shop's to
-          // publish, and `fetchPublicReviewRows` withholds it anyway.
-          showTrip={false}
-          locale={locale}
-          timezone={tz}
-          t={t}
-        />
-      </section>
-    );
-  } else if (widget === "departure") {
-    // A malformed id names no trip: the same 404, without asking a uuid column.
-    const tripId = uuidParam(showId);
-    const trip = tripId ? await getTripWithBooked(db, shop.id, tripId) : null;
-    if (!trip || trip.isPrivate) notFound();
-    body = (
-      <DepartureCard
-        title={trip.title}
-        when={when(trip.startsAt, trip.endsAt)}
-        site={
-          [trip.diveSite?.name, trip.boatId ? boatName.get(trip.boatId) : null]
-            .filter(Boolean)
-            .join(" · ") || null
-        }
-        price={money(perDiverBookingPriceCents(trip, trip.course))}
-        seats={seats(trip)}
-        href={`${origin}${publicTripPath(shopSlug, trip.id)}#book`}
-        waitlist={shop.waitlistEnabled}
-        unavailable={unavailable(trip)}
-        scheduleHref={`${origin}${publicSchedulePath(shopSlug)}`}
-        t={t}
-      />
-    );
-  } else if (widget === "courses") {
-    const active = await activeCourses(showId ? "all" : "primary");
-    // **One course, or the catalogue** (ADR 20260901-diveday-reimagined, decision 2).
-    const courses = showId
-      ? active.filter((course) => course.slug === showId)
-      : active.slice(0, WIDGET_COURSES);
-    if (showId && courses.length === 0) notFound();
-    const moreCourses = !showId && active.length > courses.length;
-    body = (
-      <section>
-        <ul className="divide-y divide-border rounded-panel border border-border bg-surface shadow-bed">
-          {courses.map((course) => (
-            <li
-              key={course.id}
-              className="flex min-h-14 items-center justify-between gap-3 px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="font-brand-display font-semibold">{course.title}</p>
-                {course.summary ? (
-                  <p className="line-clamp-2 text-sm text-muted sm:line-clamp-1">
-                    {course.summary}
-                  </p>
-                ) : null}
-                {course.durationText ? (
-                  <p className="text-xs text-muted">{course.durationText}</p>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {coursePrice(course) ? (
-                  <span className="font-semibold tabular-nums">{coursePrice(course)}</span>
-                ) : null}
-                <Link
-                  href={`${origin}${publicCoursePath(shopSlug, course.slug)}`}
-                  target="_top"
-                  className={buttonClass({ size: "sm" })}
-                >
-                  {t("embed.enrol")}
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {moreCourses ? (
-          <p className="mt-3 text-end">
-            <Link
-              href={`${origin}${publicCoursesPath(shopSlug)}`}
-              target="_top"
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              {t("courses.shelf.allCourses")}
-            </Link>
-          </p>
-        ) : null}
-      </section>
-    );
-  } else {
-    const [{ trips }, courses] = await Promise.all([
-      pagedUpcomingTripsWithCounts(db, shop.id, { now, limit: 6, publicOnly: true }),
-      shop.coursesEnabled ? activeCourses("primary") : [],
-    ]);
-    body = (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {trips.map((trip) => (
-          <DepartureCard
-            key={trip.id}
-            title={trip.title}
-            when={when(trip.startsAt, trip.endsAt)}
-            site={
-              [trip.diveSite?.name, trip.boatId ? boatName.get(trip.boatId) : null]
-                .filter(Boolean)
-                .join(" · ") || null
-            }
-            price={money(perDiverBookingPriceCents(trip, trip.course))}
-            seats={seats(trip)}
-            href={`${origin}${publicTripPath(shopSlug, trip.id)}#book`}
-            waitlist={shop.waitlistEnabled}
-            unavailable={unavailable(trip)}
-            scheduleHref={`${origin}${publicSchedulePath(shopSlug)}`}
-            t={t}
-          />
-        ))}
-        {courses.slice(0, 3).map((course) => (
-          <article
-            key={course.id}
-            className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 shadow-bed"
-          >
-            <h2 className="font-brand-display text-base font-semibold">{course.title}</h2>
-            {course.summary ? (
-              <p className="line-clamp-2 text-sm text-muted">{course.summary}</p>
-            ) : null}
-            <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-              <span className="font-semibold tabular-nums">{coursePrice(course) ?? ""}</span>
-              <Link
-                href={`${origin}${publicCoursePath(shopSlug, course.slug)}`}
-                target="_top"
-                className={buttonClass({ size: "sm" })}
-              >
-                {t("embed.enrol")}
-              </Link>
-            </div>
-          </article>
-        ))}
-      </div>
+  const widgetView = { db, shop, locale, t, origin, now, boatName };
+  const body = await widgetBody(widget, showId, widgetView);
+  if (body === null) {
+    return (
+      <main className="w-full">
+        <EmbedHeightReporter empty />
+      </main>
     );
   }
 

@@ -7,6 +7,7 @@ import {
   type ResolveHost,
   resolveHost,
 } from "@/features/platform/net";
+import { abortAfter } from "@/lib/platform/deadline";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import {
@@ -94,9 +95,7 @@ export async function ingestImageUrl(
 
   const fetchImpl = options.fetchImpl ?? publicOnlyFetch({ resolve: lookup });
   // One budget for headers and body: a trickling body must not hold the save open.
-  const controller = new AbortController();
-  // effect-ok: over the limit when the rule was set
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const { controller, cancel } = abortAfter(FETCH_TIMEOUT_MS);
   let response: Response;
   let bytes: ArrayBuffer | null;
   try {
@@ -133,7 +132,7 @@ export async function ingestImageUrl(
       return { status: "failed" };
     }
   } finally {
-    clearTimeout(timeout);
+    cancel();
   }
   if (bytes === null) return { status: "failed" };
 

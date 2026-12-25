@@ -178,11 +178,73 @@ async function linkedToHeldIncident(
   return linked.some((report) => report.legalHoldAt !== null);
 }
 
+type ErasureSweep = {
+  input: { shopId: string; personId: string; actorPersonId: string };
+  outcome: {
+    raisedMediaDeletionIds: string[];
+    raisedProcessorErasures: ProcessorErasureObligation[];
+    bookkeeperCleared: boolean;
+  };
+  options: { customerProvider?: CustomerProvider; mediaDeleteFn?: DeleteFn };
+  now: Date;
+};
+
+/** Phase 2: the diver is erased locally whatever happens. Nothing throws; failures are recorded as still owed. */
+async function sweepAfterErasure(db: AppDb, { input, outcome, options, now }: ErasureSweep) {
+  let owedMediaDeletions = 0;
+  for (const id of outcome.raisedMediaDeletionIds) {
+    try {
+      if (!(await retryMediaDeletion(db, input.shopId, id, options.mediaDeleteFn)))
+        owedMediaDeletions++;
+    } catch {
+      owedMediaDeletions++;
+    }
+  }
+  // A purge that ran before an ambiguous PUT finished is no proof the object is gone.
+  const photoOwners = await db.transaction(async (tx) => [
+    input.personId,
+    ...(await mergedIntoChain(tx, input.shopId, input.personId)),
+  ]);
+  const uncertainPrivatePhotos = await db
+    .select({ url: privatePersonPhotoUploads.url })
+    .from(privatePersonPhotoUploads)
+    .where(
+      and(
+        eq(privatePersonPhotoUploads.shopId, input.shopId),
+        inArray(privatePersonPhotoUploads.personId, photoOwners),
+        eq(privatePersonPhotoUploads.state, "retired"),
+        eq(privatePersonPhotoUploads.cleanAfterPut, false),
+      ),
+    );
+  owedMediaDeletions += uncertainPrivatePhotos.length;
+  const { stillOwed } = await attemptProcessorErasures(
+    db,
+    outcome.raisedProcessorErasures,
+    options.customerProvider ?? customerProviderFromEnvironment(),
+  );
+  if (stillOwed > 0) {
+    log("anonymize.processor_erasure_owed", "warn", {
+      shopId: input.shopId,
+      personId: input.personId,
+      owed: stillOwed,
+    });
+  }
+  // Owners hear that the month-end files stopped, without the address. Never throws.
+  if (outcome.bookkeeperCleared) {
+    await tellOwnersAboutBookkeeper(db, {
+      shopId: input.shopId,
+      what: { event: "cleared", by: "erasure" },
+      at: now,
+      actorPersonId: input.actorPersonId,
+    });
+  }
+  return { owedMediaDeletions, owedProcessorErasures: stillOwed };
+}
+
 /**
  * Erase one diver. Idempotent. Phase 1, one transaction: every local table and the processor obligations.
  * Phase 2, after commit: Stripe customer deletes; a failure leaves an `owed` row and never undoes phase 1.
  */
-// length-ok: over the limit when the rule was set
 export async function anonymizeDiver(
   db: AppDb,
   input: {
@@ -294,60 +356,12 @@ export async function anonymizeDiver(
 
   if (!outcome.ok) return outcome;
 
-  // Phase 2: the diver is erased locally whatever happens. Nothing throws; failures are recorded as still owed.
-  let owedMediaDeletions = 0;
-  for (const id of outcome.raisedMediaDeletionIds) {
-    try {
-      if (!(await retryMediaDeletion(db, input.shopId, id, options.mediaDeleteFn)))
-        owedMediaDeletions++;
-    } catch {
-      owedMediaDeletions++;
-    }
-  }
-  // A purge that ran before an ambiguous PUT finished is no proof the object is gone.
-  const photoOwners = await db.transaction(async (tx) => [
-    input.personId,
-    ...(await mergedIntoChain(tx, input.shopId, input.personId)),
-  ]);
-  const uncertainPrivatePhotos = await db
-    .select({ url: privatePersonPhotoUploads.url })
-    .from(privatePersonPhotoUploads)
-    .where(
-      and(
-        eq(privatePersonPhotoUploads.shopId, input.shopId),
-        inArray(privatePersonPhotoUploads.personId, photoOwners),
-        eq(privatePersonPhotoUploads.state, "retired"),
-        eq(privatePersonPhotoUploads.cleanAfterPut, false),
-      ),
-    );
-  owedMediaDeletions += uncertainPrivatePhotos.length;
-  const { stillOwed } = await attemptProcessorErasures(
-    db,
-    outcome.raisedProcessorErasures,
-    options.customerProvider ?? customerProviderFromEnvironment(),
-  );
-  if (stillOwed > 0) {
-    log("anonymize.processor_erasure_owed", "warn", {
-      shopId: input.shopId,
-      personId: input.personId,
-      owed: stillOwed,
-    });
-  }
-  // Owners hear that the month-end files stopped, without the address. Never throws.
-  if (outcome.bookkeeperCleared) {
-    await tellOwnersAboutBookkeeper(db, {
-      shopId: input.shopId,
-      what: { event: "cleared", by: "erasure" },
-      at: now,
-      actorPersonId: input.actorPersonId,
-    });
-  }
+  const owed = await sweepAfterErasure(db, { input, outcome, options, now });
   return {
     ok: true,
     alreadyAnonymized: outcome.alreadyAnonymized,
     queuedMediaDeletions: outcome.queuedMediaDeletions,
-    owedMediaDeletions,
-    owedProcessorErasures: stillOwed,
+    ...owed,
   };
 }
 
