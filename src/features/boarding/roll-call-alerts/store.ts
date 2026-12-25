@@ -295,7 +295,7 @@ export async function sendStaleRollCallAlerts(
     pushes: 0,
     released: 0,
   };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const failures: unknown[] = [];
   const dueFrom = new Date(now.getTime() - STALE_ROLL_CALL_LOOKBACK_MS);
   const dueTo = new Date(now.getTime() - STALE_ROLL_CALL_AFTER_MS);

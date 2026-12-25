@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { copyWeekFromYearBefore } from "@/db/trips/trips";
 import { text } from "@/features/platform/form-parse";
@@ -9,6 +8,7 @@ import { defineAction, land } from "@/features/platform/server-action";
 import { trackEvent } from "@/lib/platform/analytics";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { boardAuthorGate } from "../schedule-gates";
 
 /**
  * **Last year's week, copied onto this empty one**. Its own file so the builder's actions stay one
@@ -17,14 +17,13 @@ import { nowDate } from "@/lib/time/clock";
  */
 export const copyLastYearWeekAction = defineAction({
   gate: "staff",
+  asks: boardAuthorGate,
   input: z.object({ weekStart: text() }),
   run: async (ctx, { weekStart }) => {
     const { session, db } = ctx;
     const shop = await ctx.shop();
     const back = ctx.path("schedule", "board");
-    if (!(await canPerson(db, ctx.shopId, ctx.personId, "configureTrips"))) {
-      return land(`${back}?builder=not-authorized`);
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(`${back}?builder=not-authorized`);
     if (!isValidCalendarDate(weekStart) || calendarDateWeekday(weekStart) !== 1) {
       return land(`${back}?builder=invalid`);
     }

@@ -116,4 +116,4 @@ live roles, so this docstring cannot drift away from the code in silence again. 
 (`declarationOf` in `src/features/platform/server-action.ts`: `gate: tripConfigGate`, or
 `gate: "staff"` with an `asks:` or `weighs:` gate from `trips/[id]/trip-config.ts`), and the
 `actionGates` lint rule keeps role predicates and hand-written `not-authorized` landings out
-of every action file under `trips/` and `orders/`, whose rules `action-gates.test.ts` lists, so a rule can only be one the declaration shows.
+of every action file under `src/app/shop/[shopSlug]/` and `src/app/actions/`, whose rules `action-gates.test.ts` lists, so a rule can only be one the declaration shows.

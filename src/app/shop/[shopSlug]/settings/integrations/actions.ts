@@ -1,12 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import { recordActionFailure } from "@/features/platform/action-failure";
 import {
   formValue,
@@ -17,7 +13,7 @@ import {
   trimmedText,
 } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
-import { defineAction, land } from "@/features/platform/server-action";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { runIntegrationBackfill } from "@/features/shop-setup/integration-backfill";
 import {
   chooseSquareLocation,
@@ -43,7 +39,7 @@ import {
 } from "@/features/shop-setup/integrations";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { backfillGate, INTEGRATIONS_GATES } from "../action-gates";
 import { backfillSince } from "./earlier-checkouts";
 
 type Notice =
@@ -71,18 +67,8 @@ const zapierForm = z.object({ webhookUrl: text() });
 const quickBooksForm = z.object({ incomeAccountId: trimmedText() });
 const providerForm = z.object({ provider: formValue() });
 
-async function integrationContext() {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  const path = shopPath(session.user.shopSlug, "settings", "integrations");
-  const allowed = await canPerson(
-    db,
-    session.user.shopId,
-    session.user.personId,
-    "manageShopSettings",
-  );
-  if (!allowed) redirect(noticeUrl(shopPath(session.user.shopSlug), "integrations-not-authorized"));
-  return { db, session, path };
+function integrationContext({ db, session, path }: ActionContext) {
+  return { db, session, path: path("settings", "integrations") };
 }
 
 function secureStorageNotice(): "encryption-key-unset" | "encryption-key-invalid" | null {
@@ -94,9 +80,9 @@ function secureStorageNotice(): "encryption-key-unset" | "encryption-key-invalid
 const done: NoticeRedirect<Notice> = revalidateWithNotice;
 
 export const startShopifyConnectionAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+    const { db, session, path } = integrationContext(ctx);
     const parsed = parseForm(shopifyDomainSchema, ctx.form);
     const config = shopifyConfigFromEnvironment();
     const appHost = publicAppUrl();
@@ -123,9 +109,9 @@ export const startShopifyConnectionAction = defineAction({
 });
 
 export const startQuickBooksConnectionAction = defineAction({
-  gate: "staff",
-  run: async (_ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+  gate: INTEGRATIONS_GATES,
+  run: async (ctx, _input) => {
+    const { db, session, path } = integrationContext(ctx);
     const config = quickBooksConfigFromEnvironment();
     const appHost = publicAppUrl();
     const storageNotice = secureStorageNotice();
@@ -146,9 +132,9 @@ export const startQuickBooksConnectionAction = defineAction({
 });
 
 export const saveZapierIntegrationAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+    const { db, session, path } = integrationContext(ctx);
     const url = normalizeZapierWebhookUrl(readForm(zapierForm, ctx.form).webhookUrl);
     const eventTypes = normalizeZapierEventTypes(
       ctx.form.getAll("eventType").filter((value): value is string => typeof value === "string"),
@@ -173,9 +159,9 @@ export const saveZapierIntegrationAction = defineAction({
 });
 
 export const updateZapierEventsAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+    const { db, session, path } = integrationContext(ctx);
     const eventTypes = normalizeZapierEventTypes(
       ctx.form.getAll("eventType").filter((value): value is string => typeof value === "string"),
     );
@@ -192,10 +178,10 @@ export const updateZapierEventsAction = defineAction({
 });
 
 export const updateQuickBooksSettingsAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   input: quickBooksForm,
-  run: async (_ctx, { incomeAccountId }) => {
-    const { db, session, path } = await integrationContext();
+  run: async (ctx, { incomeAccountId }) => {
+    const { db, session, path } = integrationContext(ctx);
     if (incomeAccountId && !/^\d{1,32}$/.test(incomeAccountId)) done(path, "invalid");
     const row = await getShopIntegration(db, session.user.shopId, "quickbooks");
     if (!row) done(path, "failed");
@@ -213,9 +199,9 @@ export const updateQuickBooksSettingsAction = defineAction({
 });
 
 export const syncShopifyCatalogAction = defineAction({
-  gate: "staff",
-  run: async (_ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+  gate: INTEGRATIONS_GATES,
+  run: async (ctx, _input) => {
+    const { db, session, path } = integrationContext(ctx);
     const config = shopifyConfigFromEnvironment();
     if (!config) done(path, "not-configured");
     // `done()` throws to unwind the action (Next's `redirect()` sentinel), so it
@@ -238,9 +224,9 @@ export const syncShopifyCatalogAction = defineAction({
 });
 
 export const testZapierIntegrationAction = defineAction({
-  gate: "staff",
-  run: async (_ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+  gate: INTEGRATIONS_GATES,
+  run: async (ctx, _input) => {
+    const { db, session, path } = integrationContext(ctx);
     const row = await getShopIntegration(db, session.user.shopId, "zapier");
     if (!row) done(path, "failed");
     const stored = await readIntegrationCredentials(row);
@@ -252,9 +238,9 @@ export const testZapierIntegrationAction = defineAction({
 });
 
 export const disconnectIntegrationAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+    const { db, session, path } = integrationContext(ctx);
     const provider = readForm(providerForm, ctx.form).provider;
     if (
       provider !== "shopify" &&
@@ -275,14 +261,11 @@ const earlierForm = z.object({ integrationId: single(z.uuid()), since: formValue
  * handed.
  */
 export const sendEarlierCheckoutsAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
+  asks: backfillGate,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
-    if (
-      !(await canPerson(db, session.user.shopId, session.user.personId, "backfillIntegrations"))
-    ) {
-      done(path, "earlier-not-owner");
-    }
+    const { db, session, path } = integrationContext(ctx);
+    if (!(await ctx.allowed())) return ctx.refuse(path);
     const parsed = parseForm(earlierForm, ctx.form);
     const shop = await getShopById(db, session.user.shopId);
     const since = parsed.ok && shop ? backfillSince(parsed.data.since, shop.timezone) : null;
@@ -313,9 +296,9 @@ export const sendEarlierCheckoutsAction = defineAction({
 });
 
 export const startSquareConnectionAction = defineAction({
-  gate: "staff",
-  run: async (_ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+  gate: INTEGRATIONS_GATES,
+  run: async (ctx, _input) => {
+    const { db, session, path } = integrationContext(ctx);
     const shop = await getShopById(db, session.user.shopId);
     if (!shop || shop.isDemo) done(path, "invalid");
     const config = squareConfigFromEnvironment();
@@ -340,9 +323,9 @@ export const startSquareConnectionAction = defineAction({
 
 const squareLocationForm = z.object({ locationId: single(z.string().min(1).max(192)) });
 export const chooseSquareLocationAction = defineAction({
-  gate: "staff",
+  gate: INTEGRATIONS_GATES,
   run: async (ctx, _input) => {
-    const { db, session, path } = await integrationContext();
+    const { db, session, path } = integrationContext(ctx);
     const parsed = parseForm(squareLocationForm, ctx.form);
     if (!parsed.ok) done(path, "invalid");
     const selected = await chooseSquareLocation(db, {

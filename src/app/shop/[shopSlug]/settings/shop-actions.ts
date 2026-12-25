@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
@@ -41,7 +40,7 @@ import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar
 import { nowDate } from "@/lib/time/clock";
 import { isValidTimeZone } from "@/lib/time/format";
 import { timeZoneAnchor } from "@/lib/time/timezones";
-import { PAYMENT_SETTINGS_GATE, SETTINGS_GATE } from "./action-gates";
+import { PAYMENT_SETTINGS_GATE, SETTINGS_GATE, weighSettings } from "./action-gates";
 
 const contactSchema = z.object({
   // Empty clears the field; anything else must be a real address, because this
@@ -363,11 +362,13 @@ export const saveReopensOnAction = defineAction({
  */
 export const suggestAddressAction = defineAnswer({
   gate: "staff",
+  weighs: weighSettings,
   takes: "args",
   input: z.tuple([z.string()]),
   invalid: (): AddressLookupResult => ({ status: "too_short" }),
-  run: async ({ session, db }, [query]): Promise<AddressLookupResult> => {
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageShopSettings"))) {
+  run: async (ctx, [query]): Promise<AddressLookupResult> => {
+    const { session, db } = ctx;
+    if (!(await ctx.allowed())) {
       // The staffer reads the same sentence either way — the boxes below still
       // work — but the reason separates a demoted actor from a sick geocoder for
       // whoever is looking at the response.

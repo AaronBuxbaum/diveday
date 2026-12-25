@@ -7,15 +7,11 @@ import { SAME_PERSON_FEATURE, samePersonCall, samePersonRead } from "@/features/
 import { defineAnswer } from "@/features/platform/server-action";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { mergePairGate } from "../../../diver-gates";
 
 /** **dupes**: Claude's read of a pair the duplicate check matched on the name alone. */
 export const readSamePersonAction = defineAnswer({
-  gate: ({ sourceId }) => [
-    {
-      allow: "mergeDiver",
-      refusal: { notice: "not-authorized-merge", landing: ["divers", sourceId] },
-    },
-  ],
+  gate: mergePairGate,
   bound: z.object({ sourceId: z.uuid(), survivorId: z.uuid() }),
   run: async (
     ctx,

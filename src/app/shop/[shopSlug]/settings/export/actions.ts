@@ -1,15 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
-import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { feedLabels } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
-import { defineAction, land } from "@/features/platform/server-action";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import {
   disconnectShopBackupDestination,
   recordShopBackupDestination,
@@ -19,7 +17,7 @@ import {
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { shopPath } from "@/lib/platform/staff-notices";
+import { BACKUP_GATES } from "../action-gates";
 
 /**
  * Configure, test, and disconnect a shop's backup destination (docs ADR
@@ -65,21 +63,8 @@ const destinationSchema = z.object({
   secretAccessKey: single(z.string().max(500).optional(), ""),
 });
 
-async function backupContext(): Promise<{
-  session: Awaited<ReturnType<typeof requireStaffSession>>;
-  shopId: string;
-  personId: string;
-  shopSlug: string;
-  path: string;
-}> {
-  const session = await requireStaffSession();
-  return {
-    session,
-    shopId: session.user.shopId,
-    personId: session.user.personId,
-    shopSlug: session.user.shopSlug,
-    path: shopPath(session.user.shopSlug, "settings", "backups"),
-  };
+function backupContext({ session, shopId, personId, path }: ActionContext) {
+  return { session, shopId, personId, path: path("settings", "backups") };
 }
 
 /**
@@ -90,13 +75,10 @@ async function backupContext(): Promise<{
 const done: NoticeRedirect<Notice | SaveBackupDestinationRefusal> = revalidateWithNotice;
 
 export const saveBackupDestinationAction = defineAction({
-  gate: "staff",
+  gate: BACKUP_GATES,
   run: async (ctx, _input) => {
-    const { session, shopId, personId, path } = await backupContext();
+    const { session, shopId, path } = backupContext(ctx);
     const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
-      return land(ctx.path(), "backup-not-authorized");
-    }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {
       return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
     }
@@ -115,13 +97,10 @@ export const saveBackupDestinationAction = defineAction({
  * "is this bucket actually reachable with this key" is answered by a delivery row, not by hope.
  */
 export const testBackupAction = defineAction({
-  gate: "staff",
+  gate: BACKUP_GATES,
   run: async (ctx, _input) => {
-    const { session, shopId, personId, path } = await backupContext();
+    const { session, shopId, personId, path } = backupContext(ctx);
     const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
-      return land(ctx.path(), "backup-not-authorized");
-    }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {
       return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
     }
@@ -146,13 +125,10 @@ export const testBackupAction = defineAction({
 });
 
 export const disconnectBackupAction = defineAction({
-  gate: "staff",
+  gate: BACKUP_GATES,
   run: async (ctx, _input) => {
-    const { session, shopId, personId, path } = await backupContext();
+    const { session, shopId, path } = backupContext(ctx);
     const db = ctx.db;
-    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
-      return land(ctx.path(), "backup-not-authorized");
-    }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {
       return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
     }

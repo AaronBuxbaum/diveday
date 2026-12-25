@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { retryMediaDeletion } from "@/db/platform/media-deletions";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
@@ -9,6 +8,7 @@ import {
   dischargeProcessorErasure,
   retryProcessorErasure,
 } from "@/features/records/processor-erasure";
+import { eraseGate, weighSettings } from "./action-gates";
 
 /* -------------------------------------------------------------------------- *
  * Data-compliance queues (the "Data" group)
@@ -23,12 +23,12 @@ import {
  * The gates are unchanged in substance. The media retry moved from the reports
  * gate to the settings gate — the same `isOwnerOrManager` role set, so nobody
  * gained or lost the button — and both processor-erasure actions keep the
- * owner-only `canPerson(…, "erasePersonalData")` they always had. Each re-checks
+ * owner-only `erasePersonalData` they always had. Each re-checks
  * server-side and returns silently on refusal rather than trusting the page
  * that rendered the form.
  *
- * They call the predicates directly rather than through `SETTINGS_GATE`
- * (`./action-gates.ts`): that gate lands on `?notice=not-authorized`, which is
+ * They weigh their gate rather than refuse on it (`./action-gates.ts`): a
+ * refusal lands on `?notice=not-authorized`, which is
  * the right answer for a card the page renders for everyone and wrong for a
  * panel it renders for nobody who would be refused. A hand-made post here gets
  * silence, not an explanation of a control that was never on screen.
@@ -52,9 +52,10 @@ const obligationForm = z.object({
  */
 export const retryMediaDeletionAction = defineAnswer({
   gate: "staff",
+  weighs: weighSettings,
   input: attemptForm,
   run: async (ctx, { attemptId }): Promise<void> => {
-    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageShopSettings"))) return;
+    if (!(await ctx.allowed())) return;
     if (!attemptId) return;
     await retryMediaDeletion(ctx.db, ctx.shopId, attemptId);
     ctx.revalidate(ctx.path("settings"));
@@ -69,9 +70,10 @@ export const retryMediaDeletionAction = defineAnswer({
  */
 export const retryProcessorErasureAction = defineAnswer({
   gate: "staff",
+  weighs: eraseGate,
   input: obligationForm,
   run: async (ctx, { obligationId }): Promise<void> => {
-    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "erasePersonalData"))) return;
+    if (!(await ctx.allowed())) return;
     if (!obligationId) return;
     await retryProcessorErasure(ctx.db, ctx.shopId, obligationId);
     ctx.revalidate(ctx.path("settings"));
@@ -81,9 +83,10 @@ export const retryProcessorErasureAction = defineAnswer({
 /** Mark a processor-side erasure done (ADR 20260803-processor-erasure-obligations). */
 export const dischargeProcessorErasureAction = defineAnswer({
   gate: "staff",
+  weighs: eraseGate,
   input: obligationForm,
   run: async (ctx, { obligationId }): Promise<void> => {
-    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "erasePersonalData"))) return;
+    if (!(await ctx.allowed())) return;
     if (!obligationId) return;
     await dischargeProcessorErasure(ctx.db, {
       shopId: ctx.shopId,

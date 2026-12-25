@@ -204,7 +204,7 @@ export async function pingDeskAfterHours(
   }
   // A demo shop's "divers" are seeded, and its staff addresses are anybody's.
   if (shop.isDemo) return { status: "demo" };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
 
   const waiting = await countWaitingSince(db, shop.id, deskClosedSince(now, shop.timezone, hours));
   if (waiting === 0) return { status: "nobody_waiting" };
@@ -303,7 +303,7 @@ export async function sendTrailingDeskPings(
 ): Promise<{ shops: number; sent: number; failed: number }> {
   const now = input.now ?? nowDate();
   const summary = { shops: 0, sent: 0, failed: 0 };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   // Candidates only: which shops have a staffer whose clock ran out within a
   // day with something ping-worthy received after it. Each shop then checks
   // its own closed stretch, in its own zone (`trailingPingForShop`).

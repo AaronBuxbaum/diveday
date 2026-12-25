@@ -49,7 +49,7 @@ export async function sendDueMonthEndEmails(
     skipped: 0,
     setterLapsed: 0,
   };
-  const origin = options.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = options;
   for (const shop of await listBookkeeperShops(db)) {
     if (!shop.email || !shop.setByPersonId) continue;
     const due = bookkeeperMonthDue(options.now, shop.timezone, shop.sentMonth);
