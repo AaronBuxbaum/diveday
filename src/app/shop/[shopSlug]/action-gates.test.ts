@@ -68,7 +68,7 @@ const RULES: Record<string, readonly string[]> = {
     "saveBuddyCreditAction",
     "savePassThroughFeeAction",
   ],
-  "managePaymentSettings, else not-authorized and promoCodesOn, else no notice": [
+  "managePaymentSettings, else not-authorized and promoCodesOn(), else no notice": [
     "createPromoAction",
     "deletePromoAction",
     "restorePromoAction",
@@ -421,14 +421,14 @@ const RULES: Record<string, readonly string[]> = {
   ],
   "staff; asks refund, else refund-not-authorized": ["releaseBlowoutRefundsAction"],
   "staff; asks retireMedicalRefusal, else not-authorized": ["sendNewWaiverAction"],
-  "staff; asks startIncidentGate, else not-authorized": ["startIncidentReportAction"],
+  "staff; asks startIncidentGate(), else not-authorized": ["startIncidentReportAction"],
   "staff; weighs configureTrips, else no notice": [
     "loadBuilderOptionsAction",
     "loadMovePreflightAction",
     "loadTideWindowAction",
     "loadWeekdayPatternAction",
   ],
-  "staff; weighs each: tellThem configureTrips, else no notice, discount managePaymentSettings, else no notice, seatOffer seatWanted, else no notice":
+  "staff; weighs each: tellThem configureTrips, else no notice, discount managePaymentSettings, else no notice, seatOffer seatWanted(), else no notice":
     ["holdSendAction", "releaseHeldSendAction", "undoHeldSendAction"],
   "staff; weighs erasePersonalData, else not-authorized": [
     "dischargeProcessorErasureAction",
@@ -440,13 +440,13 @@ const RULES: Record<string, readonly string[]> = {
     "previewContactImportAction",
     "reviewExistingImportAction",
   ],
-  "staff; weighs inboxStaffGate, else no notice": [
+  "staff; weighs inboxStaffGate(), else no notice": [
     "deleteInboxMessageAction",
     "draftInboxResponseAction",
     "markInboxSenderLateAction",
     "setInboxMessageDoneAction",
   ],
-  "staff; weighs liveStaffGate, else no notice": ["settledCounterPaymentHrefAction"],
+  "staff; weighs liveStaffGate(), else no notice": ["settledCounterPaymentHrefAction"],
   "staff; weighs manageShopSettings, else no notice": ["hideFirstRunAction"],
   "staff; weighs manageShopSettings, else not-authorized": [
     "dockBoardAction",
@@ -459,8 +459,8 @@ const RULES: Record<string, readonly string[]> = {
     "saveAwayAction",
   ],
   "staff; weighs manageWaiverTemplates, else not-authorized": ["draftWaiverFromPdfAction"],
-  "staff; weighs medicalAlertGate, else not-authorized": ["showSeatMedicalAlertAction"],
-  "staff; weighs medicalAlertOnRecordGate, else no notice": ["showMedicalAlertOnRecordAction"],
+  "staff; weighs medicalAlertGate(), else not-authorized": ["showSeatMedicalAlertAction"],
+  "staff; weighs medicalAlertOnRecordGate(), else no notice": ["showMedicalAlertOnRecordAction"],
   "staff; weighs readMedicalAnswers, else no notice": ["showMedicalAnswersAction"],
   "staff; weighs refund, else not-authorized": [
     "callBlowoutAction",
@@ -468,7 +468,7 @@ const RULES: Record<string, readonly string[]> = {
     "resumeBlowoutAction",
   ],
   "staff; weighs replyToReviews, else not-authorized": ["reviewReplyAction", "reviewRowAction"],
-  "workOrdersOn, else no notice": [
+  "workOrdersOn(), else no notice": [
     "addCustomerGearItemAction",
     "addWorkOrderLineAction",
     "createWorkOrderAction",
@@ -484,7 +484,7 @@ const RULES: Record<string, readonly string[]> = {
     "setWorkOrderStatusAction",
     "updateWorkOrderLineAction",
   ],
-  "workOrdersOn, else no notice; asks manageOrders, else bill-not-authorized": [
+  "workOrdersOn(), else no notice; asks manageOrders, else bill-not-authorized": [
     "sendWorkOrderBillAction",
   ],
 };
@@ -492,7 +492,7 @@ const RULES: Record<string, readonly string[]> = {
 const BOUND = { tripId: "00000000-0000-4000-8000-000000000001" };
 
 function spoken({ allow, refusal }: ActionGate, declaredBy: string): string {
-  const who = typeof allow === "function" ? declaredBy || allow.name : String(allow);
+  const who = typeof allow === "function" ? `${declaredBy || allow.name}()` : allow;
   return `${who}, else ${refusal.notice ?? "no notice"}`;
 }
 
