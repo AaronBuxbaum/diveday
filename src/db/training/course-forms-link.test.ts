@@ -1,19 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { courseFormRecords, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { type CharterContext, charterContext, markSeat } from "@/test/training-mark-context";
-import {
-  courseFormDisplayDigest,
-  getCourseFormsForBooking,
-  signCourseFormForLink,
-  verifyCourseFormsLink,
-} from "./course-forms";
+import { getCourseFormsForBooking, verifyCourseFormsLink } from "./course-forms-enrollment";
+import { courseFormDisplayDigest, signCourseFormForLink } from "./course-forms-sign";
 
 const ctx = fileScopedShopContext();
 

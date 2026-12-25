@@ -13,11 +13,8 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ensureTripAssignment } from "@/test/rows";
-import {
-  type RollCallCausalSubject,
-  refreshCausalRollCall,
-  rollCallProjectionForDb,
-} from "./roll-call-causal-store";
+import { type RollCallCausalSubject, refreshCausalRollCall } from "./roll-call-causal-store";
+import { rollCallProjectionForDb } from "./roll-call-recount";
 
 const ctx = fileScopedShopContext();
 const MINUTE_MS = 60_000;

@@ -2,12 +2,9 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import {
-  fileIncidentReport,
-  getIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "@/db/safety/incident-reports";
+import { getIncidentReport } from "@/db/safety/incident-report-reads";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
+import { fileIncidentReport, recordIncidentDraft } from "@/db/safety/incident-reports";
 import {
   incidentAlertRecipients,
   incidentReports,

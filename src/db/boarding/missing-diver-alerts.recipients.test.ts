@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
-import { raiseMissingDiverAlert } from "@/db/safety/incident-reports";
+import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
 import { incidentReports, peopleWithRemoved, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

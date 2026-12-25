@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import { bookings, tripsWithDeleted as tripRows } from "@/db/schema";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { createTrip } from "./trips";

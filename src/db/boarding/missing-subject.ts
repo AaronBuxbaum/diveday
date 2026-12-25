@@ -14,8 +14,8 @@ import {
   notBackAboardSince,
   type TimedDayMark,
 } from "@/lib/boarding/roll-call-days";
-import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { oldestMarkFirst } from "./roll-call-order";
+import { effectiveCausalRowsForDb } from "./roll-call-recount";
 import { markKindIs } from "./roll-call-subject";
 
 /**

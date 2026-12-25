@@ -1,41 +1,35 @@
-import { and, asc, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
-import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
+import { and, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
-import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { rewindowTripGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
 import { asBoolean, asText } from "@/db/platform/sql-values";
-import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import {
   correctFlySafeForTripChange,
   type FlySafeCorrectionOutcome,
 } from "@/db/safety/fly-safe-correction";
-import type { Trip } from "@/db/schema";
 import {
   boats,
   bookings,
   executedDives,
   rollCallEventsBothSubjects,
-  shops,
+  type Trip,
   tripDives,
   tripScheduleDays,
   tripsWithDeleted,
 } from "@/db/schema";
+import { shopTimezone } from "@/db/waivers/waivers-templates";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
-import { tripReservationWindow } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { tripArrivalSnapshot, tripChangeSnapshotsEqual } from "@/lib/trips/trip-change-events";
-import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
@@ -57,6 +51,11 @@ import {
   validateDiveSites,
 } from "./trips-create";
 import { firstYardDayOn, seatHeld } from "./trips-queries";
+import {
+  countedMeetingDayMoved,
+  followScheduleEdit,
+  replaceScheduleDays,
+} from "./trips-record-days";
 
 /**
  * One departure's own record: read it, edit its details, its dives, its
@@ -161,170 +160,6 @@ export type UpdateTripOutcome =
   | { ok: false; reason: "meeting_day_has_roll_call"; detail: { dayNumber: number } }
   /** The hull is in the yard on `on`, the first day the edited departure would hold it. */
   | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };
-
-/**
- * Edits a trip's own details/schedule/dives. Locks the trip row (mirroring
- * the booking-creation lock in `createBookingRecord`) so a concurrent
- * booking can't land between the active-booking count read and this
- * update — capacity can never end up below the party actually on the
- * manifest, and planned dives can never drop below a dive number staff have
- * already recorded a roll call against (CR-006). Both invariants fail
- * closed with a typed reason instead of silently discarding data.
- */
-/**
- * What a saved edit's new times move with it, under the same trip lock: the
- * boat's safety record follows a new start, and the departure's live booking
- * links follow a new end.
- */
-async function followScheduleEdit(
-  tx: DbExecutor,
-  input: {
-    shopId: string;
-    tripId: string;
-    before: Pick<Trip, "startsAt" | "endsAt">;
-    after: Pick<Trip, "startsAt" | "endsAt">;
-    now: Date;
-  },
-): Promise<{ startMoved: boolean; gearReleased: number }> {
-  const { shopId, tripId, before, after, now } = input;
-  const startMoved = after.startsAt.getTime() !== before.startsAt.getTime();
-  const endMoved = after.endsAt.getTime() !== before.endsAt.getTime();
-  if (startMoved) {
-    await rebindDepartureBoatSafetyTime(tx, input);
-  }
-  if (endMoved) {
-    await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });
-  }
-  if (!startMoved && !endMoved) return { startMoved, gearReleased: 0 };
-  const timeZone = await shopTimeZone(tx, shopId);
-  if (startMoved && !sameShopDay(before.startsAt, after.startsAt, timeZone)) {
-    await forgetCheckInsForTheOldDay(tx, { shopId, tripId, now });
-  }
-  const gear = await rewindowTripGearReservations(tx, {
-    shopId,
-    tripId,
-    window: tripReservationWindow(after, timeZone),
-  });
-  return { startMoved, gearReleased: gear.released };
-}
-
-function sameShopDay(a: Date, b: Date, timeZone: string): boolean {
-  return calendarDateInTimezone(a, timeZone) === calendarDateInTimezone(b, timeZone);
-}
-
-async function forgetCheckInsForTheOldDay(
-  tx: DbExecutor,
-  input: { shopId: string; tripId: string; now: Date },
-): Promise<void> {
-  await tx
-    .update(bookings)
-    .set({
-      arrivalTrailAfterSeq: arrivalTrailHighWater,
-      seatReopenedAt: input.now,
-      runningLateAt: null,
-    })
-    .where(and(eq(bookings.tripId, input.tripId), eq(bookings.shopId, input.shopId)));
-}
-
-/** Replaces a departure's meeting days; `true` when any day's window changed. */
-async function replaceScheduleDays(
-  tx: DbExecutor,
-  tripId: string,
-  after: readonly { startsAt: Date; endsAt: Date }[],
-): Promise<boolean> {
-  const before = await tx
-    .select({
-      dayNumber: tripScheduleDays.dayNumber,
-      startsAt: tripScheduleDays.startsAt,
-      endsAt: tripScheduleDays.endsAt,
-      startsAtMicros:
-        sql`((extract(epoch from ${tripScheduleDays.startsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
-      endsAtMicros:
-        sql`((extract(epoch from ${tripScheduleDays.endsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
-    })
-    .from(tripScheduleDays)
-    .where(eq(tripScheduleDays.tripId, tripId))
-    .orderBy(asc(tripScheduleDays.dayNumber))
-    .for("update");
-  const changed =
-    before.length !== after.length ||
-    before.some((day, index) => {
-      const next = after[index];
-      return (
-        !next ||
-        day.startsAtMicros !== String(BigInt(next.startsAt.getTime()) * 1000n) ||
-        day.endsAtMicros !== String(BigInt(next.endsAt.getTime()) * 1000n)
-      );
-    });
-  // Keep the existing normalization of any non-consecutive stored day numbers.
-  if (after.length > 0 && !changed && before.every((day, index) => day.dayNumber === index + 1)) {
-    return false;
-  }
-  await tx.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, tripId));
-  await tx
-    .insert(tripScheduleDays)
-    .values(after.map((day, index) => ({ tripId, ...day, dayNumber: index + 1 })));
-  return changed;
-}
-
-/** {@link movedCountedMeetingDay} against the stored days, as `editTrip`'s refusal. */
-async function countedMeetingDayMoved(
-  tx: DbExecutor,
-  trip: { startsAt: Date; endsAt: Date },
-  tripId: string,
-  patch: { scheduleDays?: readonly { startsAt: Date; endsAt: Date }[] },
-  marks: readonly { occurredAt: Date }[],
-) {
-  if (!patch.scheduleDays) return null;
-  const current = await tx
-    .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
-    .from(tripScheduleDays)
-    .where(eq(tripScheduleDays.tripId, tripId))
-    .orderBy(asc(tripScheduleDays.dayNumber));
-  const dayNumber = movedCountedMeetingDay(
-    meetingDayWindows(trip, current),
-    patch.scheduleDays,
-    marks.map((row) => row.occurredAt),
-  );
-  return dayNumber === null
-    ? null
-    : ({ ok: false, reason: "meeting_day_has_roll_call", detail: { dayNumber } } as const);
-}
-
-/**
- * **The first counted meeting day an edit would move or remove**, 1-based, or `null`. A roll-call
- * result belongs to the meeting day
- * it was taken on (`rollCallDayOf`), so an edit may not change the window of
- * a day with a result on it, drop that day, or file any result under another
- * day. A one-day trip's own times are not meeting days and stay editable.
- */
-function movedCountedMeetingDay(
-  before: readonly { startsAt: Date; endsAt: Date }[],
-  after: readonly { startsAt: Date; endsAt: Date }[],
-  marks: readonly Date[],
-): number | null {
-  if (marks.length === 0 || (before.length <= 1 && after.length <= 1)) return null;
-  const beforeStarts = rollCallDayStarts(before);
-  const afterStarts = rollCallDayStarts(after);
-  let moved: number | null = null;
-  for (const at of marks) {
-    const day = rollCallDayOf(beforeStarts, at);
-    const was = before[day];
-    const now = after[day];
-    const same =
-      was !== undefined &&
-      now !== undefined &&
-      was.startsAt.getTime() === now.startsAt.getTime() &&
-      was.endsAt.getTime() === now.endsAt.getTime() &&
-      rollCallDayOf(afterStarts, at) === day;
-    if (!same && (moved === null || day + 1 < moved)) moved = day + 1;
-  }
-  return moved;
-}
 
 export async function editTrip(
   db: AppDb,
@@ -433,7 +268,7 @@ async function yardDayAfterEdit(
     shopId,
     nextBoatId,
     await legsAfterEdit(tx, tripId, patch),
-    await shopTimeZone(tx, shopId),
+    await shopTimezone(tx, shopId),
   );
 }
 
@@ -448,16 +283,6 @@ async function legsAfterEdit(tx: DbExecutor, tripId: string, patch: TripPatch) {
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, tripId));
   return stored.length > 0 ? stored : [patch];
-}
-
-async function shopTimeZone(tx: DbExecutor, shopId: string) {
-  const [shop] = await tx
-    .select({ timeZone: shops.timezone })
-    .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
-  if (!shop) throw new Error("shopTimeZone: the departure's shop is missing");
-  return shop.timeZone;
 }
 
 /** Lock and read the departure definition before evaluating any stale form or edit policy. */
@@ -519,7 +344,208 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
   return existing ?? null;
 }
 
-// length-ok: over the limit when the rule was set
+type LockedTrip = NonNullable<Awaited<ReturnType<typeof lockTripForDefinitionEdit>>>;
+
+async function refusedByHistory(
+  tx: DbExecutor,
+  shopId: string,
+  tripId: string,
+  wanted: { existing: LockedTrip; patch: TripPatch; plannedDives: number },
+): Promise<Extract<UpdateTripOutcome, { ok: false }> | null> {
+  const { existing, patch, plannedDives } = wanted;
+  // `seatHeld`, the same predicate `getTripWithBooked` above shows the
+  // staffer and `createBookingRecord` enforces capacity with. Counting every
+  // non-cancelled row instead made this floor argue with the page that opened
+  // it: the trip read "3 booked", capacity 3 was refused as "below the 4
+  // divers already booked", and the fourth was a seat the desk had already
+  // released — one nothing on screen showed and nobody could cancel
+  const { bookedCount } = firstRow(
+    await tx
+      .select({ bookedCount: count() })
+      .from(bookings)
+      .where(and(eq(bookings.tripId, tripId), seatHeld)),
+    "the count of held seats",
+  );
+  if (patch.capacity < bookedCount) {
+    return { ok: false, reason: "capacity_below_booked", detail: { bookedCount } };
+  }
+
+  // Divers and crew alike (`recordedRollCallRows`): a crew member counted
+  // after a dive is history this edit may not orphan either.
+  const checkpointRows = await recordedRollCallRows(tx, shopId, [tripId]);
+  const [executed] = await tx
+    .select({ lastDive: max(executedDives.diveNumber) })
+    .from(executedDives)
+    .where(
+      and(
+        eq(executedDives.shopId, shopId),
+        eq(executedDives.tripId, tripId),
+        isNull(executedDives.deletedAt),
+      ),
+    );
+  const recordedDiveCount = Math.max(
+    maxRecordedDiveNumber(checkpointRows),
+    executed?.lastDive ?? 0,
+  );
+  if (plannedDives < recordedDiveCount) {
+    return { ok: false, reason: "planned_dives_below_history", detail: { recordedDiveCount } };
+  }
+  const movedDay = await countedMeetingDayMoved(tx, existing, tripId, patch, checkpointRows);
+  return movedDay ?? null;
+}
+
+async function editBlocked(
+  tx: AppTransaction,
+  existing: LockedTrip,
+  { shopId, tripId }: { shopId: string; tripId: string },
+  edit: { requested: Partial<TripPatch>; scoped: boolean; expectedSafetyValue?: boolean },
+): Promise<Extract<UpdateTripOutcome, { ok: false }> | null> {
+  const { requested, scoped, expectedSafetyValue } = edit;
+  const safetyEvidenceOnly =
+    scoped &&
+    typeof requested.exceedsNoDecoLimits === "boolean" &&
+    Object.entries(requested).every(
+      ([field, value]) =>
+        value === undefined || field === "exceedsNoDecoLimits" || field === "changeActorPersonId",
+    );
+  if (
+    safetyEvidenceOnly &&
+    expectedSafetyValue !== undefined &&
+    existing.exceedsNoDecoLimits !== expectedSafetyValue
+  )
+    return { ok: false, reason: "stale_safety_record" };
+  if (
+    !(safetyEvidenceOnly && expectedSafetyValue !== undefined) &&
+    !(await tripDetailsAreEditable(tx, shopId, tripId))
+  )
+    return { ok: false, reason: "finished" };
+  return null;
+}
+
+async function replacementBoatOf(
+  tx: AppTransaction,
+  shopId: string,
+  boatId: string | null | undefined,
+): Promise<{ id: string; name: string } | null | "not_found"> {
+  // The same tenant rule creating a departure applies: a hull named on an
+  // edit has to be this shop's own live one, or this form becomes the
+  // cross-tenant door `createTrip` closes. Written
+  // here rather than imported because that PR is still open; once it lands
+  // this is `validateBoat(tx, shopId, patch.boatId)` and the query goes.
+  if (boatId === undefined || boatId === null) return null;
+  const [hull] = await tx
+    .select({ id: boats.id, name: boats.name })
+    .from(boats)
+    .where(and(eq(boats.shopId, shopId), eq(boats.id, boatId), isNull(boats.deletedAt)))
+    .limit(1);
+  return hull ?? "not_found";
+}
+
+type SavedEdit = {
+  shopId: string;
+  tripId: string;
+  before: LockedTrip;
+  after: Trip;
+  patch: TripPatch;
+  changedAt: Date;
+};
+
+async function recordArrivalChange(
+  tx: AppTransaction,
+  { shopId, tripId, before, after, patch, changedAt }: SavedEdit,
+): Promise<void> {
+  const beforeArrival = tripArrivalSnapshot(before);
+  const afterArrival = tripArrivalSnapshot(after);
+  if (tripChangeSnapshotsEqual(beforeArrival, afterArrival)) return;
+  await recordTripChangeEvent(tx, {
+    shopId,
+    tripId,
+    kind: "meeting_point",
+    source: "shop",
+    beforeValue: beforeArrival,
+    afterValue: afterArrival,
+    actorPersonId: patch.changeActorPersonId,
+    occurredAt: changedAt,
+  });
+  // The crew-facing twin of the line above, written in the same
+  // transaction so the diver's ledger and the manifest's catch-up strip
+  // cannot disagree about whether the dock moved. The diver's ledger is
+  // publicly safe and the desk line is
+  // staff-only, and this is the only fact written to both.
+  await recordDeskLine(tx, {
+    shopId,
+    tripId,
+    code: "desk_meeting_point",
+    actorPersonId: patch.changeActorPersonId,
+    occurredAt: changedAt,
+  });
+}
+
+async function recordHoursChange(
+  tx: AppTransaction,
+  { shopId, tripId, before, patch }: SavedEdit,
+  scheduleDaysMoved: boolean,
+): Promise<{ timesMoved: boolean }> {
+  // The line the schedule builder's move files, for the same act made from
+  // the departure's own form. Only when the times actually moved, in
+  // this transaction, and in its own savepoint so the line can never undo the
+  // edit.
+  const timesMoved =
+    before.startsAt.getTime() !== patch.startsAt.getTime() ||
+    before.endsAt.getTime() !== patch.endsAt.getTime();
+  const meetingTimesChanged =
+    before.startsAtMicros !== String(BigInt(patch.startsAt.getTime()) * 1000n) ||
+    before.endsAtMicros !== String(BigInt(patch.endsAt.getTime()) * 1000n);
+  const boatChanged = patch.boatId !== undefined && patch.boatId !== before.boatId;
+  if (meetingTimesChanged || scheduleDaysMoved || boatChanged) {
+    await tx
+      .update(tripsWithDeleted)
+      .set({
+        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
+      })
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
+  }
+  // "Working it anyway" was said about the old days.
+  if (timesMoved || scheduleDaysMoved) {
+    await clearCrewAwayAcknowledgements(tx, { shopId, tripId });
+  }
+  if (timesMoved && patch.changeActorPersonId) {
+    await recordShopActivityWithin(tx, {
+      shopId,
+      actorPersonId: patch.changeActorPersonId,
+      write: { code: "departure_moved", tripId },
+    });
+  }
+  return { timesMoved };
+}
+
+async function tellOfMovedStart(
+  tx: AppTransaction,
+  { shopId, tripId, before, patch, changedAt }: SavedEdit,
+): Promise<boolean> {
+  await rearmTripReminders(tx, { shopId, tripId });
+  // The crew hear a moved start time, the same notice the schedule
+  // board's move records (`moveTrip`).
+  if (before.status !== "scheduled") return false;
+  await recordCrewTimeMoved(tx, {
+    shopId,
+    tripId,
+    previousStartsAt: before.startsAt,
+    actorPersonId: patch.changeActorPersonId ?? null,
+    now: changedAt,
+  });
+  return true;
+}
+
+/**
+ * Edits a trip's own details/schedule/dives. Locks the trip row (mirroring
+ * the booking-creation lock in `createBookingRecord`) so a concurrent
+ * booking can't land between the active-booking count read and this
+ * update — capacity can never end up below the party actually on the
+ * manifest, and planned dives can never drop below a dive number staff have
+ * already recorded a roll call against (CR-006). Both invariants fail
+ * closed with a typed reason instead of silently discarding data.
+ */
 async function updateTripRecord(
   db: AppDb,
   shopId: string,
@@ -539,87 +565,30 @@ async function updateTripRecord(
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const existing = await lockTripForDefinitionEdit(tx, shopId, tripId);
     if (!existing) return { ok: false, reason: "not_found" };
-    const safetyEvidenceOnly =
-      scoped &&
-      typeof requested.exceedsNoDecoLimits === "boolean" &&
-      Object.entries(requested).every(
-        ([field, value]) =>
-          value === undefined || field === "exceedsNoDecoLimits" || field === "changeActorPersonId",
-      );
-    if (
-      safetyEvidenceOnly &&
-      expectedSafetyValue !== undefined &&
-      existing.exceedsNoDecoLimits !== expectedSafetyValue
-    )
-      return { ok: false, reason: "stale_safety_record" };
-    if (
-      !(safetyEvidenceOnly && expectedSafetyValue !== undefined) &&
-      !(await tripDetailsAreEditable(tx, shopId, tripId))
-    )
-      return { ok: false, reason: "finished" };
+    const blocked = await editBlocked(
+      tx,
+      existing,
+      { shopId, tripId },
+      {
+        requested,
+        scoped,
+        expectedSafetyValue,
+      },
+    );
+    if (blocked) return blocked;
     const patch = patchAtTripLock(existing, requested, scoped);
     const plannedDives = normalizedDiveCount(patch.plannedDives, existing.courseId !== null);
     if (!plannedDives) return { ok: false, reason: "invalid" };
 
-    // `seatHeld`, the same predicate `getTripWithBooked` above shows the
-    // staffer and `createBookingRecord` enforces capacity with. Counting every
-    // non-cancelled row instead made this floor argue with the page that opened
-    // it: the trip read "3 booked", capacity 3 was refused as "below the 4
-    // divers already booked", and the fourth was a seat the desk had already
-    // released — one nothing on screen showed and nobody could cancel
-    const { bookedCount } = firstRow(
-      await tx
-        .select({ bookedCount: count() })
-        .from(bookings)
-        .where(and(eq(bookings.tripId, tripId), seatHeld)),
-      "the count of held seats",
-    );
-    if (patch.capacity < bookedCount) {
-      return { ok: false, reason: "capacity_below_booked", detail: { bookedCount } };
-    }
-
-    // Divers and crew alike (`recordedRollCallRows`): a crew member counted
-    // after a dive is history this edit may not orphan either.
-    const checkpointRows = await recordedRollCallRows(tx, shopId, [tripId]);
-    const [executed] = await tx
-      .select({ lastDive: max(executedDives.diveNumber) })
-      .from(executedDives)
-      .where(
-        and(
-          eq(executedDives.shopId, shopId),
-          eq(executedDives.tripId, tripId),
-          isNull(executedDives.deletedAt),
-        ),
-      );
-    const recordedDiveCount = Math.max(
-      maxRecordedDiveNumber(checkpointRows),
-      executed?.lastDive ?? 0,
-    );
-    if (plannedDives < recordedDiveCount) {
-      return { ok: false, reason: "planned_dives_below_history", detail: { recordedDiveCount } };
-    }
-    const movedDay = await countedMeetingDayMoved(tx, existing, tripId, patch, checkpointRows);
-    if (movedDay) return movedDay;
+    const refused = await refusedByHistory(tx, shopId, tripId, { existing, patch, plannedDives });
+    if (refused) return refused;
 
     const drafts = patch.dives ? normalizedDiveDrafts(plannedDives, patch.dives) : undefined;
     if (drafts && !(await validateDiveSites(tx, shopId, drafts))) {
       return { ok: false, reason: "invalid" };
     }
-    // The same tenant rule creating a departure applies: a hull named on an
-    // edit has to be this shop's own live one, or this form becomes the
-    // cross-tenant door `createTrip` closes. Written
-    // here rather than imported because that PR is still open; once it lands
-    // this is `validateBoat(tx, shopId, patch.boatId)` and the query goes.
-    let replacementBoatName: string | null = null;
-    if (patch.boatId !== undefined && patch.boatId !== null) {
-      const [hull] = await tx
-        .select({ id: boats.id, name: boats.name })
-        .from(boats)
-        .where(and(eq(boats.shopId, shopId), eq(boats.id, patch.boatId), isNull(boats.deletedAt)))
-        .limit(1);
-      if (!hull) return { ok: false, reason: "boat_not_found" };
-      replacementBoatName = hull.name;
-    }
+    const replacementBoat = await replacementBoatOf(tx, shopId, patch.boatId);
+    if (replacementBoat === "not_found") return { ok: false, reason: "boat_not_found" };
     // Independent boat and booking saves must validate their combined result
     // under the same lock, even when the other editor changed after its page loaded.
     if (
@@ -634,7 +603,6 @@ async function updateTripRecord(
     const yardDay = await yardDayAfterEdit(tx, shopId, tripId, existing, requested, patch);
     if (yardDay) return { ok: false, reason: "boat_out_of_service", on: yardDay };
     const changedAt = nowDate();
-    const beforeArrival = tripArrivalSnapshot(existing);
 
     // **Does this edit move the calendar?** `trips.revision` is
     // published as RFC 5545 `SEQUENCE`, so it has to rise for the two facts a
@@ -673,7 +641,7 @@ async function updateTripRecord(
         tripId,
         before: existing,
         toBoatId: patch.boatId,
-        toBoatName: replacementBoatName,
+        toBoatName: replacementBoat?.name ?? null,
         actorPersonId: patch.changeActorPersonId,
         changedAt,
       });
@@ -702,76 +670,10 @@ async function updateTripRecord(
         now: changedAt,
       });
     }
-    const afterArrival = tripArrivalSnapshot(trip);
-    if (!tripChangeSnapshotsEqual(beforeArrival, afterArrival)) {
-      await recordTripChangeEvent(tx, {
-        shopId,
-        tripId,
-        kind: "meeting_point",
-        source: "shop",
-        beforeValue: beforeArrival,
-        afterValue: afterArrival,
-        actorPersonId: patch.changeActorPersonId,
-        occurredAt: changedAt,
-      });
-      // The crew-facing twin of the line above, written in the same
-      // transaction so the diver's ledger and the manifest's catch-up strip
-      // cannot disagree about whether the dock moved. The diver's ledger is
-      // publicly safe and the desk line is
-      // staff-only, and this is the only fact written to both.
-      await recordDeskLine(tx, {
-        shopId,
-        tripId,
-        code: "desk_meeting_point",
-        actorPersonId: patch.changeActorPersonId,
-        occurredAt: changedAt,
-      });
-    }
-    // The divers' reminders fire again for the new date.
-    if (startMoved) await rearmTripReminders(tx, { shopId, tripId });
-    // The crew hear a moved start time, the same notice the schedule
-    // board's move records (`moveTrip`).
-    if (existing.status === "scheduled" && startMoved) {
-      await recordCrewTimeMoved(tx, {
-        shopId,
-        tripId,
-        previousStartsAt: existing.startsAt,
-        actorPersonId: patch.changeActorPersonId ?? null,
-        now: changedAt,
-      });
-      timeMoved = true;
-    }
-    // The line the schedule builder's move files, for the same act made from
-    // the departure's own form. Only when the times actually moved, in
-    // this transaction, and in its own savepoint so the line can never undo the
-    // edit.
-    const timesMoved =
-      existing.startsAt.getTime() !== patch.startsAt.getTime() ||
-      existing.endsAt.getTime() !== patch.endsAt.getTime();
-    const meetingTimesChanged =
-      existing.startsAtMicros !== String(BigInt(patch.startsAt.getTime()) * 1000n) ||
-      existing.endsAtMicros !== String(BigInt(patch.endsAt.getTime()) * 1000n);
-    const boatChanged = patch.boatId !== undefined && patch.boatId !== existing.boatId;
-    if (meetingTimesChanged || scheduleDaysMoved || boatChanged) {
-      await tx
-        .update(tripsWithDeleted)
-        .set({
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
-        })
-        .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
-    }
-    timesChanged = timesMoved;
-    // "Working it anyway" was said about the old days.
-    if (timesMoved || scheduleDaysMoved) {
-      await clearCrewAwayAcknowledgements(tx, { shopId, tripId });
-    }
-    if (timesMoved && patch.changeActorPersonId) {
-      await recordShopActivityWithin(tx, {
-        shopId,
-        actorPersonId: patch.changeActorPersonId,
-        write: { code: "departure_moved", tripId },
-      });
-    }
+    const saved: SavedEdit = { shopId, tripId, before: existing, after: trip, patch, changedAt };
+    await recordArrivalChange(tx, saved);
+    if (startMoved) timeMoved = await tellOfMovedStart(tx, saved);
+    ({ timesMoved: timesChanged } = await recordHoursChange(tx, saved, scheduleDaysMoved));
     return { ok: true, trip, startMoved, gearReleased };
   });
   // Late news goes now, not on the hour (`flushUrgentCrewNotices`).

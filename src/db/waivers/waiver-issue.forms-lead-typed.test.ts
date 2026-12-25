@@ -1,7 +1,8 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookingCapabilities, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
-import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
+import { createCourseForm } from "@/db/training/course-forms";
+import { setCourseFormRequirements } from "@/db/training/course-forms-requirements";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";

@@ -17,7 +17,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 let email = fakeEmail();
 
 const { offerSeats } = await import("./interest-offers");
-const { askAnytime } = await import("./interests");
+const { askAnytime } = await import("./interest-anytime");
 const { interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"

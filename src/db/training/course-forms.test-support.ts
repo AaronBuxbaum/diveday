@@ -3,13 +3,13 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { courseFormVersions } from "@/db/schema";
 import { fillCourseFormText } from "@/lib/training/course-forms";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
 import {
   type CourseFormGuardianInput,
   courseFormDisplayDigest,
-  getCourseFormsForBooking,
   type SignCourseFormOutcome,
   signCourseFormForLink,
-} from "./course-forms";
+} from "./course-forms-sign";
 
 /**
  * Sign a course form as the student's own link does: a fresh `course_forms`

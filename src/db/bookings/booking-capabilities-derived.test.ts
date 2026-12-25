@@ -16,17 +16,21 @@ import { fileScopedShopContext } from "@/test/db";
 import { countingShopContext } from "@/test/query-count";
 import { insertShop } from "@/test/rows";
 import {
-  consumeBookingCapability,
-  hasLiveDeliveredReadinessLink,
   issueBookingCapability,
   liveBookingLink,
-  lockBookingCapabilityForToken,
-  resolveRevokedBookingCapability,
-  staleBookingCapabilityForToken,
-  staleReadinessBookingForResend,
   verifyBookingCapability,
   verifyStrandedBookingCapability,
 } from "./booking-capabilities";
+import {
+  consumeBookingCapability,
+  lockBookingCapabilityForToken,
+} from "./booking-capability-lifecycle";
+import {
+  hasLiveDeliveredReadinessLink,
+  resolveRevokedBookingCapability,
+  staleBookingCapabilityForToken,
+  staleReadinessBookingForResend,
+} from "./booking-capability-stale";
 import { createBooking } from "./bookings";
 
 /**

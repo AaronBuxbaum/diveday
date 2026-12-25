@@ -7,6 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import * as bookingCapabilitiesModule from "./booking-capabilities";
+import * as bookingCapabilityLifecycleModule from "./booking-capability-lifecycle";
 import { cancelBooking, createBookingParty, selfCancelBooking } from "./bookings";
 import { bookVisitor, seededContextFor } from "./bookings.test-support";
 
@@ -245,7 +246,7 @@ describe("cancelBooking (staff cancellation runs status update + capability revo
     if (!issued) throw new Error("setup capability failed");
 
     const revokeSpy = vi
-      .spyOn(bookingCapabilitiesModule, "revokeBookingCapabilities")
+      .spyOn(bookingCapabilityLifecycleModule, "revokeBookingCapabilities")
       .mockRejectedValueOnce(new Error("simulated revoke failure"));
     try {
       await expect(cancelBooking(db, shop.id, booked.bookingId)).rejects.toThrow(

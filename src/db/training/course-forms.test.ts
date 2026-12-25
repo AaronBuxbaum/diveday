@@ -28,20 +28,22 @@ import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
 import {
-  attachStandardCourseForms,
   courseFormResignImpact,
-  courseFormsAwaitingTextByCourse,
   courseUpcomingEnrollment,
   createCourseForm,
   deleteCourseForm,
-  getCourseFormsForBooking,
-  listCourseFormRequirements,
   listCourseForms,
   recordCourseFormVersion,
-  recordPaperCourseForm,
-  setCourseFormRequirements,
 } from "./course-forms";
 import { BODY, signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import {
+  attachStandardCourseForms,
+  courseFormsAwaitingTextByCourse,
+  listCourseFormRequirements,
+  setCourseFormRequirements,
+} from "./course-forms-requirements";
+import { recordPaperCourseForm } from "./course-forms-sign";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

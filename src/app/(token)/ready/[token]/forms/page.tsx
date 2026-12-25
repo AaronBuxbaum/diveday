@@ -9,14 +9,14 @@ import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capabilities";
+import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capability-stale";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import {
-  courseFormDisplayDigest,
   getCourseFormsForBooking,
   verifyCourseFormsLink,
-} from "@/db/training/course-forms";
+} from "@/db/training/course-forms-enrollment";
+import { courseFormDisplayDigest } from "@/db/training/course-forms-sign";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

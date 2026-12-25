@@ -1,7 +1,7 @@
 import { type AwayNoteReader, awayNoteFor } from "@/lib/crew-and-boats/crew-requests";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
 import { STAFF_CREDENTIALS_CSV, shopFile } from "./shared-files";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 /**

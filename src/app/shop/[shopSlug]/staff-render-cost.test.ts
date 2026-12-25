@@ -16,7 +16,7 @@ import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getCourseFormsForBooking } from "@/db/training/course-forms";
+import { getCourseFormsForBooking } from "@/db/training/course-forms-enrollment";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips/trips";
 import { requireShopSurface } from "@/features/accounts/session";

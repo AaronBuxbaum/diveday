@@ -1,18 +1,8 @@
-// file-length-ok: over the limit when the rule was set
 import { and, eq, getViewSelectedFields, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
-import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { bookingRecipient } from "@/db/bookings/booking-address";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { heldQueuedOfKind, heldSendValues } from "@/db/messages/held-send-rows";
-import {
-  notificationProviderForDb,
-  recordNotificationDelivery,
-  sendAndRecordNotification,
-} from "@/db/messages/notifications";
-import { isSmsOptedOut, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
-import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   bookings,
   includingDeleted,
@@ -23,31 +13,16 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
-import { seatIsHeld } from "@/lib/boarding/no-show";
-import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
   heldSendPayloadSchema,
   heldSendRunAt,
   mergeRescheduleHolds,
   type TripRescheduledPayload,
 } from "@/lib/messages/held-sends";
-import {
-  type CourtesyProvider,
-  type NotificationDelivery,
-  type NotificationProvider,
-  notificationProviderSignal,
-  notificationTripTitle,
-  publicAppUrl,
-  recipientLocale,
-  rescheduledText,
-  type SmsProvider,
-  sendCourtesyMessage,
-  smsProviderFromEnvironment,
-  smsRecipient,
-} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { lastDayStartsAt } from "./departure-notes";
+import { type SendRescheduleNoticesOptions, seatChannels, tellSeat } from "./trip-rescheduled-seat";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
@@ -160,6 +135,98 @@ async function clearDiversTold(
     );
 }
 
+async function lockTripForNotice(tx: AppTransaction, shopId: string, tripId: string) {
+  const [trip] = await tx
+    .select({
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      status: tripsWithDeleted.status,
+      diversToldStartsAt: tripsWithDeleted.diversToldStartsAt,
+      diversToldMeetingPoint: tripsWithDeleted.diversToldMeetingPoint,
+    })
+    .from(tripsWithDeleted)
+    // A rehearsal tells nobody anything (ADR 20261012-rehearsal-departures):
+    // its moves hold no notice, so "Tell them" has nothing to send.
+    .where(
+      and(
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+      ),
+    )
+    .limit(1)
+    .for("update");
+  return trip;
+}
+
+async function pendingRescheduleHolds(
+  tx: AppTransaction,
+  shopId: string,
+  tripId: string,
+): Promise<{ id: string; payload: TripRescheduledPayload }[]> {
+  const pendingRows = await tx
+    .select({ id: notificationSendQueue.id, payload: notificationSendQueue.intent })
+    .from(notificationSendQueue)
+    .where(heldQueuedOfKind(shopId, "trip_rescheduled"));
+  const pending: { id: string; payload: TripRescheduledPayload }[] = [];
+  for (const row of pendingRows) {
+    const parsed = heldSendPayloadSchema.safeParse(row.payload);
+    if (parsed.success && parsed.data.kind === "trip_rescheduled") {
+      if (parsed.data.tripId === tripId) pending.push({ id: row.id, payload: parsed.data });
+    }
+  }
+  return pending;
+}
+
+async function oweMoveToHeldSeats(
+  tx: AppTransaction,
+  { shopId, tripId }: { shopId: string; tripId: string },
+  move: { toldStartsAt: Date; meetingPointMoved: boolean },
+): Promise<void> {
+  const heldSeats = await lockSeatRows(
+    tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
+      .where(
+        and(
+          eq(bookings.shopId, shopId),
+          eq(bookings.tripId, tripId),
+          seatHeld,
+          isNotNull(bookings.identityUnconfirmedAt),
+          isNull(peopleWithRemoved.deletedAt),
+        ),
+      ),
+    { of: bookings },
+  );
+  if (heldSeats.length > 0) {
+    await tx
+      .update(bookings)
+      .set({
+        rescheduleMissedFrom: sql`coalesce(${bookings.rescheduleMissedFrom}, ${move.toldStartsAt.toISOString()}::timestamptz)`,
+        rescheduleMissedPlace: move.meetingPointMoved
+          ? true
+          : sql`${bookings.rescheduleMissedPlace}`,
+      })
+      .where(
+        and(
+          eq(bookings.shopId, shopId),
+          eq(bookings.tripId, tripId),
+          inArray(
+            bookings.id,
+            heldSeats.map((seat) => seat.id),
+          ),
+          seatHeld,
+          isNotNull(bookings.identityUnconfirmedAt),
+        ),
+      );
+  }
+}
+
 /**
  * Hold the notice for a move. Null, and nothing held, when there is nobody to
  * tell or nothing to say: no booked seat, a departure that is not live and
@@ -175,7 +242,6 @@ async function clearDiversTold(
  * recorded time back, so no form can put words like "It was 6am" into a
  * diver's inbox; with no record of a move, there is nothing to hold.
  */
-// length-ok: over the limit when the rule was set
 export async function holdRescheduleNotice(
   db: AppDb,
   input: {
@@ -200,27 +266,7 @@ export async function holdRescheduleNotice(
     // stale-dispatch recovery from each inserting a hold based on the other's
     // pre-commit snapshot.
     await lockTripRevisionNotificationFence(tx, input.shopId, input.tripId, "revision-write");
-    const [trip] = await tx
-      .select({
-        id: tripsWithDeleted.id,
-        startsAt: tripsWithDeleted.startsAt,
-        status: tripsWithDeleted.status,
-        diversToldStartsAt: tripsWithDeleted.diversToldStartsAt,
-        diversToldMeetingPoint: tripsWithDeleted.diversToldMeetingPoint,
-      })
-      .from(tripsWithDeleted)
-      // A rehearsal tells nobody anything (ADR 20261012-rehearsal-departures):
-      // its moves hold no notice, so "Tell them" has nothing to send.
-      .where(
-        and(
-          eq(tripsWithDeleted.id, input.tripId),
-          eq(tripsWithDeleted.shopId, input.shopId),
-          isNull(tripsWithDeleted.deletedAt),
-          notRehearsal(tripsWithDeleted),
-        ),
-      )
-      .limit(1)
-      .for("update");
+    const trip = await lockTripForNotice(tx, input.shopId, input.tripId);
     if (trip?.status !== "scheduled") return null;
     // A departure that has sailed hears nothing, so the staffer is told nothing
     // is on its way rather than "Telling 11 divers".
@@ -229,17 +275,7 @@ export async function holdRescheduleNotice(
     // The place has moved if an earlier move said so or this one does.
     const placeMoved = trip.diversToldMeetingPoint || (input.meetingPointMoved ?? false);
 
-    const pendingRows = await tx
-      .select({ id: notificationSendQueue.id, payload: notificationSendQueue.intent })
-      .from(notificationSendQueue)
-      .where(heldQueuedOfKind(input.shopId, "trip_rescheduled"));
-    const pending: { id: string; payload: TripRescheduledPayload }[] = [];
-    for (const row of pendingRows) {
-      const parsed = heldSendPayloadSchema.safeParse(row.payload);
-      if (parsed.success && parsed.data.kind === "trip_rescheduled") {
-        if (parsed.data.tripId === input.tripId) pending.push({ id: row.id, payload: parsed.data });
-      }
-    }
+    const pending = await pendingRescheduleHolds(tx, input.shopId, input.tripId);
     const merged = toldStartsAt
       ? mergeRescheduleHolds(
           pending.map((heldSend) => heldSend.payload),
@@ -280,50 +316,10 @@ export async function holdRescheduleNotice(
     // booking rows. This keeps move/cancel writers on the established
     // trip-before-booking order and stores no contact data.
     if (toldStartsAt) {
-      const heldSeats = await lockSeatRows(
-        tx
-          .select({ id: bookings.id })
-          .from(bookings)
-          .innerJoin(
-            peopleWithRemoved,
-            and(
-              eq(peopleWithRemoved.id, bookings.personId),
-              eq(peopleWithRemoved.shopId, input.shopId),
-            ),
-          )
-          .where(
-            and(
-              eq(bookings.shopId, input.shopId),
-              eq(bookings.tripId, input.tripId),
-              seatHeld,
-              isNotNull(bookings.identityUnconfirmedAt),
-              isNull(peopleWithRemoved.deletedAt),
-            ),
-          ),
-        { of: bookings },
-      );
-      if (heldSeats.length > 0) {
-        await tx
-          .update(bookings)
-          .set({
-            rescheduleMissedFrom: sql`coalesce(${bookings.rescheduleMissedFrom}, ${toldStartsAt.toISOString()}::timestamptz)`,
-            rescheduleMissedPlace: merged.meetingPointMoved
-              ? true
-              : sql`${bookings.rescheduleMissedPlace}`,
-          })
-          .where(
-            and(
-              eq(bookings.shopId, input.shopId),
-              eq(bookings.tripId, input.tripId),
-              inArray(
-                bookings.id,
-                heldSeats.map((seat) => seat.id),
-              ),
-              seatHeld,
-              isNotNull(bookings.identityUnconfirmedAt),
-            ),
-          );
-      }
+      await oweMoveToHeldSeats(tx, input, {
+        toldStartsAt,
+        meetingPointMoved: merged.meetingPointMoved === true,
+      });
     }
 
     const told = await rescheduleAudienceCount(tx, input.shopId, input.tripId);
@@ -362,15 +358,6 @@ export async function holdRescheduleNotice(
     return { id: held.id, runAt, told };
   });
 }
-
-export type SendRescheduleNoticesOptions = {
-  now?: Date;
-  emailProvider?: NotificationProvider;
-  smsProvider?: SmsProvider;
-  whatsAppProviders?: Map<string, CourtesyProvider>;
-  /** Origin for readiness links; defaults to the configured public app URL. */
-  appOrigin?: string | null;
-};
 
 /** The held send itself: one message per booked seat, by its usual channel. */
 export async function sendRescheduleNotices(
@@ -450,297 +437,6 @@ export async function sendRescheduleNotices(
     await clearDiversTold(db, shop.id, trip.id, trip.revision);
   }
   return outcome;
-}
-
-type SeatChannels = {
-  emailProvider: NotificationProvider;
-  smsProvider: SmsProvider;
-  whatsApp: CourtesyProvider | null;
-  origin: string | null;
-};
-
-async function seatChannels(
-  db: AppDb,
-  shopId: string,
-  options: SendRescheduleNoticesOptions,
-): Promise<SeatChannels> {
-  return {
-    emailProvider: notificationProviderForDb(options.emailProvider),
-    smsProvider: stopListedSmsProvider(db, options.smsProvider ?? smsProviderFromEnvironment()),
-    whatsApp:
-      (options.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shopId]))).get(shopId) ??
-      null,
-    origin: options.appOrigin === undefined ? publicAppUrl() : options.appOrigin,
-  };
-}
-
-/**
- * Tell one seat its new time, by its usual channel: the email on the seat's own
- * person record with the courtesy text riding a delivered email, or the
- * courtesy text alone when there is no email. `seatMovedAt` marks a seat that
- * moved to another departure rather than a departure that moved. `capability`
- * is the seat's readiness link when the caller minted it ahead (a whole
- * departure's, in one insert); left out, one is minted here.
- */
-async function tellSeat(
-  db: AppDb,
-  input: {
-    shop: typeof shops.$inferSelect;
-    trip: typeof tripsWithDeleted.$inferSelect;
-    booking: typeof bookings.$inferSelect;
-    person: typeof peopleWithRemoved.$inferSelect;
-    previousStartsAt: Date;
-    meetingPoint: ReturnType<typeof meetingPointForMessage> | undefined;
-    channels: SeatChannels;
-    now: Date;
-    seatMovedAt?: Date;
-  },
-): Promise<"told" | "failed" | "identity-held" | "skipped" | "stale"> {
-  const { shop, trip, booking, person } = input;
-  const result = await withErasureCoordinatedBookingSend(
-    db,
-    {
-      shopId: shop.id,
-      bookingId: booking.id,
-      expectedPersonId: person.id,
-      expectedTripId: trip.id,
-      expectedEmail: person.email,
-      expectedPhone: person.phone,
-      // Match retry dispatch lock order: shop material, trip revision, then
-      // erasure/person/booking locks. The snapshot above is pre-fence.
-      tripRevisionFence: true,
-      shopMaterialFence: true,
-    },
-    async (tx) => {
-      const [currentSnapshot] = await tx
-        .select({ trip: getViewSelectedFields(trips), shop: shops })
-        .from(trips)
-        .innerJoin(shops, eq(shops.id, trips.shopId))
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)))
-        .limit(1);
-      const currentMeetingPoint = currentSnapshot
-        ? meetingPointForMessage(meetingPointOfRows(currentSnapshot.shop, currentSnapshot.trip))
-        : null;
-      const snapshotMeetingPoint = meetingPointForMessage(meetingPointOfRows(shop, trip));
-      if (
-        currentSnapshot?.trip.status !== "scheduled" ||
-        currentSnapshot.trip.isRehearsal ||
-        currentSnapshot.trip.revision !== trip.revision ||
-        currentSnapshot.trip.startsAt.getTime() !== trip.startsAt.getTime() ||
-        currentSnapshot.trip.endsAt.getTime() !== trip.endsAt.getTime() ||
-        notificationTripTitle(currentSnapshot.trip.title) !== notificationTripTitle(trip.title) ||
-        currentSnapshot.trip.courseId !== trip.courseId ||
-        currentSnapshot.shop.name !== shop.name ||
-        currentSnapshot.shop.timezone !== shop.timezone ||
-        currentSnapshot.shop.defaultLocale !== shop.defaultLocale ||
-        (!trip.courseId && currentSnapshot.shop.dockCallMinutes !== shop.dockCallMinutes) ||
-        JSON.stringify(currentMeetingPoint) !== JSON.stringify(snapshotMeetingPoint)
-      ) {
-        return "stale" as const;
-      }
-      const [current] = await tx
-        .select({ identityUnconfirmedAt: bookings.identityUnconfirmedAt, status: bookings.status })
-        .from(bookings)
-        .where(and(eq(bookings.id, booking.id), eq(bookings.shopId, shop.id)))
-        .limit(1);
-      if (!current || !seatIsHeld(current.status)) return "skipped" as const;
-      if (current.identityUnconfirmedAt) {
-        await tx
-          .update(bookings)
-          .set({
-            rescheduleMissedFrom: sql`coalesce(${bookings.rescheduleMissedFrom}, ${input.previousStartsAt.toISOString()}::timestamptz)`,
-            rescheduleMissedPlace: input.meetingPoint
-              ? true
-              : sql`${bookings.rescheduleMissedPlace}`,
-          })
-          .where(and(eq(bookings.id, booking.id), eq(bookings.shopId, shop.id)));
-        return "identity-held" as const;
-      }
-      return tellSeatWithinFence(tx, input);
-    },
-  );
-  if (result !== null) return result;
-  // The erasure fence also refuses a contact that changed after the initial
-  // seat scan. Re-hold only when the same live person still owns the same
-  // active seat; erasure, reassignment, cancellation and trip changes remain
-  // suppressed. This read authorizes no send: the next dispatch rechecks under
-  // the full fence using the new contact snapshot.
-  return (await activeSeatContactChanged(db, { shop, trip, booking, person }))
-    ? "stale"
-    : "skipped";
-}
-
-async function activeSeatContactChanged(
-  db: AppDb,
-  input: {
-    shop: typeof shops.$inferSelect;
-    trip: typeof tripsWithDeleted.$inferSelect;
-    booking: typeof bookings.$inferSelect;
-    person: typeof peopleWithRemoved.$inferSelect;
-  },
-): Promise<boolean> {
-  const [current] = await db
-    .select({
-      personId: people.id,
-      email: bookingAddress(people),
-      phone: people.phone,
-      anonymizedAt: people.anonymizedAt,
-      mergedIntoPersonId: people.mergedIntoPersonId,
-      tripId: bookings.tripId,
-      status: bookings.status,
-    })
-    .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shop.id)))
-    .where(and(eq(bookings.id, input.booking.id), eq(bookings.shopId, input.shop.id)))
-    .limit(1);
-  return Boolean(
-    current &&
-      current.personId === input.person.id &&
-      current.tripId === input.trip.id &&
-      seatIsHeld(current.status) &&
-      !current.anonymizedAt &&
-      !current.mergedIntoPersonId &&
-      (current.email !== input.person.email || current.phone !== input.person.phone),
-  );
-}
-
-async function tellSeatWithinFence(
-  db: DbExecutor,
-  input: {
-    shop: typeof shops.$inferSelect;
-    trip: typeof tripsWithDeleted.$inferSelect;
-    booking: typeof bookings.$inferSelect;
-    person: typeof peopleWithRemoved.$inferSelect;
-    previousStartsAt: Date;
-    meetingPoint: ReturnType<typeof meetingPointForMessage> | undefined;
-    channels: SeatChannels;
-    now: Date;
-    seatMovedAt?: Date;
-  },
-): Promise<"told" | "failed"> {
-  const {
-    shop,
-    trip,
-    booking,
-    person,
-    previousStartsAt,
-    meetingPoint,
-    channels,
-    now,
-    seatMovedAt,
-  } = input;
-  const phone = smsRecipient(person.phone);
-  // Nowhere to send it: recorded, and no readiness capability minted for a
-  // link nobody will receive (the order `src/features/messages/reminders.ts` keeps).
-  if (!person.email && !phone) {
-    await recordNotificationDelivery(db, {
-      shopId: shop.id,
-      bookingId: booking.id,
-      kind: "trip_rescheduled",
-      delivery: { status: "not_configured" },
-    });
-    return "failed";
-  }
-  const locale = recipientLocale(person.locale, shop.defaultLocale);
-  // A STOP-listed phone-only seat mints nothing; the one-seat path
-  // checks here what the whole-departure path checks in a batch.
-  const refusedText =
-    !person.email && Boolean(phone) && !channels.whatsApp && (await isSmsOptedOut(db, phone ?? ""));
-  const capability =
-    channels.origin && !refusedText
-      ? await issueBookingCapability(db, {
-          shopId: shop.id,
-          bookingId: booking.id,
-          purpose: "readiness",
-          expectedPersonId: person.id,
-          expectedTripId: trip.id,
-          now,
-          delivered: true,
-        })
-      : null;
-  // The link is the booking's one live delivered link: a send
-  // that did not go leaves it as it was, for the next send to carry.
-  const settle = async (delivery: NotificationDelivery): Promise<"told" | "failed"> =>
-    delivery.status === "sent" ? "told" : "failed";
-  const readinessUrl = capability
-    ? new URL(readinessLinkPath(capability.token), `${channels.origin}/`).toString()
-    : undefined;
-  const smsBody = rescheduledText({
-    locale,
-    shopName: shop.name,
-    timezone: shop.timezone,
-    trip,
-    seatMoved: Boolean(seatMovedAt),
-    // A save that moved only the meeting point says the place alone.
-    timeMoved: previousStartsAt.getTime() !== trip.startsAt.getTime(),
-    meetingPoint,
-    readinessUrl,
-  });
-  const courtesy = phone
-    ? {
-        to: phone,
-        body: smsBody,
-        locale,
-        shopName: shop.name,
-      }
-    : null;
-
-  if (person.email) {
-    const delivery = await sendAndRecordNotification(
-      db,
-      {
-        kind: "trip_rescheduled",
-        bookingId: booking.id,
-        shopId: shop.id,
-        to: person.email,
-        locale,
-        diverName: person.fullName,
-        shopName: shop.name,
-        tripTitle: trip.title,
-        previousStartsAt,
-        startsAt: trip.startsAt,
-        endsAt: trip.endsAt,
-        timezone: shop.timezone,
-        ...(trip.courseId ? {} : { dockCallMinutes: shop.dockCallMinutes }),
-        ...(seatMovedAt ? { seatMovedAt } : {}),
-        revision: trip.revision,
-        meetingPointSnapshot: meetingPointForMessage(meetingPointOfRows(shop, trip)),
-        ...(meetingPoint ? { meetingPoint } : {}),
-        ...(readinessUrl ? { readinessUrl } : {}),
-      },
-      { provider: channels.emailProvider, signal: notificationProviderSignal() },
-    );
-    // The courtesy text rides a delivered email, as the reminders' does; its
-    // own result is not recorded over the email's.
-    if (delivery.status === "sent" && courtesy) {
-      await sendCourtesyMessage(
-        courtesy,
-        {
-          sms: channels.smsProvider,
-          whatsapp: channels.whatsApp,
-        },
-        { signal: notificationProviderSignal() },
-      );
-    }
-    return settle(delivery);
-  } else if (courtesy) {
-    const { delivery } = await sendCourtesyMessage(
-      courtesy,
-      {
-        sms: channels.smsProvider,
-        whatsapp: channels.whatsApp,
-      },
-      { signal: notificationProviderSignal() },
-    );
-    await recordNotificationDelivery(db, {
-      shopId: shop.id,
-      bookingId: booking.id,
-      kind: "trip_rescheduled",
-      delivery,
-    });
-    return settle(delivery);
-  }
-  return settle({ status: "failed", retryable: false });
 }
 
 /**

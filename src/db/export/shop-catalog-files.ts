@@ -1,6 +1,6 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
 import { DIVE_PACKAGE_ENTITLEMENTS_CSV, shopFile } from "./shared-files";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 export const CATALOG_FILES: ExportFileSpec<ShopExportContext>[] = [

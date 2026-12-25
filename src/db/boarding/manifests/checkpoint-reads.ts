@@ -1,10 +1,10 @@
 import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import {
   effectiveCausalRowsForDb,
   recountApplies,
   rollCallProjectionForDb,
-} from "@/db/boarding/roll-call-causal-store";
-import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+} from "@/db/boarding/roll-call-recount";
 import { asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, includingRemoved, peopleWithRemoved, seatMarks } from "@/db/schema";

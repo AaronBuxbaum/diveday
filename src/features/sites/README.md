@@ -4,7 +4,7 @@ The water: dive sites and their briefings, closures, tides, marine life and cons
 
 ## Owns
 
-- Sites: `dive-sites/`, `dive-site-page.ts`, `dive-site-memory.ts`, `dive-site-closures.ts`,
+- Sites: `dive-sites/`, `dive-site-page.ts`, `dive-site-library.ts`, `dive-site-memory.ts`, `dive-site-closures.ts`,
   `site-history/`, `site-brief.ts` (a prompt module).
 - Tides: `tide-predictions.ts`, `tide-stations.ts`, `departure-tides.ts`.
 - Life and conservation: `marine-life-requests.ts`, `month-sightings/`, `trip-sightings.ts`,

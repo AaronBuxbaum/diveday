@@ -6,12 +6,14 @@ import type { AppDb } from "@/db/client";
 import {
   discardIncidentDraft,
   fileIncidentReport,
-  markMissingDiverFound,
-  raiseMissingDiverAlert,
   recordIncidentDraft,
   removeIncidentPerson,
-  startMissingDiverReport,
 } from "@/db/safety/incident-reports";
+import {
+  markMissingDiverFound,
+  raiseMissingDiverAlert,
+  startMissingDiverReport,
+} from "@/db/safety/missing-diver-report";
 import { activityEvents, incidentReportPeople, incidentReports } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

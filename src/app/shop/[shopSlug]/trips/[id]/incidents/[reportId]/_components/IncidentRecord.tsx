@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { Field, FormStatus, textareaClassFor } from "@/components/ui/form";
-import type { IncidentReportView } from "@/db/safety/incident-reports";
+import type { IncidentReportView } from "@/db/safety/incident-report-reads";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { INCIDENT_TEXT_MAX, type IncidentFilingGap } from "@/lib/safety/incident-reports";

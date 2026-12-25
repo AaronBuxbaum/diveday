@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { rollCallEventsBothSubjects } from "@/db/schema";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
-import { rollCallProjectionForDb } from "./roll-call-causal-store";
+import { rollCallProjectionForDb } from "./roll-call-recount";
 
 it("does not count a generation-bound offline crew mark as a verified seat observation", async () => {
   const { db, shop, reef, staff } = await manifestContext();

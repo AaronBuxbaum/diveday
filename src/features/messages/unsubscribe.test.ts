@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { askAnytime, issueInterestUnsubscribeToken } from "@/db/bookings/interests";
+import { askAnytime, issueInterestUnsubscribeToken } from "@/db/bookings/interest-anytime";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { findOrCreatePerson } from "@/db/people/people";
 import { interests, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";

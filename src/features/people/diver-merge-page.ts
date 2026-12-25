@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { getDiverMergePreview } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { assistsAvailable } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";

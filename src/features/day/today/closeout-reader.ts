@@ -12,8 +12,8 @@ import {
   ne,
 } from "drizzle-orm";
 import { listDepartureRollCallByTrip, readAfterDiveRollCallByTrip } from "@/db/boarding/manifests";
-import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst, oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-recount";
 import type { AppDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import {

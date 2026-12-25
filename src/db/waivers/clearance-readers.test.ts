@@ -17,8 +17,9 @@ import {
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { commitContactImport } from "@/test/words-wiring";
+import { getWaiverForToken } from "./waiver-doors";
 import { listWaiverIntegrityAudit } from "./waivers-audit";
-import { completeWaiver, getWaiverForToken } from "./waivers-completion";
+import { completeWaiver } from "./waivers-completion";
 import { attachDiverMedicalForm, contactOnFile } from "./waivers-medical";
 import { hasUnansweredMedicalHold } from "./waivers-medical-holds";
 import { issueWaiverRequest } from "./waivers-requests";

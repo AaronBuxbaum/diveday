@@ -3,6 +3,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { CARDS_HAND_FILLED } from "./hand-filled-cards";
+import { STAFF_HAND_FILLED } from "./hand-filled-staff";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -177,8 +178,8 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
-  ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
-  ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
+  ["training/course-forms-sign.ts:recordPaperCourseForm", paperCourseForm],
+  ["training/course-forms-sign.ts:writePaperCourseForm", paperCourseForm],
   [
     "trips/trips-crew.ts:applyTripCrewChange",
     (p) => [
@@ -349,6 +350,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
+  ...STAFF_HAND_FILLED,
   [
     "waivers/waivers-requests.ts:refusalHoldsSend",
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],

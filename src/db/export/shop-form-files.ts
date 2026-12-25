@@ -1,7 +1,7 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
 import { shopFile } from "./shared-files";
 import { COURSE_FORM_RECORDS_CSV, WAIVER_RECORDS_CSV } from "./shared-form-files";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 export const SIGNED_FORM_FILES: ExportFileSpec<ShopExportContext>[] = [

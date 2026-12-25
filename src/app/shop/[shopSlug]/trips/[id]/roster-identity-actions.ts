@@ -6,7 +6,7 @@ import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
 import {
   type IdentityReleaseOutcome,
   sendReleasesOnceIdentityKnown,
-} from "@/db/waivers/waiver-issue";
+} from "@/db/waivers/waiver-join-send";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { checkbox, text } from "@/features/platform/form-parse";

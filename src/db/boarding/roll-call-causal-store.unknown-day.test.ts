@@ -6,7 +6,7 @@ import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { seedOperationalTrust } from "@/test/shop-facts/operational-trust";
-import { recountKey, rollCallProjectionForDb } from "./roll-call-causal-store";
+import { recountKey, rollCallProjectionForDb } from "./roll-call-recount";
 
 const ctx = fileScopedShopContext();
 

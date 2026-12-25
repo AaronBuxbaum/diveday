@@ -5,11 +5,8 @@ import {
 } from "@/lib/boarding/offline-roll-call-witness";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
-import {
-  manifestRollCallReads,
-  recountApplies,
-  recountHasUnknownDay,
-} from "./roll-call-causal-store";
+import { manifestRollCallReads } from "./roll-call-manifest-reads";
+import { recountApplies, recountHasUnknownDay } from "./roll-call-recount";
 
 type CrewContext = {
   shopId: string;

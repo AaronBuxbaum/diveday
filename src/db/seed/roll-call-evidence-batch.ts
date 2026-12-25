@@ -1,8 +1,8 @@
 import { and, asc, count, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-evidence";
 import {
   type RollCallCausalSubject,
   refreshCausalRollCall,
-  scopedCausalEvidence,
 } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markKindIs } from "@/db/boarding/roll-call-subject";

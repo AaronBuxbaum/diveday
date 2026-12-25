@@ -6,7 +6,7 @@ import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
-import { scopedCausalEvidence } from "./roll-call-causal-store";
+import { scopedCausalEvidence } from "./roll-call-causal-evidence";
 import { markBookingId, markCrewPersonId } from "./roll-call-subject";
 
 /**

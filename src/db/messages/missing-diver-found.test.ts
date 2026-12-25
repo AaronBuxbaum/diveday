@@ -4,17 +4,19 @@ import {
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
 } from "@/db/boarding/missing-diver-alerts";
+import { getIncidentReport } from "@/db/safety/incident-report-reads";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   addIncidentAddendum,
   fileIncidentReport,
-  getIncidentReport,
+  recordIncidentDraft,
+} from "@/db/safety/incident-reports";
+import {
   markMissingDiverFound,
   markMissingSubjectFound,
   openMissingAlerts,
   raiseMissingDiverAlert,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "@/db/safety/incident-reports";
+} from "@/db/safety/missing-diver-report";
 import { activityEvents, incidentReports, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";

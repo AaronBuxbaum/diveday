@@ -13,7 +13,8 @@ import {
   recordMedicalEvaluationForShop,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, threadWaiverKey } from "./waivers-completion";
+import { threadWaiverKey } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import { recordInPersonWaiver } from "./waivers-in-person";
 import { retireMedicalRefusal } from "./waivers-medical";
 import { issueWaiverRequest } from "./waivers-requests";

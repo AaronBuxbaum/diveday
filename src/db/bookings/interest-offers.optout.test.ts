@@ -40,8 +40,8 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 let email = fakeEmail();
 
 const { invitableSeats, offerSeats } = await import("./interest-offers");
-const { associateDateRequestOfferBooking, askAnytime, unsubscribeAnytimeInterestByToken } =
-  await import("./interests");
+const { associateDateRequestOfferBooking } = await import("./interests");
+const { askAnytime, unsubscribeAnytimeInterestByToken } = await import("./interest-anytime");
 const { optOutPersonFromCourtesyEmailByToken, resolveCourtesyEmailUnsubscribeToken } = await import(
   "@/db/messages/courtesy-email"
 );

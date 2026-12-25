@@ -5,16 +5,15 @@ import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { SectionCard } from "@/components/ui/card";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
+import type { DiverMergeRefusal, DiverMergeWarning } from "@/db/people/diver-merge-assess";
 import {
   DIVER_MERGE_COUNT_GROUPS,
   DIVER_MERGE_FIELDS,
   type DiverMergeCountGroup,
   type DiverMergeField,
   type DiverMergePreview,
-  type DiverMergeRefusal,
   type DiverMergeSide,
-  type DiverMergeWarning,
-} from "@/db/people/diver-merge";
+} from "@/db/people/diver-merge-preview";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { isMinorOnDate } from "@/lib/people/age";
 import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";

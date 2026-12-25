@@ -1,6 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
-import { rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { rollCallProjectionForDb } from "@/db/boarding/roll-call-recount";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, crewMarks, seatMarks, tripAssignments } from "@/db/schema";

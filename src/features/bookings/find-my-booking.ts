@@ -1,9 +1,7 @@
 import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import {
-  hasLiveDeliveredReadinessLink,
-  issueBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { hasLiveDeliveredReadinessLink } from "@/db/bookings/booking-capability-stale";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { recordTripActivity } from "@/db/platform/operations";

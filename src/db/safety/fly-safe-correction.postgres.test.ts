@@ -9,9 +9,10 @@ import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { recordFlySafeTold, sendFlySafeCorrections } from "./fly-safe-correction";
+import { sendFlySafeCorrections } from "./fly-safe-correction";
 import { openFlySafeExposures } from "./fly-safe-exposures";
 import { rearmFailedFlySafeCorrection } from "./fly-safe-queued";
+import { recordFlySafeTold } from "./fly-safe-told";
 
 describePostgres("fly-safe correction leases across connections", () => {
   it("allows one live claim and records acceptance only when the provider returns", async () => {

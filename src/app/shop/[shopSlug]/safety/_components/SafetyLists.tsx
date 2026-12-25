@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
-import type { IncidentReportLine } from "@/db/safety/incident-reports";
+import type { IncidentReportLine } from "@/db/safety/incident-report-reads";
 import type { SafetyMonth } from "@/features/safety/safety-report";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";

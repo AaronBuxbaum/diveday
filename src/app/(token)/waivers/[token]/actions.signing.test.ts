@@ -10,7 +10,8 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
 import { activityEvents, bookingCapabilities, capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { completeWaiver, threadWaiverKey } from "@/db/waivers/waivers-completion";
+import { threadWaiverKey } from "@/db/waivers/waiver-doors";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   emptyMedicalAnswers,

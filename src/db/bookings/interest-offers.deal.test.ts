@@ -24,7 +24,7 @@ let email = fakeEmail();
 
 const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
-const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");
+const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interest-anytime");
 const { deals, interests, peopleWithRemoved } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
