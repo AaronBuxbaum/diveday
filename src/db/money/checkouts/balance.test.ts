@@ -164,9 +164,9 @@ describe("what a seat owes after its deposit", () => {
       bookingId: seat,
       status: "deposit_paid",
       amountCents: DEPOSIT + 1_000,
-      manualHeldCents: 1_000,
+      handHeldCents: 1_000,
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: card?.providerRef ?? null,
     });
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
@@ -191,9 +191,9 @@ describe("what a seat owes after its deposit", () => {
       status: "deposit_paid",
       amountCents: DEPOSIT,
       currency: "usd",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: card?.providerRef,
-      manualHeldCents: 1_000,
+      handHeldCents: 1_000,
       method: "cash",
     });
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BRANCH_FLOOR, branchesByFile, judgeCoverage, judgeFile } from "./coverage-floors.mjs";
+import { branchesByFile, judgeCoverage } from "./coverage-floors.mjs";
 import { matchedSafetyFiles, SAFETY_FILES, safetyFilesOnDisk } from "./coverage-safety-files.mjs";
 
 const root = path.join(import.meta.dirname, "..");
@@ -12,9 +12,6 @@ const entry = (branches) => ({
   ),
   b: Object.fromEntries(branches.map(({ counts }, id) => [id, counts])),
 });
-const ran = (line) => ({ opens: line, line, ran: true });
-const missed = (line, opens = line) => ({ opens, line, ran: false });
-const tenRan = Array.from({ length: 10 }, (_, i) => ran(i + 1));
 
 describe("a safety file's branches", () => {
   it("reads each side of a branch by repository path, whatever checkout the shard ran in", () => {
@@ -24,15 +21,15 @@ describe("a safety file's branches", () => {
       ]),
     });
     expect(branches.get(FILE)).toEqual([
-      { opens: 4, line: 5, ran: true },
-      { opens: 4, line: 7, ran: false },
+      { line: 5, ran: true },
+      { line: 7, ran: false },
     ]);
   });
 
   it("puts an else nobody wrote on the line of its if", () => {
     const report = { [FILE]: entry([{ line: 4, sides: [4, 4], counts: [1, 0] }]) };
     report[FILE].branchMap[0].locations[1] = { start: {}, end: {} };
-    expect(branchesByFile(report).get(FILE)[1]).toEqual({ opens: 4, line: 4, ran: false });
+    expect(branchesByFile(report).get(FILE)[1]).toEqual({ line: 4, ran: false });
   });
 
   it.each([null, [], "bad"])("refuses a malformed report %j", (report) => {
@@ -57,59 +54,24 @@ describe("a safety file's branches", () => {
       b: { 0: [10, -4] },
     };
     expect(branchesByFile({ [FILE]: entry }).get(FILE)).toEqual([
-      { opens: 4, line: 4, ran: true },
-      { opens: 4, line: 4, ran: false },
+      { line: 4, ran: true },
+      { line: 4, ran: false },
     ]);
   });
 
-  it("refuses an untested branch on a line the change touched", () => {
-    const branches = [...tenRan, missed(20)];
-    const problems = judgeFile({ file: FILE, branches, changed: new Set([20]) });
+  it("refuses one untested branch among many, on every line it finds one", () => {
+    const branches = [
+      { line: 4, sides: [4, 5, 6, 7], counts: [1, 1, 1, 0] },
+      { line: 9, sides: [9, 9], counts: [0, 0] },
+    ];
+    const problems = judgeCoverage({ report: { [FILE]: entry(branches) }, files: [FILE] });
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("no test takes at line 20");
+    expect(problems[0]).toContain(`${FILE}: no test takes the branch at line 7, 9.`);
   });
 
-  it("refuses a side that opens on a changed line and lands below it", () => {
-    const branches = [...tenRan, missed(24, 20)];
-    expect(judgeFile({ file: FILE, branches, changed: new Set([20]) })).toHaveLength(1);
-  });
-
-  it("leaves alone an untested branch the change did not touch", () => {
-    const branches = [...tenRan, missed(20)];
-    expect(judgeFile({ file: FILE, branches, changed: new Set([3, 21]) })).toEqual([]);
-    expect(judgeFile({ file: FILE, branches })).toEqual([]);
-  });
-
-  it(`holds every file to ${BRANCH_FLOOR}%, changed or not`, () => {
-    const eight = tenRan.slice(0, 8);
-    expect(judgeFile({ file: FILE, branches: [...eight, missed(9), missed(10)] })).toEqual([]);
-    const [problem] = judgeFile({
-      file: FILE,
-      branches: [...eight, missed(9), missed(10), missed(11)],
-    });
-    expect(problem).toContain("8 of its 11 branches (72.7%)");
-    expect(problem).toContain("line 9, 10, 11");
-  });
-
-  it("refuses a file nobody edited once a test stops taking a branch main's tests took", () => {
-    const now = [...tenRan, missed(20), missed(30)];
-    const [problem] = judgeFile({
-      file: FILE,
-      branches: now,
-      was: [...tenRan, missed(20), ran(30)],
-    });
-    expect(problem).toContain("2 branches no test takes, 1 more than on main");
-    expect(judgeFile({ file: FILE, branches: now, was: now })).toEqual([]);
-    expect(judgeFile({ file: FILE, branches: now, was: [...now, missed(40)] })).toEqual([]);
-  });
-
-  it("compares each file with its own branches on main, and a file new to main with none", () => {
-    const report = {
-      [FILE]: entry([{ line: 4, sides: [4, 5, 6, 7, 8], counts: [1, 1, 1, 1, 0] }]),
-    };
-    const main = { [FILE]: entry([{ line: 4, sides: [4, 5, 6, 7, 8], counts: [1, 1, 1, 1, 1] }]) };
-    expect(judgeCoverage({ report, files: [FILE], mainReport: main })).toHaveLength(1);
-    expect(judgeCoverage({ report, files: [FILE], mainReport: {} })).toEqual([]);
+  it("passes a file whose every branch a test takes", () => {
+    const branches = [{ line: 4, sides: [4, 5], counts: [1, 3] }];
+    expect(judgeCoverage({ report: { [FILE]: entry(branches) }, files: [FILE] })).toEqual([]);
   });
 
   it("passes a file with no branches and refuses one with no coverage", () => {

@@ -60,9 +60,9 @@ describe("the dive-site catalog in a feet shop's unit", () => {
   it("lists and previews a template as the import will land it", async () => {
     const { db, shop } = ctx;
     const catalogEntry = await templateWithMetricLandmark();
-    const listed = (await listGlobalDiveSiteTemplates(db, { limit: 1000, shop })).templates.find(
-      (row) => row.template.id === catalogEntry.template.id,
-    );
+    const listed = (
+      await listGlobalDiveSiteTemplates(db, { limit: 1000, reader: shop })
+    ).templates.find((row) => row.template.id === catalogEntry.template.id);
     const preview = await getGlobalDiveSiteTemplate(db, catalogEntry.template.slug, shop);
     for (const row of [listed, preview]) {
       const notes = (row?.version.briefing.landmarks ?? []).map((landmark) => landmark.note);

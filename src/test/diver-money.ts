@@ -100,7 +100,8 @@ export function aBookingPayment(overrides: Partial<BookingPayment> = {}): Bookin
     method: markTookMoney ? "cash" : null,
     recordedByPersonId: markTookMoney ? "staff-1" : null,
     updatedAt: MADE_AT,
-    manualHeldCents: 0,
+    handHeldCents: 0,
+    alsoByHand: false,
     createdAt: MADE_AT,
     ...overrides,
   };

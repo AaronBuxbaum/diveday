@@ -3,7 +3,7 @@ import { appDb } from "@/test/app-db";
 import type { DbFunction } from "./discover";
 import type { TwoShops } from "./fixture";
 import { type Evidence, findShopAValues, shapeOf, stringsIn } from "./oracle";
-import { argumentsFor, functionKey, type HandFill, type Perspective } from "./plan";
+import { functionKey, type Perspective } from "./plan";
 
 /**
  * **One call of one database function, judged by the oracle.**
@@ -28,6 +28,8 @@ export type CallOutcome = {
   changed: string[];
   /** Foreign keys on which the call left shop B a row pointing at shop A's. */
   linked: string[];
+  lockedRows: boolean;
+  namedLocks: string;
   shape: string;
 };
 
@@ -67,18 +69,18 @@ export async function sweepCall(
     fn,
     call,
     perspective,
-    handFilled,
+    args,
+    watchLocks = false,
   }: {
-    fixture: Pick<TwoShops, "a" | "fingerprint" | "changedTables" | "crossLinks" | "writeCount">;
+    fixture: TwoShops;
     fn: DbFunction;
     call: Callable;
     perspective: Perspective;
-    /** Arguments written by hand, for a function whose type discovery cannot read. */
-    handFilled?: HandFill;
+    args: readonly unknown[];
+    watchLocks?: boolean;
   },
 ): Promise<CallOutcome> {
   const key = functionKey(fn);
-  const args = handFilled ? handFilled(perspective) : argumentsFor(fn, perspective);
   const excused = stringsIn(args);
   let outcome: CallOutcome = {
     key,
@@ -86,11 +88,14 @@ export async function sweepCall(
     evidence: [],
     changed: [],
     linked: [],
+    lockedRows: false,
+    namedLocks: "",
     shape: "",
   };
   try {
     await db.transaction(async (transaction) => {
       const tx = appDb(transaction);
+      const locksBefore = watchLocks ? await fixture.locksHeld(tx) : undefined;
       const writesBefore = await fixture.writeCount(tx);
       let value: unknown;
       let threw: unknown;
@@ -101,7 +106,14 @@ export async function sweepCall(
       }
       let changed: string[] = [];
       let linked: string[] = [];
+      let lockedRows = false;
+      let namedLocks = "";
       try {
+        if (locksBefore) {
+          const locks = await fixture.locksHeld(tx);
+          lockedRows = locks.rows !== locksBefore.rows;
+          if (locks.named !== locksBefore.named) namedLocks = locks.named;
+        }
         if ((await fixture.writeCount(tx)) !== writesBefore) {
           changed = await fixture.changedTables(tx);
           linked = await fixture.crossLinks(tx);
@@ -116,6 +128,8 @@ export async function sweepCall(
         evidence: threw === undefined ? findShopAValues(value, fixture.fingerprint, excused) : [],
         changed,
         linked,
+        lockedRows,
+        namedLocks,
         shape:
           threw === undefined
             ? shapeOf(value, perspective.shop.id, fixture.fingerprint)
@@ -131,8 +145,13 @@ export async function sweepCall(
 
 /**
  * True when the outcome is a leak: shop A's data reached the caller, A's rows
- * changed, or shop B was left a row that points at one of A's.
+ * changed or were locked, or shop B was left a row that points at one of A's.
  */
 export function leaked(outcome: CallOutcome): boolean {
-  return outcome.evidence.length > 0 || outcome.changed.length > 0 || outcome.linked.length > 0;
+  return (
+    outcome.evidence.length > 0 ||
+    outcome.changed.length > 0 ||
+    outcome.linked.length > 0 ||
+    outcome.lockedRows
+  );
 }

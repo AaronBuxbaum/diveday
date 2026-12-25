@@ -18,9 +18,8 @@ const ctx = fileScopedShopContext();
 
 const CASH = {
   status: "paid",
-  amountCents: 9_000,
   currency: "usd",
-  source: { from: "hand" },
+  source: { from: "hand", holds: 9_000 },
 } as const;
 
 describe("a payment that is not written", () => {
@@ -44,24 +43,41 @@ describe("a payment that is not written", () => {
   });
 });
 
-it("refuses a card receipt that names no Stripe object, and leaves the seat as it was", async () => {
-  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
-  await two.pay("deposit");
-  await expect(
-    ctx.db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
-        shopId: two.shopId,
-        bookingId: two.bookingId,
-        status: "paid",
-        amountCents: 7_000,
-        currency: "usd",
-        provider: "stripe",
-        operation: "checkout_settled",
-        receiptSource: { checkoutId: two.checkoutIds.balance },
-      }),
-    ),
-  ).rejects.toThrow("the Stripe object a card receipt names");
-  expect(await two.seat()).toMatchObject({ status: "deposit_paid", amountCents: DEPOSIT_CENTS });
+describe("a card receipt that names no Stripe object", () => {
+  async function settledWithoutAStripeObject() {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+    await two.pay("deposit");
+    const settle = () =>
+      ctx.db.transaction((tx) =>
+        setBookingPaymentIfNotFinal(tx, {
+          shopId: two.shopId,
+          bookingId: two.bookingId,
+          status: "paid",
+          amountCents: 7_000,
+          currency: "usd",
+          provider: "stripe",
+          operation: "checkout_settled",
+          receiptSource: { checkoutId: two.checkoutIds.balance },
+        }),
+      );
+    return { two, settle };
+  }
+
+  it("is refused by the database, and leaves the seat as it was", async () => {
+    const { two, settle } = await settledWithoutAStripeObject();
+    await expect(settle()).rejects.toThrow('Failed query: insert into "booking_payment_events"');
+    expect(await two.seat()).toMatchObject({ status: "deposit_paid", amountCents: DEPOSIT_CENTS });
+  });
+
+  it("is refused on a cancelled seat before the desk is asked to settle it", async () => {
+    const { two, settle } = await settledWithoutAStripeObject();
+    await ctx.db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(eq(bookings.id, two.bookingId));
+    await expect(settle()).rejects.toThrow("the Stripe object a card receipt names");
+    expect(await two.seat()).toMatchObject({ status: "deposit_paid", amountCents: DEPOSIT_CENTS });
+  });
 });
 
 it("asks the database nothing for no seats, and once for some", async () => {

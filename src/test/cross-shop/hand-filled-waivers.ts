@@ -6,11 +6,9 @@ import {
   issueWaiverRecord,
   recordSignedWaiver,
   recordWaiverDeliveryAttempt,
-  recordWaiverProviderStatus,
   recordWaiverSealVerdict,
   refileWaiverRecord,
   sealWaiverRecord,
-  signPendingWaiver,
 } from "@/db/waivers/waiver-records";
 import { instance, text } from "@/test/narrow";
 import type { DatabaseFunction, HandFill, Perspective } from "./plan";
@@ -73,7 +71,6 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[DatabaseFunction, HandFi
       ];
     },
   ],
-  [signPendingWaiver, (p) => [recordOf(p), signedAtDesk(p)]],
   [sealWaiverRecord, (p) => [recordOf(p), unsealed, valuesOf(p).now]],
   [
     recordWaiverSealVerdict,
@@ -83,18 +80,6 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[DatabaseFunction, HandFi
   [
     recordWaiverDeliveryAttempt,
     (p) => [recordOf(p), { deliveryStatus: "sent", deliveryProviderMessageId: "SMswept" }],
-  ],
-  [
-    recordWaiverProviderStatus,
-    (p) => [
-      {
-        providerMessageId: p.values.providerMessageId,
-        shopId: p.shop.id,
-        status: "bounced",
-        occurredAt: valuesOf(p).now,
-        detail: null,
-      },
-    ],
   ],
   [
     refileWaiverRecord,

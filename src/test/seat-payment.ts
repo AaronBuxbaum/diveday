@@ -13,6 +13,8 @@ import { heldBySeatSource } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
 import { openSeatCheckout } from "@/test/seat-checkout";
 
+type SeatPaymentInput = SetPaymentInput & { amountCents?: number | null; handHeldCents?: number };
+
 type Receipt = {
   shopId: string;
   bookingId: string;
@@ -99,14 +101,21 @@ const WITHOUT_RECEIPT = new Map([
   ["trip_credit_returned", "trip_credit"],
 ] as const);
 
-export async function setBookingPayment(db: DbExecutor, input: SetPaymentInput) {
+export async function setBookingPayment(db: DbExecutor, input: SeatPaymentInput) {
   const { shopId, bookingId, provider, providerRef, currency } = input;
-  if (!provider) return setSeatSource(db, { ...input, source: { from: "hand" } });
+  if (!provider)
+    return setSeatSource(db, {
+      ...input,
+      source: {
+        from: "hand",
+        holds: input.status === "refunded" ? 0 : (input.amountCents ?? null),
+      },
+    });
   for (const [name, from] of WITHOUT_RECEIPT)
     if (name === provider) return setSeatSource(db, { ...input, source: { from } });
-  if (!isCapturedPaymentStatus(input.status) || !input.amountCents)
+  if (!isCapturedPaymentStatus(input.status) || typeof input.amountCents !== "number")
     return setSeatSource(db, { ...input, source: { from: "decision" } });
-  const byHandCents = input.manualHeldCents ?? 0;
+  const byHandCents = input.handHeldCents ?? 0;
   const byReceiptCents = input.amountCents - byHandCents;
   const lines = await heldNow(db, shopId, bookingId);
   const heldByHandCents = lines.get("hand") ?? 0;
@@ -135,14 +144,12 @@ export async function setBookingPayment(db: DbExecutor, input: SetPaymentInput) 
       status: "deposit_paid",
       provider: "stripe",
       providerRef: ref,
-      amountCents: byReceiptCents + heldByHandCents,
-      manualHeldCents: heldByHandCents,
       source: { from, holds },
     });
-  return setSeatSource(db, { ...input, source: { from: "hand" } });
+  return setSeatSource(db, { ...input, source: { from: "hand", holds: byHandCents } });
 }
 
-export async function settleReceipt(db: AppTransaction, input: SetPaymentInput) {
+export async function settleReceipt(db: AppTransaction, input: SeatPaymentInput) {
   const { shopId, bookingId, currency, amountCents, providerRef } = input;
   const cents = amountCents ?? 0;
   const ref = providerRef ?? `counter_${bookingId}`;
