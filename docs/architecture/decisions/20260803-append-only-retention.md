@@ -70,7 +70,7 @@ see the [2026-10-12 amendment](#amendment-2026-10-12--retention_days-is-the-list
 
 ### Kept for ever, by decision
 
-Every event-like trail without a window, one line each (the same list heads `src/features/records/retention/rules.ts`):
+Every event-like trail without a window, one line each (each table says why in its `retention` fact under `src/db/schema/facts/`):
 
 - `roll_call_events`, `roll_call_crew_events`, `booking_arrival_events`, `buddy_team_events`: safety records of who was on a boat and with whom ([20260804-buddy-teams](20260804-buddy-teams.md)).
 - `trip_stage_events`: the crew's taps through a departure's day, kept as incident evidence (product owner, 2026-09-10, issue #1397).
@@ -151,7 +151,7 @@ Two additions carry the argument of a row above. `shop_contact_email_confirmatio
 `expires_at`, as `account_tokens` is. For `booking_capabilities` the end of that window is visible to
 a diver: a dead link stops naming its shop
 ([capability runbook](../../engineering/capability-telemetry-runbook.md#after-the-prune-a-dead-link-names-no-shop)).
-The trails left unbounded on purpose are `"unbounded"` in `src/db/schema/facts/`, each argued in that file's docblock.
+The trails left unbounded on purpose are `unbounded` in `src/db/schema/facts/`, each carrying its reason there.
 No window changed in this amendment; the numbers stay HD-11's and H-20260916-far-deletion-promise-reach's.
 
 ## Amendment 2026-10-13 — a run drains, under a time budget

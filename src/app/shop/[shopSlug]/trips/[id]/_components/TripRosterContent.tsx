@@ -50,6 +50,11 @@ import { TripNoticeBanner } from "./TripNoticeBanner";
 import { whoWantsInGroupsOf } from "./who-wants-in-rows";
 
 const ROSTER_WORDS = [
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "words.busy.sending",
+  "words.did.copied",
+  "trips.partyWaiverQueue.counter",
   "trips.roster.moveSeat",
   "trips.roster.moveSeatTo",
   "trips.roster.moveSeatNote",
@@ -75,8 +80,24 @@ const ROSTER_WORDS = [
   "trips.roster.processSignedOut.padi",
   "trips.roster.processSignedOut.ssi",
   "trips.roster.processFailed",
-  "divers.certifications.agencyCheck.noAccess",
-  "divers.certifications.agencyCheck.extensionReloaded",
+  "trips.roster.agencyCheckAll",
+  "divers.certifications.agencyCheck",
+  "divers.certifications.checkWithAgency",
+  "divers.certifications.searchAgencyPortal",
+  "divers.certifications.checkWithAgencyMemberSignIn",
+  "divers.shared.agencies",
+  "divers.notices.invalid",
+  "divers.notices.cardUndoFailed",
+  "shared.certificationSummary.nitrox",
+  "shared.readiness.specialties",
+  "shared.undoToast",
+  "shared.limits.sendLimit",
+  "words.busy.undoing",
+  "words.busy.adding",
+  "words.busy.saving",
+  "words.busy.restoring",
+  "today.helpRequest",
+  "today.paymentAction",
   "shared.forgiving",
 ] as const;
 

@@ -30,11 +30,9 @@ function inClockOrder<T extends ClockTrip>(trips: readonly T[], ctx: TodayRowsCo
   );
 }
 
-/** Who is not accounted for: blocked divers aboard, open roll calls, crew on two boats. Pushed first because they lead. */
-// length-ok: over the limit when the rule was set
-export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+function pushBlockedAboardRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
-  const { rollCallGaps, crewClashState, boatsOut } = ctx.wave;
+  const { boatsOut } = ctx.wave;
   // Only the boarded ones: an ashore blocker on a boat that has gone is noise.
   for (const trip of boatsOut.out) {
     const label = `${trip.title} · ${at(trip.startsAt, timeZone, locale)}`;
@@ -57,7 +55,11 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
       ),
     );
   }
+}
 
+function pushOpenCountRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, timeZone, locale, t } = ctx;
+  const { rollCallGaps } = ctx.wave;
   // Somebody on a boat's list is not accounted for (DOM-H3). After-dive rows are the only ones that can mean a diver is in the water, so they lead: top severity, pinned urgency, dated at tie-up.
   // Dock-count rows ride the same path with their own kind and words; one string for both would cry "in the water" on most trips.
   for (const gap of rollCallGaps) {
@@ -101,19 +103,13 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
       dueAt: gap.endsAt,
     });
   }
+}
 
-  // Crew rostered on two departures at once (H-20260916-may-one-hull-carry), invisible on both boats. Per leg by `crewClashPhase`:
-  // - `crew_clash` while still to sail: fix it on the crew editor.
-  // - `crew_clash_sailed` while out: points at the roll call.
-  // Information, never a gate. A missing diver always leads: this row is warning, after-dive rows are danger, and it is dated no earlier than the latest open count.
-  const latestOpenAfterDiveCount = Math.max(
-    0,
-    ...rollCallGaps
-      .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
-      .map((gap) => gap.endsAt.getTime()),
-  );
-  type ClashLeg = { clash: CrewClash; startsAt: Date };
-  type SailedLeg = { clash: CrewClash; endsAt: Date };
+type ClashLeg = { clash: CrewClash; startsAt: Date };
+type SailedLeg = { clash: CrewClash; endsAt: Date };
+function crewClashStandings(ctx: TodayRowsContext) {
+  const { now } = ctx;
+  const { crewClashState } = ctx.wave;
   const standings = new Map<string, { ahead: ClashLeg[]; out: SailedLeg[] }>();
   for (const trip of crewClashState.departures) {
     const clashes = crewClashState.clashes.get(trip.id) ?? [];
@@ -140,6 +136,23 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     }
     standings.set(trip.id, { ahead, out });
   }
+  return standings;
+}
+
+// Crew rostered on two departures at once (H-20260916-may-one-hull-carry), invisible on both boats. Per leg by `crewClashPhase`:
+// - `crew_clash` while still to sail: fix it on the crew editor.
+// - `crew_clash_sailed` while out: points at the roll call.
+// Information, never a gate. A missing diver always leads: this row is warning, after-dive rows are danger, and it is dated no earlier than the latest open count.
+function pushCrewClashRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, timeZone, locale, t, now } = ctx;
+  const { rollCallGaps, crewClashState } = ctx.wave;
+  const latestOpenAfterDiveCount = Math.max(
+    0,
+    ...rollCallGaps
+      .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
+      .map((gap) => gap.endsAt.getTime()),
+  );
+  const standings = crewClashStandings(ctx);
   // Said once, on the earlier departure, naming the other (`sayEachClashOnce`). The later drops it only when the earlier is saying it.
   const startOrder = inClockOrder(crewClashState.departures, ctx).map((trip) => trip.id);
   const sayAheadOnce = (tripId: string, ahead: readonly ClashLeg[]): ClashLeg[] =>
@@ -199,6 +212,13 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
       });
     }
   }
+}
+
+/** Who is not accounted for: blocked divers aboard, open roll calls, crew on two boats. Pushed first because they lead. */
+export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  pushBlockedAboardRows(actions, ctx);
+  pushOpenCountRows(actions, ctx);
+  pushCrewClashRows(actions, ctx);
 }
 
 /** One hull on two departures at once (H-20260916-may-one-hull-carry), said once like the crew clash. Information only. */

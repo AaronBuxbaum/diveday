@@ -247,101 +247,101 @@ async function moneyByLine(
   return revenueByLine(await moneyParts(db, shopId, startUtc, endUtc, shopMoney));
 }
 
-/** Every receipt paid in the window, as parts for the Reports money lines. */
-// length-ok: over the limit when the rule was set
-async function moneyParts(
-  db: DbExecutor,
-  shopId: string,
-  startUtc: Date,
-  endUtc: Date,
-  shopMoney: { currency: string; timeZone: string },
-): Promise<RevenueLinePart[]> {
-  // Every line of every invoice paid in the window. Whether the invoice bills
-  // a gear-bench job, and whether its booking's departure is a course session,
-  // decide the line; each line's kept share is the order's own.
-  const orderLines = await db
-    .select({
-      orderId: orders.id,
-      counterReceipt: orders.counterReceipt,
-      taxCents: orders.taxCents,
-      taxInclusive: orders.taxInclusive,
-      tipCents: orders.tipCents,
-      passThroughCents: orders.passThroughCents,
-      kind: orderLineItems.kind,
-      quantity: orderLineItems.quantity,
-      unitAmountCents: orderLineItems.unitAmountCents,
-      amountPaidCents: orders.amountPaidCents,
-      totalCents: orders.totalCents,
-      workOrder:
-        sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
-          asBoolean,
+// Every line of every invoice paid in the window. Whether the invoice bills
+// a gear-bench job, and whether its booking's departure is a course session,
+// decide the line; each line's kept share is the order's own.
+function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
+  return (
+    db
+      .select({
+        orderId: orders.id,
+        counterReceipt: orders.counterReceipt,
+        taxCents: orders.taxCents,
+        taxInclusive: orders.taxInclusive,
+        tipCents: orders.tipCents,
+        passThroughCents: orders.passThroughCents,
+        kind: orderLineItems.kind,
+        quantity: orderLineItems.quantity,
+        unitAmountCents: orderLineItems.unitAmountCents,
+        amountPaidCents: orders.amountPaidCents,
+        totalCents: orders.totalCents,
+        workOrder:
+          sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
+            asBoolean,
+          ),
+        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+      })
+      .from(orderLineItems)
+      .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
+      .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+      // diveday:allow-rehearsal: money only, and a rehearsal can never be
+      // invoiced (`issueOrder` refuses its seats).
+      .leftJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
+      .where(
+        and(
+          eq(orderLineItems.shopId, shopId),
+          inArray(orders.status, [...KEPT_ORDER_STATUSES]),
+          gte(orders.paidAt, startUtc),
+          lt(orders.paidAt, endUtc),
         ),
-      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-    })
-    .from(orderLineItems)
-    .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
-    .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    // diveday:allow-rehearsal: money only, and a rehearsal can never be
-    // invoiced (`issueOrder` refuses its seats).
-    .leftJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .where(
-      and(
-        eq(orderLineItems.shopId, shopId),
-        inArray(orders.status, [...KEPT_ORDER_STATUSES]),
-        gte(orders.paidAt, startUtc),
-        lt(orders.paidAt, endUtc),
-      ),
-    );
+      )
+  );
+}
 
-  // Every seat of every booking checkout completed in the window: its trip
-  // ask goes to Courses or Fun dives by its departure, its gear to Rentals,
-  // and its pass-through nowhere.
-  const checkoutSeats = await db
-    .select({
-      tripCents:
-        sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
-          asInteger,
+// Every seat of every booking checkout completed in the window: its trip
+// ask goes to Courses or Fun dives by its departure, its gear to Rentals,
+// and its pass-through nowhere.
+function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
+  return (
+    db
+      .select({
+        tripCents:
+          sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
+            asInteger,
+          ),
+        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+        totalCents: fareCheckouts.totalCents,
+        settledTotalCents: fareCheckouts.settledTotalCents,
+        taxCents: fareCheckouts.taxCents,
+        refundedCents: fareCheckouts.refundedCents,
+        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+      })
+      .from(checkoutBookingsOfEitherPurpose)
+      .innerJoin(
+        fareCheckouts,
+        and(
+          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
         ),
-      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-      totalCents: fareCheckouts.totalCents,
-      settledTotalCents: fareCheckouts.settledTotalCents,
-      taxCents: fareCheckouts.taxCents,
-      refundedCents: fareCheckouts.refundedCents,
-      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-    })
-    .from(checkoutBookingsOfEitherPurpose)
-    .innerJoin(
-      fareCheckouts,
-      and(
-        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-        eq(fareCheckouts.shopId, shopId),
-      ),
-    )
-    // diveday:allow-rehearsal: money only, and a rehearsal can never be
-    // checked out (`startBookingCheckout` refuses it).
-    .innerJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(fareCheckouts.status, "completed"),
-        gte(fareCheckouts.completedAt, startUtc),
-        lt(fareCheckouts.completedAt, endUtc),
-      ),
-    );
+      )
+      // diveday:allow-rehearsal: money only, and a rehearsal can never be
+      // checked out (`startBookingCheckout` refuses it).
+      .innerJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
+      .where(
+        and(
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          eq(fareCheckouts.status, "completed"),
+          gte(fareCheckouts.completedAt, startUtc),
+          lt(fareCheckouts.completedAt, endUtc),
+        ),
+      )
+  );
+}
 
-  // Every booking a staff member marked paid by hand (cash at the desk, a
-  // transfer), on its departure's line, by the day the mark was last set
-  //. Only rows no provider wrote: a Stripe-settled seat is
-  // counted through its checkout or invoice above, and a prepaid package dive
-  // was money on the day the package sold. `amount_cents` is what the booking
-  // still holds, so a part refund is already off it.
-  const markedSeats = await db
+// Every booking a staff member marked paid by hand (cash at the desk, a
+// transfer), on its departure's line, by the day the mark was last set
+//. Only rows no provider wrote: a Stripe-settled seat is
+// counted through its checkout or invoice above, and a prepaid package dive
+// was money on the day the package sold. `amount_cents` is what the booking
+// still holds, so a part refund is already off it.
+function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
+  return db
     .select({
       amountCents:
         sql`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`.mapWith(
@@ -372,12 +372,20 @@ async function moneyParts(
         lt(bookingPayments.updatedAt, endUtc),
       ),
     );
+}
 
-  // History carried from the shop's previous system, net of its refunds, on
-  // the rule the month's Revenue already counts it by (`getMonthlyReport`):
-  // only amounts the import could read in the shop's own currency, on the
-  // shop's own calendar days. It names no line of its own, so it is one.
-  const [importedNet] = await db
+// History carried from the shop's previous system, net of its refunds, on
+// the rule the month's Revenue already counts it by (`getMonthlyReport`):
+// only amounts the import could read in the shop's own currency, on the
+// shop's own calendar days. It names no line of its own, so it is one.
+function importedNetRows(
+  db: DbExecutor,
+  shopId: string,
+  startUtc: Date,
+  endUtc: Date,
+  shopMoney: { currency: string; timeZone: string },
+) {
+  return db
     .select({
       cents:
         sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else -${importedPaymentHistory.amountCents} end), 0)`.mapWith(
@@ -398,6 +406,20 @@ async function moneyParts(
         lt(importedPaymentHistory.occurredOn, calendarDateInTimezone(endUtc, shopMoney.timeZone)),
       ),
     );
+}
+
+/** Every receipt paid in the window, as parts for the Reports money lines. */
+async function moneyParts(
+  db: DbExecutor,
+  shopId: string,
+  startUtc: Date,
+  endUtc: Date,
+  shopMoney: { currency: string; timeZone: string },
+): Promise<RevenueLinePart[]> {
+  const orderLines = await paidOrderLines(db, shopId, startUtc, endUtc);
+  const checkoutSeats = await completedCheckoutSeats(db, shopId, startUtc, endUtc);
+  const markedSeats = await handMarkedSeats(db, shopId, startUtc, endUtc);
+  const [importedNet] = await importedNetRows(db, shopId, startUtc, endUtc, shopMoney);
 
   const parts: RevenueLinePart[] = [];
   const counterGroups = new Map<string, typeof orderLines>();

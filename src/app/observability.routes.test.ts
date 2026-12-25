@@ -1,4 +1,3 @@
-// source-read-ok: there when the rule was set
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +6,6 @@ import { bookingCapabilityPurpose } from "@/db/schema";
 import { CAPABILITY_QUERY_PARAMS, CAPABILITY_ROUTE_PREFIXES } from "@/lib/platform/capability-urls";
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
-const RUNBOOK = join(APP_DIR, "../../docs/engineering/capability-telemetry-runbook.md");
 const TOKEN_GROUP = "(token)";
 
 type TokenRoute = { prefix: string; depth: number; folders: string[]; hasPage: boolean };
@@ -57,7 +55,10 @@ describe("CAPABILITY_ROUTE_PREFIXES", () => {
 });
 
 describe("the capability telemetry runbook", () => {
-  const runbook = readFileSync(RUNBOOK, "utf8");
+  const runbook = readFileSync(
+    join(APP_DIR, "../../docs/engineering/capability-telemetry-runbook.md"),
+    "utf8",
+  );
 
   it.each([
     ...CAPABILITY_ROUTE_PREFIXES,

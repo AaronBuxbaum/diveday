@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toEmail } from "@/lib/people/email";
+import { postForged } from "@/test/post-forged";
 import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
@@ -154,10 +155,12 @@ describe("the signing doors", () => {
   it("refuse anything but a string posted as the link (security review of issue 2743, F1)", async () => {
     const { db, shop, recordId } = await openLink();
     const forged = { kind: "thread", shopId: shop.id, bookingId: crypto.randomUUID(), recordId };
-    // @ts-expect-error a server action can be posted anything, so this posts an object as the link
-    expect(await redirectedTo(() => completeWaiverAction(forged, signedForm(shop, {})))).toBe("/");
-    // @ts-expect-error the same forged object, posted to the save door
-    expect(await redirectedTo(() => saveWaiverDraftAction(forged, signedForm(shop, {})))).toBe("/");
+    expect(
+      await redirectedTo(() => postForged(completeWaiverAction, forged, signedForm(shop, {}))),
+    ).toBe("/");
+    expect(
+      await redirectedTo(() => postForged(saveWaiverDraftAction, forged, signedForm(shop, {}))),
+    ).toBe("/");
     const [record] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, recordId));
     expect(record?.status).toBe("pending");
   });

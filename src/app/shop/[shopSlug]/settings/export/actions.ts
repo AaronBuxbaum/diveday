@@ -6,6 +6,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { feedLabels } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
 import { defineAction, land } from "@/features/platform/server-action";
@@ -136,12 +137,7 @@ export const testBackupAction = defineAction({
       trigger: "manual",
       readerPersonId: personId,
       origin,
-      icsLabels: {
-        calendarName: t("feed.shopTripsName", { shop: shop?.slug ?? "" }),
-        crew: t("feed.crew"),
-        course: t("feed.course"),
-        day: (dayNumber) => t("feed.day", { number: dayNumber }),
-      },
+      icsLabels: feedLabels(t, { shop: shop?.slug ?? "", scope: "shop_trips" }),
     });
 
     if (result.status === "delivered") done(path, "test-delivered");

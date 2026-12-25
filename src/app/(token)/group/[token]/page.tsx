@@ -12,7 +12,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { SECTION_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
 import { readLeaderPage } from "@/features/groups/group-list";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
@@ -47,11 +47,126 @@ const REFUSED_KEYS = {
   "rate-limited": "common.rateLimited",
 } as const;
 
+type LeaderData = NonNullable<Awaited<ReturnType<typeof readLeaderPage>>>;
+
+function DiverRow({
+  token,
+  diver,
+  t,
+}: {
+  token: string;
+  diver: LeaderData["divers"][number];
+  t: DiverTranslator;
+}) {
+  return (
+    <li
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
+      data-testid="group-diver-row"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{diver.fullName}</p>
+        <p className="truncate text-sm text-muted">
+          {diver.status === "halfway"
+            ? t("groupList.leader.stillMissing", {
+                items: diver.gaps.map((gap) => t(GAP_KEYS[gap])).join(", "),
+              })
+            : diver.email}
+        </p>
+      </div>
+      <Badge tone={STATUS_TONES[diver.status]}>{t(STATUS_KEYS[diver.status])}</Badge>
+      <form action={removeDiverAction.bind(null, token)}>
+        <input type="hidden" name="diverId" value={diver.id} />
+        <InlineConfirm
+          triggerLabel={t("groupList.leader.remove")}
+          confirmLabel={t("groupList.leader.removeConfirm")}
+          pendingLabel={t("words.busy.deleting")}
+          triggerClassName={buttonClass({ variant: "ghost", size: "sm" })}
+          ariaLabel={t("groupList.leader.removeLabel", { name: diver.fullName })}
+          autoResetMs={5000}
+        />
+      </form>
+    </li>
+  );
+}
+
+function AddDivers({ token, t }: { token: string; t: DiverTranslator }) {
+  return (
+    <details className="rounded-inset border border-border">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 font-semibold">
+        {t("groupList.leader.addTitle")}
+      </summary>
+      <form
+        action={addDiversAction.bind(null, token)}
+        className="flex flex-col gap-3 border-t border-border p-4"
+      >
+        <Field label={t("groupList.leader.addLabel")} description={t("groupList.leader.addHint")}>
+          <textarea name="divers" required rows={4} className={textareaClassFor(4)} />
+        </Field>
+        <div>
+          <SubmitButton
+            pendingLabel={t("words.busy.adding")}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {t("groupList.leader.addSubmit")}
+          </SubmitButton>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+function BoatSection({
+  token,
+  list,
+  locale,
+  t,
+}: {
+  token: string;
+  list: LeaderData["list"];
+  locale: string;
+  t: DiverTranslator;
+}) {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="group-boat">
+      <h2 id="group-boat" className={SECTION_TITLE_CLASS}>
+        {t("groupList.leader.boatTitle")}
+      </h2>
+      <p className="text-muted">
+        {list.sentToBoatAt && list.boatEmail
+          ? t("groupList.leader.boatSent", {
+              email: list.boatEmail,
+              when: formatDateTimeTz(list.sentToBoatAt, locale, list.timeZone),
+            })
+          : t("groupList.leader.boatBody")}
+      </p>
+      <form
+        action={sendToBoatAction.bind(null, token)}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
+        <Field label={t("groupList.leader.boatEmail")} className="flex-1">
+          <input
+            name="boatEmail"
+            type="email"
+            required
+            defaultValue={list.boatEmail ?? ""}
+            className={controlClass}
+          />
+        </Field>
+        <SubmitButton
+          pendingLabel={t("words.busy.sending")}
+          className={buttonClass({ variant: "primary" })}
+        >
+          {t("groupList.leader.boatSubmit")}
+        </SubmitButton>
+      </form>
+    </section>
+  );
+}
+
 /**
  * **The trip leader's page** (glossary, "Group list"): who is ready, a nudge for the rest, and the
  * list sent to the boat.
  */
-// length-ok: over the limit when the rule was set
 export default async function LeaderPage({
   params,
   searchParams,
@@ -121,61 +236,11 @@ export default async function LeaderPage({
         ) : (
           <ul className="divide-y divide-border rounded-inset border border-border">
             {divers.map((diver) => (
-              <li
-                key={diver.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
-                data-testid="group-diver-row"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{diver.fullName}</p>
-                  <p className="truncate text-sm text-muted">
-                    {diver.status === "halfway"
-                      ? t("groupList.leader.stillMissing", {
-                          items: diver.gaps.map((gap) => t(GAP_KEYS[gap])).join(", "),
-                        })
-                      : diver.email}
-                  </p>
-                </div>
-                <Badge tone={STATUS_TONES[diver.status]}>{t(STATUS_KEYS[diver.status])}</Badge>
-                <form action={removeDiverAction.bind(null, token)}>
-                  <input type="hidden" name="diverId" value={diver.id} />
-                  <InlineConfirm
-                    triggerLabel={t("groupList.leader.remove")}
-                    confirmLabel={t("groupList.leader.removeConfirm")}
-                    pendingLabel={t("words.busy.deleting")}
-                    triggerClassName={buttonClass({ variant: "ghost", size: "sm" })}
-                    ariaLabel={t("groupList.leader.removeLabel", { name: diver.fullName })}
-                    autoResetMs={5000}
-                  />
-                </form>
-              </li>
+              <DiverRow key={diver.id} token={token} diver={diver} t={t} />
             ))}
           </ul>
         )}
-        <details className="rounded-inset border border-border">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 font-semibold">
-            {t("groupList.leader.addTitle")}
-          </summary>
-          <form
-            action={addDiversAction.bind(null, token)}
-            className="flex flex-col gap-3 border-t border-border p-4"
-          >
-            <Field
-              label={t("groupList.leader.addLabel")}
-              description={t("groupList.leader.addHint")}
-            >
-              <textarea name="divers" required rows={4} className={textareaClassFor(4)} />
-            </Field>
-            <div>
-              <SubmitButton
-                pendingLabel={t("words.busy.adding")}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("groupList.leader.addSubmit")}
-              </SubmitButton>
-            </div>
-          </form>
-        </details>
+        <AddDivers token={token} t={t} />
         {divers.length > 0 ? (
           <form
             action={nudgeAction.bind(null, token)}
@@ -193,39 +258,7 @@ export default async function LeaderPage({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="group-boat">
-        <h2 id="group-boat" className={SECTION_TITLE_CLASS}>
-          {t("groupList.leader.boatTitle")}
-        </h2>
-        <p className="text-muted">
-          {list.sentToBoatAt && list.boatEmail
-            ? t("groupList.leader.boatSent", {
-                email: list.boatEmail,
-                when: formatDateTimeTz(list.sentToBoatAt, locale, list.timeZone),
-              })
-            : t("groupList.leader.boatBody")}
-        </p>
-        <form
-          action={sendToBoatAction.bind(null, token)}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        >
-          <Field label={t("groupList.leader.boatEmail")} className="flex-1">
-            <input
-              name="boatEmail"
-              type="email"
-              required
-              defaultValue={list.boatEmail ?? ""}
-              className={controlClass}
-            />
-          </Field>
-          <SubmitButton
-            pendingLabel={t("words.busy.sending")}
-            className={buttonClass({ variant: "primary" })}
-          >
-            {t("groupList.leader.boatSubmit")}
-          </SubmitButton>
-        </form>
-      </section>
+      <BoatSection token={token} list={list} locale={locale} t={t} />
 
       <footer className="flex flex-col gap-2 border-t border-border pt-6 text-sm text-muted">
         <p>{t("groupList.leader.lifetime")}</p>

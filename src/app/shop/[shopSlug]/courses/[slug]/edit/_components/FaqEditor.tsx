@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   RepeatingItemCard,
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { useDraftRows } from "@/components/use-draft-rows";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_FAQS } from "@/lib/training/course-limits";
 import type { CourseFaq } from "@/lib/training/courses";
+import { draftFieldValue } from "./course-draft";
 import { isFaq } from "./draft-guards";
-import { draftFieldValue } from "./UnsavedChangesGuard";
 
 type Row = CourseFaq & { key: number };
+
+const postedFaqs = (faqs: readonly CourseFaq[]) =>
+  JSON.stringify(faqs.map(({ question, answer }) => ({ question, answer })));
 
 /**
  * **A question and its answer, in two boxes.**
@@ -46,28 +50,19 @@ export function FaqEditor({
   const [rows, setRows] = useState<Row[]>(() =>
     initialFaqs.map((faq, index) => ({ ...faq, key: index })),
   );
-  const hidden = useRef<HTMLInputElement>(null);
   const atMax = rows.length >= MAX_FAQS;
 
-  // The rows as the writer last left them, if this visit is a return to unsaved work.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const draft = draftFieldValue(storageKey, "faqsJson");
-    if (!draft) return;
-    let saved: CourseFaq[];
-    try {
-      const parsed: unknown = JSON.parse(draft);
-      if (!Array.isArray(parsed) || !parsed.every(isFaq)) return;
-      saved = parsed;
-    } catch {
-      return;
-    }
-    if (draft === JSON.stringify(initialFaqs.map(({ question, answer }) => ({ question, answer }))))
-      return;
-    setRows(saved.map((faq, index) => ({ ...faq, key: index })));
-    setNextKey(saved.length);
-    hidden.current?.dispatchEvent(new Event("input", { bubbles: true }));
-  }, [storageKey, initialFaqs]);
+  const hidden = useDraftRows({
+    storageKey,
+    stored: initialFaqs,
+    readDraft: (key) => draftFieldValue(key, "faqsJson"),
+    isRow: isFaq,
+    toJson: postedFaqs,
+    onRestore: (saved) => {
+      setRows(saved.map((faq, index) => ({ ...faq, key: index })));
+      setNextKey(saved.length);
+    },
+  });
 
   function update(key: number, patch: Partial<CourseFaq>) {
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -131,12 +126,7 @@ export function FaqEditor({
           </button>
         </div>
       )}
-      <input
-        ref={hidden}
-        type="hidden"
-        name="faqsJson"
-        value={JSON.stringify(rows.map(({ question, answer }) => ({ question, answer })))}
-      />
+      <input ref={hidden} type="hidden" name="faqsJson" value={postedFaqs(rows)} />
     </div>
   );
 }

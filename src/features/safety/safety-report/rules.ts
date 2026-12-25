@@ -290,27 +290,85 @@ function answersTheirJob(
   return missing.length < jobs.length;
 }
 
-// length-ok: over the limit when the rule was set
-export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
-  const diverResult = standing(input.diverEvents);
-  const crewResult = standing(input.crewEvents);
+function credentialsAtSailing(
+  input: SafetyMonthInput,
+  departure: SafetyMonthInput["departures"][number],
+  personId: string,
+  observation: SafetyRollCallEvent | undefined,
+  recorded: readonly SafetyCredential[],
+) {
+  // A live mark observes a committed state that may differ from actual sailing.
+  const started = observation?.credentialSnapshotStartedAt;
+  const completed = observation?.credentialSnapshotCapturedAt;
+  const snapshot = observation?.status === "boarded" ? observation.credentialSnapshot : null;
+  const validSnapshot =
+    Array.isArray(snapshot) &&
+    snapshot.every(
+      (card) =>
+        card &&
+        typeof card.kind === "string" &&
+        (card.issuedAt === null ||
+          (typeof card.issuedAt === "string" && isValidCalendarDate(card.issuedAt))) &&
+        (card.renewsAt === null ||
+          (typeof card.renewsAt === "string" && isValidCalendarDate(card.renewsAt))),
+    );
+  const observationDay =
+    started &&
+    completed &&
+    started <= completed &&
+    calendarDateInTimezone(started, input.timeZone) ===
+      calendarDateInTimezone(completed, input.timeZone)
+      ? calendarDateInTimezone(started, input.timeZone)
+      : null;
+  const sailingDay = calendarDateInTimezone(departure.startsAt, input.timeZone);
+  const observed =
+    validSnapshot && observationDay && started && completed
+      ? { observationStartedAt: started, observationCapturedAt: completed }
+      : {};
+  // A board mark only establishes this sailing's date-level credential state
+  // when its complete observation interval falls on the scheduled local
+  // sailing day. An adjacent-day mark cannot stand in for the card at sail.
+  const hasObservedState = validSnapshot && observationDay === sailingDay && snapshot;
+  if (hasObservedState) {
+    // A future-issued legacy card may have replaced an older one, so it
+    // cannot establish either the starting-day file or an empty file.
+    if (snapshot.some((card) => card.issuedAt && card.issuedAt > sailingDay)) return null;
+    const onFile: readonly SafetyCredential[] = snapshot.map((card) => ({ ...card, personId }));
+    return { onFile, hasObservedState: true, observed };
+  }
+  // A transaction timestamp cannot prove what was committed at sailing.
+  if (
+    input.unavailableCredentialPeople?.has(personId) ||
+    recorded.some((card) => card.credentialId)
+  ) {
+    return null;
+  }
+  // Qualification is judged through the final local dive day below, but
+  // a card issued after this sailing began cannot answer for it.
+  const onFile = recorded.filter(({ issuedAt }) => !issuedAt || issuedAt <= sailingDay);
+  return { onFile, hasObservedState: false, observed };
+}
+
+function crewDepartureObservations(events: SafetyMonthInput["crewEvents"]) {
   const crewObservations = new Map<string, SafetyRollCallEvent>();
-  for (const event of input.crewEvents) {
+  for (const event of events) {
     if (event.checkpoint !== "departure") continue;
     const key = `${event.tripId}\0${event.subjectId}`;
     if (event.status === "cleared") crewObservations.delete(key);
     else crewObservations.set(key, event);
   }
+  return crewObservations;
+}
+
+export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
+  const diverResult = standing(input.diverEvents);
+  const crewResult = standing(input.crewEvents);
+  const crewObservations = crewDepartureObservations(input.crewEvents);
   const tripsWithEvents = new Set([
     ...input.diverEvents.map((event) => event.tripId),
     ...input.crewEvents.map((event) => event.tripId),
   ]);
-  const credentialsByPerson = new Map<string, SafetyCredential[]>();
-  for (const credential of input.credentials) {
-    const list = credentialsByPerson.get(credential.personId) ?? [];
-    list.push(credential);
-    credentialsByPerson.set(credential.personId, list);
-  }
+  const credentialsByPerson = Map.groupBy(input.credentials, (credential) => credential.personId);
 
   let rollCallsClosed = 0;
   let boardedAtDock = 0;
@@ -360,60 +418,20 @@ export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
       if (crewResult(departure.tripId, personId, dock) === "not_boarded") continue;
       crewSailings += 1;
       if (!crewCredentialStates.has(personId)) crewCredentialStates.set(personId, true);
-      // A live mark observes a committed state that may differ from actual sailing.
       const recorded = credentialsByPerson.get(personId) ?? [];
-      const observation = crewObservations.get(`${departure.tripId}\0${personId}`);
-      const started = observation?.credentialSnapshotStartedAt;
-      const completed = observation?.credentialSnapshotCapturedAt;
-      const snapshot = observation?.status === "boarded" ? observation.credentialSnapshot : null;
-      const validSnapshot =
-        Array.isArray(snapshot) &&
-        snapshot.every(
-          (card) =>
-            card &&
-            typeof card.kind === "string" &&
-            (card.issuedAt === null ||
-              (typeof card.issuedAt === "string" && isValidCalendarDate(card.issuedAt))) &&
-            (card.renewsAt === null ||
-              (typeof card.renewsAt === "string" && isValidCalendarDate(card.renewsAt))),
-        );
-      const observationDay =
-        started &&
-        completed &&
-        started <= completed &&
-        calendarDateInTimezone(started, input.timeZone) ===
-          calendarDateInTimezone(completed, input.timeZone)
-          ? calendarDateInTimezone(started, input.timeZone)
-          : null;
-      const sailingDay = calendarDateInTimezone(departure.startsAt, input.timeZone);
-      let onFile: readonly SafetyCredential[];
-      // A board mark only establishes this sailing's date-level credential state
-      // when its complete observation interval falls on the scheduled local
-      // sailing day. An adjacent-day mark cannot stand in for the card at sail.
-      const hasObservedState = validSnapshot && observationDay === sailingDay && snapshot;
-      if (hasObservedState) {
-        // A future-issued legacy card may have replaced an older one, so it
-        // cannot establish either the starting-day file or an empty file.
-        if (snapshot.some((card) => card.issuedAt && card.issuedAt > sailingDay)) {
-          unknownCredentialSailings += 1;
-          crewCredentialStates.set(personId, false);
-          continue;
-        }
-        onFile = snapshot.map((card) => ({ ...card, personId }));
-      } else {
-        // A transaction timestamp cannot prove what was committed at sailing.
-        if (
-          input.unavailableCredentialPeople?.has(personId) ||
-          recorded.some((card) => card.credentialId)
-        ) {
-          unknownCredentialSailings += 1;
-          crewCredentialStates.set(personId, false);
-          continue;
-        }
-        // Qualification is judged through the final local dive day below, but
-        // a card issued after this sailing began cannot answer for it.
-        onFile = recorded.filter(({ issuedAt }) => !issuedAt || issuedAt <= sailingDay);
+      const atSailing = credentialsAtSailing(
+        input,
+        departure,
+        personId,
+        crewObservations.get(`${departure.tripId}\0${personId}`),
+        recorded,
+      );
+      if (!atSailing) {
+        unknownCredentialSailings += 1;
+        crewCredentialStates.set(personId, false);
+        continue;
       }
+      const { onFile, hasObservedState, observed } = atSailing;
       if (onFile.length === 0) nothingOnFileSailings += 1;
       // Only cards were captured, not the crew role at the mark. A later
       // assignment cannot establish what credential answered the role then.
@@ -439,9 +457,7 @@ export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
           personId,
           name: input.personNames.get(personId) ?? "",
           kinds,
-          ...(validSnapshot && observationDay && started && completed
-            ? { observationStartedAt: started, observationCapturedAt: completed }
-            : {}),
+          ...observed,
         });
       }
     }

@@ -1,26 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   RepeatingItemCard,
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { useDraftRows } from "@/components/use-draft-rows";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
+import { draftFieldValue } from "./course-draft";
 import { isMaterial } from "./draft-guards";
-import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /** One row as the boxes hold it: every value a string, blank meaning absent. */
 type Material = { name: string; url: string; note: string };
 type Row = Material & { key: number };
 
-const fromStored = (material: { name: string; url?: string; note?: string }): Material => ({
+type StoredMaterial = { name: string; url?: string; note?: string };
+
+const fromStored = (material: StoredMaterial): Material => ({
   name: material.name,
   url: material.url ?? "",
   note: material.note ?? "",
 });
+
+const postedMaterials = (materials: readonly StoredMaterial[]) =>
+  JSON.stringify(materials.map(fromStored));
 
 /**
  * **What a student works through before the first day**, one card per item: its name, an optional
@@ -30,7 +36,7 @@ export function LearningMaterialsEditor({
   initialMaterials,
   storageKey,
 }: {
-  initialMaterials: { name: string; url?: string; note?: string }[];
+  initialMaterials: StoredMaterial[];
   /** The unsaved-work draft these rows are part of; see `draftFieldValue`. */
   storageKey: string;
 }) {
@@ -39,28 +45,19 @@ export function LearningMaterialsEditor({
   const [rows, setRows] = useState<Row[]>(() =>
     initialMaterials.map((material, index) => ({ ...fromStored(material), key: index })),
   );
-  const hidden = useRef<HTMLInputElement>(null);
   const atMax = rows.length >= MAX_LEARNING_MATERIALS;
 
-  // A return to unsaved work restores the rows as the writer left them, in an
-  // effect so the server and the first client render agree (see FaqEditor).
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const draft = draftFieldValue(storageKey, "learningMaterialsJson");
-    if (!draft) return;
-    let saved: { name: string; url?: string; note?: string }[];
-    try {
-      const parsed: unknown = JSON.parse(draft);
-      if (!Array.isArray(parsed) || !parsed.every(isMaterial)) return;
-      saved = parsed;
-    } catch {
-      return;
-    }
-    if (draft === JSON.stringify(initialMaterials.map(fromStored))) return;
-    setRows(saved.map((material, index) => ({ ...fromStored(material), key: index })));
-    setNextKey(saved.length);
-    hidden.current?.dispatchEvent(new Event("input", { bubbles: true }));
-  }, [storageKey, initialMaterials]);
+  const hidden = useDraftRows({
+    storageKey,
+    stored: initialMaterials,
+    readDraft: (key) => draftFieldValue(key, "learningMaterialsJson"),
+    isRow: isMaterial,
+    toJson: postedMaterials,
+    onRestore: (saved) => {
+      setRows(saved.map((material, index) => ({ ...fromStored(material), key: index })));
+      setNextKey(saved.length);
+    },
+  });
 
   function update(key: number, patch: Partial<Material>) {
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -145,7 +142,7 @@ export function LearningMaterialsEditor({
         ref={hidden}
         type="hidden"
         name="learningMaterialsJson"
-        value={JSON.stringify(rows.map(({ name, url, note }) => ({ name, url, note })))}
+        value={postedMaterials(rows)}
       />
     </div>
   );

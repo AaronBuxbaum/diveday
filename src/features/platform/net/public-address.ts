@@ -1,6 +1,7 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import { isIP } from "node:net";
+import { failAfter } from "@/lib/platform/deadline";
 import { fieldOf } from "@/lib/platform/unknown-value";
 
 /** Outbound requests for staff-typed URLs may reach public unicast only (SSRF). `publicOnlyLookup` is the socket's own resolver, so the checked address is the connected one and DNS rebinding cannot slip between check and connect. */
@@ -27,18 +28,11 @@ export function isPrivateAddressError(error: unknown): boolean {
 const DNS_LOOKUP_TIMEOUT_MS = 5_000;
 
 export async function resolveHost(hostname: string): Promise<ResolvedAddress[]> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      dnsLookup(hostname, { all: true }),
-      new Promise<never>((_, reject) => {
-        // effect-ok: over the limit when the rule was set
-        timer = setTimeout(() => reject(new Error("DNS lookup timed out")), DNS_LOOKUP_TIMEOUT_MS);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return failAfter(
+    DNS_LOOKUP_TIMEOUT_MS,
+    () => new Error("DNS lookup timed out"),
+    () => dnsLookup(hostname, { all: true }),
+  );
 }
 
 /** Includes link-local cloud metadata (169.254.169.254) and CGNAT. */

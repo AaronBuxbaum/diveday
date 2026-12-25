@@ -2,8 +2,10 @@ import { SiteMark } from "@/components/illustration/SiteMark";
 import { buttonClass } from "@/components/ui/button";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { visitMilestone } from "@/lib/people/visit-milestones";
 import { formatOrdinal } from "@/lib/time/format";
+import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { RecordPhotoStrip } from "./DiveRecordExtras";
 import { RecordFacts } from "./DiveRecordFacts";
@@ -147,42 +149,40 @@ export function DiveRecord({
           observedSpecies={observedSpecies}
           course={course}
         />
-        <SavePostcard
-          postcard={postcard}
-          fileName={`${t("recap.postcardFileName")}.png`}
-          copy={{
-            lineLabel: t("recap.privateLineLabel"),
-            lineHint: t("recap.privateLineHint"),
-            linePlaceholder: t("recap.privateLinePlaceholder"),
-            save: t("recap.saveAsImage"),
-            saving: t("words.busy.saving"),
-            failed: t("recap.saveImageFailed"),
-          }}
-          // Whose record it is, which is all this card may claim of itself.
-          recordedBy={
-            <p className="text-xs text-muted">{t("recap.recordedBy", { shopName: shop.name })}</p>
-          }
+        <DiverIntlProvider
+          locale={locale}
+          timeZone={DEFAULT_TIMEZONE}
+          namespaces={["recap.saveImage"]}
         >
-          <PrintRecordButton label={t("recap.printRecord")} />
-          {logFilePath ? (
-            <>
-              <a
-                href={`${logFilePath}?format=csv`}
-                download
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("recap.downloadCsv")}
-              </a>
-              <a
-                href={`${logFilePath}?format=uddf`}
-                download
-                className={buttonClass({ variant: "secondary", size: "sm" })}
-              >
-                {t("recap.downloadUddf")}
-              </a>
-            </>
-          ) : null}
-        </SavePostcard>
+          <SavePostcard
+            postcard={postcard}
+            fileName={`${t("recap.postcardFileName")}.png`}
+            // Whose record it is, which is all this card may claim of itself.
+            recordedBy={
+              <p className="text-xs text-muted">{t("recap.recordedBy", { shopName: shop.name })}</p>
+            }
+          >
+            <PrintRecordButton label={t("recap.printRecord")} />
+            {logFilePath ? (
+              <>
+                <a
+                  href={`${logFilePath}?format=csv`}
+                  download
+                  className={buttonClass({ variant: "secondary", size: "sm" })}
+                >
+                  {t("recap.downloadCsv")}
+                </a>
+                <a
+                  href={`${logFilePath}?format=uddf`}
+                  download
+                  className={buttonClass({ variant: "secondary", size: "sm" })}
+                >
+                  {t("recap.downloadUddf")}
+                </a>
+              </>
+            ) : null}
+          </SavePostcard>
+        </DiverIntlProvider>
       </div>
     </section>
   );

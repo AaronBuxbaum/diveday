@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
+import { diverTranslator } from "@/i18n/messages";
 import { medicalQuestionField, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 import { QuestionnaireProgress } from "./QuestionnaireProgress";
 import { WaiverPacing } from "./WaiverPacing";
-import { WAIVER_RAIL_TEST_ID, type WaiverRailLabels } from "./WaiverStepRail";
+import { WAIVER_RAIL_TEST_ID } from "./WaiverStepRail";
 
 afterEach(cleanup);
 
@@ -24,22 +27,7 @@ afterEach(cleanup);
  * progress than the diver had.
  */
 
-const LABELS: WaiverRailLabels = {
-  release: "Release",
-  medical: "Medical",
-  sign: "Sign",
-};
-
-/** The published form's own wording never reaches a test; these stand in. */
-const COPY = {
-  yesLabel: "Yes",
-  noLabel: "No",
-  referralReassurance: "A doctor should confirm you are fit to dive.",
-  followUpReassurance: "This opens a few more questions.",
-  outcomeClear: "You are done here.",
-  outcomeReferral: "One of your answers needs a doctor.",
-  outcomeFollowUpsOpen: "Your answers opened a few follow-up questions above.",
-};
+const t = diverTranslator("en-US");
 
 const PRIMARY = RSTC_QUESTIONNAIRE.questions.filter((question) => question.section === "primary");
 const PRIMARY_FIELDS = PRIMARY.map((question) => medicalQuestionField(question.id));
@@ -49,36 +37,39 @@ const ALL_NO: Record<string, boolean> = Object.fromEntries(
 /** "I am over 45 years of age" — the most ordinary yes on a dive boat. */
 const OVER_45 = /I am over 45 years of age/;
 
+const withCopy = (page: ReactElement) => (
+  <DiverIntlProvider
+    locale="en-US"
+    timeZone="America/New_York"
+    namespaces={["waiver.rail", "waiver.questionnaire"]}
+  >
+    {page}
+  </DiverIntlProvider>
+);
+
 function pacing(props: {
   initialAnswered: readonly string[];
   initialFollowUpsRemaining: number;
   responses?: Readonly<Record<string, boolean>>;
 }) {
-  return (
+  return withCopy(
     <WaiverPacing
-      labels={LABELS}
-      progressOne="{done} of {total} done"
-      progressOther="{done} of {total} done"
       medicalTotal={PRIMARY.length}
       initialAnswered={props.initialAnswered}
       initialFollowUpsRemaining={props.initialFollowUpsRemaining}
-      locale="en-US"
     >
       {/* The page's own nesting: the rail above the release and the sticky
           counter inside the form read one count off one owner, so a test that
           renders only half of that could not catch them disagreeing. */}
-      <QuestionnaireProgress
-        total={PRIMARY.length}
-        labelTemplateOne="{answered} of {total} answered"
-        labelTemplateOther="{answered} of {total} answered"
-      >
+      <QuestionnaireProgress total={PRIMARY.length}>
         <MedicalQuestionnaireFields
           questionnaire={RSTC_QUESTIONNAIRE}
           initialResponses={props.responses}
-          copy={COPY}
+          yes="Yes"
+          no="No"
         />
       </QuestionnaireProgress>
-    </WaiverPacing>
+    </WaiverPacing>,
   );
 }
 
@@ -143,7 +134,7 @@ describe("the count as the diver moves through the form", () => {
     // fix the rail said the section was done while the line three inches below
     // it said "answer those and you're done" and the submit refused.
     await waitFor(() => expect(rail).toHaveTextContent("1 of 3 done"));
-    expect(screen.getByText(COPY.outcomeFollowUpsOpen)).toBeInTheDocument();
+    expect(screen.getByText(t("waiver.questionnaire.outcomeFollowUpsOpen"))).toBeInTheDocument();
 
     const boxB = screen.getByRole("heading", { name: /BOX B/ }).parentElement;
     if (!boxB) throw new Error("Box B did not open under the question that opens it");
@@ -152,7 +143,7 @@ describe("the count as the diver moves through the form", () => {
     }
 
     await waitFor(() => expect(rail).toHaveTextContent("2 of 3 done"));
-    expect(screen.getByText(COPY.outcomeClear)).toBeInTheDocument();
+    expect(screen.getByText(t("waiver.questionnaire.outcomeClear"))).toBeInTheDocument();
   });
 
   it("leaves a Box the diver never opened blank, so a later yes asks its questions", async () => {
@@ -185,7 +176,7 @@ describe("the count as the diver moves through the form", () => {
     if (!boxB) throw new Error("Box B did not open under the question that opens it");
     expect(within(boxB).queryAllByRole("radio", { checked: true })).toHaveLength(0);
     await waitFor(() => expect(rail).toHaveTextContent("1 of 3 done"));
-    expect(screen.getByText(COPY.outcomeFollowUpsOpen)).toBeInTheDocument();
+    expect(screen.getByText(t("waiver.questionnaire.outcomeFollowUpsOpen"))).toBeInTheDocument();
   });
 
   it("re-asks a Box the diver closes and reopens, rather than showing back their old answers", async () => {
@@ -237,7 +228,7 @@ describe("the count as the diver moves through the form", () => {
     // a step the diver would have to trust it about.
     expect(within(openBoxB()).queryAllByRole("radio", { checked: true })).toHaveLength(0);
     await waitFor(() => expect(rail).toHaveTextContent("1 of 3 done"));
-    expect(screen.getByText(COPY.outcomeFollowUpsOpen)).toBeInTheDocument();
+    expect(screen.getByText(t("waiver.questionnaire.outcomeFollowUpsOpen"))).toBeInTheDocument();
   });
 
   it("counts the page-one list only, so answering honestly never lengthens the form", async () => {
@@ -261,21 +252,18 @@ describe("the count as the diver moves through the form", () => {
  */
 describe("the Questions step on a release whose questions are all optional", () => {
   function withOptionalQuestion(initialReached: boolean) {
-    return (
+    return withCopy(
       <WaiverPacing
-        labels={{ ...LABELS, questions: "Questions" }}
-        progressOne="{done} of {total} done"
-        progressOther="{done} of {total} done"
         medicalTotal={PRIMARY.length}
         initialAnswered={PRIMARY_FIELDS}
         initialFollowUpsRemaining={0}
         shopQuestions={{ initialRequiredRemaining: 0, initialReached }}
-        locale="en-US"
       >
         <MedicalQuestionnaireFields
           questionnaire={RSTC_QUESTIONNAIRE}
           initialResponses={ALL_NO}
-          copy={COPY}
+          yes="Yes"
+          no="No"
         />
         <section id="shop-questions">
           <label>
@@ -283,7 +271,7 @@ describe("the Questions step on a release whose questions are all optional", () 
             <input name="sq_demoheard01" />
           </label>
         </section>
-      </WaiverPacing>
+      </WaiverPacing>,
     );
   }
 

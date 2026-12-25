@@ -5,49 +5,16 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { MarkCertifiedResult } from "../card-actions";
 
-/**
- * Every word this control renders, translated on the server ahead of it — staff client components
- * take their words as props and never translate (ADR 20260730-staff-copy-localization).
- */
-export type MarkCertifiedCopy = {
-  // copy-type-ok: there when the rule was set
-  markCertified: string;
-  // copy-type-ok: there when the rule was set
-  markingCertified: string;
-  // copy-type-ok: there when the rule was set
-  confirmCard: string;
-  // copy-type-ok: there when the rule was set
-  confirming: string;
-  /** The toast, by what the tap actually did. */
-  // copy-type-ok: there when the rule was set
-  certifiedToast: string;
-  // copy-type-ok: there when the rule was set
-  confirmedToast: string;
-  // copy-type-ok: there when the rule was set
-  undo: string;
-  // copy-type-ok: there when the rule was set
-  undoPending: string;
-  // copy-type-ok: there when the rule was set
-  dismiss: string;
-  /** The refusals `markCertifiedAction` can answer with. */
-  // copy-type-ok: there when the rule was set
-  sightingRequired: string;
-  // copy-type-ok: there when the rule was set
-  duplicateCard: string;
-  // copy-type-ok: there when the rule was set
-  invalid: string;
-  // copy-type-ok: there when the rule was set
-  undoFailed: string;
-};
-
-function refusalText(result: MarkCertifiedResult, copy: MarkCertifiedCopy): string | undefined {
+function refusalText(result: MarkCertifiedResult, t: StaffTranslator): string | undefined {
   if (!result || result.ok) return undefined;
-  if (result.reason === "sighting-required") return copy.sightingRequired;
-  if (result.reason === "duplicate-card") return copy.duplicateCard;
-  if (result.reason === "not-undoable") return copy.undoFailed;
-  return copy.invalid;
+  if (result.reason === "sighting-required") return t("divers.notices.cardSightingRequired");
+  if (result.reason === "duplicate-card") return t("divers.notices.duplicateCard");
+  if (result.reason === "not-undoable") return t("divers.notices.cardUndoFailed");
+  return t("divers.notices.invalid");
 }
 
 /**
@@ -60,7 +27,6 @@ export function MarkCertifiedControl({
   certificationId,
   cardType,
   state,
-  copy,
 }: {
   /** `markCertifiedAction` bound to this shop and diver, on the server. */
   action: (previous: MarkCertifiedResult, formData: FormData) => Promise<MarkCertifiedResult>;
@@ -71,10 +37,10 @@ export function MarkCertifiedControl({
    * imported one, or — once it is settled — nothing but the toast.
    */
   state: "pending" | "confirm" | "settled";
-  copy: MarkCertifiedCopy;
 }) {
+  const t = useStaffTranslations();
   const [result, formAction] = useActionState(action, null);
-  const refusal = refusalText(result, copy);
+  const refusal = refusalText(result, t);
   const undo = result?.ok && result.effect !== "undone" ? result.undo : undefined;
 
   return (
@@ -84,10 +50,16 @@ export function MarkCertifiedControl({
           <input type="hidden" name="certificationId" value={certificationId} />
           <input type="hidden" name="cardType" value={cardType} />
           <SubmitButton
-            pendingLabel={state === "confirm" ? copy.confirming : copy.markingCertified}
+            pendingLabel={
+              state === "confirm"
+                ? t("words.busy.confirming")
+                : t("divers.certifications.markingCertified")
+            }
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {state === "confirm" ? copy.confirmCard : copy.markCertified}
+            {state === "confirm"
+              ? t("divers.certifications.confirmCard")
+              : t("divers.certifications.markCertified")}
           </SubmitButton>
         </form>
       )}
@@ -103,7 +75,9 @@ export function MarkCertifiedControl({
            lands in this row's own status region rather than anywhere else. */
         <UndoToast
           message={
-            result?.ok && result.effect === "confirmed" ? copy.confirmedToast : copy.certifiedToast
+            result?.ok && result.effect === "confirmed"
+              ? t("divers.notices.cardConfirmedToast")
+              : t("divers.notices.cardCertifiedToast")
           }
           action={formAction}
           fields={{
@@ -112,9 +86,9 @@ export function MarkCertifiedControl({
             reviewedAt: undo.reviewedAt,
             intent: "undo",
           }}
-          pendingLabel={copy.undoPending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.undoing")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
         />
       ) : null}
     </>

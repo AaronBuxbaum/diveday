@@ -21,11 +21,131 @@ import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
+type DisputeSeatScope = {
+  shopId: string;
+  timezone: string;
+  bookingId: string;
+  personId: string;
+  tripId: string;
+  startsAt: Date;
+  identityHeld: boolean;
+};
+
+// Person-scoped, at or before the departure; an imported paper by its day. The status is never selected: a referral is medical.
+function disputeWaiver(db: DbExecutor, seat: DisputeSeatScope) {
+  const { shopId, timezone, identityHeld } = seat;
+  return identityHeld
+    ? Promise.resolve([])
+    : db
+        .select({
+          signedAt: waiverRecords.signedAt,
+          signedName: waiverRecords.signedName,
+          signatureMethod: waiverRecords.signatureMethod,
+          templateTitle: waiverRecords.templateTitle,
+          templateVersion: waiverRecords.templateVersion,
+        })
+        .from(waiverRecords)
+        .where(
+          and(
+            eq(waiverRecords.shopId, shopId),
+            eq(waiverRecords.personId, seat.personId),
+            inArray(waiverRecords.status, ["completed", "medical_review"]),
+            isNotNull(waiverRecords.signedAt),
+            or(
+              lte(waiverRecords.signedAt, seat.startsAt),
+              and(
+                eq(waiverRecords.signatureMethod, "imported"),
+                lt(waiverRecords.signedAt, shopDayBounds(seat.startsAt, timezone).to),
+              ),
+            ),
+          ),
+        )
+        .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
+        .limit(1);
+}
+
+function disputeActivity(db: DbExecutor, seat: DisputeSeatScope) {
+  const { shopId, bookingId, identityHeld } = seat;
+  return db
+    .select({
+      code: activityEvents.code,
+      params: activityEvents.params,
+      occurredAt: activityEvents.occurredAt,
+      seq: activityEvents.seq,
+    })
+    .from(activityEvents)
+
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        inArray(activityEvents.code, [...DISPUTE_ACTIVITY_CODES]),
+        or(
+          // The writers that name the seat: check-in, no-show, the money acts.
+          eq(activityEvents.bookingId, bookingId),
+          // The diver's own cancel from their trip link is written on the
+          // departure with the diver as its actor. A held seat's matched
+          // person is not known to be who booked, so it claims none.
+          identityHeld
+            ? undefined
+            : and(
+                eq(activityEvents.tripId, seat.tripId),
+                eq(activityEvents.actorPersonId, seat.personId),
+                inArray(activityEvents.code, ["seat_self_cancelled", "seat_self_refunded"]),
+              ),
+        ),
+      ),
+    );
+}
+
+function disputeArrivals(db: DbExecutor, shopId: string, bookingId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return db
+    .select({
+      status: bookingArrivalEvents.status,
+      occurredAt: bookingArrivalEvents.occurredAt,
+      createdAt: bookingArrivalEvents.createdAt,
+      seq: bookingArrivalEvents.seq,
+      source: bookingArrivalEvents.source,
+      recordedByName: recorders.fullName,
+    })
+    .from(bookingArrivalEvents)
+    .innerJoin(
+      recorders,
+      and(eq(recorders.id, bookingArrivalEvents.recordedByPersonId), eq(recorders.shopId, shopId)),
+    )
+    .where(
+      and(eq(bookingArrivalEvents.shopId, shopId), eq(bookingArrivalEvents.bookingId, bookingId)),
+    );
+}
+
+// No `note`: a crew member's sentence about a missing diver is theirs, not
+// evidence the shop hands a card network.
+function disputeRollCalls(db: DbExecutor, shopId: string, bookingId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return db
+    .select({
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      statementStatus: seatMarks.statementStatus,
+      evidenceConflict: seatMarks.evidenceConflict,
+      occurredAt: seatMarks.occurredAt,
+      createdAt: seatMarks.createdAt,
+      seq: seatMarks.seq,
+      source: seatMarks.source,
+      recordedByName: recorders.fullName,
+    })
+    .from(seatMarks)
+    .innerJoin(
+      recorders,
+      and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
+    )
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId)));
+}
+
 /**
  * Every select names its columns: that is the privacy control, since `waiver_records` holds medical
  * answers and the sheet leaves the shop. Every table is shop-scoped; null means no sheet.
  */
-// length-ok: over the limit when the rule was set
 export async function getDisputeSheet(
   db: DbExecutor,
   {
@@ -81,8 +201,16 @@ export async function getDisputeSheet(
     .limit(1);
   if (!seat) return null;
 
-  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const identityHeld = seat.heldAt !== null;
+  const scope = {
+    shopId,
+    timezone,
+    bookingId,
+    personId: seat.personId,
+    tripId: seat.tripId,
+    startsAt: seat.startsAt,
+    identityHeld,
+  };
 
   const [lines, waivers, arrivals, rollCalls, activity] = await queryAll(db, [
     () =>
@@ -96,111 +224,10 @@ export async function getDisputeSheet(
         .from(orderLineItems)
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
         .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
-    // Person-scoped, at or before the departure; an imported paper by its day. The status is never selected: a referral is medical.
-    () =>
-      identityHeld
-        ? Promise.resolve([])
-        : db
-            .select({
-              signedAt: waiverRecords.signedAt,
-              signedName: waiverRecords.signedName,
-              signatureMethod: waiverRecords.signatureMethod,
-              templateTitle: waiverRecords.templateTitle,
-              templateVersion: waiverRecords.templateVersion,
-            })
-            .from(waiverRecords)
-            .where(
-              and(
-                eq(waiverRecords.shopId, shopId),
-                eq(waiverRecords.personId, seat.personId),
-                inArray(waiverRecords.status, ["completed", "medical_review"]),
-                isNotNull(waiverRecords.signedAt),
-                or(
-                  lte(waiverRecords.signedAt, seat.startsAt),
-                  and(
-                    eq(waiverRecords.signatureMethod, "imported"),
-                    lt(waiverRecords.signedAt, shopDayBounds(seat.startsAt, timezone).to),
-                  ),
-                ),
-              ),
-            )
-            .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
-            .limit(1),
-    () =>
-      db
-        .select({
-          status: bookingArrivalEvents.status,
-          occurredAt: bookingArrivalEvents.occurredAt,
-          createdAt: bookingArrivalEvents.createdAt,
-          seq: bookingArrivalEvents.seq,
-          source: bookingArrivalEvents.source,
-          recordedByName: recorders.fullName,
-        })
-        .from(bookingArrivalEvents)
-        .innerJoin(
-          recorders,
-          and(
-            eq(recorders.id, bookingArrivalEvents.recordedByPersonId),
-            eq(recorders.shopId, shopId),
-          ),
-        )
-        .where(
-          and(
-            eq(bookingArrivalEvents.shopId, shopId),
-            eq(bookingArrivalEvents.bookingId, bookingId),
-          ),
-        ),
-    // No `note`: a crew member's sentence about a missing diver is theirs, not
-    // evidence the shop hands a card network.
-    () =>
-      db
-        .select({
-          checkpoint: seatMarks.checkpoint,
-          status: seatMarks.status,
-          statementStatus: seatMarks.statementStatus,
-          evidenceConflict: seatMarks.evidenceConflict,
-          occurredAt: seatMarks.occurredAt,
-          createdAt: seatMarks.createdAt,
-          seq: seatMarks.seq,
-          source: seatMarks.source,
-          recordedByName: recorders.fullName,
-        })
-        .from(seatMarks)
-        .innerJoin(
-          recorders,
-          and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
-        )
-        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId))),
-    () =>
-      db
-        .select({
-          code: activityEvents.code,
-          params: activityEvents.params,
-          occurredAt: activityEvents.occurredAt,
-          seq: activityEvents.seq,
-        })
-        .from(activityEvents)
-
-        .where(
-          and(
-            eq(activityEvents.shopId, shopId),
-            inArray(activityEvents.code, [...DISPUTE_ACTIVITY_CODES]),
-            or(
-              // The writers that name the seat: check-in, no-show, the money acts.
-              eq(activityEvents.bookingId, bookingId),
-              // The diver's own cancel from their trip link is written on the
-              // departure with the diver as its actor. A held seat's matched
-              // person is not known to be who booked, so it claims none.
-              identityHeld
-                ? undefined
-                : and(
-                    eq(activityEvents.tripId, seat.tripId),
-                    eq(activityEvents.actorPersonId, seat.personId),
-                    inArray(activityEvents.code, ["seat_self_cancelled", "seat_self_refunded"]),
-                  ),
-            ),
-          ),
-        ),
+    () => disputeWaiver(db, scope),
+    () => disputeArrivals(db, shopId, bookingId),
+    () => disputeRollCalls(db, shopId, bookingId),
+    () => disputeActivity(db, scope),
   ]);
 
   return assembleDisputeSheet({

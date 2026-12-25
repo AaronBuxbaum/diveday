@@ -4,9 +4,11 @@ import { EntryShell } from "@/components/account/EntryShell";
 import { DeadLink } from "@/components/DeadLink";
 import { getDb } from "@/db/client";
 import { readJoinPage } from "@/features/groups/group-list";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import { JoinForm } from "./JoinForm";
 
 export const metadata: Metadata = {
@@ -39,23 +41,13 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
         })}
         footer={<p>{t("groupList.join.footer")}</p>}
       >
-        <JoinForm
-          token={token}
-          words={{
-            fullName: t("groupList.join.fullName"),
-            email: t("groupList.join.email"),
-            submit: t("groupList.join.submit"),
-            sending: t("words.busy.saving"),
-            errors: {
-              required: t("groupList.errors.required"),
-              invalid: t("groupList.errors.invalid"),
-              email: t("groupList.errors.email"),
-              past: t("groupList.errors.past"),
-            },
-            rateLimited: t("common.rateLimited"),
-            full: t("groupList.join.full"),
-          }}
-        />
+        <DiverIntlProvider
+          locale={locale}
+          timeZone={DEFAULT_TIMEZONE}
+          namespaces={["groupList.join", "groupList.errors", "common"]}
+        >
+          <JoinForm token={token} />
+        </DiverIntlProvider>
       </EntryShell>
     </div>
   );
