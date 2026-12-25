@@ -6,11 +6,14 @@ import { instance } from "@/test/narrow";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import IncidentExportPage from "./page";
 import IncidentPrintPage from "./print/page";
+
+const staff = staffTranslator("en-US");
 
 const TRIP_ID = "5a5bd26d-553a-4c5c-9609-ca048049f010";
 const exportRead = vi.hoisted(() => vi.fn());
@@ -148,7 +151,7 @@ describe("the departure log", () => {
       expect(sheet).toContainElement(screen.getByRole("heading", { name: heading }));
     }
     const footer = sheet.querySelector("footer");
-    expect(footer).toHaveTextContent("Integrity code (SHA-256)");
+    expect(footer).toHaveTextContent(staff("incidentExport.footerHashLabel"));
     expect(footer).toHaveTextContent("a".repeat(64));
     // Every page it runs to still names the departure.
     expect(container.querySelector(`[data-departure-paper="departure-${TRIP_ID}-log"]`)).toBe(

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { PaymentStatusControl } from "./PaymentStatusControl";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -21,7 +24,7 @@ function openPaidMark() {
   fireEvent.change(screen.getByRole("combobox", { name: "Payment status" }), {
     target: { value: "paid" },
   });
-  return screen.getByRole("textbox", { name: "Amount received now" });
+  return screen.getByRole("textbox", { name: staff("trips.roster.paymentAmountLabel") });
 }
 
 describe("the Paid mark over the seat's price", () => {
@@ -31,7 +34,7 @@ describe("the Paid mark over the seat's price", () => {
     expect(screen.getByTestId("payment-over-price")).toHaveTextContent(
       "$10.00 more than the seat’s price.",
     );
-    expect(screen.getByRole("button", { name: "Update" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") })).toBeEnabled();
   });
 
   it("says nothing at the price or under it", () => {

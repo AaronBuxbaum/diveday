@@ -119,5 +119,6 @@ Each `.claude/rules/<area>.md` is a short list of rules, each naming the guard o
 - [The i18n rules](repo-checks/rules-i18n.md)
 - [The infra rules](repo-checks/rules-infra.md)
 - [coverage-floors](repo-checks/coverage-floors.md)
+- [excuses](repo-checks/excuses.md)
 - [untested-logic](repo-checks/untested-logic.md)
 - [adrs and dependencies](repo-checks/adrs.md)

@@ -48,7 +48,7 @@ describe("a departure's cancellation time", () => {
     const { db, shopId, tripId } = await departure();
     const cancelled = await setTripStatus(db, { shopId, tripId, status: "cancelled" });
     expect(cancelled?.cancelledAt).toBeInstanceOf(Date);
-    const restored = await reinstateTrip(db, shopId, tripId);
+    const restored = await reinstateTrip(db, { shopId, tripId, actorPersonId: null });
     expect(restored.ok && restored.trip.cancelledAt).toBeNull();
   });
 });

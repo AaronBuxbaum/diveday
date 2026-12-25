@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import { diveRecencyText } from "@/i18n/readiness-labels";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { PrepGrouping } from "@/lib/trips/dive-prep";
 import { instance } from "@/test/narrow";
 import { PrepKitList } from "./PrepKitList";
@@ -19,6 +20,8 @@ import {
 } from "./prep.test-support";
 import { KIT_PHONE_ROW_CLASS } from "./prep-lines";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 function renderKitList(prep: TripPrep, { grouping = "item" }: { grouping?: PrepGrouping } = {}) {
@@ -32,7 +35,7 @@ describe("PrepKitList", () => {
     // The switch is a state toggle, not a navigation: on the departure page it must not jump the
     // reader to `/prep`, which is the same list on a page that is only the list.
     renderKitList(prepFor());
-    const byDiver = screen.getByRole("link", { name: "By diver" });
+    const byDiver = screen.getByRole("link", { name: staff("tripPrep.groupByDiver") });
     expect(byDiver.getAttribute("href")).toBe("/shop/blue-mantis/trips/t1?group=diver");
   });
 });

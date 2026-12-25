@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-encode-lessons-in-structure"
+  short_description: "pstack: principle encode lessons in structure"
+policy:
+  allow_implicit_invocation: false

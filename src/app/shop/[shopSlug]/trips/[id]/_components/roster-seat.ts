@@ -439,7 +439,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
     removeRefusedAboard: aboardAtSea?.get(booking.id) ?? null,
     carriedChartersNote,
-    removeConfirm: removeConfirmFor(context, person.fullName, seatRow, markFacts),
+    removeConfirm: removeConfirmFor(context, entry, seatRow, markFacts),
     materialsDone,
     courseProgress,
     elearningCode: elearningCodes
@@ -523,30 +523,35 @@ function paymentSourceText(
                   : null;
 }
 
+type RemovedSeatMoney = {
+  name: string;
+  paymentStatus: PaymentStatusValue | null | undefined;
+  provider: string | null | undefined;
+  turnedAway: boolean;
+  facts: PaymentMarkFacts | null;
+  hasWindow: boolean;
+  insideWindow: boolean;
+  mayRefund: boolean;
+  locale: string;
+};
+
+export type RemoveConfirm = { text: string; choice: { refund: string; keep: string } | null };
+
 /**
- * Remove's confirm, in money: the card refund it sends, the counter money it leaves on Orders, or
- * that nothing comes back past the window. A seat with nothing captured asks only the question.
+ * Remove's confirm, in money: the card refund it sends, the counter money it leaves on Orders, or,
+ * past the window, the staffer's choice (H-20261224-late-removal-refund). A seat with nothing
+ * captured asks only the question.
  */
-export function removeConfirmText(
-  t: RosterRowContext["t"],
-  seat: {
-    name: string;
-    paymentStatus: PaymentStatusValue | null | undefined;
-    byCard: boolean;
-    facts: PaymentMarkFacts | null;
-    hasWindow: boolean;
-    insideWindow: boolean;
-    locale: string;
-  },
-): string {
-  const { name } = seat;
-  if (!isCapturedPaymentStatus(seat.paymentStatus)) {
-    return t("trips.roster.removeConfirm.unpaid", { name });
-  }
-  if (seat.hasWindow && !seat.insideWindow)
-    return t("trips.roster.removeConfirm.forfeit", { name });
-  const facts = seat.facts;
-  const heldCents = seat.byCard
+export function removeConfirm(t: RosterRowContext["t"], seat: RemovedSeatMoney): RemoveConfirm {
+  const { name, provider, facts } = seat;
+  const say = (
+    key: "unpaid" | "forfeit" | "late" | "owner" | "noWindow" | "refundCard" | "refundCounter",
+  ) => ({
+    text: t(`trips.roster.removeConfirm.${key}`, { name, amount }),
+    choice: null,
+  });
+  const byCard = provider === "stripe";
+  const heldCents = byCard
     ? (facts?.onlineHeldCents ?? null)
     : (facts?.mark?.amountCents ?? facts?.manualHeldCents ?? null);
   const currency = facts?.paymentCurrency ?? facts?.shopCurrency ?? "usd";
@@ -554,27 +559,42 @@ export function removeConfirmText(
     heldCents && heldCents > 0
       ? formatMoneyCents(heldCents, currency, seat.locale)
       : t("trips.roster.removeConfirm.whatTheyPaid");
-  if (!seat.hasWindow) return t("trips.roster.removeConfirm.noWindow", { name, amount });
-  return seat.byCard
-    ? t("trips.roster.removeConfirm.refundCard", { name, amount })
-    : t("trips.roster.removeConfirm.refundCounter", { name, amount });
+  if (!isCapturedPaymentStatus(seat.paymentStatus)) return say("unpaid");
+  if (seat.turnedAway) return say("owner");
+  if (seat.hasWindow && !seat.insideWindow) {
+    if (provider === "dive_package" || provider === "trip_credit") return say("forfeit");
+    if (!seat.mayRefund) return say("owner");
+    return {
+      ...say("late"),
+      choice: {
+        refund: t(`trips.roster.removeConfirm.${byCard ? "choiceCard" : "choiceCounter"}`, {
+          amount,
+        }),
+        keep: t("trips.roster.removeConfirm.choiceKeep"),
+      },
+    };
+  }
+  if (!seat.hasWindow) return say("noWindow");
+  return say(byCard ? "refundCard" : "refundCounter");
 }
 
 function removeConfirmFor(
   context: RosterRowContext,
-  name: string,
+  { person, booking }: RosterEntry,
   seatRow:
     | { paymentStatus?: PaymentStatusValue | null; paymentProvider?: string | null }
     | undefined,
   facts: PaymentMarkFacts | null,
-): string {
-  return removeConfirmText(context.t, {
-    name,
+): RemoveConfirm {
+  return removeConfirm(context.t, {
+    name: person.fullName,
     paymentStatus: seatRow?.paymentStatus,
-    byCard: seatRow?.paymentProvider === "stripe",
+    provider: seatRow?.paymentProvider,
+    turnedAway: booking.turnedAwayAt !== null,
     facts,
     hasWindow: context.trip.cancellationDeadline !== null,
     insideWindow: context.refundEligible,
+    mayRefund: context.trip.mayWriteOffPayment,
     locale: context.trip.locale,
   });
 }

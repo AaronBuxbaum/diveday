@@ -18,7 +18,6 @@ import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 
 /** One catalog template, whole, before a shop decides to take it. */
-// length-ok: over the limit when the rule was set
 export function TemplatePreview({
   template,
   backHref,
@@ -94,28 +93,7 @@ export function TemplatePreview({
       (briefing.requiredSpecialties?.length ?? 0) > 0 ? (
         // Framed like the facts panel above it, and for a reason worth stating: those are prose a
         // shop can rewrite, these are the gates that decide who may board.
-        <section className={sectionCardClass({ className: "mt-6" })}>
-          <h2 className="text-sm font-medium tracking-widest text-muted uppercase">
-            {t("diveSites.catalog.preview_requirements")}
-          </h2>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {briefing.minimumCertificationLevel ? (
-              <Badge tone="primary" size="sm">
-                {t(`shared.readiness.certificationLevels.${briefing.minimumCertificationLevel}`)}
-              </Badge>
-            ) : null}
-            {(briefing.requiredSpecialties ?? []).map((specialty) => (
-              <Badge key={specialty} tone="neutral" size="sm">
-                {t(`shared.readiness.specialties.${specialty}`)}
-              </Badge>
-            ))}
-            {briefing.requiresNitrox ? (
-              <Badge tone="warning" size="sm">
-                {t("diveSites.list.nitroxBadge")}
-              </Badge>
-            ) : null}
-          </div>
-        </section>
+        <TemplateRequirements briefing={briefing} t={t} />
       ) : null}
 
       {briefing.fitNote ? (
@@ -175,31 +153,66 @@ export function TemplatePreview({
           <h2 className="text-sm font-medium tracking-widest text-muted uppercase">
             {t("diveSites.catalog.preview_fieldGuide")}
           </h2>
-          <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
-            {species.map((entry) => (
-              <li key={entry.slug}>
-                {/* 25vw was a lie about this grid. The enclosing <main> is
+          <TemplateFieldGuide species={species} />
+        </section>
+      ) : null}
+    </StaffPage>
+  );
+}
+
+function TemplateRequirements({ briefing, t }: { briefing: TemplateBriefing; t: StaffTranslator }) {
+  return (
+    <section className={sectionCardClass({ className: "mt-6" })}>
+      <h2 className="text-sm font-medium tracking-widest text-muted uppercase">
+        {t("diveSites.catalog.preview_requirements")}
+      </h2>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {briefing.minimumCertificationLevel ? (
+          <Badge tone="primary" size="sm">
+            {t(`shared.readiness.certificationLevels.${briefing.minimumCertificationLevel}`)}
+          </Badge>
+        ) : null}
+        {(briefing.requiredSpecialties ?? []).map((specialty) => (
+          <Badge key={specialty} tone="neutral" size="sm">
+            {t(`shared.readiness.specialties.${specialty}`)}
+          </Badge>
+        ))}
+        {briefing.requiresNitrox ? (
+          <Badge tone="warning" size="sm">
+            {t("diveSites.list.nitroxBadge")}
+          </Badge>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function TemplateFieldGuide({ species }: { species: ReturnType<typeof marineLifeCard>[] }) {
+  return (
+    <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
+      {species.map((entry) => (
+        <li key={entry.slug}>
+          {/* 25vw was a lie about this grid. The enclosing <main> is
                     `max-w-3xl` (768px) less `sm:px-6` (48px), so four columns
                     and their three `gap-x-3` gaps leave 171px a cell — never a
                     quarter of the viewport. On a 1920px screen 25vw resolved to
                     480px and the browser duly fetched a 960px candidate for a
                     slot that can show 342. 180px keeps headroom over 171 and
                     still lands on a 384px candidate at DPR2. */}
-                <StoredPhoto
-                  // The same 171px cell as the trip pitch's faces, so the same latent decode flip;
-                  // capture-only rewrite, see `src/lib/sites/marine-life-tiles.ts`.
-                  src={capturePhoto(entry.imageUrl, 171)}
-                  alt={entry.name}
-                  className="aspect-[4/3] w-full rounded-lg bg-surface-sunken"
-                  sizes="(min-width: 640px) 180px, 50vw"
-                />
-                <p className="mt-1.5 text-sm font-medium leading-tight">{entry.name}</p>
-                <p className="text-xs text-muted">{entry.kind}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </StaffPage>
+          <StoredPhoto
+            // The same 171px cell as the trip pitch's faces, so the same latent decode flip;
+            // capture-only rewrite, see `src/lib/sites/marine-life-tiles.ts`.
+            src={capturePhoto(entry.imageUrl, 171)}
+            alt={entry.name}
+            className="aspect-[4/3] w-full rounded-lg bg-surface-sunken"
+            sizes="(min-width: 640px) 180px, 50vw"
+          />
+          <p className="mt-1.5 text-sm font-medium leading-tight">{entry.name}</p>
+          <p className="text-xs text-muted">{entry.kind}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
+
+type TemplateBriefing = GlobalDiveSiteTemplateRow["version"]["briefing"];

@@ -6,8 +6,8 @@ import { SectionCard } from "@/components/ui/card";
 import type { NoticeTone } from "@/components/ui/tone";
 import { getWaiversPage } from "@/features/waivers/waivers-page";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { keysOf } from "@/lib/platform/typed-record";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -17,15 +17,19 @@ import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BlankReleaseLink } from "./_components/BlankReleaseLink";
 import { type CourseFormNotice, CourseFormsSection } from "./_components/CourseFormsSection";
-import type { PublishReleaseCopy } from "./_components/PublishRelease";
 import { ReleaseForm } from "./_components/ReleaseForm";
 import { ReleasePdfDraft } from "./_components/ReleasePdfDraft";
-import {
-  StandardQuestionnaire,
-  shopQuestionHealthWords,
-  shopQuestionsCopy,
-} from "./_components/ShopQuestionsPanel";
+import { StandardQuestionnaire, shopQuestionHealthWords } from "./_components/ShopQuestionsPanel";
 import { saveWaiverAction } from "./actions";
+
+const RELEASE_WORDS = [
+  "waiversStaff.fieldLabel",
+  "waiversStaff.placeholder",
+  "waiversStaff.pendingLabel",
+  "waiversStaff.questions",
+  "waiversStaff.publish",
+  "waiversStaff.banner",
+] as const;
 
 const COURSE_FORM_NOTICES = {
   "course-form-saved": { key: "waiversStaff.courseForms.notice.saved", tone: "success" },
@@ -66,7 +70,6 @@ function courseFormNoticeFor(
  * query is scoped to the shop `requireShopSurface` resolved from the *session*,
  * never the `shopSlug` route param.
  */
-// length-ok: over the limit when the rule was set
 export async function WaiversPageBody({
   surface: { db, shop },
   params: { shopSlug },
@@ -103,44 +106,6 @@ export async function WaiversPageBody({
       : notice === "waiver-unchanged"
         ? "neutral"
         : "success";
-
-  // The material option states its own cost, so the sentences are composed
-  // here — where the counts and the locale are — and handed over as words: a
-  // staff Client Component never translates for itself.
-  // The operational half. The lifetime number says what publishing costs;
-  // this one says which boat it lands on, and it is the one that changes what
-  // the shop does next.
-  const boardingSoon =
-    atRisk.boardingSoon > 0
-      ? t("waiversStaff.publish.materialBoarding", {
-          count: atRisk.boardingSoon,
-          days: OPERATIONAL_HORIZON_DAYS,
-        })
-      : null;
-  const publishCopy: PublishReleaseCopy = {
-    choiceLegend: t("waiversStaff.publish.choiceLegend"),
-    correction: t("waiversStaff.publish.correction"),
-    correctionDetail: t("waiversStaff.publish.correctionDetail"),
-    correctionQuestions: t("waiversStaff.publish.correctionQuestions"),
-    correctionQuestionsDetail: t("waiversStaff.publish.correctionQuestionsDetail"),
-    material: t("waiversStaff.publish.material"),
-    materialDetail: [
-      t("waiversStaff.publish.materialDetail", { count: atRisk.divers }),
-      boardingSoon,
-    ]
-      .filter(Boolean)
-      .join(" "),
-    materialQuestions: t("waiversStaff.publish.materialQuestions"),
-    materialQuestionsDetail: [
-      t("waiversStaff.publish.materialQuestionsDetail", { count: atRisk.divers }),
-      boardingSoon,
-    ]
-      .filter(Boolean)
-      .join(" "),
-    action: t("waiversStaff.publish.action"),
-    confirm: t("waiversStaff.publish.confirm", { count: atRisk.divers }),
-    pending: t("waiversStaff.pendingLabel"),
-  };
 
   return (
     <main className={settingsPaneClass()}>
@@ -193,55 +158,44 @@ export async function WaiversPageBody({
           cost is stated before the tap (H-20260822-may-shop-explicitly-declare). */}
       <SectionCard padding="lg" className="device-text-settings-editor" id="release">
         {current ? <BlankReleaseLink shopSlug={shopSlug} t={t} /> : null}
-        <ReleaseForm
-          action={saveWaiverAction}
-          fieldLabel={t("waiversStaff.fieldLabel")}
-          placeholder={t("waiversStaff.placeholder")}
-          initialBody={current?.body ?? DEFAULT_WAIVER_BODY}
-          published={current ? { body: current.body, questions: current.questions } : null}
-          pdfDraft={
-            <ReleasePdfDraft shopId={shop.id} fieldId="release-body" t={t} locale={locale} />
-          }
-          standardQuestionnaire={<StandardQuestionnaire jurisdiction={shop.jurisdiction} t={t} />}
-          questionsCopy={shopQuestionsCopy(t)}
-          healthWords={shopQuestionHealthWords()}
-          publishCopy={publishCopy}
-          standingSignatures={atRisk.divers > 0}
-          // Two refusals about the publish, two sentences: `body` says the release is too short;
-          // `materiality` says the edit was never called a correction or a material change,
-          // which is not about the text at all. See `./actions.ts`.
-          refusalCopy={{
-            body: t("waiversStaff.banner.invalid"),
-            materiality: t("waiversStaff.banner.materialityRequired"),
-            questions: t("waiversStaff.banner.questionsInvalid"),
-            questionNumbered: String(t.raw("waiversStaff.banner.questionInvalid")),
-          }}
-          status={
-            banner
-              ? {
-                  tone: bannerTone,
-                  content: (
-                    <>
-                      {banner}
-                      {notice === "waiver-resigning" &&
-                      Number.isFinite(resigning) &&
-                      resigning > 0 ? (
-                        <>
-                          {" "}
-                          <Link
-                            href={`/shop/${shopSlug}`}
-                            className="font-medium text-primary hover:underline"
-                          >
-                            {t("waiversStaff.banner.resigningSendLink")}
-                          </Link>
-                        </>
-                      ) : null}
-                    </>
-                  ),
-                }
-              : null
-          }
-        />
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={RELEASE_WORDS}>
+          <ReleaseForm
+            action={saveWaiverAction}
+            initialBody={current?.body ?? DEFAULT_WAIVER_BODY}
+            published={current ? { body: current.body, questions: current.questions } : null}
+            pdfDraft={
+              <ReleasePdfDraft shopId={shop.id} fieldId="release-body" t={t} locale={locale} />
+            }
+            standardQuestionnaire={<StandardQuestionnaire jurisdiction={shop.jurisdiction} t={t} />}
+            healthWords={shopQuestionHealthWords()}
+            atRisk={atRisk}
+            status={
+              banner
+                ? {
+                    tone: bannerTone,
+                    content: (
+                      <>
+                        {banner}
+                        {notice === "waiver-resigning" &&
+                        Number.isFinite(resigning) &&
+                        resigning > 0 ? (
+                          <>
+                            {" "}
+                            <Link
+                              href={`/shop/${shopSlug}`}
+                              className="font-medium text-primary hover:underline"
+                            >
+                              {t("waiversStaff.banner.resigningSendLink")}
+                            </Link>
+                          </>
+                        ) : null}
+                      </>
+                    ),
+                  }
+                : null
+            }
+          />
+        </StaffIntlProvider>
       </SectionCard>
 
       <CourseFormsSection

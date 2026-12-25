@@ -41,7 +41,6 @@ export type FieldGuideCatalogEntry = {
  * without a line of ARIA, and it degrades to a plain text box before hydration
  * — where "type a name and press Add" still works.
  */
-// length-ok: over the limit when the rule was set
 export function FieldGuideEditor({
   initialSlugs,
   catalog,
@@ -57,7 +56,6 @@ export function FieldGuideEditor({
   const [query, setQuery] = useState("");
   const [missed, setMissed] = useState(false);
   const [requested, setRequested] = useState<string | null>(null);
-  const [sending, startSending] = useTransition();
   const listId = useId();
   const full = chosen.length >= MAX_SITE_CREATURES;
   // Memoized on the catalog rather than rebuilt per render: this component re-renders on every
@@ -142,29 +140,15 @@ export function FieldGuideEditor({
         </button>
       </div>
       {missed ? (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-danger">{t("diveSites.form.fieldGuide.notFound")}</p>
-          {/* A plain button, never a nested `<form>`: this editor renders
-              inside the dive-site form, and a form inside a form is invalid
-              HTML that browsers resolve by dropping the inner one. */}
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => {
-              const asked = query.trim();
-              if (!asked) return;
-              startSending(async () => {
-                await requestMarineLifeSpecies(asked, siteId ?? null);
-                setRequested(asked);
-                setMissed(false);
-                setQuery("");
-              });
-            }}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            {t("diveSites.form.fieldGuide.requestSpecies")}
-          </button>
-        </div>
+        <RequestSpecies
+          query={query}
+          siteId={siteId ?? null}
+          onSent={(asked) => {
+            setRequested(asked);
+            setMissed(false);
+            setQuery("");
+          }}
+        />
       ) : null}
       {requested ? (
         <p className="mt-2 text-sm text-muted">
@@ -189,68 +173,129 @@ export function FieldGuideEditor({
             return (
               // The species is the card's title — its photo, kind and name — and Remove sits at the
               // head as on every repeating item; the sentence and the Up/Down pair are the body.
-              <RepeatingItemCard
-                as="li"
+              <FieldGuideCard
                 key={slug}
-                title={
-                  <div className="flex items-center gap-3">
-                    <StoredPhoto
-                      src={entry.imageUrl}
-                      alt=""
-                      className="h-16 w-20 shrink-0 rounded-md"
-                      sizes="80px"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[0.7rem] font-medium tracking-widest text-primary uppercase">
-                        {entry.kind}
-                      </p>
-                      <p className="font-medium leading-tight">{entry.name}</p>
-                    </div>
-                  </div>
-                }
-                remove={
-                  <button
-                    type="button"
-                    aria-label={t("diveSites.form.fieldGuide.removeAriaLabel", {
-                      name: entry.name,
-                    })}
-                    onClick={() => setChosen((current) => current.filter((_, at) => at !== index))}
-                    className={repeatingItemRemoveClass}
-                  >
-                    {t("diveSites.form.fieldGuide.remove")}
-                  </button>
-                }
-              >
-                <p className="text-sm leading-relaxed text-muted">{entry.description}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    aria-label={t("diveSites.form.fieldGuide.moveUpAriaLabel", {
-                      name: entry.name,
-                    })}
-                    onClick={() => move(index, -1)}
-                    disabled={index === 0}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {t("diveSites.form.fieldGuide.moveUp")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("diveSites.form.fieldGuide.moveDownAriaLabel", {
-                      name: entry.name,
-                    })}
-                    onClick={() => move(index, 1)}
-                    disabled={index === chosen.length - 1}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {t("diveSites.form.fieldGuide.moveDown")}
-                  </button>
-                </div>
-              </RepeatingItemCard>
+                entry={entry}
+                first={index === 0}
+                last={index === chosen.length - 1}
+                onMove={(delta) => move(index, delta)}
+                onRemove={() => setChosen((current) => current.filter((_, at) => at !== index))}
+              />
             );
           })}
         </ul>
       )}
     </div>
+  );
+}
+
+function RequestSpecies({
+  query,
+  siteId,
+  onSent,
+}: {
+  query: string;
+  siteId: string | null;
+  onSent: (name: string) => void;
+}) {
+  const t = useStaffTranslations();
+  const [sending, startSending] = useTransition();
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <p className="text-sm text-danger">{t("diveSites.form.fieldGuide.notFound")}</p>
+      {/* A plain button, never a nested `<form>`: this editor renders
+              inside the dive-site form, and a form inside a form is invalid
+              HTML that browsers resolve by dropping the inner one. */}
+      <button
+        type="button"
+        disabled={sending}
+        onClick={() => {
+          const asked = query.trim();
+          if (!asked) return;
+          startSending(async () => {
+            await requestMarineLifeSpecies(asked, siteId);
+            onSent(asked);
+          });
+        }}
+        className={buttonClass({ variant: "secondary", size: "sm" })}
+      >
+        {t("diveSites.form.fieldGuide.requestSpecies")}
+      </button>
+    </div>
+  );
+}
+
+function FieldGuideCard({
+  entry,
+  first,
+  last,
+  onMove,
+  onRemove,
+}: {
+  entry: FieldGuideCatalogEntry;
+  first: boolean;
+  last: boolean;
+  onMove: (delta: number) => void;
+  onRemove: () => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <RepeatingItemCard
+      as="li"
+      title={
+        <div className="flex items-center gap-3">
+          <StoredPhoto
+            src={entry.imageUrl}
+            alt=""
+            className="h-16 w-20 shrink-0 rounded-md"
+            sizes="80px"
+          />
+          <div className="min-w-0">
+            <p className="text-[0.7rem] font-medium tracking-widest text-primary uppercase">
+              {entry.kind}
+            </p>
+            <p className="font-medium leading-tight">{entry.name}</p>
+          </div>
+        </div>
+      }
+      remove={
+        <button
+          type="button"
+          aria-label={t("diveSites.form.fieldGuide.removeAriaLabel", {
+            name: entry.name,
+          })}
+          onClick={onRemove}
+          className={repeatingItemRemoveClass}
+        >
+          {t("diveSites.form.fieldGuide.remove")}
+        </button>
+      }
+    >
+      <p className="text-sm leading-relaxed text-muted">{entry.description}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-label={t("diveSites.form.fieldGuide.moveUpAriaLabel", {
+            name: entry.name,
+          })}
+          onClick={() => onMove(-1)}
+          disabled={first}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("diveSites.form.fieldGuide.moveUp")}
+        </button>
+        <button
+          type="button"
+          aria-label={t("diveSites.form.fieldGuide.moveDownAriaLabel", {
+            name: entry.name,
+          })}
+          onClick={() => onMove(1)}
+          disabled={last}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("diveSites.form.fieldGuide.moveDown")}
+        </button>
+      </div>
+    </RepeatingItemCard>
   );
 }

@@ -119,7 +119,7 @@ describe("SiteForecastFields — answering the tide station prompt (issue #1731)
     cleanup();
     renderFields(FAR, "meters", "en-US", STORED);
     expect(confirmedBox()).toBeInTheDocument();
-    expect(screen.getByText("This is the right station for this site")).toBeInTheDocument();
+    expect(screen.getByText(t("diveSites.form.tideStationConfirmedCheckbox"))).toBeInTheDocument();
   });
 
   it("stops the sentence once the shop has answered it, and keeps the station named", () => {

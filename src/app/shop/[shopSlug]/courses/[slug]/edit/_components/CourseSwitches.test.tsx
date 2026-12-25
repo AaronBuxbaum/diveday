@@ -31,7 +31,7 @@ describe("CourseSwitches — the gear the fee includes", () => {
       />,
     );
     expect(
-      screen.getByRole("checkbox", { name: "Gear is part of the course fee" }),
+      screen.getByRole("checkbox", { name: t("courses.edit.gearIncludedLabel") }),
     ).not.toBeChecked();
     // Every kind the shop rents, nitrox (a fill) never among them.
     expect(kindBoxes()).toEqual([
@@ -55,7 +55,9 @@ describe("CourseSwitches — the gear the fee includes", () => {
         t={t}
       />,
     );
-    expect(screen.getByRole("checkbox", { name: "Gear is part of the course fee" })).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: t("courses.edit.gearIncludedLabel") }),
+    ).toBeChecked();
     expect(
       kindBoxes()
         .filter((box) => box.ticked)
@@ -75,7 +77,9 @@ describe("CourseSwitches — the gear the fee includes", () => {
         t={t}
       />,
     );
-    expect(screen.getByRole("checkbox", { name: "Gear is part of the course fee" })).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: t("courses.edit.gearIncludedLabel") }),
+    ).toBeChecked();
     expect(kindBoxes().filter((box) => box.ticked)).toEqual([{ kind: "boots", ticked: true }]);
   });
 

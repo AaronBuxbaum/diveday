@@ -368,10 +368,10 @@ const spawned = new Set(GUARDS.map(([, script]) => script));
 // turned every open pull request red (#2036). It still has to run somewhere, so its
 // workflow must name it.
 // `check-pr-body.mjs` and `check-referee-edits.mjs` are the other kind of elsewhere: they read a
-// pull request's body, which no branch contains, so CI's safeguards job hands them the body.
+// pull request's body, which no branch contains, so reviews.yml and the risk card hand them the body.
 const SCHEDULED_GUARDS = {
   "check-follow-ups.mjs": [".github/workflows/follow-ups.yml", "pnpm check:follow-ups"],
-  "check-pr-body.mjs": [".github/workflows/ci.yml", "node scripts/check-pr-body.mjs"],
+  "check-pr-body.mjs": [".github/workflows/reviews.yml", "scripts/reviews-status.mjs"],
   "check-referee-edits.mjs": [".github/workflows/ci.yml", "node scripts/check-referee-edits.mjs"],
 };
 for (const [file, [workflow, command]] of Object.entries(SCHEDULED_GUARDS)) {

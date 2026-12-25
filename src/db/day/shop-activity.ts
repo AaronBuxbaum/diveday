@@ -320,6 +320,7 @@ export type ShopActivityWrite =
   | {
       code:
         | "seat_refunded"
+        | "seat_payment_kept"
         | "payment_waived"
         | "payment_marked_refunded"
         | "payment_balance_written_off"

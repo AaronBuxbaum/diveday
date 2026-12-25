@@ -42,3 +42,14 @@ export function callComponent({ type, props }: Element): unknown {
   if (isFunctionComponent(type)) return type(props);
   throw new Error("expected an element of a function component");
 }
+
+export function drawnInPlace(node: unknown, names: ReadonlySet<string>): unknown {
+  if (Array.isArray(node)) return node.map((child) => drawnInPlace(child, names));
+  if (!isValidElement<Props>(node)) return node;
+  if (isFunctionComponent(node.type) && names.has(node.type.name))
+    return drawnInPlace(callComponent(node), names);
+  return {
+    ...node,
+    props: { ...node.props, children: drawnInPlace(node.props.children, names) },
+  };
+}

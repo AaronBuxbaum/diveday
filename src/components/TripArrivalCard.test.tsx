@@ -7,6 +7,8 @@ import { siteRunsLine } from "@/lib/sites/site-runs";
 import { arrivalCardFacts, arrivalDockCallLine } from "./arrival-card-facts";
 import { TripArrivalCard } from "./TripArrivalCard";
 
+const diver = diverTranslator("en-US");
+
 vi.mock("./map/ArrivalMapCanvas", () => ({
   ArrivalMapCanvas: ({ title, center }: { title: string; center: readonly number[] }) => (
     <section aria-label={title} data-center={center.join(",")} />
@@ -133,9 +135,9 @@ describe("arrival details", () => {
       />,
     );
     expect(container.querySelector("dl")).toBeNull();
-    expect(screen.getByRole("link", { name: "Open in maps" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: diver("trip.openArrivalMap") })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "+1 305 555 0100" })).toBeInTheDocument();
-    expect(screen.getByText("Need a hand?", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.arrivalSupport"), { exact: false })).toBeInTheDocument();
   });
 
   it.each([
@@ -167,7 +169,7 @@ describe("the Sites row", () => {
         sites={["Molasses Reef", "French Reef"]}
       />,
     );
-    expect(screen.getByText("Planned sites")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.arrivalSites"))).toBeInTheDocument();
     // The order is the day's, never alphabetical.
     expect(screen.getByText("Molasses Reef, French Reef")).toBeInTheDocument();
     expect(screen.queryByText("Plan")).not.toBeInTheDocument();
@@ -201,11 +203,11 @@ describe("the Sites row", () => {
 
   it("renders nothing at all when the caller names no sites", () => {
     const { rerender } = render(<TripArrivalCard shop={shop} trip={trip} locale="en-US" />);
-    expect(screen.queryByText("Planned sites")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("trip.arrivalSites"))).not.toBeInTheDocument();
     expect(screen.queryByText("Plan")).not.toBeInTheDocument();
 
     rerender(<TripArrivalCard shop={shop} trip={trip} locale="en-US" sites={[]} />);
-    expect(screen.queryByText("Planned sites")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("trip.arrivalSites"))).not.toBeInTheDocument();
   });
 });
 
@@ -295,7 +297,7 @@ describe("the map", () => {
     expect(frame?.getAttribute("aria-label")).toBe("Map of Blue Mantis Divers");
     // The map opens on the shop, never on the (0, 0) world view a text address gave.
     expect(frame?.getAttribute("data-center")).toBe("25.0865,-80.4473");
-    expect(screen.getByRole("link", { name: "Open in maps" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("trip.openArrivalMap") })).toHaveAttribute(
       "href",
       expect.stringContaining("100%20Ocean%20Drive"),
     );
@@ -325,7 +327,7 @@ describe("the map", () => {
     );
     hostAnswers();
     expect(mapFrame()).toBeNull();
-    expect(screen.getByRole("link", { name: "Open in maps" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("trip.openArrivalMap") })).toHaveAttribute(
       "href",
       expect.stringContaining("12%20Dock%20Road"),
     );

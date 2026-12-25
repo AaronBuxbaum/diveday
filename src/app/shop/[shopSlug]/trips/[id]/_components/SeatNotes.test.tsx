@@ -52,7 +52,7 @@ describe("the roster's row geometry", () => {
     const row = instance(container.querySelector(`#booking-${blocked.booking.id}`), HTMLElement);
     const facts = instance(row.querySelector("[data-guest-facts]"), HTMLElement);
     const notes = instance(
-      within(facts).getByText("Private notes").closest("details"),
+      within(facts).getByText(t("trips.fact.notes")).closest("details"),
       HTMLElement,
     );
     expect(facts.lastElementChild).toBe(notes);

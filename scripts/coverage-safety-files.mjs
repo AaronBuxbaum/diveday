@@ -53,10 +53,6 @@ const EXPLICIT = [
   // boat's copy is on this phone: their paths name no manifest, but crew sail on what they say.
   "src/features/boarding/offline-auto-save.tsx",
   "src/features/boarding/on-this-phone-chip.tsx",
-  "src/test/shop-facts/manifest-overcapacity-state.ts",
-  "src/test/shop-facts/mark-mixed-waiver-delivery.ts",
-  "src/test/shop-facts/party-waiver-capacity-state.ts",
-  "src/test/shop-facts/read-the-waiver-request.ts",
   "src/lib/trips/trips.ts",
   "src/lib/accounts/authz.ts",
   "src/db/money/checkout-shares.ts",

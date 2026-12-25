@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-foundational-thinking"
+  short_description: "pstack: principle foundational thinking"
+policy:
+  allow_implicit_invocation: false

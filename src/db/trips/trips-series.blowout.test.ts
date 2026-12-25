@@ -159,7 +159,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
         checkout: fakeCheckout(),
       });
       expect(blown.ok).toBe(true);
-      await reinstateTrip(run.db, run.shop.id, first.id);
+      await reinstateTrip(run.db, { shopId: run.shop.id, tripId: first.id, actorPersonId: null });
       return first;
     }
     // Review 1b: a reinstated date the run cancel calls off again

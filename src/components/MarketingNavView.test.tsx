@@ -2,8 +2,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MarketingNavView } from "./MarketingNavView";
+
+const diver = diverTranslator("en-US");
 
 // harness-mock-ok: there when the rule was set
 vi.mock("next/navigation", () => ({
@@ -31,15 +34,18 @@ describe("MarketingNavView", () => {
     );
     expect(container.querySelector("button[aria-controls]")).toBeDisabled();
     renderNav();
-    expect(screen.getByRole("button", { name: "Menu" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("data-hydrated", "true");
+    expect(screen.getByRole("button", { name: diver("nav.menu") })).toBeEnabled();
+    expect(screen.getByRole("button", { name: diver("nav.menu") })).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
   });
 
   it("keeps a mounted placeholder menu disabled while preserving desktop destinations and demo", () => {
     renderNav({ pending: true });
-    expect(screen.getByRole("button", { name: "Menu" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: diver("nav.menu") })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Try the live demo" })).toBeEnabled();
-    expect(screen.getByRole("link", { name: "Product", hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("nav.product"), hidden: true })).toHaveAttribute(
       "href",
       "/product",
     );
@@ -48,17 +54,20 @@ describe("MarketingNavView", () => {
   it("keeps demo access beside the mobile menu and discloses secondary links", () => {
     renderNav();
     expect(screen.getByRole("button", { name: "Try the live demo" })).toBeInTheDocument();
-    const menu = screen.getByRole("button", { name: "Menu" });
+    const menu = screen.getByRole("button", { name: diver("nav.menu") });
     expect(menu).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Product" })).toHaveAttribute("href", "/product");
+    expect(screen.getByRole("link", { name: diver("nav.product") })).toHaveAttribute(
+      "href",
+      "/product",
+    );
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
   });
 
   it("dismisses with Escape and returns focus to the disclosure", () => {
     renderNav();
-    const menu = screen.getByRole("button", { name: "Menu" });
+    const menu = screen.getByRole("button", { name: diver("nav.menu") });
     fireEvent.click(menu);
     screen.getByRole("link", { name: "Pricing" }).focus();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -68,22 +77,22 @@ describe("MarketingNavView", () => {
 
   it("dismisses on an outside pointer and when following a destination", () => {
     renderNav();
-    const menu = screen.getByRole("button", { name: "Menu" });
+    const menu = screen.getByRole("button", { name: diver("nav.menu") });
     fireEvent.click(menu);
     fireEvent.pointerDown(document.body);
     expect(menu).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(menu);
-    fireEvent.click(screen.getByRole("link", { name: "Product" }));
+    fireEvent.click(screen.getByRole("link", { name: diver("nav.product") }));
     expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 
   it("returns signed-in staff to their own shop without another demo or sign-in door", () => {
     renderNav({ shopSlug: "blue-mantis" });
-    expect(screen.getByRole("link", { name: "Go to shop" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("nav.goToShop") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: diver("nav.menu") }));
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try the live demo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();

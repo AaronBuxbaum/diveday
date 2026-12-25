@@ -54,6 +54,7 @@ import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queu
 import { operationalWindow } from "@/lib/day/operational-window";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { raisedOnTodayBefore } from "@/lib/platform/attempts";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import { emergencyCardHasNumbers } from "@/lib/safety/emergency-reference";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -417,7 +418,7 @@ async function composeTodayActions(
       context: null,
       detail: unitsUnconfirmedDetailText(t),
       actionLabel: openUnitsActionText(t),
-      href: `/shop/${shopSlug}/settings#units`,
+      href: settingsFragmentHref(shopSlug, "units"),
       dueAt: null,
     });
   }

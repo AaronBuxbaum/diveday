@@ -1,0 +1,5 @@
+interface:
+  display_name: "automate-me"
+  short_description: "pstack: automate me"
+policy:
+  allow_implicit_invocation: false

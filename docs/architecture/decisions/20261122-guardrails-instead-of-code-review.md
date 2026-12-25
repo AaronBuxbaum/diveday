@@ -13,7 +13,8 @@ version of the deal is in [guardrails.md](../../engineering/guardrails.md).
 
 ## Decision
 
-A change merges when the required check, `CI result`, is green on the top pull request of a stack.
+A change merges when the two required checks, `CI result` and `Reviews` (the reviews it owes, a status
+of its own since 2026-12-24), are green on the top pull request of a stack.
 Aaron's part is the screenshots and the **risk card** the stack carries: a plain-words verdict
 ("Fine to merge once the checks are green" or "Needs your eyes"), the areas the change touched, what
 protects them, and what the card cannot tell him. Five layers stand behind it:

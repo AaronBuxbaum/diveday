@@ -152,6 +152,10 @@ export const tripGoingSchema = z.object({
   clearedAt: z.date(),
 });
 
+export const tripBackOnSchema = tripGoingSchema
+  .omit({ kind: true, clearedAt: true })
+  .extend({ kind: z.literal("trip_back_on"), backOnAt: z.date() });
+
 /**
  * A departure cancelled by the minimum-head-count sweep (src/lib/trips/minimum-seats.ts). Not the
  * blow-out: the diver was told this deadline before paying. Keyed on the trip.
