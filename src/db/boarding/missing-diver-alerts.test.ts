@@ -339,6 +339,17 @@ describe("filing a report of a missing diver", () => {
     expect(push.sent).toHaveLength(2);
   });
 
+  it("sends no push a moment past six hours after the incident", async () => {
+    const { db, target } = await draft({
+      ...missing,
+      occurredAt: new Date(nowDate().getTime() - 6 * 60 * 60 * 1000 - 1),
+    });
+    const { sent, provider } = recorder();
+    await fileIncidentReport(db, { ...target, provider });
+    expect(sent.length).toBeGreaterThan(0);
+    expect(push.calls).toBe(0);
+  });
+
   it("carries the incident time and the emergency reference link in the mail", async () => {
     const { db, target } = await draft(missing);
     const { sent, provider } = recorder();
