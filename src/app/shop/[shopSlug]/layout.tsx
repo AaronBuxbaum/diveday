@@ -46,6 +46,10 @@ export default function ShopLayout({
       <Suspense fallback={<ShopChromeSkeleton />}>
         <ShopChrome params={params} />
       </Suspense>
+      {/* Before the page: effects run in this order, and a page's own first field takes focus last. */}
+      <Suspense fallback={null}>
+        <RouteFocus />
+      </Suspense>
       <div className="flex min-h-0 flex-1">
         <Suspense fallback={<ShopSidebarSkeleton />}>
           <ShopSidebarSlot params={params} />
@@ -58,9 +62,6 @@ export default function ShopLayout({
           {children}
         </div>
       </div>
-      <Suspense fallback={null}>
-        <RouteFocus />
-      </Suspense>
     </div>
   );
 }

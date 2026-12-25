@@ -20,6 +20,7 @@ type BookingPerson =
        * `seat-diver.test.ts`.
        */
       fromNameMatch?: { typedName: string };
+      freshPerson?: undefined;
     }
   | {
       fullName: string;
