@@ -94,7 +94,6 @@
   "scripts/check-referee-edits.test.mjs": 282,
   "scripts/check-route-coverage.test.mjs": 306,
   "scripts/check-scroll-preservation.test.mjs": 92,
-  "scripts/check-search-expressions.test.mjs": 67,
   "scripts/check-source-reading-tests.test.mjs": 111,
   "scripts/check-source-text.test.mjs": 308,
   "scripts/check-stories.test.mjs": 85,
