@@ -181,7 +181,7 @@ describe("rosterSeat's money and course facts", () => {
                 shopCurrency: "usd",
                 paymentCurrency: "eur",
                 paymentEntryId: "entry-1",
-                manualHeldCents: 9500,
+                handHeldCents: 9500,
                 balanceOwedCents: null,
                 depositUnrecorded: false,
                 seatPriceCents: 9500,
@@ -200,7 +200,7 @@ describe("rosterSeat's money and course facts", () => {
     expect(seat.paymentMark).toMatchObject({
       currency: "eur",
       paymentEntryId: "entry-1",
-      manualHeldCents: 9500,
+      handHeldCents: 9500,
       handMarkRefused: false,
       retry: null,
     });

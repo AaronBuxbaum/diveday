@@ -257,7 +257,7 @@ const SENDERS: Record<string, string> = {
   "src/lib/messages/notifications/index.ts": "hands on what the chokepoint let through",
   "src/lib/messages/notifications/missing-diver-text.ts":
     "texts the owners `missing-diver-alerts.ts` names, which refuses a rehearsal's report",
-  "src/db/messages/sms-opt-outs.ts": "wraps the text provider; its callers are listed here",
+  "src/db/messages/text-door.ts": "the one door a text leaves through; its callers are listed here",
   "src/db/messages/notifications/send.ts": "the chokepoint itself",
   "src/db/messages/notifications/delivery.ts": HELD_AT_CHOKEPOINT,
   "src/db/messages/notifications/confirmations.ts": HELD_AT_CHOKEPOINT,

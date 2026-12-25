@@ -221,7 +221,7 @@ describe("published catalog map revision", () => {
     const counted = countQueries(db);
     const first = await listGlobalDiveSiteTemplates(counted.db, {
       limit: 1,
-      shop: { latitude: 25, longitude: -80, depthUnit: "meters" },
+      reader: { latitude: 25, longitude: -80, depthUnit: "meters" },
     });
     // The revision rides the count already needed by the pager, rather than
     // adding a new database round trip to every warm map-cache hit.
@@ -230,7 +230,7 @@ describe("published catalog map revision", () => {
     const second = await listGlobalDiveSiteTemplates(counted.db, {
       page: 2,
       limit: 1,
-      shop: { latitude: -10, longitude: 150, depthUnit: "feet" },
+      reader: { latitude: -10, longitude: 150, depthUnit: "feet" },
     });
     expect(counted.count()).toBe(2);
     expect(first.mapRevision).not.toBe(empty.mapRevision);

@@ -10,7 +10,7 @@ import { fakeEmail, fakeSms } from "@/test/fakes";
 import { insertTrip } from "@/test/rows";
 import { handleSmsKeyword } from "./keyword-reply";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const PHONE = "+13055550909";
 
 afterEach(() => vi.unstubAllEnvs());

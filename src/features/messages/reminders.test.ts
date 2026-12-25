@@ -54,7 +54,7 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
     .where(eq(notificationDeliveries.bookingId, bookingId));
 }
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 describe("sendDueReminders", () => {
   it("emails the due 7-day reminder, records it, and is a no-op on a second run", async () => {

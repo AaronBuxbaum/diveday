@@ -141,7 +141,7 @@ export async function openPartyTripGate(
   const trip = await lockTripForSeat(tx, lead);
   if (!trip) return null;
   const held = await readTripOccupancy(tx, trip);
-  const capacity = await sellableCapacity(tx, trip);
+  const capacity = await sellableCapacity(tx, trip.id, trip);
   return {
     trip,
     capacity,
@@ -206,7 +206,7 @@ export async function createBookingRecord(
   const held = gate ? gate.held : await readTripOccupancy(tx, trip);
   const seatFull = seatRefusal(
     participantType,
-    { ...trip, capacity: gate ? gate.capacity : await sellableCapacity(tx, trip) },
+    { ...trip, capacity: gate ? gate.capacity : await sellableCapacity(tx, trip.id, trip) },
     held,
   );
   if (seatFull) {

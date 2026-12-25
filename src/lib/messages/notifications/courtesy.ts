@@ -56,14 +56,18 @@ export interface CourtesyProvider {
   send(message: CourtesyMessage, options?: { signal?: AbortSignal }): Promise<CourtesyDelivery>;
 }
 
-/** The SMS half, typed structurally to avoid a cycle with `./sms`. */
-export interface PlainTextProvider {
+export const shopTexts: unique symbol = Symbol("shopTexts");
+
+/** One shop's way to text a number, made only by `textsFor` (`src/db/messages/text-door.ts`). */
+export interface ShopTexts {
+  readonly [shopTexts]: true;
   send(
     message: { to: string; body: string },
     options?: { signal?: AbortSignal },
   ): Promise<CourtesyDelivery>;
-  /** This number sent STOP to DiveDay: it holds on every channel, so WhatsApp is not tried either. */
-  isStopListed?(phone: string): Promise<boolean>;
+  isStopListed(phone: string): Promise<boolean>;
+  /** Nothing from this shop goes to this number, on any channel. */
+  mayNotReach(phone: string): Promise<boolean>;
   /** False when no SMS credentials are set, so every send is `not_configured`. */
   readonly configured?: boolean;
 }
@@ -77,13 +81,13 @@ export type CourtesyResult = {
 export type CourtesyProviders = {
   /** The shop's own WhatsApp sender, or null when it hasn't connected one. */
   whatsapp?: CourtesyProvider | null;
-  sms: PlainTextProvider;
+  sms: ShopTexts;
 };
 
 /**
  * Send one courtesy message: the shop's WhatsApp when connected, else SMS; never both. Any non-`sent`
  * WhatsApp outcome falls back to SMS now rather than retrying later (usually not on WhatsApp, 131026).
- * A STOP-listed number gets neither. With WhatsApp and no SMS credentials, the WhatsApp failure is returned.
+ * A STOP-listed number and a demo shop's diver get neither. With WhatsApp and no SMS credentials, the WhatsApp failure is returned.
  */
 export async function sendCourtesyMessage(
   message: CourtesySend,
@@ -92,9 +96,9 @@ export async function sendCourtesyMessage(
 ): Promise<CourtesyResult> {
   const { locale, ...courtesy } = message;
   const smsStopLine = diverTranslator(locale)("notifications.sms.stopLine");
-  const stopListed = (await providers.sms.isStopListed?.(message.to)) ?? false;
+  const held = await providers.sms.mayNotReach(message.to);
   const whatsAppDelivery =
-    providers.whatsapp && !stopListed
+    providers.whatsapp && !held
       ? await providers.whatsapp.send(
           courtesy.whatsAppBody
             ? { ...courtesy, locale, body: courtesy.whatsAppBody }

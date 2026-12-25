@@ -4,8 +4,7 @@ name: Breakage drills
 # docs/engineering/testing.md#breakage-drills). Each pull request already breaks the lines it
 # changed in money and safety code (ci.yml's `mutation-diff`); this breaks every line of the
 # files in scripts/mutation/weekly-files.json, one leg per file, and fails a file with a break no
-# test caught and no `mutation-ok` reason excuses. A red run files itself
-# (scripts/workflow-alert.mjs).
+# test caught. A red run files itself (scripts/workflow-alert.mjs).
 on:
   schedule:
     # Sundays 04:00 UTC, before the Monday jobs.

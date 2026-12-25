@@ -14,7 +14,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 
 const { sweepMinimumSeats } = await import("./minimum-seats");
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 const NOW = new Date("2026-09-01T12:00:00Z");
 /** 24h after `NOW`, so a 24-hour window puts the decision exactly at `NOW`. */

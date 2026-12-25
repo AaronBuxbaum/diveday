@@ -21,10 +21,12 @@
  */
 
 import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
-import type {
-  Notification,
-  NotificationDelivery,
-  NotificationProvider,
+import {
+  type Notification,
+  type NotificationDelivery,
+  type NotificationProvider,
+  type ShopTexts,
+  shopTexts,
 } from "@/lib/messages/notifications";
 import type {
   CourtesyDelivery,
@@ -175,6 +177,15 @@ export function fakeSms(
     ...overrides,
   };
   return { sent, provider };
+}
+
+export function openDoor(inner: SmsProvider): ShopTexts {
+  return {
+    ...inner,
+    [shopTexts]: true,
+    isStopListed: async () => false,
+    mayNotReach: async () => false,
+  };
 }
 
 /** As {@link fakeEmail}, for a shop's own WhatsApp sender (the courtesy channel). */

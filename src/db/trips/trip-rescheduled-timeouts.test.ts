@@ -10,7 +10,7 @@ import { sendRescheduleNotices } from "./trip-rescheduled";
 import { moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 it("forwards bounded timeout signals through the WhatsApp fallback and SMS provider", async () => {
   const { db, shop } = ctx;

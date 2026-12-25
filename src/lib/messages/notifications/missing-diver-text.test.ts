@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fakeSms } from "@/test/fakes";
+import { fakeSms, openDoor } from "@/test/fakes";
 import { missingDiverAllClearText, missingDiverText, textOwnersOnce } from "./missing-diver-text";
 import { smsPlainText, smsSegments } from "./sms";
 
@@ -39,7 +39,7 @@ describe("textOwnersOnce", () => {
     const claimed: string[] = [];
     const inner = fakeSms();
     const stopListed = async (phone: string) => phone === "+13055550103";
-    const sms = { ...inner, provider: { ...inner.provider, isStopListed: stopListed } };
+    const sms = { ...openDoor(inner.provider), isStopListed: stopListed };
     const result = await textOwnersOnce({
       owners: [
         owner("a", "+13055550101"),
@@ -48,7 +48,7 @@ describe("textOwnersOnce", () => {
         owner("d", "555-1234"),
         owner("e", null),
       ],
-      sms: sms.provider,
+      sms,
       claim: async (personId) => {
         claimed.push(personId);
         return personId !== "b";
@@ -56,7 +56,7 @@ describe("textOwnersOnce", () => {
       body,
     });
     expect(claimed).toEqual(["a", "b"]);
-    expect(sms.sent.map((message) => message.to)).toEqual(["+13055550101"]);
+    expect(inner.sent.map((message) => message.to)).toEqual(["+13055550101"]);
     expect(result).toEqual({ sent: 1, failed: 0 });
   });
 
@@ -64,7 +64,7 @@ describe("textOwnersOnce", () => {
     const failing = fakeSms({ status: "failed", retryable: true, errorCode: "x" });
     const owners = [owner("a", "+13055550101")];
     const claim = async () => true;
-    expect(await textOwnersOnce({ owners, sms: failing.provider, claim, body })).toEqual({
+    expect(await textOwnersOnce({ owners, sms: openDoor(failing.provider), claim, body })).toEqual({
       sent: 0,
       failed: 1,
     });
@@ -74,11 +74,11 @@ describe("textOwnersOnce", () => {
       claims += 1;
       return true;
     };
-    await textOwnersOnce({ owners, sms: off.provider, claim: counted, body });
+    await textOwnersOnce({ owners, sms: openDoor(off.provider), claim: counted, body });
     const stopped = fakeSms();
     await textOwnersOnce({
       owners,
-      sms: stopped.provider,
+      sms: openDoor(stopped.provider),
       claim: counted,
       body,
       stop: async () => true,

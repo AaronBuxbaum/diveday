@@ -28,7 +28,7 @@ async function crewOnSeatAt120(status: PaymentStatus, heldCents: number) {
     currency: "usd",
     status,
     amountCents: heldCents,
-    manualHeldCents: heldCents,
+    handHeldCents: heldCents,
     provider: null,
     method: heldCents > 0 ? "cash" : null,
   });

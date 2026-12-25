@@ -19,6 +19,7 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { emailFreshWaiverLink } from "./waiver-issue";
@@ -69,12 +70,12 @@ function textCapture() {
   const bodies: string[] = [];
   const providers: CourtesyProviders = {
     whatsapp: null,
-    sms: {
+    sms: openDoor({
       async send(message) {
         bodies.push(message.body);
         return { status: "sent", providerMessageId: `sms-${bodies.length}` };
       },
-    },
+    }),
   };
   return { providers, bodies };
 }

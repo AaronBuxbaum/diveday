@@ -40,6 +40,7 @@ export async function invalidateTrainingPlansForCrewChange(
     .set(cleared)
     .where(
       and(
+        eq(tripAssignments.shopId, shopId),
         eq(tripAssignments.tripId, tripId),
         or(
           inArray(tripAssignments.personId, ids),

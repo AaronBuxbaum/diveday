@@ -9,7 +9,7 @@ import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendConditionsNotices } from "./conditions-notices";
 import { createTrip } from "./trips";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const HOUR = 60 * 60 * 1000;
 
 beforeEach(() => {

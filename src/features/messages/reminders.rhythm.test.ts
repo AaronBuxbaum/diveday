@@ -51,7 +51,7 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
     .where(eq(notificationDeliveries.bookingId, bookingId));
 }
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 /** A suppression regresses as silence, so the first case proves an un-ready diver is still reminded. */
 describe("sendDueReminders and the reminder rhythm", () => {

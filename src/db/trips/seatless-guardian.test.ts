@@ -15,6 +15,7 @@ import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import {
   clearAnswers,
@@ -315,12 +316,12 @@ function textCapture() {
   const bodies: string[] = [];
   const providers: CourtesyProviders = {
     whatsapp: null,
-    sms: {
+    sms: openDoor({
       send: vi.fn(async (message: { body: string }) => {
         bodies.push(message.body);
         return { status: "sent" as const, providerMessageId: `sms-${bodies.length}` };
       }),
-    } satisfies CourtesyProviders["sms"],
+    }),
   };
   return { providers, bodies };
 }

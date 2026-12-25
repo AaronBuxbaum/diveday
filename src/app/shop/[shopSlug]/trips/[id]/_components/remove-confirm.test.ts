@@ -16,6 +16,7 @@ const seat = {
   name: "Ana",
   paymentStatus: "paid" as const,
   provider: "stripe",
+  paidByHandToo: false,
   turnedAway: false,
   mayRefund: true,
   facts: card,
@@ -63,6 +64,10 @@ describe("Remove's confirm says what happens to the money", () => {
     expect(removeConfirm(t, { ...seat, provider: "counter", facts: counter }).text).toBe(
       "Removes Ana. They paid $90.00 at the counter, so it goes on Orders for you to give back.",
     );
+  });
+
+  it("leaves a seat paid by card and by hand on Orders", () => {
+    expect(removeConfirm(t, { ...seat, paidByHandToo: true }).text).toContain("goes on Orders");
   });
 
   it("asks only the question when nothing was paid", () => {

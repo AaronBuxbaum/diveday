@@ -15,7 +15,7 @@ import { fakeSms } from "@/test/fakes";
 import { insertTrip } from "@/test/rows";
 import { handleSmsKeyword } from "./keyword-reply";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const PHONE = "+13055550707";
 const STRANGER = "+13055550808";
 

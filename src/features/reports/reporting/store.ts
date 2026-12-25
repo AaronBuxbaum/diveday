@@ -17,8 +17,7 @@ import {
   sum,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { checkoutStillHoldsSeatMoney } from "@/db/money/checkout-shares";
-import { paidSinceSeatWasRefunded } from "@/db/money/seat-checkouts";
+import { seatHoldsMoneyFrom } from "@/db/money/seat-sources";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asInteger } from "@/db/platform/sql-values";
@@ -403,7 +402,7 @@ const seatHoldsMoney = (shopId: string) =>
   );
 
 // The seat's row holds every payment's money, so the tax and pass-through line
-// of each checkout that paid it come off, not only the latest one's.
+// of each checkout it still holds money from come off, not only the latest one's.
 async function currentCheckoutShare(
   db: DbExecutor,
   shopId: string,
@@ -429,13 +428,7 @@ async function currentCheckoutShare(
     )
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(bookingPayments, seatHoldsMoney(shopId))
-    .where(
-      and(
-        inWindow,
-        paidSinceSeatWasRefunded(bookings.shopId, bookings.id, fareCheckouts.stripeSessionId),
-        checkoutStillHoldsSeatMoney,
-      ),
-    )
+    .where(and(inWindow, seatHoldsMoneyFrom(fareCheckouts.id)))
     .groupBy(tripsWithDeleted.id);
 }
 
@@ -486,7 +479,7 @@ async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow
 // A paid staff invoice normally mirrors its collected total into
 // `booking_payments`, so the revenue query above deliberately excludes it.
 // Its tax and pass-through allocation still belong in separate report lines,
-// for every invoice that paid the seat since it last read refunded.
+// for every invoice the seat still holds money from.
 async function invoiceBookingAmountsByTrip(
   db: DbExecutor,
   shopId: string,
@@ -507,7 +500,7 @@ async function invoiceBookingAmountsByTrip(
         inWindow,
         eq(orders.shopId, shopId),
         inArray(orders.status, ["paid", "partly_refunded"]),
-        paidSinceSeatWasRefunded(bookings.shopId, bookings.id, orders.stripeInvoiceId),
+        seatHoldsMoneyFrom(orders.id),
       ),
     )
     .groupBy(tripsWithDeleted.id);
