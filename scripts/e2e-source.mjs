@@ -79,6 +79,13 @@ export function tokens(source) {
   }
   return result;
 }
+const CURRIED = /\.(?:each|skipIf|runIf)$/;
+const SKIPPING = /\.(?:skip|fixme|fail|fails|todo|skipIf|runIf)(?=\.|$)/;
+const SUITE =
+  /^(?:test\.)?describe(?:\.(?:only|skip|fixme|skipIf|runIf|each|concurrent|sequential))*$/;
+const TEST =
+  /^(?:test|it)(?:\.(?:only|skip|fixme|fail|fails|slow|todo|skipIf|runIf|each|concurrent|sequential))*$/;
+
 export function calls(source) {
   const ts = tokens(source);
   const close = new Map();
@@ -100,9 +107,12 @@ export function calls(source) {
       end += 2;
     }
     if (ts[end + 1]?.text !== "(" || !close.has(end + 1)) continue;
-    const last = close.get(end + 1);
+    let open = end + 1;
+    if (CURRIED.test(name) && ts[close.get(open) + 1]?.text === "(") open = close.get(open) + 1;
+    const last = close.get(open);
+    if (last === undefined) continue;
     const args = [];
-    let argStart = end + 2;
+    let argStart = open + 1;
     for (let cursor = argStart; cursor < last; cursor++) {
       if (close.has(cursor)) cursor = close.get(cursor);
       else if (ts[cursor].text === ",") {
@@ -116,8 +126,8 @@ export function calls(source) {
       args,
       start: ts[i].index,
       end: ts[last].index + 1,
-      arg: ts[end + 2]?.text,
-      tokens: ts.slice(end + 2, last),
+      arg: ts[open + 1]?.text,
+      tokens: ts.slice(open + 1, last),
     });
   }
   return found;
@@ -150,11 +160,9 @@ export function disabled(call, all) {
     !(literal(other.arg) !== null && header(other).callback !== -1);
   const quarantined = (item) =>
     header(item).tokens?.some((token) => /@quarantine/.test(token.text));
-  const parents = all.filter(
-    (other) => /^test\.describe(?:\.(?:only|skip|fixme))?$/.test(other.name) && within(call, other),
-  );
+  const parents = all.filter((other) => SUITE.test(other.name) && within(call, other));
   return (
-    /\.(skip|fixme|fail)$/.test(call.name) ||
+    SKIPPING.test(call.name) ||
     quarantined(call) ||
     all.some(
       (other) =>
@@ -167,7 +175,7 @@ export function disabled(call, all) {
     ) ||
     parents.some(
       (parent) =>
-        /\.(skip|fixme)$/.test(parent.name) ||
+        SKIPPING.test(parent.name) ||
         quarantined(parent) ||
         // Only suite-level annotations or hooks apply to descendants. A sibling
         // skipped test does not disable this declaration.
@@ -183,4 +191,20 @@ export function disabled(call, all) {
     ) ||
     all.some((other) => within(other, call) && annotation(other))
   );
+}
+
+export function runningAt(source) {
+  const all = calls(source);
+  const holds = (call, index) => index >= call.start && index < call.end;
+  const suites = all.filter((call) => SUITE.test(call.name));
+  const tests = all.filter(
+    (call) => TEST.test(call.name) && (header(call).callback > 0 || /\.todo$/.test(call.name)),
+  );
+  const live = new Set(tests.filter((call) => !disabled(call, all)));
+  return (index) => {
+    const test = tests.findLast((call) => holds(call, index));
+    if (test) return live.has(test);
+    const suite = suites.findLast((call) => holds(call, index));
+    return [...live].some((call) => !suite || holds(suite, call.start));
+  };
 }

@@ -12,9 +12,9 @@
 //
 // ## Derived coverage, and the exceptions written by hand
 //
-//   - **a spec covers a route** when its source holds a path literal that resolves to it
+//   - **a spec covers a route** when a test that runs holds a path literal that resolves to it
 //     (`"/shop/blue-mantis/staffing"`, `` `/s/${SHOP}/trips/${id}` ``, or `` `${tripPath}/print` ``
-//     where `tripPath` is a path constant in the same file). A `${…}` segment matches a dynamic
+//     where `tripPath` is a path constant in the same file). A comment or a skipped test credits nothing. A `${…}` segment matches a dynamic
 //     segment; a literal one prefers a static route over a dynamic sibling;
 //   - **a capture photographs a route** when the last path literal before its `capture(page, …)`
 //     call, inside the same `test(`, resolves to it;
@@ -41,6 +41,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { DAY_STATES } from "../src/features/day/world.ts";
+import { runningAt } from "./e2e-source.mjs";
 import { blankComments, pageRoutes } from "./source-tree.mjs";
 import { isVisualSpec, visualSpecs } from "./visual-specs.mjs";
 
@@ -291,7 +292,9 @@ export function deriveCoverage({ routes, specSources = new Map(), visualSources 
   for (const [spec, source] of specSources) {
     // A capture photographs a route; it does not drive it. Its paths credit `visual` below.
     if (isVisualSpec(spec)) continue;
-    for (const { path: shape } of pathLiterals(source)) {
+    const runs = runningAt(source);
+    for (const { path: shape, index } of pathLiterals(blankComments(source))) {
+      if (!runs(index)) continue;
       for (const route of routesForPath(routes, shape)) {
         derived.get(route).e2e.add(spec);
       }
@@ -301,11 +304,14 @@ export function deriveCoverage({ routes, specSources = new Map(), visualSources 
   for (const visual of visuals.values()) {
     if (visual === undefined) continue;
     const code = blankComments(visual);
+    const runs = runningAt(visual);
     const events = [
       ...[...code.matchAll(TEST_START)].map((match) => ({ kind: "test", index: match.index })),
       ...pathLiterals(code).map((literal) => ({ kind: "path", ...literal })),
       ...captureCalls(code).map((call) => ({ kind: "capture", ...call })),
-    ].sort((a, b) => a.index - b.index);
+    ]
+      .filter((event) => event.kind === "test" || runs(event.index))
+      .sort((a, b) => a.index - b.index);
     let last = null;
     for (const event of events) {
       if (event.kind === "test") last = null;

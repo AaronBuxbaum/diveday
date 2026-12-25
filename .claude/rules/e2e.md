@@ -60,7 +60,7 @@ red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds.
   rule `visualFilter` refuses a `?filter=` in a visual spec).
 - **A trouble state is photographed through a named fact** (`src/test/shop-facts/index.ts`, applied by `POST /api/test/shop`),
   never seeded into the demo shop.
-- **Every route has a spec and a capture**, derived from the path literals in `e2e/`, or a hand
+- **Every route has a spec and a capture**, derived from the path literals in `e2e/` tests that run (a comment or a skipped test credits nothing), or a hand
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
   `pnpm check:repo route-coverage`.
 - **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
