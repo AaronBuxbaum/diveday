@@ -553,7 +553,7 @@ async function sendRecaps(
 ): Promise<RecapRunSummary> {
   const now = options.now ?? nowDate();
   const emailProvider = notificationProviderForDb(options.emailProvider);
-  const origin = options.appOrigin ?? publicAppUrl();
+  const { appOrigin: origin = publicAppUrl() } = options;
   const rows = await recapRows(db, scope, now);
   const summary: RecapRunSummary = {
     scanned: rows.length,

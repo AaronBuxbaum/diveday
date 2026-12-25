@@ -117,7 +117,7 @@ export async function sendSignedReleaseCopy(
         (!seat ||
           isHeldToMedical(seat.participantType) ||
           (await holdsUpcomingSeatHeldToMedical(tx, input.shopId, record.personId)));
-      const origin = options.appOrigin ?? publicAppUrl();
+      const { appOrigin: origin = publicAppUrl() } = options;
       const capability =
         medicalReviewPending && record.bookingId && (await doctorPageOpen(tx, record))
           ? await issueBookingCapability(tx, {
