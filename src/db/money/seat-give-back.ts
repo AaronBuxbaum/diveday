@@ -1,4 +1,5 @@
 import type { AppTransaction, DbExecutor } from "@/db/client";
+import { diveCoveringTheDay } from "@/db/money/dive-packages";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { heldOnSeat } from "@/db/money/seat-sources";
 import type { PaymentEventOperation } from "@/db/schema";
@@ -23,15 +24,18 @@ export async function takeRefundOffSeat(
   const heldCents = held.get(receiptId(from)) ?? 0;
   if (!seat || heldCents === 0) return false;
   const keptCents = totalCents(held) - Math.min(heldCents, cents);
+  const dive = keptCents > 0 ? null : await diveCoveringTheDay(tx, shopId, bookingId);
+  const paidBy = dive ? { provider: "dive_package", providerRef: dive } : (pointsAt ?? seat);
+  const leftWithoutMoney = dive ? "paid" : "refunded";
   await setSeatSource(tx, {
     source: { from, gaveBack: cents },
     shopId,
     bookingId,
-    status: keptCents > 0 ? "partly_refunded" : "refunded",
+    status: keptCents > 0 ? "partly_refunded" : leftWithoutMoney,
     method: seat.handHeldCents > 0 ? seat.method : null,
     currency: seat.currency,
-    provider: (pointsAt ?? seat).provider,
-    providerRef: pointsAt ? pointsAt.providerRef : seat.providerRef,
+    provider: paidBy.provider,
+    providerRef: paidBy.providerRef,
     note,
     operation,
   });

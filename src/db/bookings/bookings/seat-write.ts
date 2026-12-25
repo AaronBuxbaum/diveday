@@ -400,6 +400,7 @@ async function reopenSeat(
       // (ADR 20261104-arrival-is-a-trail, decision 5).
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: nowDate(),
+      rebookedAt: nowDate(),
       // A new booking, so no turn-away from the row's last life.
       turnedAwayReason: null,
       turnedAwayAt: null,

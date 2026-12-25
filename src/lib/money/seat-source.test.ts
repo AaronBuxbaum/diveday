@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  handedBackAt,
+  handedBackBy,
   handTakings,
   namesReceipt,
   receiptColumns,
@@ -305,35 +305,50 @@ describe("statusAfterFailedRefund", () => {
   });
 });
 
-describe("handedBackAt", () => {
+describe("handedBackBy", () => {
   const at = (minute: number) => new Date(Date.UTC(2031, 0, 1, 12, minute));
-  const paid = (minute: number) => ({
-    status: "paid" as const,
-    sourceKind: "checkout" as const,
-    checkoutId: "checkout-1",
+  const entry = (
+    from: typeof CHECKOUT | "decision",
+    amountCents: number | null,
+    minute: number,
+  ) => ({
+    sourceKind: from === "decision" ? from : ("checkout" as const),
+    checkoutId: from === "decision" ? null : from.checkoutId,
     orderId: null,
-    sourceHeldCents: 7_000,
+    sourceHeldCents: amountCents ?? 0,
+    amountCents,
     occurredAt: at(minute),
   });
-  const decided = (status: "refunded" | "unpaid", minute: number) => ({
-    status,
-    sourceKind: "decision" as const,
-    checkoutId: null,
-    orderId: null,
-    sourceHeldCents: 0,
-    occurredAt: at(minute),
+  const paid = entry(CHECKOUT, 7_000, 1);
+
+  it.each([
+    ["everything back by hand", [entry("decision", 0, 2), paid], true],
+    ["everything back to the card", [entry(CHECKOUT, 0, 2), paid], true],
+    [
+      "a later mark that gave nothing back",
+      [entry("decision", null, 3), entry("decision", 0, 2), paid],
+      true,
+    ],
+    ["back in the moment of the reopening", [entry(CHECKOUT, 0, 5), paid], true],
+    ["back a second time since", [entry("decision", 0, 7), entry(CHECKOUT, 0, 2), paid], true],
+    ["back only since", [entry(CHECKOUT, 0, 6), paid], false],
+    ["only part of it back", [entry(CHECKOUT, 1, 2), paid], false],
+    ["paid again after it went back", [entry(CHECKOUT, 7_000, 3), entry("decision", 0, 2)], false],
+    ["a mark that gave nothing back", [entry("decision", null, 2), paid], false],
+    ["no entry at all", [], false],
+  ])("%s", (_why, newestFirst, handedBack) => {
+    expect(handedBackBy(newestFirst, CHECKOUT, at(5))).toBe(handedBack);
   });
 
-  it("names the newest return by hand after the payment", () => {
-    expect(handedBackAt([decided("unpaid", 3), decided("refunded", 2), paid(1)], CHECKOUT)).toEqual(
-      at(2),
-    );
-  });
-
-  it("is nothing for a payment written since, or a seat nobody handed anything back on", () => {
-    expect(handedBackAt([paid(3), decided("refunded", 2)], CHECKOUT)).toBeNull();
-    expect(handedBackAt([decided("unpaid", 2), paid(1)], CHECKOUT)).toBeNull();
-    expect(handedBackAt([decided("unpaid", 2)], ORDER)).toBeNull();
+  it("knows an invoice from a checkout", () => {
+    const invoice = {
+      ...paid,
+      sourceKind: "order" as const,
+      checkoutId: null,
+      orderId: ORDER.orderId,
+    };
+    const packagePaidFirst = { ...entry("decision", 0, 0), sourceKind: "dive_package" as const };
+    expect(handedBackBy([invoice, packagePaidFirst], ORDER, at(5))).toBe(false);
   });
 });
 
@@ -414,6 +429,11 @@ describe("returnedCents", () => {
     orderId: null,
     sourceHeldCents: 0,
   });
+  const cash = (status: Entry["status"], sourceHeldCents: number): Entry => ({
+    ...decided(status),
+    sourceKind: "hand",
+    sourceHeldCents,
+  });
   const refund = { operation: "cancellation_refund" } as const;
   const deposit = checkout("deposit", 3_000, { status: "deposit_paid" });
   const balance = checkout("balance", 7_000, {});
@@ -434,6 +454,23 @@ describe("returnedCents", () => {
         checkout("deposit", 3_000, { operation: "refund_failed", status: "partly_refunded" }),
       ],
       7_000,
+    ],
+    ...(
+      [
+        "order_refunded",
+        "cancellation_refund",
+        "shop_cancellation_refund",
+        "stripe_dashboard_refund",
+      ] as const
+    ).map((operation): [string, Entry[], number] => [
+      `counts ${operation} on a seat its package keeps paid`,
+      [balance, checkout("balance", 0, { operation })],
+      7_000,
+    ]),
+    [
+      "counts the part of the cash staff hand back",
+      [cash("paid", 5_000), cash("partly_refunded", 2_000)],
+      3_000,
     ],
     [
       "counts all the seat held when staff hand it back",

@@ -112,16 +112,17 @@ export function sourceId(from: SeatSourceChange["from"]): string {
   return typeof from === "string" ? from : receiptId(from);
 }
 
-export function handedBackAt(
-  newestFirst: readonly (SeatSourceEntry & { status: PaymentStatusValue; occurredAt: Date })[],
+export function handedBackBy(
+  newestFirst: readonly (SeatSourceEntry & { amountCents: number | null; occurredAt: Date })[],
   from: ReceiptSource,
-): Date | null {
+  rebookedAt: Date,
+): boolean {
   const source = receiptId(from);
-  for (const { checkoutId, orderId, sourceKind, status, occurredAt } of newestFirst) {
-    if (checkoutId === source || orderId === source) return null;
-    if (sourceKind === "decision" && status === "refunded") return occurredAt;
+  for (const { checkoutId, orderId, amountCents, occurredAt } of newestFirst) {
+    if (amountCents === 0 && occurredAt <= rebookedAt) return true;
+    if (checkoutId === source || orderId === source) return false;
   }
-  return null;
+  return false;
 }
 
 type HandTaking = { cents: number; takenAt: Date };
@@ -152,6 +153,13 @@ export function handTakings(
 
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
 
+const SENDS_BACK: ReadonlySet<PaymentEventOperation> = new Set<PaymentEventOperation>([
+  "order_refunded",
+  "cancellation_refund",
+  "shop_cancellation_refund",
+  "stripe_dashboard_refund",
+]);
+
 export function returnedCents(
   newestFirst: readonly (SeatEntry & { operation: PaymentEventOperation })[],
 ): number {
@@ -160,7 +168,7 @@ export function returnedCents(
     const gaveBack =
       seatHeldCents(newestFirst.slice(at + 1)) - seatHeldCents(newestFirst.slice(at));
     if (operation === "refund_failed") returned += gaveBack;
-    else if (status === "refunded" || status === "partly_refunded")
+    else if (status === "refunded" || status === "partly_refunded" || SENDS_BACK.has(operation))
       returned += Math.max(0, gaveBack);
   }
   return returned;

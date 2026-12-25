@@ -356,14 +356,17 @@ describe("a cancelled seat's card refund that Stripe reports failed days later",
     expect(await owed(shopId)).toMatchObject([{ bookingId, cancelledBy: "shop" }]);
   });
 
-  it("owes nothing on a seat that is back on the boat", async () => {
+  it("pays nothing toward a seat that is back on the boat, and stays listed as owed", async () => {
     const { db, shopId, bookingId } = await refundedThenFailed();
     expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
     expect(await stripeSaysItFailed()).toBe("reversed");
     expect(await getBookingPayment(db, shopId, bookingId)).toMatchObject({
-      status: "paid",
-      amountCents: PRICE,
+      status: "refunded",
+      amountCents: 0,
     });
+    expect(await listUnfinished(db, shopId, "failed_refund")).toMatchObject([
+      { amountCents: PRICE },
+    ]);
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.cancellationRefundOwedReason).toBeNull();
   });
