@@ -239,17 +239,6 @@ function PaperWaiverForm({
           </Field>
           <Field label={t("shared.paperWaiver.guardianRelationshipLabel")}>
             <Select
-              // **Keyed, unlike the two above it.** React re-applies a changed
-              // `defaultValue`/`defaultChecked` to an input, so the form reset
-              // that follows an action restores the echoed value there. It does
-              // not do the same for a `<select>`: the `selected` attribute
-              // stays on whichever option had it at mount, so the reset put
-              // this box back on the disabled "choose one" placeholder — and,
-              // because it is `required`, the browser then refused the retry
-              // the staffer had only one field left to fix. Keying on the value
-              // remounts the box so the right option carries `selected`. Both
-              // halves are pinned in `PaperWaiverControl.test.tsx`.
-              key={refused?.typed.guardianRelationship ?? ""}
               name="guardianRelationship"
               required
               defaultValue={refused?.typed.guardianRelationship ?? ""}
