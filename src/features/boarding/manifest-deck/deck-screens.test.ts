@@ -19,14 +19,14 @@ describe("deckScreens", () => {
     expect(deckScreens(open, { type: "next", id: "c", held: false }).exception).toBe(false);
   });
 
-  it("opens a person with their sheet closed, or open when asked, and keeps the last receipt", () => {
+  it("opens a person with their sheet closed, or open when asked, and keeps the last receipt, with the record held", () => {
     const before = { ...DECK_AT_HOME, exception: true, receipt };
     expect(deckScreens(before, { type: "open", id: "b", exception: false })).toEqual({
       screen: "person",
       selected: "b",
       exception: false,
       receipt,
-      held: false,
+      held: true,
     });
     expect(deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: true }).exception).toBe(
       true,
@@ -41,7 +41,7 @@ describe("deckScreens", () => {
       selected: "a",
       exception: false,
       receipt,
-      held: false,
+      held: true,
     });
     expect(deckScreens(saved, { type: "saved", id: "a", receipt: null }).receipt).toBeNull();
   });

@@ -16,6 +16,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { openPastTheHold } from "@/test/deck-hold";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { OfflineRecordReceipt, OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
@@ -38,7 +39,9 @@ function deck(current: OfflineTripView = view(), ctx: OfflineTripControls = cont
 
 function open(name: string) {
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
 }
 
 function statements(ctx: OfflineTripControls) {
@@ -308,7 +311,9 @@ describe("who still needs counting", () => {
     const { ctx } = deck(missing);
     expect(screen.getByText("2 of 3 people accounted for")).toBeVisible();
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(screen.getByText(ctx.t("manifest.deck.missing"))).toBeVisible();
     expect(screen.queryByRole("button", { name: "Record Priya Shah aboard" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Marcus Reed" })).toBeNull();
@@ -395,7 +400,9 @@ describe("a diver blocked at the dock", () => {
     ctx.record = vi.fn(async () => receipt("physical"));
     deck(blocked(), ctx);
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(screen.queryByRole("button", { name: "Record Priya Shah aboard" })).toBeNull();
     expect(screen.getAllByText(/Waiver not sent/)[0]).toBeVisible();
     expect(screen.getByText(ctx.t("manifest.deck.physicalHint"))).toBeVisible();
@@ -412,7 +419,9 @@ describe("a diver blocked at the dock", () => {
   it("refuses the physical-presence statement on an expired copy", () => {
     deck({ ...blocked(), expired: true });
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(
       screen.getByRole("button", { name: "Record Priya Shah physically aboard" }),
     ).toBeDisabled();
@@ -424,7 +433,9 @@ describe("a diver blocked at the dock", () => {
   ])("offers no physical-presence statement for a diver %s", (_, release) => {
     deck(blocked((diver) => Object.assign(diver, release)));
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(
       screen.queryByRole("button", { name: "Record Priya Shah physically aboard" }),
     ).toBeNull();
@@ -441,7 +452,9 @@ describe("a diver blocked at the dock", () => {
     });
     deck({ ...missing, isDeparture: true });
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(
       screen.queryByRole("button", { name: "Record Priya Shah physically aboard" }),
     ).toBeNull();
@@ -595,7 +608,9 @@ describe("a person whose count needs review", () => {
       ctx.record = vi.fn(async () => receipt("reviewed"));
       deck(current, ctx);
       fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-      fireEvent.click(screen.getByRole("button", { name }));
+      openPastTheHold(() => {
+        fireEvent.click(screen.getByRole("button", { name }));
+      });
       await act(async () =>
         fireEvent.click(screen.getByRole("button", { name: `Record ${name} aboard` })),
       );

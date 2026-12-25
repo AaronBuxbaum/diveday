@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import { serverMarkup, wake } from "@/test/server-markup";
 import { DeckFlow, type DeckPerson, DeckPersonChip, useDeckMutation } from "./DeckFlow";
 
@@ -454,10 +455,10 @@ describe("the open person's own controls", () => {
     expect(screen.getByText("Maya Ruiz details")).toBeVisible();
   });
 
-  it("holds the next record after a receipt, and not after Later", () => {
+  it("holds the next record after a receipt and after Start, and not after Later", () => {
     const people = [maya(), person("jordan", "Jordan Lee", { record: <HoldProbe /> })];
     deck(people);
-    click(t("manifest.deck.start"));
+    openPastTheHold(() => click(t("manifest.deck.start")));
     click(t("manifest.deck.later"));
     expect(screen.getByLabelText("record hold")).toHaveTextContent("free");
     cleanup();

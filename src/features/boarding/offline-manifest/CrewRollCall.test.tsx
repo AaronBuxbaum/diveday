@@ -10,6 +10,7 @@ import {
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures.test-support";
@@ -69,7 +70,9 @@ async function selectPerson(name: string, index = 0) {
   const matches = screen.queryAllByRole("button", { name });
   const button = matches[index] ?? screen.getAllByRole("button", { name: `${name} · Crew` })[index];
   if (!button) throw new Error("named person missing");
-  fireEvent.click(button);
+  openPastTheHold(() => {
+    fireEvent.click(button);
+  });
 }
 
 async function openCrew(name = "Dana Divemaster", index = 0) {

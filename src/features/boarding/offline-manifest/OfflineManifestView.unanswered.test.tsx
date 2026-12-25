@@ -13,6 +13,7 @@ import {
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
@@ -192,7 +193,9 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
     await act(() => vi.advanceTimersByTimeAsync(LIVE_RETRY_MS * 3));
     expect(liveOffer()).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     expect(liveOffer()).toBeNull();
     await act(async () =>
@@ -210,7 +213,9 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
     await act(() => vi.advanceTimersByTimeAsync(LIVE_RETRY_MS * 3));
     expect(liveOffer()).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
     const panel = document.querySelector<HTMLDetailsElement>("details[data-roll-call-exception]");
     if (!panel) throw new Error("Missing exception panel");

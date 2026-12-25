@@ -120,6 +120,15 @@ describe("a raw submit button in a form that posts to an action", () => {
     expect(rawSubmits(source)).toEqual([]);
   });
 
+  it("refuses TapButton in the same place", () => {
+    const source = lines(
+      "<form action={save}>",
+      '  <TapButton type="submit">Save</TapButton>',
+      "</form>",
+    );
+    expect(rawSubmits(source)).toEqual([2]);
+  });
+
   it("leaves alone a submit outside any form in the file, and one after its form closed", () => {
     const source = lines("<form action={save}></form>", '<button type="submit">Save</button>');
     expect(rawSubmits(source)).toEqual([]);

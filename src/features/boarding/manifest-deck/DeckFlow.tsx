@@ -239,7 +239,7 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
 }
 
 export const RECEIPT_MS = 1200;
-const DOUBLE_TAP_GUARD_MS = 600;
+export const DOUBLE_TAP_GUARD_MS = 600;
 
 function receiptWords(t: OfflineManifestTranslator, receipt: DeckReceipt, isDeparture: boolean) {
   if (receipt.status === "boarded") return t("manifest.deck.savedAboard");

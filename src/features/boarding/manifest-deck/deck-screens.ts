@@ -13,7 +13,7 @@ type DeckScreens = {
   selected: string | null;
   exception: boolean;
   receipt: DeckReceipt | null;
-  /** The next record waits, so a double tap cannot land on somebody else. */
+  /** A record just brought on screen waits, so a double tap cannot land on somebody else. */
   held: boolean;
 };
 
@@ -38,7 +38,13 @@ export function deckScreens(state: DeckScreens, event: DeckScreenEvent): DeckScr
     case "show":
       return { ...state, screen: event.screen };
     case "open":
-      return { ...state, screen: "person", selected: event.id, exception: event.exception };
+      return {
+        ...state,
+        held: true,
+        screen: "person",
+        selected: event.id,
+        exception: event.exception,
+      };
     case "next": {
       const held = state.held || event.held;
       if (event.id === undefined) return { ...state, held, screen: "home" };
