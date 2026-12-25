@@ -37,6 +37,14 @@ describe("latestPreDepartureCheck", () => {
     expect(latestPreDepartureCheck(events.slice(0, 2))).toBeUndefined();
   });
 
+  it("takes the later-queued of two taps in the same instant", () => {
+    const occurredAt = "2026-08-24T07:00:00.000Z";
+    const checked = { status: "checked" as const, occurredAt };
+    const cleared = { status: "cleared" as const, occurredAt };
+    expect(latestPreDepartureCheck([checked, cleared])).toBeUndefined();
+    expect(latestPreDepartureCheck([cleared, checked])).toBe(checked);
+  });
+
   it("works with Date occurredAt values, not just ISO strings", () => {
     const first = { status: "checked" as const, occurredAt: new Date("2026-08-24T07:00:00.000Z") };
     const second = { status: "cleared" as const, occurredAt: new Date("2026-08-24T07:05:00.000Z") };
