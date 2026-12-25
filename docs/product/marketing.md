@@ -821,7 +821,7 @@ The nine feature-page screens live in `src/components/MarketingFeatureScreens.ts
 (`src/lib/public-site/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
 
 **A mockup is a claim, so it mirrors a real screen element for element.**
-A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:repo mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
+A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:repo mockup-mirrors` fails when one of them no longer exists. When one of them changes how it looks, compare the drawing with it in both locales ([mockup-mirrors](../agents/repo-checks/mockup-mirrors.md)).
 `ImportPreviewFallback` exists because "we show you exactly what comes across" was the switching
 surface's whole promise and was being made only in prose; it reproduces the wizard's mapped-column
 chips, its "Not recognized, so ignored" line, three of its eight stat tiles, and its row table with
