@@ -24,7 +24,6 @@ export const tripsFacts = {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
     exportWithout: {
-      recapShoutout: "recap copy travels with recap_photos.csv",
       recapAutoSendPaused: "this installation's send state",
       recapAutoSendAt: "this installation's send state",
       rollCallAlertedAt: "this installation's send state; the roll call travels in its own file",
@@ -59,11 +58,17 @@ export const tripsFacts = {
   tripScheduleDays: {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
+    exportWithout: {
+      id: "a surrogate id that says nothing its other columns do not",
+    },
     erasure: { kept: "the meeting windows of one departure: timestamps only, no person" },
   },
   tripDives: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    exportWithout: {
+      id: "a surrogate id that says nothing its other columns do not",
+    },
     erasure: { kept: "the dives inside a departure, by site and order" },
   },
   executedDives: {

@@ -7,6 +7,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripBuddyTeam } from "@/db/boarding/buddy-team-reads";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
@@ -453,10 +454,10 @@ function AddMemberForm({
                           distinguishes nothing — and two or three open teams
                           put two or three red marks into a panel whose only
                           meaningful warning colour is the dissolve control. The
-                          `<select>` keeps `required`; the server refusal it
+                          `<Select>` keeps `required`; the server refusal it
                           pairs with is real. */}
       <Field label={t("manifest.buddyAddMemberLabel")} markRequired={false}>
-        <select name="member" required defaultValue="" className={controlClass}>
+        <Select name="member" required defaultValue="" className={controlClass}>
           <option value="" disabled>
             {t("manifest.buddySelectPlaceholder")}
           </option>
@@ -474,7 +475,7 @@ function AddMemberForm({
               </option>
             ))}
           </optgroup>
-        </select>
+        </Select>
       </Field>
       <SubmitButton
         pendingLabel={t("manifest.buddyAddMemberSubmit")}

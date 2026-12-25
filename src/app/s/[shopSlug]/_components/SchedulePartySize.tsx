@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 
 /** Party size is a URL preference, not a reservation. */
 export function SchedulePartySize({ value, submit }: { value: number | null; submit: () => void }) {
@@ -9,7 +10,7 @@ export function SchedulePartySize({ value, submit }: { value: number | null; sub
   return (
     <FieldGrid columns={1} className="min-w-40">
       <Field label={t("partySize")}>
-        <select
+        <Select
           key={value ?? "any"}
           name="partySize"
           defaultValue={value ?? ""}
@@ -22,7 +23,7 @@ export function SchedulePartySize({ value, submit }: { value: number | null; sub
               {count}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </FieldGrid>
   );

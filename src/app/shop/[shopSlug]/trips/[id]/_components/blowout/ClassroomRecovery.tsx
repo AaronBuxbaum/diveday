@@ -8,6 +8,7 @@ import {
   Field,
   FieldGrid,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { ITEM_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { getBlowoutPage } from "@/db/trips/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -360,14 +361,14 @@ function NewClassroomActivity({
           />
         </Field>
         <Field label={t("blowout.classroom.coordinator")}>
-          <select name="coordinatorPersonId" required className={controlClass} defaultValue="">
+          <Select name="coordinatorPersonId" required className={controlClass} defaultValue="">
             <option value="">{t("blowout.classroom.chooseCoordinator")}</option>
             {coordinators.map(({ person }) => (
               <option key={person.id} value={person.id}>
                 {person.fullName}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
       <ChoiceFieldset legend={t("blowout.classroom.arrangements")}>

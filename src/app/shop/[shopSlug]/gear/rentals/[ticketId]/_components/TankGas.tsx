@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { CounterRentalUnit } from "@/features/gear/counter-rental-reads";
 import { tankFillLabel, tankFillOptions } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -75,7 +76,7 @@ export function TankGasCorrections({
             <input type="hidden" name="ticketId" value={ticketId} />
             <input type="hidden" name="reservationId" value={tank.reservationId} />
             <span className="font-mono font-medium">{tank.label}</span>
-            <select
+            <Select
               name="fill"
               required
               defaultValue={String(tank.fillO2Percent)}
@@ -87,7 +88,7 @@ export function TankGasCorrections({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
             <SubmitButton
               pendingLabel={t("counterRentals.ticket.fillCorrecting")}
               className={buttonClass({ variant: "secondary" })}

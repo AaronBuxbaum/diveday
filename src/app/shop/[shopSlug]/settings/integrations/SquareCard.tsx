@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type {
   getIntegrationSettingsPage,
   squareLocationsForShop,
@@ -45,7 +46,7 @@ export function SquareCard({
                 label={t("integrations.square.location")}
                 description={t("integrations.square.locationHelp")}
               >
-                <select
+                <Select
                   name="locationId"
                   className={controlClass}
                   defaultValue={row.settings.squareLocationId ?? ""}
@@ -59,7 +60,7 @@ export function SquareCard({
                       {location.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <FieldActions>
                 <SubmitButton

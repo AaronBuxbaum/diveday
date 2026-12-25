@@ -1,6 +1,7 @@
 import { useReducer, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";
 import type { ComputerLogbookProvider } from "@/lib/after-the-dive/computer-import";
@@ -84,7 +85,7 @@ export function LogbookSource({ source, disabled }: { source: Setup; disabled: b
   return (
     <div className="space-y-3">
       <Field label={t("computerDives.provider")} htmlFor="computer-provider">
-        <select
+        <Select
           id="computer-provider"
           value={source.provider}
           disabled={disabled}
@@ -100,7 +101,7 @@ export function LogbookSource({ source, disabled }: { source: Setup; disabled: b
               {provider === "generic" ? "" : ` · ${t("computerDives.beta")}`}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <p className="text-sm text-muted">{t(`computerDives.providers.${source.provider}.hint`)}</p>
       {guide ? (
@@ -142,7 +143,7 @@ export function CsvMapping({ source, disabled }: { source: Setup; disabled: bool
               <ColumnField key={field} {...{ field, mapping, dispatch, disabled }} />
             ))}
             <Field label={t("computerDives.mapping.dateFormat")} htmlFor="csv-date-format">
-              <select
+              <Select
                 id="csv-date-format"
                 className={controlClass}
                 value={mapping.dateFormat}
@@ -160,11 +161,11 @@ export function CsvMapping({ source, disabled }: { source: Setup; disabled: bool
                     {t(`computerDives.mapping.${format}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             {mapping.columns.duration ? (
               <Field label={t("computerDives.mapping.durationUnit")} htmlFor="csv-duration-unit">
-                <select
+                <Select
                   id="csv-duration-unit"
                   className={controlClass}
                   value={mapping.durationUnit}
@@ -179,12 +180,12 @@ export function CsvMapping({ source, disabled }: { source: Setup; disabled: bool
                   <option value="">{t("computerDives.mapping.chooseUnit")}</option>
                   <option value="seconds">{t("computerDives.mapping.seconds")}</option>
                   <option value="minutes">{t("computerDives.mapping.minutes")}</option>
-                </select>
+                </Select>
               </Field>
             ) : null}
             {mapping.columns.maxDepth ? (
               <Field label={t("computerDives.mapping.depthUnit")} htmlFor="csv-depth-unit">
-                <select
+                <Select
                   id="csv-depth-unit"
                   className={controlClass}
                   value={mapping.depthUnit}
@@ -199,7 +200,7 @@ export function CsvMapping({ source, disabled }: { source: Setup; disabled: bool
                   <option value="">{t("computerDives.mapping.chooseUnit")}</option>
                   <option value="m">{t("computerDives.mapping.m")}</option>
                   <option value="ft">{t("computerDives.mapping.ft")}</option>
-                </select>
+                </Select>
               </Field>
             ) : null}
           </div>
@@ -242,7 +243,7 @@ function ColumnField({
             : undefined
       }
     >
-      <select
+      <Select
         id={`csv-${field}`}
         className={controlClass}
         disabled={disabled || !headers.length}
@@ -258,7 +259,7 @@ function ColumnField({
             {header}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

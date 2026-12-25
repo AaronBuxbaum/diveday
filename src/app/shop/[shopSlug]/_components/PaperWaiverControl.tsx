@@ -4,6 +4,7 @@ import { type ComponentProps, useActionState, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceClass, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useHydrated } from "@/components/use-hydrated";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -237,18 +238,7 @@ function PaperWaiverForm({
             />
           </Field>
           <Field label={t("shared.paperWaiver.guardianRelationshipLabel")}>
-            <select
-              // **Keyed, unlike the two above it.** React re-applies a changed
-              // `defaultValue`/`defaultChecked` to an input, so the form reset
-              // that follows an action restores the echoed value there. It does
-              // not do the same for a `<select>`: the `selected` attribute
-              // stays on whichever option had it at mount, so the reset put
-              // this box back on the disabled "choose one" placeholder — and,
-              // because it is `required`, the browser then refused the retry
-              // the staffer had only one field left to fix. Keying on the value
-              // remounts the box so the right option carries `selected`. Both
-              // halves are pinned in `PaperWaiverControl.test.tsx`.
-              key={refused?.typed.guardianRelationship ?? ""}
+            <Select
               name="guardianRelationship"
               required
               defaultValue={refused?.typed.guardianRelationship ?? ""}
@@ -262,7 +252,7 @@ function PaperWaiverForm({
                   {t(`shared.guardian.relationshipOption.${relationship}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
       ) : null}

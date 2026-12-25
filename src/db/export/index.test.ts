@@ -1,11 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createDivePackage, grantPackageEntitlements } from "@/db/money/dive-packages";
 import * as schema from "@/db/schema";
 import {
   activityEvents,
+  boats,
   bookings,
   courses,
   internalNotes,
+  orders,
   peopleWithRemoved,
   personRoles,
   tripsWithDeleted,
@@ -784,6 +787,57 @@ describe("full-shop export dataset", () => {
       "Aaron Lee",
       "Mia Cho",
     ]);
+  });
+
+  it("says when a prepaid dive expires and which boats are deleted", async () => {
+    const { db, shop } = ctx;
+    const person = await insertPerson(db, shop.id, { fullName: "Prepaid Diver" });
+    const [order] = await db
+      .insert(orders)
+      .values({
+        shopId: shop.id,
+        personId: person.id,
+        createdByPersonId: person.id,
+        source: "public",
+        collection: "cash",
+        status: "paid",
+        paidAt: nowDate(),
+        totalCents: 50_000,
+        amountPaidCents: 50_000,
+        currency: "usd",
+      })
+      .returning();
+    const [boat] = await db.select().from(boats).where(eq(boats.shopId, shop.id)).limit(1);
+    if (!order || !boat) throw new Error("no order or boat to export");
+    const pkg = await createDivePackage(db, {
+      shopId: shop.id,
+      name: "Ten dives",
+      diveCount: 1,
+      priceCents: 50_000,
+      scope: "all",
+      validUntil: "2027-03-01",
+    });
+    if (!pkg) throw new Error("package insert returned no row");
+    const [dive] = await grantPackageEntitlements(db, {
+      shopId: shop.id,
+      packageId: pkg.id,
+      personId: person.id,
+      orderId: order.id,
+      diveCount: 1,
+      validUntil: pkg.validUntil,
+    });
+    const deletedAt = new Date("2026-07-01T12:00:00.000Z");
+    await db.update(boats).set({ deletedAt }).where(eq(boats.id, boat.id));
+
+    const input = await loadShopExportBundleInput(db, shop.id);
+    if (!input) throw new Error("shop failed to load");
+    const cell = (file: string, id: string | undefined, column: string) => {
+      const { header, rows } = table(input, file);
+      return rows.find((row) => row[header.indexOf("id")] === id)?.[header.indexOf(column)];
+    };
+    expect(dive?.expiresAt).toBeInstanceOf(Date);
+    expect(cell("dive_package_entitlements.csv", dive?.id, "expires_at")).toEqual(dive?.expiresAt);
+    expect(cell("boats.csv", boat.id, "deleted_at")).toEqual(deletedAt);
   });
 
   it("returns null for an unknown shop instead of an empty bundle", async () => {

@@ -2,6 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { describe, expect, it } from "vitest";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { Select } from "@/components/ui/Select";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -208,7 +209,7 @@ describe("the person-specific Add credential door", () => {
       if (!section) throw new Error("Add credential section missing");
       return findElements<{ name?: string; defaultValue?: string }>(
         AddCredentialDisclosure(section.props),
-        "select",
+        Select,
       ).find((element) => element.props.name === "personId");
     };
     expect((await credentialSelect(personId))?.props.defaultValue).toBe(personId);

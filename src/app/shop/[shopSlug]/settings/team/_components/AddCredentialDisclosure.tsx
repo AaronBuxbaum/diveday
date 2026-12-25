@@ -2,6 +2,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffMember } from "@/features/accounts/staff-accounts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { saveStaffCredentialAction } from "../actions";
@@ -38,7 +39,7 @@ export function AddCredentialDisclosure({
         <div className="pt-1 pb-6">
           <FieldGrid as="form" action={saveStaffCredentialAction} columns={2}>
             <Field label={t("staffing.credentials.person")}>
-              <select
+              <Select
                 key={credentialPerson}
                 name="personId"
                 required
@@ -51,16 +52,16 @@ export function AddCredentialDisclosure({
                     {member.fullName}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("staffing.credentials.kind")}>
-              <select name="kind" required className={controlClass}>
+              <Select name="kind" required className={controlClass}>
                 {Object.entries(CREDENTIAL_KIND_KEYS).map(([kind, key]) => (
                   <option key={kind} value={kind}>
                     {t(key)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("staffing.credentials.name")}>
               <input name="name" required maxLength={160} className={controlClass} />

@@ -16,6 +16,7 @@ import { StatusInView } from "@/components/ui/StatusInView";
 import { type NoticeTone, noticeRole } from "@/components/ui/tone";
 import { DateInput } from "./DateInput";
 import { ForgivingInput } from "./ForgivingInput";
+import { Select } from "./Select";
 import { StatusMark } from "./StatusMark";
 import { StickyActionsInset } from "./StickyActionsInset";
 import { toneMark } from "./tone";
@@ -155,7 +156,7 @@ function scopedFieldId(autoId: string, name: string | undefined): string {
   return `${autoId}-${name.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
-const CONTROL_TAGS = new Set(["input", "select", "textarea"]);
+const CONTROL_TAGS = new Set(["input", "textarea"]);
 
 /** A labelled control (`docs/engineering/code-notes/components-ui-form.md`, "Field"). */
 export function Field({
@@ -200,10 +201,11 @@ export function Field({
   children: ReactNode;
 }) {
   // A native control tag, not any element: an id cloned onto a wrapper points the label nowhere.
-  // `ForgivingInput` and `DateField` forward `id`, `required` and aria props, so they count.
+  // `Select`, `ForgivingInput` and `DateField` forward `id`, `required` and aria props, so they count.
   const isControl =
     isValidElement<ControlProps>(children) &&
     ((typeof children.type === "string" && CONTROL_TAGS.has(children.type)) ||
+      children.type === Select ||
       children.type === ForgivingInput ||
       children.type === InputFocusedOnArrival ||
       children.type === DateField);

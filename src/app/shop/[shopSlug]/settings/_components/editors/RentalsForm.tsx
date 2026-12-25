@@ -10,6 +10,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import { RENTAL_TERMS_MAX_LENGTH } from "@/features/gear/rental-terms";
 import { catalogItemLabel } from "@/i18n/rental-labels";
@@ -68,7 +69,7 @@ export function RentalsForm({
             label={t("settings.main.rentals.regulator.label")}
             description={t("settings.main.rentals.regulator.hint")}
           >
-            <select
+            <Select
               name="regulatorServiceMonths"
               defaultValue={String(shop.customerRegulatorServiceMonths)}
               className={controlClass}
@@ -78,14 +79,14 @@ export function RentalsForm({
                   {t("settings.main.rentals.regulator.months", { months })}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ) : null}
         <Field
           label={t("settings.main.rentals.nitroxFill.label")}
           description={t("settings.main.rentals.nitroxFill.hint")}
         >
-          <select
+          <Select
             name="nitroxFillMethod"
             defaultValue={shop.nitroxFillMethod}
             className={controlClass}
@@ -95,7 +96,7 @@ export function RentalsForm({
                 {t(`settings.main.rentals.nitroxFill.options.${method}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <FieldActions>
           <SubmitButton

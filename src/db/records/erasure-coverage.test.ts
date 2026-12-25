@@ -367,6 +367,9 @@ describe("erasure coverage", () => {
     const outside = tablesByErasure("outside");
     const kept = tablesByErasure("kept");
     expect([...written].filter((name) => kept.has(name))).toEqual([]);
+    expect(Object.keys(WRITTEN_VIA_HELPER).filter((name) => kept.has(name))).toEqual([
+      "processor_erasure_obligations",
+    ]);
     const swept = [...new Set([...written, ...Object.keys(WRITTEN_VIA_HELPER)])]
       .filter((name) => !outside.has(name) && !kept.has(name))
       .sort();

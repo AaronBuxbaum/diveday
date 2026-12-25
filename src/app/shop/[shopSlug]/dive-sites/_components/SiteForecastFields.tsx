@@ -1,4 +1,5 @@
 import { ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import {
   stationDistanceInUnit,
   stationLabel,
@@ -124,7 +125,7 @@ export function SiteForecastFields({
           />
         </Field>
         <Field label={t("diveSites.form.tidePreferenceLabel")}>
-          <select
+          <Select
             name="tidePreference"
             defaultValue={values?.tidePreference ?? "any"}
             className={controlClass}
@@ -134,7 +135,7 @@ export function SiteForecastFields({
                 {t(`diveSites.form.tidePreference.${preference}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
       {stationFar ? (

@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { useOfferDiscount } from "./OfferDiscountProvider";
 
@@ -45,7 +46,7 @@ export function OfferDiscountDisclosure({
             />
           </div>
           <div className="w-20 shrink-0">
-            <select
+            <Select
               value={discount.kind}
               onChange={(event) =>
                 set({ kind: event.target.value === "amount" ? "amount" : "percent" })
@@ -55,7 +56,7 @@ export function OfferDiscountDisclosure({
             >
               <option value="percent">%</option>
               <option value="amount">{currencySymbol}</option>
-            </select>
+            </Select>
           </div>
         </div>
         <p id={hintId} className="text-xs text-muted">

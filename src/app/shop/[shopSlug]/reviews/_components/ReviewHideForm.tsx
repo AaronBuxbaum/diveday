@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 type ReviewAction = (formData: FormData) => void | Promise<void>;
@@ -30,7 +31,7 @@ export function ReviewHideForm({
       <label className="text-xs font-medium text-muted" htmlFor={`reason-${reviewId}`}>
         {t("reviews.hideReasonLabel")}
       </label>
-      <select
+      <Select
         id={`reason-${reviewId}`}
         name="reason"
         required
@@ -46,7 +47,7 @@ export function ReviewHideForm({
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
       {reason === "other" ? (
         <input
           name="reasonNote"

@@ -24,6 +24,16 @@ describe("a control named only by its placeholder", () => {
     expect(placeholderOnlyControls(source)).toEqual([3]);
   });
 
+  it("refuses a box after a Select inside one wrapping <Field>", () => {
+    const source = lines(
+      '<Field label={t("phone")}>',
+      '  <Select name="code">{codes}</Select>',
+      '  <input name="number" placeholder={t("number")} />',
+      "</Field>",
+    );
+    expect(placeholderOnlyControls(source)).toEqual([3]);
+  });
+
   it("refuses a textarea too, across lines", () => {
     const source = lines("<textarea", '  name="note"', '  placeholder={t("note")}', "/>");
     expect(placeholderOnlyControls(source)).toEqual([1]);

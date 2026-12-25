@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldActions } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { WorkOrderLine } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -103,10 +104,10 @@ function AddLineForm({
     <WorkOrderAddLine scope={scope} notice={notice} label={t("workOrders.detail.addPartOrLabor")}>
       <input type="hidden" name="workOrderId" value={workOrderId} />
       <Field label={t("workOrders.form.kind")} htmlFor="new-line-kind">
-        <select id="new-line-kind" name="kind" className={controlClass}>
+        <Select id="new-line-kind" name="kind" className={controlClass}>
           <option value="part">{workOrderLineKindLabel(t, "part")}</option>
           <option value="labor">{workOrderLineKindLabel(t, "labor")}</option>
-        </select>
+        </Select>
       </Field>
       <Field
         label={t("workOrders.form.description")}

@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/sites/conservation";
@@ -58,7 +59,7 @@ export function ConservationForm({
           label={t("trips.conservation.kind")}
           hint={kind === "lionfish_count" ? t("trips.conservation.lionfishHint") : undefined}
         >
-          <select
+          <Select
             name="kind"
             value={kind}
             onChange={(event) => {
@@ -72,7 +73,7 @@ export function ConservationForm({
                 {t(`trips.conservation.kinds.${kindOption}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("trips.conservation.quantity")}>
           <input

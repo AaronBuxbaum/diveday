@@ -20,8 +20,8 @@ describe("BoatCapacityField", () => {
         </select>
         <BoatCapacityField
           boats={[
-            { id: "a", capacity: 6 },
-            { id: "b", capacity: 10 },
+            { id: "a", name: "A", capacity: 6 },
+            { id: "b", name: "B", capacity: 10 },
           ]}
           initialMode="boat"
           copy="Boat has {count} seats."
@@ -56,8 +56,8 @@ it("uses the current assigned boat in a section without a boat selector and reac
       <input name="capacity" aria-label="Seats" type="number" defaultValue="8" />
       <BoatCapacityField
         boats={[
-          { id: "a", capacity: 6 },
-          { id: "b", capacity: 10 },
+          { id: "a", name: "A", capacity: 6 },
+          { id: "b", name: "B", capacity: 10 },
         ]}
         initialMode="boat"
         assignedBoatId={boatId}
@@ -85,8 +85,8 @@ it("uses the current seat count when the boat editor selects a smaller configure
       </select>
       <BoatCapacityField
         boats={[
-          { id: "a", capacity: 10 },
-          { id: "b", capacity: 6 },
+          { id: "a", name: "A", capacity: 10 },
+          { id: "b", name: "B", capacity: 6 },
         ]}
         initialMode="boat"
         currentCapacity={8}
@@ -102,4 +102,26 @@ it("uses the current seat count when the boat editor selects a smaller configure
   fireEvent.change(screen.getByLabelText("Boat"), { target: { value: "b" } });
   expect(screen.getByText("Boat has 6 seats.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+it("labels the boat picker and ties the warning to it", () => {
+  render(
+    <form>
+      <BoatCapacityField
+        boats={[
+          { id: "a", name: "Reef Runner", capacity: 10 },
+          { id: "b", name: "Skiff", capacity: 6 },
+        ]}
+        initialMode="boat"
+        currentCapacity={8}
+        copy="Boat has {count} seats."
+        label="Boat"
+        picker={{ assigned: "a", unassigned: "No boat" }}
+      />
+    </form>,
+  );
+  const boat = screen.getByRole("combobox", { name: "Boat" });
+  expect(boat).toHaveValue("a");
+  fireEvent.change(boat, { target: { value: "b" } });
+  expect(boat).toHaveAccessibleDescription("Boat has 6 seats.");
 });

@@ -10,6 +10,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
@@ -94,7 +95,7 @@ export function TookACallFields({
         ) : (
           <FieldGrid>
             <Field label={t("calls.departureLabel")}>
-              <select name="tripId" required defaultValue="" className={controlClass}>
+              <Select name="tripId" required defaultValue="" className={controlClass}>
                 <option value="" disabled>
                   {t("calls.departureUnchosen")}
                 </option>
@@ -103,7 +104,7 @@ export function TookACallFields({
                     {departure.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </FieldGrid>
         )}

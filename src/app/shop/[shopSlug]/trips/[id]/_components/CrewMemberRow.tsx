@@ -5,6 +5,7 @@ import { StoredPhoto } from "@/components/StoredPhoto";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 
@@ -82,7 +83,7 @@ export function CrewMemberRow({
         {/* This is the role for this departure; blank means
             unspecified. See ADR 20260803-per-trip-crew-role. */}
         <span className="w-44 shrink-0">
-          <select
+          <Select
             aria-label={t("trips.crew.roleAria", { name: member.fullName })}
             value={role ?? ""}
             onChange={(event) => {
@@ -99,7 +100,7 @@ export function CrewMemberRow({
                 {t(ROLE_NAMES[known])}
               </option>
             ))}
-          </select>
+          </Select>
         </span>
         <button
           type="button"

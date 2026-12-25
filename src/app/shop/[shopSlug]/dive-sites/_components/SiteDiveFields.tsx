@@ -1,4 +1,5 @@
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type DepthUnit, depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
 import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
@@ -29,7 +30,7 @@ export function SiteDiveFields({
               20260813-marine-life-is-diveday-copy applies the same
               reasoning to species). Every value any shop had typed here was
               already one of these three. */}
-          <select
+          <Select
             name="difficulty"
             defaultValue={values?.difficultyLevel ?? ""}
             className={controlClass}
@@ -40,10 +41,10 @@ export function SiteDiveFields({
                 {t(`diveSites.form.difficultyLevels.${level}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("diveSites.form.snorkelLabel")} hint={t("diveSites.form.optionalHint")}>
-          <select
+          <Select
             name="snorkelSuitable"
             defaultValue={
               values?.snorkelSuitable === true
@@ -57,7 +58,7 @@ export function SiteDiveFields({
             <option value="">{t("diveSites.form.snorkelUnset")}</option>
             <option value="yes">{t("diveSites.form.snorkelYes")}</option>
             <option value="no">{t("diveSites.form.snorkelNo")}</option>
-          </select>
+          </Select>
         </Field>
         <Field
           label={t("diveSites.form.expectedBottomTimeLabel")}

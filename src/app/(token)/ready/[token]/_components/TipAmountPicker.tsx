@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { heldChoice } from "@/components/ui/held-choice";
 
 /**
  * Preset-or-custom tip amount, kept mutually exclusive in the DOM itself —
@@ -49,6 +50,7 @@ export function TipAmountPicker({
             type="radio"
             name="amount"
             value={usd}
+            ref={heldChoice(selected === usd)}
             checked={selected === usd}
             onChange={() => {
               setSelected(usd);

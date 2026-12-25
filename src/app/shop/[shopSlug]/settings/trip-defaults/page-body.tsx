@@ -7,6 +7,7 @@ import {
   FormStatus,
   StickyFormActions,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { listTripLenses } from "@/features/trips/trip-defaults-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -112,14 +113,14 @@ export async function TripDefaultsPageBody({
             />
           </Field>
           <Field label={t("lenses.tripFieldLabel")} hint={t("trips.details.optionalHint")}>
-            <select className={controlClass} name="lensId" defaultValue={defaults.lensId ?? ""}>
+            <Select className={controlClass} name="lensId" defaultValue={defaults.lensId ?? ""}>
               <option value="">{t("lenses.tripFieldNone")}</option>
               {lenses.map((lens) => (
                 <option key={lens.id} value={lens.id}>
                   {lens.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
         <StickyFormActions>
