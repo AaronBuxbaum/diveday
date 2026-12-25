@@ -10,7 +10,7 @@ import {
 } from "@/features/crew-and-boats/calendar-sync";
 import { parseForm } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
-import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { FeedIssueState } from "./feed-panel-types";
 
