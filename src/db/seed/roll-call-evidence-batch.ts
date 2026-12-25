@@ -316,7 +316,6 @@ function projectEvent(
   const next: EvidenceRow = {
     id,
     clientEventId: value.clientEventId ?? null,
-    status: value.status,
     statementStatus: value.status,
     meetingDay: day,
     observedEvidenceIds: observed ?? null,

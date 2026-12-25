@@ -35,6 +35,7 @@ import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { medicalWaiverMark } from "@/lib/waivers/medical-mark";
@@ -95,7 +96,6 @@ async function readManifest(
     () => welcomeCueInputsByBooking(db, shopId, tripId),
     () => listLatestRollCallsByCheckpoint(db, shopId, tripId, checkpoints),
   ]);
-  if (!shop) return null;
   // The fact of a medical alert for the crew on each seat's standing release
   //, never its text: every staffer who opens this manifest sees
   // that one exists. Held seats are left out by `standingReleaseByBooking`.
@@ -105,7 +105,7 @@ async function readManifest(
   const trainingMarks = await standingTrainingMarks(db, shopId, trip, roster);
   return {
     ...rollCallReads,
-    shop,
+    shop: mustExist(shop, "the shop a departure belongs to"),
     roster,
     readinessRows,
     certified,
@@ -364,7 +364,7 @@ function manifestDivers(
       trainingDive: trainingDiveOf(
         trainingMarks.get(booking.id),
         booking.identityUnconfirmedAt !== null,
-        readinessRow?.trainingSiteAttributionUnknown ?? true,
+        readinessRow?.trainingSiteAttributionUnknown !== false,
       ),
       trainingMarkCleared: booking.trainingClearedAt
         ? {
@@ -439,7 +439,6 @@ export async function getTripManifests(
   if (!trip) return null;
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
   const reads = await readManifest(db, shopId, trip, checkpoints);
-  if (!reads) return null;
   const { causal, crewRollCalls, recount, crew, rollCalls } = reads;
   const onTrip = { shopId, tripId, day: causal.meetingDay };
   const { teamByBooking, teamsByCrewId } = teamsAboard(reads);
