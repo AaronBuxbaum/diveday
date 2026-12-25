@@ -253,7 +253,7 @@ function expectHandRules(
   }
 }
 
-async function walkPayments(doors: readonly Door[], maxDepth: number) {
+async function seatAPayer(): Promise<World> {
   const { db, shop } = ctx;
   const trip = await createTrip(db, {
     shopId: shop.id,
@@ -286,6 +286,12 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
     },
   };
   await checkoutForThePaidCharge(db, world);
+  return world;
+}
+
+async function walkPayments(firstMoves: readonly Door[], maxDepth: number) {
+  const { db } = ctx;
+  const world = await seatAPayer();
   const findings: Findings = { mostHeldCents: 0 };
   const start: State = { row: null, ledger: { capturedCents: 0, returnedCents: 0 } };
   const walked = await walkEveryState<State, Door, string | null>({
@@ -293,7 +299,7 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
     start,
     startReal: null,
     maxDepth,
-    steps: () => doors,
+    steps: (state) => (state === start ? firstMoves : DOORS),
     take: async (inside, { state, real: entryId }, door) => {
       if (door.kind === "mark") await markByHand(inside, world, door, entryId);
       else if (door.kind === "online_charge") await chargeOnline(inside, world, door);
@@ -325,18 +331,22 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
   };
 }
 
-describe("a seat's payment, checked in every state four moves deep", () => {
-  it("never holds negative money, returns more than came in, or lets crew decide about money", async () => {
-    const walked = await walkPayments(DOORS, 4);
+const SLICES = [
+  { slice: 0, states: 296, steps: 1995, refused: 1296, mostHeldOnTheSeatCents: 29_000 },
+  { slice: 1, states: 96, steps: 567, refused: 369, mostHeldOnTheSeatCents: 24_000 },
+  { slice: 2, states: 223, steps: 1161, refused: 758, mostHeldOnTheSeatCents: 27_000 },
+];
 
-    expect(walked).toMatchInlineSnapshot(`
-      {
-        "mostHeldOnTheSeatCents": 29000,
-        "refused": 1386,
-        "seatPriceCents": 12000,
-        "states": 309,
-        "steps": 2125,
-      }
-    `);
-  }, 60_000);
+describe("a seat's payment, checked in every state four moves deep", () => {
+  it.each(SLICES)(
+    "never holds negative money, returns more than came in, or lets crew decide about money (slice $slice)",
+    async ({ slice, ...expected }) => {
+      const firstMoves = DOORS.filter((_, index) => index % SLICES.length === slice);
+
+      const walked = await walkPayments(firstMoves, 4);
+
+      expect(walked).toEqual({ ...expected, seatPriceCents: PRICE_CENTS });
+    },
+    60_000,
+  );
 });
