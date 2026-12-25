@@ -64,7 +64,7 @@ export async function alertStaffToMoveAsk(
     if (!ask) return { status: "not_found" };
     if (!moveAskAlertDue(ask.startsAt, input.now)) return { status: "not_soon" };
     if (ask.isDemo) return { status: "demo" };
-    const origin = input.origin ?? publicAppUrl();
+    const { origin = publicAppUrl() } = input;
 
     const recipients = await roleLogins(db, input.shopId, ["owner", "manager"]);
 

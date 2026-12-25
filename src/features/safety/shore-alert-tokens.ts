@@ -299,7 +299,7 @@ async function tellOwnersShoreAlertsStopped(
   const { shop } = input;
   // A demo shop never sent an alert, so it has no stop link to use.
   if (shop.isDemo) return;
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   try {
     let sent = 0;
     const owners = await ownerLogins(db, shop.id);

@@ -140,7 +140,7 @@ export async function sendSeatSoldAlerts(
 ): Promise<SeatSoldSummary> {
   const now = input.now ?? nowDate();
   const summary: SeatSoldSummary = { shops: 0, sent: 0, failed: 0, seats: 0 };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const candidates = await db
     .select({
       id: shops.id,
