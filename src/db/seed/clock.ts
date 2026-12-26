@@ -64,7 +64,6 @@ export const DEMO_DAWN_BOAT = {
   docks: { hour: 8, minute: 30 },
 } as const;
 
-/** The dawn boat's last finished sailing: today's once it has docked, else yesterday's. */
 export function demoDawnSailing(): { startsAt: Date; endsAt: Date } {
   const { sails, docks } = DEMO_DAWN_BOAT;
   const day = at(0, docks.hour, docks.minute) <= nowDate() ? 0 : -1;
