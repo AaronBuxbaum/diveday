@@ -27,7 +27,7 @@ const trip = anUpcomingTrip({
   startsAt: new Date(NOW.getTime() + 24 * 3_600_000),
   endsAt: new Date(NOW.getTime() + 28 * 3_600_000),
   booked: 8,
-  bookedDivers: 8,
+  rosterDivers: 8,
 });
 const where = {
   trip,
@@ -72,8 +72,9 @@ describe("pushCrewGapRows", () => {
         courseId: course.id,
         course,
         diveMode,
-        booked,
-        bookedDivers: booked,
+        booked: 0,
+        rosterSize: booked,
+        rosterDivers: booked,
       };
       pushCrewGapRows(actions, rowsContext({ courseCrewCounts: new Map([["trip-1", one]]) }), {
         ...where,
@@ -242,8 +243,8 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     expect(row?.kind).toBe("uncrewed_departure");
     // Divers only: the snorkeler and the rider aboard (`seed/mixed-boat.ts`)
     // are in the headcount, not the ratio.
-    expect(reef.bookedDivers).toBeLessThan(reef.booked);
-    expect(row?.detail).toBe(`${reef.bookedDivers} divers booked, no divemaster or instructor.`);
+    expect(reef.rosterDivers).toBeLessThan(reef.booked);
+    expect(row?.detail).toBe(`${reef.rosterDivers} divers booked, no divemaster or instructor.`);
     // The boundary this ticket must not blur: instructor_missing is an
     // agency training ratio and only ever fires for a course session. This
     // trip carries no course.
@@ -289,7 +290,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     expect(work.actions.some((action) => action.id === `uncrewed:${reef.id}`)).toBe(false);
     const row = work.actions.find((action) => action.id === `crew-target:${reef.id}`);
     expect(row?.kind).toBe("crew_below_target");
-    expect(row?.detail).toBe(`${reef.bookedDivers} divers, 1 supervisor. Your target is 6:1.`);
+    expect(row?.detail).toBe(`${reef.rosterDivers} divers, 1 supervisor. Your target is 6:1.`);
   });
 
   it("clears both rows once the departure meets its own target", async () => {

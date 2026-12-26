@@ -131,8 +131,8 @@ describe("paged schedule, counting only the page", () => {
       for (const [index, rows] of walks.entries()) {
         const expected = index === 0 ? everything : withRoom;
         expect(rows.map((t) => t.id)).toEqual(expected.map((t) => t.id));
-        expect(rows.map((t) => [t.booked, t.bookedDivers])).toEqual(
-          expected.map((t) => [t.booked, t.bookedDivers]),
+        expect(rows.map((t) => [t.booked, t.rosterDivers])).toEqual(
+          expected.map((t) => [t.booked, t.rosterDivers]),
         );
       }
     }

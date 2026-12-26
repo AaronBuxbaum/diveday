@@ -26,8 +26,15 @@ them until the sweep (`expireGroupHolds`) writes the cancel. `seatTaken` says
 the seat is back on sale from the deadline, and every screen that counts seats
 reads it, through `takenSeatJoin` or `takenSeatCounts`. It keeps the seat taken
 wherever the sweep would (`groupHoldKeepsSeat`, `./group-hold-lapse.ts`): the
-seat is settled, or its checkout is opening. It also keeps one the crew have
-marked, and everyone once the departure has started.
+seat is settled, its checkout is opening, or its diver has been seen. Seen means
+marked by the crew or checked in at the desk; `groupHoldDue` leaves those out, so
+the canceller refuses them too. It also keeps everyone once the departure has
+started.
+
+Crew is sized on people, so every trip read carries `rosterSize` and
+`rosterDivers` (from `seatHeld`) beside `booked` (from `seatTaken`). A ratio, a
+crew gap, a forecast or a "ready" count that reads `booked` goes quiet over
+divers who are standing on the dock.
 
 A writer that seats somebody never trusts that read. It lapses the due holds
 under the departure's lock (`expireGroupHoldsOnTrip`) and then counts

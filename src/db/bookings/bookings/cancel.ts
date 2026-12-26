@@ -18,7 +18,8 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
-import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { groupHoldDue } from "@/db/trips/group-hold-lapse";
+import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
@@ -113,7 +114,6 @@ export async function cancelBookingRow(
       tx
         .select({
           status: bookings.status,
-          groupHoldUntil: bookings.groupHoldUntil,
           pendingCheckoutIntentId: bookings.pendingCheckoutIntentId,
         })
         .from(bookings)
@@ -121,8 +121,13 @@ export async function cancelBookingRow(
     );
     const prior = firstRow(locked, "the seat under its departure's lock");
     if (expireHold) {
-      if (prior.status !== "booked" || !prior.groupHoldUntil || prior.groupHoldUntil > now)
-        return { ok: false, reason: "not_found" };
+      const [due] = await tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatHeld, groupHoldDue(now)),
+        );
+      if (!due) return { ok: false, reason: "not_found" };
       const payment = await getBookingPayment(tx, shopId, bookingId);
       if (isCapturedPaymentStatus(payment?.status) || payment?.status === "waived")
         return { ok: false, reason: "not_found" };

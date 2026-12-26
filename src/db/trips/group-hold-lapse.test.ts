@@ -6,9 +6,11 @@ import { listDeparturesOnDates } from "@/db/bookings/interest-dates";
 import { invitableSeats } from "@/db/bookings/interest-offers";
 import { askForDeparture } from "@/db/bookings/interests";
 import { startPaymentOperation } from "@/db/money/payment-operations";
-import { bookings, paymentOperationIntents, shops } from "@/db/schema";
+import { bookings, paymentOperationIntents, shops, tripRequirements } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
 import { publicAvailabilityTrips } from "@/features/bookings/availability";
+import { crewStanding } from "@/features/trips/crew-standing";
 import { getScheduleMonth } from "@/features/trips/schedule-month";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { parseMonthKey } from "@/lib/time/calendar";
@@ -25,6 +27,7 @@ import {
   heldSeatCounts,
   offsetUpcomingTripsWithCounts,
   openPublicFunDives,
+  shopDayTripsWithCounts,
   weekBoard,
 } from "./trips";
 
@@ -48,6 +51,32 @@ describe("a group hold past its deadline, before any sweep", () => {
     expect(await getTripWithBooked(db, shop.id, trip.id)).toMatchObject({ booked: 0 });
     expect(await getTripRoster(db, shop.id, trip.id)).toHaveLength(4);
     expect(await heldSeatCounts(db, shop.id, trip.id)).toEqual({ aboard: 4, divers: 4 });
+  });
+
+  it("sizes the crew on the people still on the roster, never on the seats for sale", async () => {
+    const { db, shop } = ctx;
+    const { trip, seatId } = await groupOfFourOnABoatOfFour(ctx);
+    await db.update(bookings).set({ participantType: "snorkeler" }).where(eq(bookings.id, seatId));
+    advanceClock(HOLD_MS);
+    const roster = { booked: 0, rosterSize: 4, rosterDivers: 3 };
+    const [page, listed] = await Promise.all([
+      getTripWithBooked(db, shop.id, trip.id),
+      offsetUpcomingTripsWithCounts(db, shop.id, { limit: 200, now: nowDate() }),
+    ]);
+    if (!page) throw new Error("the departure did not read back");
+    expect(page).toMatchObject({ ...roster, rosterSnorkelers: 1 });
+    expect(listed.trips.find((entry) => entry.id === trip.id)).toMatchObject(roster);
+    const standing = crewStanding({
+      trip: page,
+      shop,
+      staff: [],
+      crewAssignments: [],
+      credentials: new Map(),
+    });
+    expect(standing.crew.ratioGap).not.toEqual({ code: "none" });
+    const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
+    const onDay = await shopDayTripsWithCounts(db, shop.id, day, shop.timezone, nowDate());
+    expect(onDay.find((entry) => entry.id === trip.id)).toMatchObject({ booked: 4 });
   });
 
   it("frees the seats on every board, month and list that offers them, at once", async () => {
@@ -223,6 +252,44 @@ describe("a seat whose deadline passed but which the sweep would keep", () => {
       occurredAt: nowDate(),
     });
     expect(await taken()).toBe(1);
+  });
+
+  it("stays taken when the diver's only mark is on the crew list, and the sweep keeps it", async () => {
+    const { db, shop } = ctx;
+    const { trip, seatId, taken } = await groupOfFourOnABoatOfFour(ctx);
+    advanceClock(HOLD_MS);
+    const staffer = await insertStaff(db, shop.id, ["divemaster"]);
+    await db.update(bookings).set({ personId: staffer.id }).where(eq(bookings.id, seatId));
+    expect(await taken()).toBe(0);
+    await seedRollCallEvidence(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      subjectKind: "crew",
+      crewPersonId: staffer.id,
+      recordedByPersonId: staffer.id,
+      status: "boarded",
+      checkpoint: "departure",
+      occurredAt: nowDate(),
+    });
+    expect(await taken()).toBe(1);
+    expect(await expireGroupHolds(db)).toBe(3);
+    expect(await taken()).toBe(1);
+  });
+
+  it("stays taken while the desk has the diver checked in, and is free once that is undone", async () => {
+    const { db, shop } = ctx;
+    const { trip, seatId, taken } = await groupOfFourOnABoatOfFour(ctx);
+    await db
+      .update(tripRequirements)
+      .set({ minimumCertificationLevel: null, requiresWaiver: false })
+      .where(eq(tripRequirements.tripId, trip.id));
+    const staffer = await insertStaff(db, shop.id, ["divemaster"]);
+    const seat = { shopId: shop.id, bookingId: seatId, recordedByPersonId: staffer.id };
+    advanceClock(HOLD_MS);
+    expect(await checkInBooking(db, seat)).toMatchObject({ ok: true });
+    expect(await taken()).toBe(1);
+    expect(await undoCheckInBooking(db, seat)).toMatchObject({ ok: true });
+    expect(await taken()).toBe(0);
   });
 
   it("stays taken from the departure's own start, when everyone on the list counts", async () => {

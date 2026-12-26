@@ -75,8 +75,8 @@ export function DayStation({
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;
-  const blocked = Math.min(station.blocked, station.booked);
-  const ready = station.booked - blocked;
+  const blocked = Math.min(station.blocked, station.rosterSize);
+  const ready = station.rosterSize - blocked;
   // The seats on sale, not the stated number (H-20261009-certificate-caps-seats).
   const open = Math.max(0, station.sellableCapacity - station.booked);
   // **A boat that is home has no boarding left to read**: the bar, "N of M
@@ -88,8 +88,8 @@ export function DayStation({
   // Departure's crew count: a boarding fact, so a boat that is home no longer says it.
   const crewRollCallOpen =
     !home &&
-    station.booked > 0 &&
-    station.boarded === station.booked &&
+    station.rosterSize > 0 &&
+    station.boarded === station.rosterSize &&
     !station.crewAccountedFor &&
     station.crewReason !== "crew_none_assigned";
 
@@ -149,7 +149,7 @@ export function DayStation({
             of={station.sellableCapacity}
           />
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
-            <span>{t("shopHome.spine.readyCount", { ready, booked: station.booked })}</span>
+            <span>{t("shopHome.spine.readyCount", { ready, booked: station.rosterSize })}</span>
             {blocked > 0 ? (
               <span className="font-medium text-danger">
                 {t("shopHome.spine.blockedCount", { count: blocked })}
