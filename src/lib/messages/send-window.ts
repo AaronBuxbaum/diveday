@@ -37,7 +37,7 @@ export function isWithinSendWindow(now: Date, timeZone: string): boolean {
 
 /**
  * May this kind go to a diver now? Holding is safe: a reminder's bucket always contains a whole window
- * and a recap has no upper bound. Requires an hourly cron.
+ * and a recap has no upper bound. Requires a cron that lands in every zone's window.
  */
 export function maySendNow(kind: SendableKind, now: Date, timeZone: string): boolean {
   return QUIET_HOURS_EXEMPT_KINDS.has(kind) || isWithinSendWindow(now, timeZone);

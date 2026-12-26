@@ -36,7 +36,7 @@ export async function expireGroupHoldsOnTrip(
 }
 
 /**
- * Hourly catch-up; new bookings also release due seats under their existing capacity lock.
+ * The shop tick's catch-up; new bookings also release due seats under their existing capacity lock.
  * Walks every due (shop, trip) pair in keyset pages, so a pair whose seats cannot cancel
  * never starves the pairs after it.
  */

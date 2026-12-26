@@ -331,7 +331,7 @@
       "heading": "Crédito por traer a alguien",
       "value": "{price} por amigo",
       "description": "Crédito para salidas que gana un buceador cuando un amigo reserva con su enlace “Trae a alguien” y bucea.",
-      "detail": "Se gana una vez por amigo, una hora después de que vuelva su barco. Pon 0 para no dar ninguno.",
+      "detail": "Se gana una vez por amigo, unas horas después de que vuelva su barco. Pon 0 para no dar ninguno.",
       "amountLabel": "Crédito por amigo",
       "amountHint": "Vacío o 0 no da ninguno.",
       "submit": "Guardar crédito por amigo"
@@ -536,7 +536,7 @@
       "checkoutRecovery": {
         "heading": "Recordatorios de pago",
         "label": "Escribir al buceador que no terminó de pagar",
-        "description": "Un correo, dos horas después de que el buceador deja el pago, con un enlace de vuelta."
+        "description": "Un correo, unas horas después de que el buceador deja el pago, con un enlace de vuelta."
       },
       "buddyLinks": {
         "heading": "Trae a alguien",

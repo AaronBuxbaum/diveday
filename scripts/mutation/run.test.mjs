@@ -1,7 +1,12 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { describe as describeReport, firstFailingFile, runDrills } from "./run.mjs";
+import {
+  baselineBatches,
+  describe as describeReport,
+  firstFailingFile,
+  runDrills,
+} from "./run.mjs";
 
 // The acceptance check for the whole design (ADR 20261122-diff-mutation-testing): real Vitest
 // processes through vitest.mutation.config.ts and the real runner, no mocks. The two fixtures
@@ -126,6 +131,16 @@ describe("runDrills", { timeout: 180_000 }, () => {
     });
     expect(report).toMatchObject({ capped: true, eligible: 3, tried: 1 });
     expect(report.totals.notTried).toBe(2);
+  });
+});
+
+describe("baselineBatches", () => {
+  it("runs a test file that several changed files share once, a few files per run", () => {
+    expect(baselineBatches([["a", "b"], ["b", "c", "a"], ["d"]], 3)).toEqual([
+      ["a", "b", "c"],
+      ["d"],
+    ]);
+    expect(baselineBatches([])).toEqual([]);
   });
 });
 

@@ -41,7 +41,7 @@ costs a shop's day.
 | Sev | Means | Examples | Response |
 | --- | --- | --- | --- |
 | **Sev-1** | Divers or staff cannot do the thing the product exists for, or safety/legal data is wrong or lost | Site down or 500s on the public schedule; booking or checkout fails; the boat manifest or roll call shows wrong people; waiver records lost, corrupted, or a signed waiver won't render; medical flags missing; auth broken so nobody can sign in; capability tokens leaking | Drop everything. Roll back first, diagnose second. Fix forward the same day. Write it up |
-| **Sev-2** | A significant workflow is degraded but there is a way through | Emails/SMS not sending; the daily reminder or hourly recap cron tick failed; payments succeed but the order state lags; a staff surface is broken while the diver-facing side works; the schedule builder throws | Fix today. Roll back if the cause is a recent deploy. Tell affected shops if a departure is within 48 hours |
+| **Sev-2** | A significant workflow is degraded but there is a way through | Emails/SMS not sending; the daily reminder or three-hourly shop tick failed; payments succeed but the order state lags; a staff surface is broken while the diver-facing side works; the schedule builder throws | Fix today. Roll back if the cause is a recent deploy. Tell affected shops if a departure is within 48 hours |
 | **Sev-3** | Wrong, ugly, or slow, but nothing is blocked | A single page renders badly; a stale copy string; a slow-but-working query; a failing non-blocking background job | Normal work. Ticket it, fix in the next PR |
 
 Two overrides that jump straight to Sev-1 regardless of blast radius:

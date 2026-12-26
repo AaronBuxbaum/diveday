@@ -112,7 +112,7 @@ export async function fileIncidentReport(
     missingDiver = report.kind === "missing_diver";
     return { ok: true } as const;
   });
-  // After commit: a failed send is retried hourly (H-20261016-missing-diver-report-alerts).
+  // After commit: a failed send is retried each shop tick (H-20261016-missing-diver-report-alerts).
   if (filed.ok && missingDiver) {
     try {
       await sendMissingDiverAlerts(db, input);

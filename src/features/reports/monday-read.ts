@@ -15,7 +15,7 @@ import { fieldOf } from "@/lib/platform/unknown-value";
 /**
  * **monday**: the Monday email's opening sentences, written once per shop,
  * week, grade and language and kept in `assist_results`, so every recipient
- * of the same email reads the same words and an hourly pass asks once.
+ * of the same email reads the same words and a repeated pass asks once.
  *
  * Only the digest's own counts go out (`mondaySectionFacts`), never a name or
  * a booking. A dark assist, a refused answer or a week with no sections reads
@@ -47,7 +47,7 @@ export async function mondayReadFor(
     call: mondayReadCall(sections, input.locale),
   });
   if (status === "skipped") return [];
-  // A refused or unusable answer is stored as no sentences, so the hourly
+  // A refused or unusable answer is stored as no sentences, so the next
   // pass asks once for this week, grade and language.
   const answer = value ?? { sentences: [] };
   await recordAssistResult(db, {
