@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
+import { and, count, desc, eq, exists, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { inLongList } from "@/db/platform/query-helpers";
 import {
@@ -509,10 +509,10 @@ export async function staffRemovedSeat(
   return removed !== undefined;
 }
 
-/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. */
+/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. `now` is the call-off's own time, which `calledOffBySystem` matches. */
 export async function recordSystemTripActivity(
   db: DbExecutor,
-  input: { shopId: string; tripId: string; reason: SystemReason },
+  input: { shopId: string; tripId: string; reason: SystemReason; now: Date },
 ) {
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
@@ -529,10 +529,27 @@ export async function recordSystemTripActivity(
       systemReason: input.reason,
       code: "departure_called_off_automatically",
       params: { reason: input.reason },
-      occurredAt: nowDate(),
+      occurredAt: input.now,
     })
     .returning();
   return event ?? null;
+}
+
+// no-shop-ok: reads and writes only within the shop of the row it is handed
+export function calledOffBySystem(db: DbExecutor, reason: SystemReason) {
+  return exists(
+    db
+      .select({ id: activityEvents.id })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.shopId, tripsWithDeleted.shopId),
+          eq(activityEvents.tripId, tripsWithDeleted.id),
+          eq(activityEvents.systemReason, reason),
+          eq(activityEvents.occurredAt, tripsWithDeleted.cancelledAt),
+        ),
+      ),
+  );
 }
 
 /** A diver gave up their seat from their prep link, and whether the refund went; on that seat's departure, shop-scoped. */
