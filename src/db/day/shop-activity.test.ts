@@ -188,19 +188,24 @@ describe("recordShopActivity", () => {
 
   it("leaves the edit committed when the line inside its savepoint fails (#2396)", async () => {
     const { db, shop } = ctx;
-    const { owner } = await bookedSeat(db, shop.id);
+    const { owner, trip } = await bookedSeat(db, shop.id);
     const name = `Activity savepoint ${owner.id.slice(0, 8)}`;
+    await db.execute(
+      sql`create function refuse_line() returns trigger language plpgsql as $$ begin raise exception 'no line'; end $$`,
+    );
+    await db.execute(
+      sql`create trigger refuse_line before insert on activity_events for each row execute function refuse_line()`,
+    );
     await db.transaction(async (tx) => {
       await tx.update(shops).set({ name }).where(eq(shops.id, shop.id));
-      // An actor who is no one: the line's insert is refused inside its own
-      // savepoint, and the transaction around it must carry on.
       const written = await recordShopActivity(tx, {
         shopId: shop.id,
-        actorPersonId: "00000000-0000-4000-8000-000000000000",
-        write: { code: "order_refunded", orderId: owner.id },
+        actorPersonId: owner.id,
+        write: { code: "departure_moved", tripId: trip.id },
       });
       expect(written).toBe(false);
     });
+    await db.execute(sql`drop function refuse_line() cascade`);
     const [after] = await db.select({ name: shops.name }).from(shops).where(eq(shops.id, shop.id));
     expect(after?.name).toBe(name);
   });

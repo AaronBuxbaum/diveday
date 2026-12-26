@@ -13,11 +13,6 @@ export const DAY_SCENES: readonly Scene[] = [
     ({ shopId, staffId }, _arranged, a) => [
       call(sharedWelcomeSeatsByTrip, shopId, [a.tripId]),
       call(recordShopActivity, { shopId, actorPersonId: staffId, write: refundOf(a.orderId) }),
-      call(recordShopActivity, {
-        shopId,
-        actorPersonId: staffId,
-        write: refundOf(a.orderId),
-      }),
     ],
   ),
 ];
