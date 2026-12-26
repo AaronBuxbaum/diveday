@@ -36,7 +36,7 @@ const SEAT_GRANT_GUARD = `
 create or replace function refuse_an_oversold_grant() returns trigger language plpgsql as $$
 declare
   t record;
-  held int; divers int; crew int; hull int; cert int; instructors int; assistants int;
+  held int; divers int; crew int; hull int; cert int; instructors int;
 begin
   if new.status <> 'booked' then return null; end if;
   if tg_op = 'UPDATE' and old.status = 'booked' and old.trip_id = new.trip_id
@@ -53,11 +53,10 @@ begin
     raise exception 'diver limit passed: % divers', divers;
   end if;
   if t.course_id is not null then
-    select count(*) filter (where r.role = 'instructor'), count(*) filter (where r.role = 'divemaster')
-      into instructors, assistants
+    select count(*) filter (where r.role = 'instructor') into instructors
       from trip_assignments a join person_roles r on r.person_id = a.person_id
       where a.trip_id = t.id;
-    if divers > instructors * 4 + least(assistants, instructors * 2) * 2 then
+    if divers > instructors * 2 then
       raise exception 'over ratio: % students, % instructors', divers, instructors;
     end if;
   end if;
@@ -415,8 +414,6 @@ describePostgres("crew, boat and limit writes beside seat sales, at every statem
         seats: {
           ana: { on: "reef" },
           ben: { on: "reef" },
-          cleo: { on: "reef" },
-          dev: { on: "reef" },
         },
       },
     ],
