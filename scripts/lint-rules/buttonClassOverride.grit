@@ -1,33 +1,36 @@
 // @rule surfaces
 language js
 
-or {
-  JsCallExpression(callee=$callee, arguments=$args) as $call where {
-    $callee <: r"(?s).*buttonClass",
-    or {
-      $args <: r"(?s).*text-(?:background|surface|surface-sunken|border|border-strong|foreground|muted|device-frame|device-frame-foreground|primary|primary-hover|primary-foreground|primary-sunken|accent|accent-foreground|success|warning|danger|info|success-strong|warning-strong|primary-tint|success-tint|warning-tint|danger-tint|accent-deep|accent-tint|shallows)(?:[^a-z0-9-].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?(?:border|bg)-(?:background|surface|surface-sunken|border|border-strong|foreground|muted|device-frame|device-frame-foreground|primary|primary-hover|primary-foreground|primary-sunken|accent|accent-foreground|success|warning|danger|info|success-strong|warning-strong|primary-tint|success-tint|warning-tint|danger-tint|accent-deep|accent-tint|shallows)(?:[^a-z0-9-].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?:[^\w-].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?p[ytb]?-[\w.\[\]].*",
-      $args <: r"(?s)(?:.*[^\w-])?text-(?:xs|sm|base|lg|\d?xl)(?:[^\w-].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?text-\[[^\]\s]+\].*",
-      $args <: r"(?s)(?:.*[^\w-])?-m[xlrse]-[\w.\[\]].*",
-      $args <: r"(?s)(?:.*[^\w-])?p[xse]-0(?:[^\w.\[\]].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?(?:(?:w|size)-1[12]|min-w-11)(?:[^\w.-].*|$)",
-      $args <: r"(?s)(?:.*[^\w-])?rounded.*",
-      $args <: r"(?s)(?:.*[^\w:-])?hover:[^\s\"'`].*"
+file(body=$file) where {
+  $file <: r"(?s).*(?:buttonClass).*",
+  $file <: contains bubble or {
+    JsCallExpression(callee=$callee, arguments=$args) as $call where {
+      $callee <: r"(?s).*buttonClass",
+      or {
+        $args <: r"(?s).*text-(?:background|surface|surface-sunken|border|border-strong|foreground|muted|device-frame|device-frame-foreground|primary|primary-hover|primary-foreground|primary-sunken|accent|accent-foreground|success|warning|danger|info|success-strong|warning-strong|primary-tint|success-tint|warning-tint|danger-tint|accent-deep|accent-tint|shallows)(?:[^a-z0-9-].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?(?:border|bg)-(?:background|surface|surface-sunken|border|border-strong|foreground|muted|device-frame|device-frame-foreground|primary|primary-hover|primary-foreground|primary-sunken|accent|accent-foreground|success|warning|danger|info|success-strong|warning-strong|primary-tint|success-tint|warning-tint|danger-tint|accent-deep|accent-tint|shallows)(?:[^a-z0-9-].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(?:[^\w-].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?p[ytb]?-[\w.\[\]].*",
+        $args <: r"(?s)(?:.*[^\w-])?text-(?:xs|sm|base|lg|\d?xl)(?:[^\w-].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?text-\[[^\]\s]+\].*",
+        $args <: r"(?s)(?:.*[^\w-])?-m[xlrse]-[\w.\[\]].*",
+        $args <: r"(?s)(?:.*[^\w-])?p[xse]-0(?:[^\w.\[\]].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?(?:(?:w|size)-1[12]|min-w-11)(?:[^\w.-].*|$)",
+        $args <: r"(?s)(?:.*[^\w-])?rounded.*",
+        $args <: r"(?s)(?:.*[^\w:-])?hover:[^\s\"'`].*"
+      },
+      register_diagnostic(span=$call, message="buttonClassOverride: a buttonClass(...) call hands the button a utility its variant, size or shape already decides: a text, border or fill colour, a font weight or size, vertical padding, a zero inline padding or negative inline margin, a 44px or 48px square, a radius, or a bare hover:. Two utilities for one property resolve by stylesheet order, not by the order written, so the override is inert or wins by luck. Use a variant (a colour or border), a size (height, type and weight; icon or icon-sm for a glyph), flush (the sideways outdent, or no inline padding), or shape (the corner); a new look is a new variant or size in src/components/ui/button.ts.", severity="error")
     },
-    register_diagnostic(span=$call, message="buttonClassOverride: a buttonClass(...) call hands the button a utility its variant, size or shape already decides: a text, border or fill colour, a font weight or size, vertical padding, a zero inline padding or negative inline margin, a 44px or 48px square, a radius, or a bare hover:. Two utilities for one property resolve by stylesheet order, not by the order written, so the override is inert or wins by luck. Use a variant (a colour or border), a size (height, type and weight; icon or icon-sm for a glyph), flush (the sideways outdent, or no inline padding), or shape (the corner); a new look is a new variant or size in src/components/ui/button.ts.", severity="error")
-  },
-  JsxElement(opening_element=$open) as $wrapper where {
-    $open <: contains JsxAttribute() as $class where {
-      $class <: r"(?s)className\s*=.*",
-      $class <: r"(?s)(?:.*[^\w-])?-m[xlrse]-[\w.\[\]].*"
-    },
-    $wrapper <: contains JsCallExpression(callee=$inner, arguments=$innerArgs) where {
-      $inner <: r"(?s).*buttonClass",
-      $innerArgs <: r"(?s).*variant\s*:\s*[\"'`](?:danger-)?ghost[\"'`].*"
-    },
-    register_diagnostic(span=$open, message="buttonClassOverride: this element pulls itself sideways with a negative inline margin around a ghost or danger-ghost buttonClass, which cancels one button's padding by hand, clips its focus ring in an overflow-hidden card, and leaves the next row to find its own number. Give the row's first or last control flush (buttonClass({ variant, size, flush: true })) instead; it knows the size's padding and keeps room for a hover fill.", severity="error")
+    JsxElement(opening_element=$open) as $wrapper where {
+      $open <: contains JsxAttribute() as $class where {
+        $class <: r"(?s)className\s*=.*",
+        $class <: r"(?s)(?:.*[^\w-])?-m[xlrse]-[\w.\[\]].*"
+      },
+      $wrapper <: contains JsCallExpression(callee=$inner, arguments=$innerArgs) where {
+        $inner <: r"(?s).*buttonClass",
+        $innerArgs <: r"(?s).*variant\s*:\s*[\"'`](?:danger-)?ghost[\"'`].*"
+      },
+      register_diagnostic(span=$open, message="buttonClassOverride: this element pulls itself sideways with a negative inline margin around a ghost or danger-ghost buttonClass, which cancels one button's padding by hand, clips its focus ring in an overflow-hidden card, and leaves the next row to find its own number. Give the row's first or last control flush (buttonClass({ variant, size, flush: true })) instead; it knows the size's padding and keeps room for a hover fill.", severity="error")
+    }
   }
 }

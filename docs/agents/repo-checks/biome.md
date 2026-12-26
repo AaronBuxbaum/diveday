@@ -2,6 +2,8 @@
 
 A guard that is one syntactic pattern is a rule in `pnpm lint`: a GritQL plugin in `scripts/lint-rules/<rule>.grit`, scoped and exempted by an `overrides` entry in `biome.json`, and tested through that real config by `scripts/lint-rules/<rule>.test.mjs` or `lint-rules.test.mjs` beside it. A rule reads the syntax tree, so a comment or a string that only *mentions* the call passes. `pnpm lint:rules` runs these rules alone.
 
+**These rules are most of a lint's time.** A pattern with no gate is tried at every node of every file. A rule about one name opens with `file(body=$file) where { $file <: r"(?s).*name.*", $file <: contains bubble … }`, so a file that never says the name costs one search (`bookingLinkDoor` went from 31 seconds to one). The gate must match every file the pattern could. It can cost more when most files say the name, so time both. `JsModule()` at the top of a rule matches nothing.
+
 The escape hatch is Biome's own, and its reason is required: `// biome-ignore lint/plugin/<rule>: <why>` on the line above. One with nothing after the rule name is itself an error, so the hatch cannot be taken silently. A file-wide exemption is a negated glob in the rule's `biome.json` override, with its reason in this section.
 
 **Three guards stay scripts**, because a GritQL rule sees one syntax node at a time and Biome's regex has no lookaround (issue #2359): the tokens and type-ramp rules of `check-styles` read comments and text across nodes, and `check-uuid-segments` judges a page by its directory path. Port a guard only when it refuses exactly the lines the script refuses. Revisit when Biome's plugins can read trivia and paths.
