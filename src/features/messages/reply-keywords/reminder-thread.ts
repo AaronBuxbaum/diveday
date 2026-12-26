@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, isNull, lte, max, or } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import type { inboundMessages } from "@/db/schema/index";
 import { bookings, notificationDeliveries, people } from "@/db/schema/index";
 import { TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
@@ -9,7 +9,7 @@ const SAME_RUN_MS = 5 * MINUTE_MS;
 
 /** The departure the last reminder texted to this phone was about; null when two went close together. */
 export async function tripLastRemindedByText(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   message: Pick<typeof inboundMessages.$inferSelect, "personId" | "fromAddress" | "receivedAt">,
 ): Promise<string | null> {
