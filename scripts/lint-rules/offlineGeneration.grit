@@ -1,10 +1,31 @@
 // @rule db
 language js
 
-`$_.set($values)` where {
-  $values <: contains or {
-    `offlineAssignmentGeneration: $_` as $key,
-    `offlineMeetingGeneration: $_` as $key
+pattern drawn_number() {
+  or {
+    JsPropertyObjectMember(name=$key) where { $key <: r"offline(?:Assignment|Meeting)Generation" },
+    JsShorthandPropertyObjectMember(name=$key) where {
+      $key <: r"offline(?:Assignment|Meeting)Generation"
+    }
+  }
+}
+
+or {
+  `$_.set($values)` where {
+    $values <: r"(?s).*offline(?:Assignment|Meeting)Generation.*",
+    $values <: contains drawn_number()
   },
-  register_diagnostic(span=$key, message="offlineGeneration: the database draws a seat's and a meeting's offline number, by trigger, when the row changes who holds the seat or when, where and whether the boat sails. A number set by hand lets a saved roll call mark apply to the wrong person, or sends a good one to review. The two exceptions are functions in @/db/boarding/offline-generation.", severity="error")
+  `$_.update($_).set($values)` where {
+    $program <: r"(?s).*offline(?:Assignment|Meeting)Generation.*",
+    $values <: or {
+      JsIdentifierExpression() as $name,
+      contains JsSpread(argument=$name)
+    },
+    $program <: contains JsVariableDeclarator(id=$bound, initializer=$held) where {
+      $bound <: $name,
+      $held <: contains drawn_number()
+    }
+  }
+} as $write where {
+  register_diagnostic(span=$values, message="offlineGeneration: the database draws a seat's and a meeting's offline number, by trigger, when the row changes who holds the seat or when, where and whether the boat sails. A number set by hand lets a saved roll call mark apply to the wrong person, or sends a good one to review. The two exceptions are functions in @/db/boarding/offline-generation.", severity="error")
 }

@@ -1,6 +1,6 @@
 import { and, between } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { shops as shopsTable } from "@/db/schema";
+import { shops } from "@/db/schema";
 import { listedShopScope } from "@/db/shop-setup/shops";
 import { openPublicFunDives } from "@/db/trips/trips";
 import { readCrewReportsOn } from "@/features/public-site/morning-report";
@@ -81,23 +81,23 @@ async function listListedShopsInBox(
 > {
   const rows = await db
     .select({
-      id: shopsTable.id,
-      slug: shopsTable.slug,
-      name: shopsTable.name,
-      timezone: shopsTable.timezone,
-      latitude: shopsTable.latitude,
-      longitude: shopsTable.longitude,
-      morningReportEnabled: shopsTable.morningReportEnabled,
+      id: shops.id,
+      slug: shops.slug,
+      name: shops.name,
+      timezone: shops.timezone,
+      latitude: shops.latitude,
+      longitude: shops.longitude,
+      morningReportEnabled: shops.morningReportEnabled,
     })
-    .from(shopsTable)
+    .from(shops)
     .where(
       and(
         listedShopScope(db),
-        between(shopsTable.latitude, box.minLatitude, box.maxLatitude),
-        between(shopsTable.longitude, box.minLongitude, box.maxLongitude),
+        between(shops.latitude, box.minLatitude, box.maxLatitude),
+        between(shops.longitude, box.minLongitude, box.maxLongitude),
       ),
     )
-    .orderBy(shopsTable.name);
+    .orderBy(shops.name);
   return rows.flatMap((row) =>
     row.latitude === null || row.longitude === null
       ? []
@@ -109,17 +109,17 @@ const BOATS_PER_SHOP = 3;
 
 async function openBoats(
   db: AppDb,
-  shops: { id: string; slug: string; name: string }[],
+  inArea: { id: string; slug: string; name: string }[],
   window: { from: Date; to: Date },
 ): Promise<AreaOpenBoat[]> {
   const departures = await openPublicFunDives(
     db,
-    shops.map((shop) => shop.id),
+    inArea.map((shop) => shop.id),
     window,
   );
   const byShop = Map.groupBy(departures, (trip) => trip.shopId);
   return areaBoats(
-    shops.flatMap((shop) =>
+    inArea.flatMap((shop) =>
       (byShop.get(shop.id) ?? []).slice(0, BOATS_PER_SHOP).map((trip) => ({
         shopSlug: shop.slug,
         shopName: shop.name,
@@ -154,9 +154,9 @@ export async function readWaterToday(
     area.tideStationId ? readers.tides(area.tideStationId, today).catch(() => null) : null,
     listListedShopsInBox(db, areaBox(area)),
   ]);
-  const shops = candidates.filter((shop) => isInsideArea(area, shop));
+  const inArea = candidates.filter((shop) => isInsideArea(area, shop));
 
-  const reportShops = shops.filter((shop) => shop.morningReportEnabled);
+  const reportShops = inArea.filter((shop) => shop.morningReportEnabled);
   const divesByShop = await readCrewReportsOn(db, reportShops, { date: yesterday, now });
   const reports = reportShops.flatMap((shop) =>
     (divesByShop.get(shop.id) ?? []).map((dive) => ({
@@ -172,11 +172,11 @@ export async function readWaterToday(
   const todayBounds = shopDayBounds(now, timeZone);
   let boats: WaterToday["boats"] = {
     day: "today",
-    list: await openBoats(db, shops, { from: now, to: todayBounds.to }),
+    list: await openBoats(db, inArea, { from: now, to: todayBounds.to }),
   };
   if (boats.list.length === 0) {
     const tomorrow = shopDayBounds(todayBounds.to, timeZone);
-    boats = { day: "tomorrow", list: await openBoats(db, shops, tomorrow) };
+    boats = { day: "tomorrow", list: await openBoats(db, inArea, tomorrow) };
   }
 
   return {

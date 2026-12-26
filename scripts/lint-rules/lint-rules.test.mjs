@@ -457,6 +457,16 @@ describe("seatStatus", () => {
     ).toEqual([`${file}:1`, `${file}:2`]);
   });
 
+  it.each([
+    ["through the namespace", 'ne(schema.bookings.status, "cancelled")'],
+    ["as a negated match", 'not(eq(bookings.status, "cancelled"))'],
+  ])("refuses the clause %s", (_name, clause) => {
+    const file = "src/features/x.ts";
+    expect(refusals({ [file]: `export const a = ${clause};\n` }, "seatStatus")).toEqual([
+      `${file}:1`,
+    ]);
+  });
+
   it("leaves the named predicates, other statuses, the definition and tests alone", () => {
     expect(
       refusals(
