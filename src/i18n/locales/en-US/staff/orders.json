@@ -170,6 +170,7 @@
       "owedRefundSent": "Refund sent",
       "owedRefundNotByCard": "That payment didn’t come by card. Give it back by hand, then tap I gave it back.",
       "owedRefundMarked": "Marked refunded",
+      "owedRefundUnsettled": "A card payment or refund on this seat isn’t settled yet. Give it a minute, or look under Payments that need a check.",
       "owedRefundKept": "The shop keeps that money",
       "paymentHoldHandled": "Marked handled",
       "owedMoneyGone": "That one is already settled."

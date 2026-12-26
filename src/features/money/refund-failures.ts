@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { capRefundsToSeats, countRefundToSeat } from "@/db/money/checkout-shares";
@@ -29,8 +29,10 @@ import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { paidByDives, type ReceiptSource, statusAfterFailedRefund } from "@/lib/money/seat-source";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
+import { nowDate } from "@/lib/time/clock";
 import { markFailedRefundOwed } from "./owed-cancellation-refunds";
 
 /**
@@ -64,7 +66,8 @@ export type RefundFailureOutcome = {
     /** A charge DiveDay never raised, or another account's. */
     | "not_found"
     /** DiveDay never counted this money as refunded, so there is nothing to reverse. */
-    | "not_recorded";
+    | "not_recorded"
+    | "deferred";
 };
 
 const REVERSING_STATUSES = new Set(["failed", "canceled"]);
@@ -84,6 +87,8 @@ export async function recordStripeRefundFailure(
     lookup,
   );
   if (target.kind === "none") return { status: "not_found" };
+  if (target.kind !== "tip" && (await ownRefundUnwritten(db, target)))
+    return { status: "deferred" };
   const outcome =
     target.kind === "order"
       ? await reverseOnOrder(db, target.order, input)
@@ -96,6 +101,45 @@ export async function recordStripeRefundFailure(
     outcome: outcome.status,
   });
   return outcome;
+}
+
+async function ownRefundUnwritten(
+  db: DbExecutor,
+  target: { kind: "order"; order: Order } | { kind: "checkout"; checkout: BookingCheckout },
+): Promise<boolean> {
+  const source = target.kind === "order" ? target.order : target.checkout;
+  const coveredSeats = db
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, source.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, source.id),
+      ),
+    );
+  const [live] = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, source.shopId),
+        eq(paymentOperationIntents.kind, "refund"),
+        eq(paymentOperationIntents.status, "started"),
+        gte(
+          paymentOperationIntents.startedAt,
+          new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS),
+        ),
+        isNull(paymentOperationIntents.errorMessage),
+        target.kind === "order"
+          ? eq(paymentOperationIntents.orderId, source.id)
+          : or(
+              eq(paymentOperationIntents.checkoutId, source.id),
+              inArray(paymentOperationIntents.bookingId, coveredSeats),
+            ),
+      ),
+    )
+    .limit(1);
+  return live !== undefined;
 }
 
 /** Written down so the refund's own later-delivered `charge.refunded` nets it off (`refundedTotalNetOfLaterFailures`). */

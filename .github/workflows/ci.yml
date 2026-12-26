@@ -1210,7 +1210,7 @@ jobs:
           # radius to the three files that ask for it by name (src/test/postgres.ts).
           DIVEDAY_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
       # After the suites, so a broken model never hides what the real code did.
-      - name: Every order seat sales can meet in, checked in a model
+      - name: Every order seat sales and card refunds can meet in, checked in models
         if: ${{ !cancelled() && matrix.shard == 1 }}
         run: pnpm formal --deep
 

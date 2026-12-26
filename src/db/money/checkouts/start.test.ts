@@ -13,7 +13,11 @@ const checkoutContext = checkoutContextFor(fileScopedShopContext());
 
 it("reaches neither Stripe nor the seats while another attempt holds them", async () => {
   const { db, shop, reef, bookingIds } = await checkoutContext();
-  const other = await claimCheckoutAttempt(db, { shopId: shop.id, tripId: reef.id, bookingIds });
+  const other = await claimCheckoutAttempt(
+    db,
+    { shopId: shop.id, tripId: reef.id, bookingIds },
+    async () => true,
+  );
   if (!other.ok) throw new Error(other.reason);
 
   const stripe = recordingCheckout();

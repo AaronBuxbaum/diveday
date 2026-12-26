@@ -1,8 +1,8 @@
 import { and, count, eq, gt, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { checkoutsOfEitherPurpose, deals, paymentOperationIntents } from "@/db/schema";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
-import { firstRow } from "@/lib/platform/must-exist";
 
 /**
  * **A capped discount's cap, held locally where Stripe cannot see it.**
@@ -54,8 +54,8 @@ async function discountUses(
   );
   // A paid use is a completed checkout that applied the discount; a pending one
   // whose hosted page can still be paid is held, not yet spent.
-  const held = await db
-    .select({ total: count() })
+  const held = db
+    .select({ total: count().as("total") })
     .from(checkoutsOfEitherPurpose)
     .where(
       and(
@@ -64,8 +64,8 @@ async function discountUses(
         or(eq(checkoutsOfEitherPurpose.status, "completed"), livePending),
       ),
     );
-  const reserved = await db
-    .select({ total: count() })
+  const reserved = db
+    .select({ total: count().as("total") })
     .from(paymentOperationIntents)
     .where(
       and(
@@ -97,10 +97,8 @@ async function discountUses(
         ),
       ),
     );
-  return (
-    firstRow(held, "the count of uses held").total +
-    firstRow(reserved, "the count of uses reserved").total
-  );
+  const countsFromOneSnapshot = await unionAll(held, reserved);
+  return countsFromOneSnapshot.reduce((sum, { total }) => sum + total, 0);
 }
 
 /** Whether this discount has nothing left to give. */
