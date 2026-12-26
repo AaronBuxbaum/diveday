@@ -95,11 +95,13 @@ function GroupHoldPayment({ context }: { context: ReadyThreadSectionsContext }) 
     return null;
   return (
     <div className="space-y-3">
-      <p className="text-base text-muted">
-        {t("seatClaim.holdUntil", {
-          when: formatPlannedDateTimeTz(data.groupHoldUntil, locale, data.detail.shop.timezone),
-        })}
-      </p>
+      {data.payByDeadline ? (
+        <p className="text-base text-muted">
+          {t("seatClaim.holdUntil", {
+            when: formatPlannedDateTimeTz(data.payByDeadline, locale, data.detail.shop.timezone),
+          })}
+        </p>
+      ) : null}
       <form action={payFromReady.bind(null, token)}>
         <SubmitButton pendingLabel={t("ready.openingPayment")} className={buttonClass()}>
           {t("ready.payForTrip")}
@@ -316,7 +318,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           paymentsAtShop={data.paymentsAtShop}
           organizerSettled={data.paymentSettled}
           organizerPriceCents={data.trip.seatPriceCents}
-          organizerHoldUntil={data.groupHoldUntil}
+          organizerHoldUntil={data.payByDeadline}
           timeZone={detail.shop.timezone}
           allSet={partyAllSet}
           addSeatAction={live?.canAddSeat ? addSeatFromReady.bind(null, token) : null}

@@ -108,6 +108,7 @@ const THREAD_FACTS = {
   paymentsAtShop: false,
   depositBalanceCents: null,
   groupHoldUntil: null,
+  payByDeadline: null,
   canCancelBooking: false,
   cancelPreview: "unpaid",
 } satisfies Omit<HeldReadyPage, "kind" | "shop" | "trip" | "detail">;

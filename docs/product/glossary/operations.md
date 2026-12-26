@@ -576,7 +576,8 @@
   locks. The shop tick catches up, and the next booking releases due seats before counting
   capacity. A checkout already in flight is fenced briefly; an abandoned claim cannot reserve
   capacity forever. A hosted payment page expires no later than the hold; Stripe's minimum
-  session lifetime means a new page cannot open inside the last 31 minutes. The organizer sees
+  session lifetime means a new page cannot open inside the last 31 minutes. Neither limit holds
+  for a diver already checked in or marked by the crew, who can still pay. The organizer sees
   paid-or-covered counts and each seat's payment state. If their own unpaid seat expires, their
   original, still-unexpired link reads only the ledger and authorizes no booking actions. This
   is the existing booking/payment path, not a separate split-payment or charter concept.

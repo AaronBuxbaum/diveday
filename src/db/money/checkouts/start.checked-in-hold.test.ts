@@ -42,7 +42,7 @@ describe("a checked-in diver whose group hold has passed", () => {
     expect({
       kind: page?.kind,
       canPay: page?.kind === "live" && page.canPay,
-      hold: page && "groupHoldUntil" in page && page.groupHoldUntil !== null,
+      hold: page && "payByDeadline" in page && page.payByDeadline !== null,
       paid: paid.ok ? "ok" : paid.reason,
     }).toEqual({ kind: "live", canPay: true, hold: false, paid: "ok" });
   });
