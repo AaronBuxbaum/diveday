@@ -1,6 +1,7 @@
 "use client";
 
 import { ChoiceFieldset } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { BRAND_DISPLAY_FONTS, BRAND_LOOKS, brandDisplayFontFamily } from "@/lib/shop-setup/brand";
 
 /**
@@ -31,9 +32,8 @@ export function BrandLooks({
       bodyClassName="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
     >
       {BRAND_LOOKS.map((look) => (
-        <button
+        <TapButton
           key={look.code}
-          type="button"
           onClick={(event) => apply(look.color, look.font, event.currentTarget.form)}
           className="flex min-h-11 items-center gap-2.5 rounded-inset border border-border-strong bg-surface px-3 py-2 text-start"
         >
@@ -49,7 +49,7 @@ export function BrandLooks({
           >
             {names[look.code]}
           </span>
-        </button>
+        </TapButton>
       ))}
     </ChoiceFieldset>
   );

@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { createOrder, type NewOrderLineItem } from "@/db/money/orders";
 import { getShopCurrency, getShopTax } from "@/db/money/stripe-accounts";
 import { orderLineItemKind } from "@/db/schema";
@@ -18,6 +17,7 @@ import {
   invoiceTargetFromKey,
   orderRowsFromForm,
 } from "./_lib/order-form";
+import { raiseInvoiceGate } from "./_lib/order-gates";
 
 // Bounds match the house convention for a bounded dollar-to-cents amount
 // (courses edit action: .max(100_000)) and an explicit integer quantity
@@ -44,27 +44,16 @@ const orderForm = z
   .catchall(formValue());
 
 /**
- * Raise an invoice for a diver. See `./actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
+ * Raise an invoice for a diver. See `./create-order-actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
  */
 export const createOrderAction = defineAction({
-  gate: "staff",
+  gate: raiseInvoiceGate,
   input: orderForm,
   run: async (ctx, form) => {
     const { db, session, form: formData } = ctx;
     const orders = ctx.path("orders");
     // The Orders index with its add panel open: where a refusal lands, beside the form.
     const newOrder = addPanelHref(orders);
-    // Billing a diver is owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization):
-    // an invoice goes out with the shop's name on it, on the shop's own connected
-    // Stripe account, and lands in the shop's books. Re-checked against live roles
-    // here, not just hidden from the page — a form post from a captain's browser
-    // reaches this action regardless of what was rendered (ADR 20260824-migrate-staff-auth-to-better-auth). The landing
-    // is the Orders index with the reason, the same door this page's other refusal
-    // uses: a captain can still read orders, so bouncing them to Today would be
-    // further than the refusal warrants.
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageOrders"))) {
-      return land(orders, "not-authorized");
-    }
     // Billing is money coming in: no step-up.
 
     // Refusals keep the actual route target, using only bounded UUID prefills.

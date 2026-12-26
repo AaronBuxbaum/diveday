@@ -8,6 +8,7 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GroupLabel } from "@/components/ui/group-label";
 import { DoorChevron } from "@/components/ui/ledger";
 import { RAIL_ROW_CLASS, RAIL_ROW_CURRENT, RAIL_ROW_IDLE } from "@/components/ui/rail";
+import { TapButton } from "@/components/ui/TapButton";
 import { useScrollEdges } from "@/components/use-scroll-edges";
 import { useSettledReveal } from "@/components/use-settled-reveal";
 import { useWindowValue } from "@/components/use-window-value";
@@ -142,15 +143,14 @@ export function SettingsRail({
       >
         <div className={SETTINGS_RAIL_CONTENT_CLASS}>
           {groups.filter((group) => group.id === BASICS_GROUP_ID).map(drawGroup)}
-          <button
-            type="button"
+          <TapButton
             aria-expanded={restOpen}
             onClick={() => setToggled({ place, open: !restOpen })}
             className={`${RAIL_ROW_CLASS} ${RAIL_ROW_IDLE} w-max shrink-0 justify-between gap-2 whitespace-nowrap text-base! lg:w-full lg:text-sm!`}
           >
             {restLabel}
             <DisclosureCaret direction="down" className={restOpen ? "rotate-180" : undefined} />
-          </button>
+          </TapButton>
           {restOpen ? groups.filter((group) => group.id !== BASICS_GROUP_ID).map(drawGroup) : null}
         </div>
       </div>

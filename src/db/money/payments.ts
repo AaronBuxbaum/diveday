@@ -371,7 +371,7 @@ async function isFirstWordOfReceipt(tx: AppTransaction, input: SeatReceiptInput)
   return (
     input.provider === "stripe" &&
     !(await receiptReachedTheSeat(tx, input)) &&
-    !(await everWaitedForTheDesk(tx, input.shopId, input.receiptSource))
+    !(await everWaitedForTheDesk(tx, input, input.receiptSource))
   );
 }
 
@@ -635,15 +635,19 @@ function seededLine(seed: PaymentEntrySeed, heldCents: number | null) {
 /**
  * Entry rows for demo data and tests that set a booking's payment state
  * directly, without the lock and comparison of {@link setSeatSource}. Each
- * seed becomes one first entry (no `previous_status`), stamped with the time
- * the state was reached. A Stripe payment reads as a settled checkout, anything
+ * seed becomes one entry, stamped with the time the state was reached and
+ * naming the state an earlier seed of the same seat left it in. A Stripe payment reads as a settled checkout, anything
  * else as a manual mark.
  */
 export function paymentEntries(seeds: PaymentEntrySeed | readonly PaymentEntrySeed[]) {
   const list: readonly PaymentEntrySeed[] = Array.isArray(seeds) ? seeds : [seeds];
-  return list.map((seed) =>
-    seededEntry(seed, isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0),
-  );
+  const reached = new Map<string, PaymentStatus>();
+  return list.map((seed) => {
+    const previousStatus = reached.get(seed.bookingId) ?? null;
+    reached.set(seed.bookingId, seed.status);
+    const heldCents = isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0;
+    return { ...seededEntry(seed, heldCents), previousStatus };
+  });
 }
 
 function seededEntry(seed: PaymentEntrySeed, heldCents: number | null) {
@@ -651,7 +655,6 @@ function seededEntry(seed: PaymentEntrySeed, heldCents: number | null) {
   return {
     ...entry,
     ...seededLine(seed, heldCents),
-    previousStatus: null,
     operation: operation ?? (seed.provider === "stripe" ? "checkout_settled" : "manual_mark"),
     occurredAt: updatedAt ?? createdAt ?? nowDate(),
     ...(createdAt ? { createdAt } : {}),

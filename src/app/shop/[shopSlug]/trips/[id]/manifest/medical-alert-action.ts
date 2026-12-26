@@ -2,7 +2,6 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
@@ -11,6 +10,7 @@ import {
 import { isCrossSiteHeaders } from "@/features/platform/same-origin";
 import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
+import { medicalAlertGate } from "./medical-alert-gate";
 
 /** One seat on one departure; ids that are not uuids are refused like any other miss. */
 const seatBound = z.object({ tripId: z.string(), bookingId: z.string() });
@@ -37,12 +37,12 @@ export type ShowSeatMedicalAlertResult =
 export const showSeatMedicalAlertAction = defineAnswer({
   gate: "staff",
   bound: seatBound,
-  async run({ db, shopId, personId }, _input, bound): Promise<ShowSeatMedicalAlertResult> {
+  weighs: medicalAlertGate,
+  async run({ db, shopId, personId, allowed }, _input, bound): Promise<ShowSeatMedicalAlertResult> {
     const trip = uuidParam(bound.tripId);
     const seat = uuidParam(bound.bookingId);
     if (!trip || !seat) return { ok: false };
-    if (!(await canPersonReadMedicalAlertOnTrip(db, { shopId, personId, tripId: trip })))
-      return { ok: false };
+    if (!(await allowed())) return { ok: false };
     const alert = await medicalAlertForSeat(db, { shopId, tripId: trip, bookingId: seat });
     if (!alert) return { ok: false };
     const recorded = await recordMedicalAlertTrailLine(db, {

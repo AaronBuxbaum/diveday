@@ -103,7 +103,7 @@ export function mayWriteIncidentReport(
  * manager's.
  */
 export function mayDecideIncidentRecord(viewer: IncidentViewer): boolean {
-  return viewer.roles?.includes("owner") === true;
+  return can(viewer.roles, "decideIncidentRecord");
 }
 
 /** The fields a draft holds, as the database stores them. */

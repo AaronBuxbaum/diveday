@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
+import { openPastTheHold } from "@/test/deck-hold";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import type { OfflineTripControls } from "./controls";
 import { RECEIPT_MS } from "./DeckFlow";
@@ -31,7 +32,9 @@ const recording = () =>
 function open(record = recording(), current = view()) {
   const ctx = { ...controls(), record };
   render(<DeckRollCall view={current} controls={ctx} details={<p>Boat reference</p>} />);
-  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+  });
   return { record, t: ctx.t };
 }
 
@@ -116,7 +119,9 @@ describe("a tap DiveDay refuses later", () => {
       />
     );
     const { rerender } = render(deck([]));
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     await tap("Record Priya Shah aboard");
     await pass(wait);
     expect(document.querySelector("[data-deck-receipt]")).toHaveTextContent("Priya Shah");

@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import type { HeldTicket } from "@/components/SendHold";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import { holdCounterPayment, pendingCounterPayment } from "@/db/money/counter-payment-hold";
 import {
@@ -16,36 +15,37 @@ import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { isStaff } from "@/lib/accounts/authz";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowMs } from "@/lib/time/clock";
+import { liveStaffGate, voidCounterGate } from "../_lib/order-gates";
 import { recordPaymentNotice } from "./order-detail-keys";
 import { postedCollection, postedOrderId, postedRoom } from "./order-form";
 
 /** Void an order paid at the counter, to correct a mistake (ADR 20261009-counter-payments). */
 export const voidCounterAction = defineAction({
   gate: "staff",
+  asks: voidCounterGate,
   run: async (ctx) => {
     const { session, db, form: formData } = ctx;
     const orderId = postedOrderId(formData);
     const back = ctx.path("orders", orderId);
+    if (!orderId) return land(back, "void-failed");
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     if (!(await hasRequiredStepUp(db, session, "money"))) {
       return land(stepUpChallengeUrl(session.user.shopSlug, "money", back), undefined, {
         also: [back],
       });
     }
-    const outcome = orderId
-      ? await voidCounterOrder(db, {
-          shopId: session.user.shopId,
-          orderId,
-          actorPersonId: session.user.personId,
-        })
-      : null;
-    if (outcome?.ok) dispatchIntegrationsAfterResponse();
-    const notice = outcome?.ok
+    const outcome = await voidCounterOrder(db, {
+      shopId: session.user.shopId,
+      orderId,
+      actorPersonId: session.user.personId,
+    });
+    if (outcome.ok) dispatchIntegrationsAfterResponse();
+    const notice = outcome.ok
       ? "voided"
-      : outcome?.reason === "not_authorized"
+      : outcome.reason === "not_authorized"
         ? "void-not-authorized"
         : "void-failed";
     return land(back, notice);
@@ -94,14 +94,14 @@ export const holdCounterPaymentAction = defineAnswer({
 /** A countdown can find its hold consumed by this page's leave request or another screen. */
 export const settledCounterPaymentHrefAction = defineAnswer({
   gate: "staff",
+  weighs: liveStaffGate,
   takes: "args",
   input: z.tuple([z.string(), z.enum(["cash", "card_machine"])]),
   invalid: () => null,
   run: async (ctx, [orderId, collection]): Promise<string | null> => {
     const { session, db } = ctx;
     if (!uuidParam(orderId)) return null;
-    const roles = await readActiveStaffRoles(db, session.user.shopId, session.user.personId);
-    if (!roles || !isStaff(roles)) return null;
+    if (!(await ctx.allowed())) return null;
     const result = await getOrder(db, session.user.shopId, orderId);
     if (result?.order.status !== "paid" || result.order.collection !== collection) return null;
     const shop = await getShopById(db, session.user.shopId);

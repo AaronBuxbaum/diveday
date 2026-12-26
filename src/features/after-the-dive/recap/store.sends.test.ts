@@ -31,7 +31,7 @@ const rowsFor = (db: Awaited<ReturnType<typeof recapContext>>["db"], bookingId: 
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 describe("sendDueRecaps", () => {
   /**
@@ -506,18 +506,6 @@ describe("sendDueRecaps", () => {
     });
     expect(email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId)).toHaveLength(0);
     expect(await rowsFor(db, bookingId)).toHaveLength(0);
-  });
-
-  it("records not_configured when there is no app origin to build the link", async () => {
-    const { db, bookingId, afterTrip } = await recapContext();
-    await sendDueRecaps(db, {
-      now: afterTrip,
-      emailProvider: fakeEmail().provider,
-      smsProvider: fakeSms().provider,
-      appOrigin: null,
-    });
-    const rows = await rowsFor(db, bookingId);
-    expect(rows[0]?.status).toBe("not_configured");
   });
 
   it("carries a working per-send unsubscribe link (Leo — self-serve email unsubscribe)", async () => {

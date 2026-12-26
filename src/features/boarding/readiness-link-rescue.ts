@@ -142,7 +142,6 @@ export async function planReadinessLinkRescue(
   }
 
   const origin = publicAppUrl();
-  if (!origin) return { ok: false, reason: "failed" };
 
   return {
     ok: true,

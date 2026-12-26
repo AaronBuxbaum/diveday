@@ -6,6 +6,7 @@ import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { heldChoice } from "@/components/ui/held-choice";
 import { Select } from "@/components/ui/Select";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { TapButton } from "@/components/ui/TapButton";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /**
@@ -37,30 +38,28 @@ function PartySizeStepper({
         className="mt-2 flex w-fit items-center gap-3"
         data-hydrated={hydrated ? "true" : "false"}
       >
-        <button
-          type="button"
+        <TapButton
           aria-label={t("party.fewerPeople")}
           disabled={size <= 1}
           onClick={() => onChange(Math.max(1, size - 1))}
           className={buttonClass({ variant: "secondary", size: "icon" })}
         >
           <span aria-hidden="true">-</span>
-        </button>
+        </TapButton>
         <output
           aria-live="polite"
           className="min-w-11 text-center text-base font-semibold tabular-nums"
         >
           {t("party.diverCountOption", { count: size })}
         </output>
-        <button
-          type="button"
+        <TapButton
           aria-label={t("party.morePeople")}
           disabled={size >= limit}
           onClick={() => onChange(Math.min(limit, size + 1))}
           className={buttonClass({ variant: "secondary", size: "icon" })}
         >
           <span aria-hidden="true">+</span>
-        </button>
+        </TapButton>
         <input type="hidden" name="partySize" value={size} />
       </fieldset>
     </div>

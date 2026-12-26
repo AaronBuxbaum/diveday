@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   args,
   BUCKET,
@@ -24,13 +23,13 @@ test("publishes versioned objects with bounded workers and the root marker last"
   try {
     const s3 = fakeS3();
     const result = await publishBundle(args(f, s3));
-    assert.deepEqual(result, { status: "published", count: f.entries.length });
-    assert.ok(s3.maxActive <= 32 && s3.maxActive > 1);
-    assert.ok(s3.objects.has(`${BUCKET}/${COMMIT}/snapshots/${VERSION_1}/worker.js`));
+    expect(result).toStrictEqual({ status: "published", count: f.entries.length });
+    expect(s3.maxActive <= 32 && s3.maxActive > 1).toBeTruthy();
+    expect(s3.objects.has(`${BUCKET}/${COMMIT}/snapshots/${VERSION_1}/worker.js`)).toBeTruthy();
     const markerStart = s3.events.findIndex(
       ([event, key]) => event === "PUT_START" && key === `${BUCKET}/${COMMIT}/out.json`,
     );
-    assert.ok(markerStart > 0);
+    expect(markerStart > 0).toBeTruthy();
     const completedBeforeMarker = new Set(
       s3.events
         .slice(0, markerStart)
@@ -38,16 +37,16 @@ test("publishes versioned objects with bounded workers and the root marker last"
         .map(([, key]) => key),
     );
     for (const entry of f.entries.filter((item) => item.key !== "out.json")) {
-      assert.ok(
+      expect(
         completedBeforeMarker.has(`${BUCKET}/${COMMIT}/${entry.key}`),
         `${entry.key} must finish before out.json`,
-      );
+      ).toBeTruthy();
     }
     const markerDone = s3.events.findIndex(
       ([event, key]) => event === "PUT_DONE" && key === `${BUCKET}/${COMMIT}/out.json`,
     );
-    assert.equal(markerDone, s3.events.length - 1);
-    assert.ok(
+    expect(markerDone).toBe(s3.events.length - 1);
+    expect(
       s3.events
         .filter(([event]) => event === "PUT_DONE")
         .every(
@@ -57,11 +56,10 @@ test("publishes versioned objects with bounded workers and the root marker last"
             key === `${BUCKET}/${COMMIT}/detector.wasm` ||
             key === `${BUCKET}/${COMMIT}/out.json`,
         ),
-    );
-    assert.equal(
+    ).toBeTruthy();
+    expect(
       s3.objects.get(`${BUCKET}/${COMMIT}/out.json`).head.Metadata["diveday-snapshot-version"],
-      VERSION_1,
-    );
+    ).toBe(VERSION_1);
   } finally {
     f.cleanup();
   }
@@ -77,13 +75,13 @@ test("publishes a 3,482-object inventory through at most 32 active SDK requests"
       path.join(f.bundle, "manifest.tsv"),
       `${f.entries.map((entry) => `${entry.key}\t${entry.contentType}`).join("\n")}\n`,
     );
-    assert.equal(f.entries.length, 3482);
+    expect(f.entries.length).toBe(3482);
     const s3 = fakeS3();
     const result = await publishBundle(args(f, s3));
-    assert.equal(result.count, 3482);
-    assert.ok(s3.maxActive <= 32 && s3.maxActive > 1);
-    assert.equal(s3.events.filter(([event]) => event === "PUT_DONE").length, 3482);
-    assert.equal(s3.events.at(-1)[1], `${BUCKET}/${COMMIT}/out.json`);
+    expect(result.count).toBe(3482);
+    expect(s3.maxActive <= 32 && s3.maxActive > 1).toBeTruthy();
+    expect(s3.events.filter(([event]) => event === "PUT_DONE").length).toBe(3482);
+    expect(s3.events.at(-1)[1]).toBe(`${BUCKET}/${COMMIT}/out.json`);
   } finally {
     f.cleanup();
   }
@@ -100,10 +98,12 @@ test("same-version retries cryptographically verify CRC-only legacy object check
     }
     first.events.length = 0;
     const result = await publishBundle(args(f, first));
-    assert.equal(result.status, "provenance-verified");
-    assert.equal(first.events.filter(([event]) => event === "PUT_START").length, 0);
-    assert.equal(first.events.filter(([event]) => event === "GET").length, f.entries.length);
-    assert.ok(first.events.filter(([event]) => event === "GET").every(([, , etag]) => etag));
+    expect(result.status).toBe("provenance-verified");
+    expect(first.events.filter(([event]) => event === "PUT_START").length).toBe(0);
+    expect(first.events.filter(([event]) => event === "GET").length).toBe(f.entries.length);
+    expect(
+      first.events.filter(([event]) => event === "GET").every(([, , etag]) => etag),
+    ).toBeTruthy();
   } finally {
     f.cleanup();
   }
@@ -120,10 +120,10 @@ test.each(["absent", "none"])(
         else object.head.Metadata["diveday-pr-number"] = "None";
       }
       const s3 = fakeS3({ initial });
-      await assert.doesNotReject(
+      await expect(
         publishBundle(args(f, s3, { prNumber: "" })),
         `same-version main retry should accept ${representation} owner metadata`,
-      );
+      ).resolves.toBeDefined();
     } finally {
       f.cleanup();
     }
@@ -136,7 +136,7 @@ test("main publication omits pull-request ownership metadata", async () => {
     const s3 = fakeS3();
     await publishBundle(args(f, s3, { prNumber: "" }));
     for (const object of s3.objects.values()) {
-      assert.equal(object.head.Metadata["diveday-pr-number"], undefined);
+      expect(object.head.Metadata["diveday-pr-number"]).toBe(undefined);
     }
   } finally {
     f.cleanup();
@@ -157,32 +157,31 @@ test("a changed same-owner version replaces only the root marker after all new a
     );
     s3.events.length = 0;
     const result = await publishBundle(args(current, s3, { snapshotVersion: VERSION_2 }));
-    assert.equal(result.status, "replaced");
-    assert.ok(
+    expect(result.status).toBe("replaced");
+    expect(
       s3.events.some(
         ([event, key, condition]) =>
           event === "PUT_DONE" &&
           key === `${BUCKET}/${COMMIT}/out.json` &&
           condition === prior.get(`${BUCKET}/${COMMIT}/out.json`).head.ETag,
       ),
-    );
+    ).toBeTruthy();
     for (const [key, value] of prior) {
       if (key.includes(`/snapshots/${VERSION_1}/`) || key.endsWith("/index.html")) {
-        assert.deepEqual(s3.objects.get(key), value);
+        expect(s3.objects.get(key)).toStrictEqual(value);
       }
     }
     const marker = s3.events.findIndex(
       ([event, key]) => event === "PUT_START" && key === `${BUCKET}/${COMMIT}/out.json`,
     );
-    assert.ok(
+    expect(
       s3.events
         .slice(0, marker)
         .some(([event, key]) => event === "PUT_DONE" && key.includes(`/snapshots/${VERSION_2}/`)),
-    );
-    assert.equal(
+    ).toBeTruthy();
+    expect(
       s3.objects.get(`${BUCKET}/${COMMIT}/out.json`).head.Metadata["diveday-snapshot-version"],
-      VERSION_2,
-    );
+    ).toBe(VERSION_2);
   } finally {
     old.cleanup();
     current.cleanup();
@@ -229,12 +228,11 @@ test("a same-owner legacy marker is replaced without touching legacy flat assets
     ]);
     const s3 = fakeS3({ initial });
     const result = await publishBundle(args(f, s3));
-    assert.equal(result.status, "replaced");
-    assert.equal(s3.objects.get(flatKey).bytes.toString(), gzipSync("legacy image").toString());
-    assert.equal(
+    expect(result.status).toBe("replaced");
+    expect(s3.objects.get(flatKey).bytes.toString()).toBe(gzipSync("legacy image").toString());
+    expect(
       s3.objects.get(`${BUCKET}/${COMMIT}/out.json`).head.Metadata["diveday-snapshot-version"],
-      VERSION_1,
-    );
+    ).toBe(VERSION_1);
   } finally {
     f.cleanup();
   }
@@ -246,17 +244,18 @@ test("409 conditional conflict retries once and exact 412 content is verified", 
     const key = `${BUCKET}/${COMMIT}/snapshots/${VERSION_1}/actual/capture.png`;
     const s3 = fakeS3({ conflictOnceKey: key });
     const result = await publishBundle(args(f, s3));
-    assert.equal(result.status, "published");
-    assert.equal(
+    expect(result.status).toBe("published");
+    expect(
       s3.events.filter(([event, requestedKey]) => event === "PUT_START" && requestedKey === key)
         .length,
-      2,
-    );
-    assert.ok(
+    ).toBe(2);
+    expect(
       s3.events.some(([event, requestedKey]) => event === "REMOTE_PUT" && requestedKey === key),
-    );
-    assert.ok(s3.events.some(([event, requestedKey]) => event === "HEAD" && requestedKey === key));
-    assert.equal(s3.events.at(-1)[1], `${BUCKET}/${COMMIT}/out.json`);
+    ).toBeTruthy();
+    expect(
+      s3.events.some(([event, requestedKey]) => event === "HEAD" && requestedKey === key),
+    ).toBeTruthy();
+    expect(s3.events.at(-1)[1]).toBe(`${BUCKET}/${COMMIT}/out.json`);
   } finally {
     f.cleanup();
   }
@@ -297,23 +296,20 @@ test("marker compare-and-swap loss fails closed and preserves the concurrent mar
       },
     });
     const result = await publishBundle(args(current, s3Race, { snapshotVersion: VERSION_2 }));
-    assert.equal(result.status, "superseded");
-    assert.equal(
+    expect(result.status).toBe("superseded");
+    expect(
       s3Race.objects.get(`${BUCKET}/${COMMIT}/out.json`).head.Metadata["diveday-snapshot-version"],
-      VERSION_3,
-    );
-    assert.equal(
+    ).toBe(VERSION_3);
+    expect(
       s3Race.events.filter(
         ([event, key]) => event === "PUT_START" && key === `${BUCKET}/${COMMIT}/out.json`,
       ).length,
-      1,
-    );
-    assert.equal(
+    ).toBe(1);
+    expect(
       s3Race.events.find(
         ([event, key]) => event === "PUT_START" && key === `${BUCKET}/${COMMIT}/out.json`,
       )[2],
-      oldMarker.head.ETag,
-    );
+    ).toBe(oldMarker.head.ETag);
   } finally {
     old.cleanup();
     current.cleanup();

@@ -6,6 +6,7 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { SchedulePartySize } from "./SchedulePartySize";
@@ -77,8 +78,7 @@ export function ScheduleFilters({
             {chips}
           </div>
         ) : null}
-        <button
-          type="button"
+        <TapButton
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((was) => !was)}
@@ -89,7 +89,7 @@ export function ScheduleFilters({
             direction="down"
             className="size-4 group-aria-expanded/filters:rotate-180"
           />
-        </button>
+        </TapButton>
         {!open && activeSummary ? (
           <span className="min-w-0 text-sm text-muted sm:hidden">{activeSummary}</span>
         ) : null}

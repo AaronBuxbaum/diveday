@@ -403,12 +403,11 @@ describe("recapBuddyLinkUrl", () => {
     ).toMatch(/^https:\/\/diveday\.test\/s\/blue-mantis\?via=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   });
 
-  it("is null when the shop switched Bring a buddy off, or has no origin", () => {
+  it("is null when the shop switched Bring a buddy off", () => {
     const id = "6f1c7b8e-2a43-4c4e-9a7d-0c7d1d9e4b21";
     expect(
       recapBuddyLinkUrl({ ...shop, buddyLinksEnabled: false }, id, "https://diveday.test"),
     ).toBeNull();
-    expect(recapBuddyLinkUrl(shop, id, null)).toBeNull();
   });
 });
 

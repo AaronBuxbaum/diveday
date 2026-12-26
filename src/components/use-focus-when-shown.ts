@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
+import { useHydrated } from "@/components/use-hydrated";
 
 /**
  * Each time `shown` turns true, brings the region on screen and puts the cursor in its first
@@ -27,5 +28,6 @@ export function useFocusWhenShown({
     target.querySelector<HTMLElement>(control)?.focus({ preventScroll: true });
     return onSettled?.();
   });
-  useEffect(() => (shown ? settle() : undefined), [shown]);
+  const due = useHydrated() && shown;
+  useEffect(() => (due ? settle() : undefined), [due]);
 }

@@ -46,6 +46,7 @@ describe("the skeleton's description bar", () => {
 
   it("has no default, so every loading file answers for its own page", () => {
     // @ts-expect-error — `description` is required.
-    render(<ShopPageHeader pending />);
+    const unanswered = render(<ShopPageHeader pending />);
+    expect(descriptionBars(unanswered.container)).toHaveLength(0);
   });
 });

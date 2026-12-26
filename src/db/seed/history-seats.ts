@@ -2,7 +2,7 @@ import type { DbExecutor } from "@/db/client";
 import type { SeedTip } from "@/db/money/tips";
 import { bookings, tripReviews, type tripsWithDeleted, waiverRecords } from "@/db/schema";
 import type { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
-import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/manifests";
+import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
@@ -16,7 +16,7 @@ export type HistorySeatPlan = {
   personId: string;
   status: "dived" | "no_show" | "cancelled";
   price: number;
-  payment: "paid" | "deposit_paid" | "refunded" | "unpaid";
+  payment: "paid" | "deposit_paid" | "unpaid";
   waiver: boolean;
   order: boolean;
   createdAt: Date;
@@ -35,8 +35,8 @@ const HISTORY_BALANCE_CHASE_DAYS = 7;
 function historyPayment(
   k: number,
   seat: { cancelled: boolean; noShow: boolean; daysAgo: number },
-): "paid" | "deposit_paid" | "refunded" | "unpaid" {
-  if (seat.cancelled) return "refunded";
+): HistorySeatPlan["payment"] {
+  if (seat.cancelled) return "unpaid";
   const asked = k % 13 === 0 ? "unpaid" : k % 5 === 0 ? "deposit_paid" : "paid";
   if (seat.noShow) return asked;
   return asked === "deposit_paid" && seat.daysAgo <= HISTORY_BALANCE_CHASE_DAYS
@@ -145,15 +145,6 @@ export async function signHistoryReleases(
   if (waiverRows.length > 0) await db.insert(waiverRecords).values(waiverRows);
 }
 
-/** A seat counted aboard at one checkpoint; dock counts carry `ready`. */
-function countedAboardAt(checkpoint: RollCallCheckpoint) {
-  return {
-    status: "boarded" as const,
-    checkpoint,
-    readinessStatus: checkpoint === "departure" ? ("ready" as const) : null,
-  };
-}
-
 // A finished head count per sailed boat, or `roll_call_unfinished` fires forever. A no-show gets one
 // `not_boarded`, never a fabricated `boarded`.
 export function historyRollCall(
@@ -189,7 +180,8 @@ export function historyRollCall(
     // the ordering is stable and every event lands inside the trip's window.
     return rollCallCheckpoints(trip.plannedDives).map((checkpoint, index) => ({
       ...base,
-      ...countedAboardAt(checkpoint),
+      status: "boarded" as const,
+      checkpoint,
       occurredAt: new Date(trip.startsAt.getTime() + index * 90 * 60 * 1000),
     }));
   });

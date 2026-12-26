@@ -8,6 +8,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { can } from "@/lib/accounts/authz";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { staffPageClass } from "../../_components/staff-page";
@@ -27,7 +28,7 @@ export async function CalendarSubscriptionsPageBody({
 
   // The whole-shop feed is a rolling export of the operation, so it is offered only to the roles
   // that may see one.
-  const canSeeShopWide = session.user.roles.some((role) => role === "owner" || role === "manager");
+  const canSeeShopWide = can(session.user.roles, "subscribeShopCalendar");
   const scopes: FeedScope[] = canSeeShopWide ? ["assignments", "shop_trips"] : ["assignments"];
 
   const views: FeedScopeView[] = scopes.map((scope) => {

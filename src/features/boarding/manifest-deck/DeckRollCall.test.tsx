@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import { DeckRollCall } from "./DeckRollCall";
 
 const staff = staffTranslator("en-US");
@@ -39,7 +40,9 @@ describe("saved Deck receipts", () => {
     render(<DeckRollCall view={current} controls={controls()} details={null} />);
     expect(screen.getByText(/1 person needs a recount/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(screen.getByText(/Recount required · Recount online/)).toBeVisible();
   });
   it("keeps a failed local append on the same person without offering Next", async () => {
@@ -47,7 +50,9 @@ describe("saved Deck receipts", () => {
     const record = vi.fn(async () => false as const);
     ctx.record = record;
     render(<DeckRollCall view={view()} controls={ctx} details={null} />);
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
     expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
@@ -65,7 +70,9 @@ describe("saved Deck receipts", () => {
     }));
     ctx.record = record;
     render(<DeckRollCall view={view()} controls={ctx} details={null} />);
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     await waitFor(() => expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible());
     expect(screen.getByText(ctx.t("manifest.deck.pendingReceipt"))).toBeVisible();
@@ -89,7 +96,9 @@ describe("saved Deck receipts", () => {
     ctx.record = record;
     render(<DeckRollCall view={view()} controls={ctx} details={null} />);
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(record).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     await waitFor(() =>
@@ -111,7 +120,9 @@ describe("saved Deck receipts", () => {
     ctx.record = record;
     const initial = view();
     const { rerender } = render(<DeckRollCall view={initial} controls={ctx} details={null} />);
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     await waitFor(() =>
       expect(screen.getByText(ctx.t("manifest.deck.pendingReceipt"))).toBeVisible(),
@@ -137,7 +148,9 @@ describe("saved Deck receipts", () => {
     const expired = { ...view(), expired: true };
     render(<DeckRollCall view={expired} controls={controls()} details={null} />);
     expect(screen.getByText(/This saved copy has expired/)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     expect(screen.getByRole("button", { name: "Record Priya Shah aboard" })).toBeDisabled();
   });
 
@@ -145,7 +158,9 @@ describe("saved Deck receipts", () => {
     const ctx = { ...controls(), copyCaveat: "offline" as const };
     render(<DeckRollCall view={view()} controls={ctx} details={null} />);
     expect(screen.getByText(ctx.t("manifest.deck.copyCaveat"))).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.start") }));
+    });
     expect(screen.getByText(ctx.t("manifest.deck.copyCaveat"))).toBeVisible();
     fireEvent.click(screen.getByText("More", { selector: "summary" }));
     expect(screen.getByText(/Count heads on the boat against this list/)).toBeVisible();

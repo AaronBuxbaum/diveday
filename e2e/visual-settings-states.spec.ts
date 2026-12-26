@@ -52,12 +52,12 @@ for (const scheme of ["light", "dark"] as const) {
         await displayedUrls.evaluateAll((nodes) => {
           for (const node of nodes)
             node.textContent = (node.textContent ?? "")
-              .replace(/(https?|webcal):\/\/127\.0\.0\.1:\d+/g, "$1://calendar.example")
+              .replace(/(https|webcal):\/\/[^/]+/g, "$1://calendar.example")
               .replace(/(\/calendar\/)[A-Za-z0-9_-]+(\.ics)/g, `$1${"x".repeat(43)}$2`);
         });
         await expect(displayedUrls).toHaveText([
           /^webcal:\/\/calendar\.example\/calendar\/x{43}\.ics$/,
-          /^http:\/\/calendar\.example\/calendar\/x{43}\.ics$/,
+          /^https:\/\/calendar\.example\/calendar\/x{43}\.ics$/,
         ]);
         await capture(page, "settings-calendar-issued-example", scheme);
       });

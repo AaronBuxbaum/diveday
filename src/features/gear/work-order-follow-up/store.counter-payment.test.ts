@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
@@ -77,6 +77,33 @@ describe("recording a payment taken at the counter", () => {
       amountPaidCents: 11_500,
     });
     expect(await record()).toEqual({ ok: false, reason: "already_billed" });
+  });
+
+  it("keeps no cash when the ticket cannot be marked paid, so a second try records it once", async () => {
+    const { db, shop, owner, ticket } = await billingContext();
+    const record = () =>
+      recordWorkOrderCounterPayment(db, {
+        shopId: shop.id,
+        workOrderId: ticket.id,
+        actorPersonId: owner,
+        collection: "cash",
+        description: "Service ticket",
+        lineItems: LINES,
+      });
+    const taken = () => db.select({ id: orders.id }).from(orders).where(eq(orders.shopId, shop.id));
+
+    await db.execute(
+      sql`create function refuse_bill() returns trigger language plpgsql as $$ begin raise exception 'no bill today'; end $$`,
+    );
+    await db.execute(
+      sql`create trigger refuse_bill before insert on work_order_bills for each row execute function refuse_bill()`,
+    );
+    await expect(record()).rejects.toThrow();
+    expect(await taken()).toEqual([]);
+
+    await db.execute(sql`drop trigger refuse_bill on work_order_bills`);
+    expect((await record()).ok).toBe(true);
+    expect(await taken()).toHaveLength(1);
   });
 
   it("refuses someone who is not staff here", async () => {

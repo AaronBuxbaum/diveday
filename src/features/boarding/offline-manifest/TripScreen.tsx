@@ -7,6 +7,7 @@ import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import {
   DeckRollCall,
@@ -146,13 +147,12 @@ function TripDetails({
       </a>
       {view.expired ? null : (
         <p className="mt-2">
-          <button
-            type="button"
+          <TapButton
             onClick={onPaper}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             {t("shared.offlineManifest.sheet.door")}
-          </button>
+          </TapButton>
         </p>
       )}
 
@@ -246,7 +246,14 @@ export function OfflineTripScreen({
       </ScreenNotPrinted>
       <main data-roll-call-surface className="boat-mode w-full flex-1 bg-background">
         <div className="mx-auto w-full max-w-3xl px-4 py-2 sm:px-6">
-          <PullToRefresh onRefresh={reconcile}>
+          <PullToRefresh
+            onRefresh={reconcile}
+            copy={{
+              pulling: t("shared.pullToRefresh.pulling"),
+              release: t("shared.pullToRefresh.release"),
+              refreshing: t("shared.pullToRefresh.refreshing"),
+            }}
+          >
             <OfflineShellVersionBanner t={t} />
             {discardNotice}
             {foreignPendingChanges ? (

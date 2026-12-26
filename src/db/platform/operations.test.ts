@@ -446,7 +446,7 @@ describe("staff-only operational context", () => {
  * erasure destroys are the same set by construction.
  */
 describe("a diver's own activity trail", () => {
-  /** The seeded cast's headline diver — `seed/diver-trail.ts` gives her the long one. */
+  /** The seeded cast's headline diver — `seed/diver-trail.ts` gives her the longest. */
   async function seededDiver(db: AppDb, shopId: string, fullName: string) {
     const [row] = await db
       .select({ id: peopleWithRemoved.id })
@@ -460,9 +460,9 @@ describe("a diver's own activity trail", () => {
     const { db, shop } = ctx;
     const priya = await seededDiver(db, shop.id, "Priya Sharma");
 
-    const first = await pagedDiverActivity(db, shop.id, priya, { pageSize: 5 });
-    expect(first.rows).toHaveLength(5);
-    expect(first.total).toBeGreaterThan(5);
+    const first = await pagedDiverActivity(db, shop.id, priya, { pageSize: 3 });
+    expect(first.rows).toHaveLength(3);
+    expect(first.total).toBeGreaterThan(3);
     expect(first.page).toBe(1);
     const times = first.rows.map((row) => row.occurredAt.getTime());
     expect(times).toEqual([...times].sort((a, b) => b - a));
@@ -470,7 +470,7 @@ describe("a diver's own activity trail", () => {
     for (const row of first.rows) expect(Object.values(row.params)).toContain("Priya Sharma");
 
     // Page two is the next slice, not the same one again.
-    const second = await pagedDiverActivity(db, shop.id, priya, { page: 2, pageSize: 5 });
+    const second = await pagedDiverActivity(db, shop.id, priya, { page: 2, pageSize: 3 });
     expect(second.page).toBe(2);
     expect(second.rows.map((row) => row.id)).not.toEqual(first.rows.map((row) => row.id));
     expect(second.total).toBe(first.total);
@@ -480,7 +480,7 @@ describe("a diver's own activity trail", () => {
     const { db, shop } = ctx;
     const priya = await seededDiver(db, shop.id, "Priya Sharma");
 
-    const far = await pagedDiverActivity(db, shop.id, priya, { page: 99, pageSize: 5 });
+    const far = await pagedDiverActivity(db, shop.id, priya, { page: 99, pageSize: 3 });
     expect(far.page).toBe(far.pageCount);
     expect(far.rows.length).toBeGreaterThan(0);
   });
@@ -509,6 +509,10 @@ describe("a diver's own activity trail", () => {
         (row) => row.code === "note_added" && row.params.actor === actor.person.fullName,
       ),
     ).toBe(true);
+
+    const seated = await pagedDiverActivity(db, shop.id, rosterEntry.person.id);
+    const line = seated.rows.find((row) => row.bookingId === rosterEntry.booking.id);
+    expect(line).toMatchObject({ code: "note_added", subjectPersonId: null });
   });
 
   it("never reaches another shop's trail through the same person id", async () => {

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
-import { bookings, inboundMessages, people, trips } from "@/db/schema";
+import { bookings, inboundMessages, people, shops, trips } from "@/db/schema";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import {
   CONFIRMATION_WINDOW_MS,
@@ -72,8 +72,10 @@ async function shopForKeyword(db: AppDb, text: SmsKeywordText, now: Date): Promi
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
+        eq(shops.isDemo, false),
         eq(people.phone, text.phone),
         isNull(people.anonymizedAt),
         seatHeld,

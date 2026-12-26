@@ -9,6 +9,7 @@ import {
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
@@ -280,7 +281,9 @@ describe("OfflineManifestView — the counter", () => {
     expect(within(counter).queryByText(/Blocked/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     expect(screen.getByRole("button", { name: "Record Priya Shah aboard" })).toBeEnabled();
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });

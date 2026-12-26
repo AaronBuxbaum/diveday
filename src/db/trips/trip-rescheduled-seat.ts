@@ -8,7 +8,8 @@ import {
   recordNotificationDelivery,
   sendAndRecordNotification,
 } from "@/db/messages/notifications";
-import { isSmsOptedOut, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { isSmsOptedOut } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   bookings,
@@ -29,9 +30,9 @@ import {
   publicAppUrl,
   recipientLocale,
   rescheduledText,
+  type ShopTexts,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
@@ -42,14 +43,14 @@ export type SendRescheduleNoticesOptions = {
   smsProvider?: SmsProvider;
   whatsAppProviders?: Map<string, CourtesyProvider>;
   /** Origin for readiness links; defaults to the configured public app URL. */
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 type SeatChannels = {
   emailProvider: NotificationProvider;
-  smsProvider: SmsProvider;
+  smsProvider: ShopTexts;
   whatsApp: CourtesyProvider | null;
-  origin: string | null;
+  origin: string;
 };
 
 export async function seatChannels(
@@ -57,13 +58,14 @@ export async function seatChannels(
   shopId: string,
   options: SendRescheduleNoticesOptions,
 ): Promise<SeatChannels> {
+  const { appOrigin: origin = publicAppUrl() } = options;
   return {
     emailProvider: notificationProviderForDb(options.emailProvider),
-    smsProvider: stopListedSmsProvider(db, options.smsProvider ?? smsProviderFromEnvironment()),
+    smsProvider: textsFor(db, shopId, options.smsProvider),
     whatsApp:
       (options.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shopId]))).get(shopId) ??
       null,
-    origin: options.appOrigin === undefined ? publicAppUrl() : options.appOrigin,
+    origin,
   };
 }
 
@@ -239,18 +241,17 @@ async function tellSeatWithinFence(
   // checks here what the whole-departure path checks in a batch.
   const refusedText =
     !person.email && Boolean(phone) && !channels.whatsApp && (await isSmsOptedOut(db, phone ?? ""));
-  const capability =
-    channels.origin && !refusedText
-      ? await issueBookingCapability(db, {
-          shopId: shop.id,
-          bookingId: booking.id,
-          purpose: "readiness",
-          expectedPersonId: person.id,
-          expectedTripId: trip.id,
-          now,
-          delivered: true,
-        })
-      : null;
+  const capability = refusedText
+    ? null
+    : await issueBookingCapability(db, {
+        shopId: shop.id,
+        bookingId: booking.id,
+        purpose: "readiness",
+        expectedPersonId: person.id,
+        expectedTripId: trip.id,
+        now,
+        delivered: true,
+      });
   // The link is the booking's one live delivered link: a send
   // that did not go leaves it as it was, for the next send to carry.
   const settle = async (delivery: NotificationDelivery): Promise<"told" | "failed"> =>

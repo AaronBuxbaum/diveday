@@ -1,4 +1,4 @@
-import { at, DEMO_DAWN_BOAT } from "./clock";
+import { at, demoDawnSailing } from "./clock";
 
 /** The returned demo departure that gives Close-Out a finished local-day dive. */
 export const DEMO_COMPLETED_TRIP_TITLE = "Dawn Two-Tank — Molasses Reef";
@@ -44,11 +44,7 @@ function firstTenDaysTripDefs(draw: Draw, drawBoarded: Draw): ExtraTripDef[] {
     {
       title: DEMO_COMPLETED_TRIP_TITLE,
       description: "A first-light boat, back at the dock before the regular morning run.",
-      // This is deliberately on the shop's local day, not yesterday in UTC: the
-      // close-out should show a real completed departure while the demo clock is
-      // at its stable 09:30 local baseline.
-      startsAt: at(0, DEMO_DAWN_BOAT.sails.hour, DEMO_DAWN_BOAT.sails.minute),
-      endsAt: at(0, DEMO_DAWN_BOAT.docks.hour, DEMO_DAWN_BOAT.docks.minute),
+      ...demoDawnSailing(),
       capacity: 12,
       siteName: "Molasses Reef",
       completedDemo: true,

@@ -102,6 +102,7 @@ export function CertificationsGroup({
   status,
   gap,
   canAssist = false,
+  keptScope,
 }: {
   diver: DiverProfile;
   shop: Shop;
@@ -115,6 +116,7 @@ export function CertificationsGroup({
   gap: DiverStatusRow | undefined;
   /** Assists are available for this shop (the add-a-card photo read). */
   canAssist?: boolean;
+  keptScope: string;
 }) {
   // A refused card *number* belongs on the box it names, not in the group's
   // action row — and emphatically not opening the add-a-card form, which is a
@@ -231,6 +233,7 @@ export function CertificationsGroup({
             personId={personId}
             groupStatus={groupStatus}
             canAssist={canAssist}
+            keptScope={keptScope}
           />
         </InsetGroup>
       </DiverFileGroupDisclosure>

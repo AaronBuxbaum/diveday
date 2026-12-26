@@ -24,6 +24,7 @@ export function readBesideManifest(input: {
   cancelled: boolean;
   scheduleDays: Parameters<typeof diversTabState>[0]["meetingWindows"];
   mayRetireRefusal: Parameters<typeof tripRosterActions>[0]["mayRetireRefusal"];
+  mayCertifyStudent: boolean;
   notice: string | undefined;
   bid: string | undefined;
   diverq: string | undefined;
@@ -59,6 +60,7 @@ export function readBesideManifest(input: {
       locale,
       now,
       mayRetireRefusal: input.mayRetireRefusal,
+      mayCertifyStudent: input.mayCertifyStudent,
     }),
     paymentAsks(db, { shopId: shop.id, tripId, notice, bookingId: bid, params: rest }),
     input.reading.boat(trip.boatId),

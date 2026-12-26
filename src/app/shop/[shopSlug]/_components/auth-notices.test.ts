@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sayWords } from "@/i18n/shared-sentences";
-import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { counterLimitWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { NOTICE_KEYS as DIVER_NOTICE_KEYS } from "@/lib/people/diver-notices";
 import {
@@ -8,7 +7,9 @@ import {
   type LandedRefusalNotice,
   TODAY_REFUSAL_NOTICES,
 } from "@/lib/platform/staff-notices";
+import { ORDERS_INDEX_NOTICES } from "../orders/_lib/orders-index-notices";
 import { NOTICES as ORDER_DETAIL_NOTICES } from "../orders/[id]/order-detail-keys";
+import { PULSE_NOTICES } from "../reviews/_components/review-page-copy";
 import { BLOWOUT_NOTICES } from "../trips/[id]/_components/blowout/BlowoutPageBody";
 import { TRIP_NOTICE_KEYS } from "../trips/[id]/_components/trip-notice-resolution";
 import { AUTH_NOTICES } from "./auth-notices";
@@ -36,11 +37,24 @@ describe("the refusals that land on Today", () => {
   }
 });
 
-const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key?: StaffMessageKey }>> = {
+const LANDED_ON: Record<LandedRefusalNotice, Record<string, Partial<StaffWords>>> = {
   "not-authorized": TRIP_NOTICE_KEYS,
   "dispute-not-authorized": ORDER_DETAIL_NOTICES,
   "refund-not-authorized": BLOWOUT_NOTICES,
+  "void-failed": ORDER_DETAIL_NOTICES,
+  "not-authorized-refund": ORDERS_INDEX_NOTICES,
   "not-authorized-merge": DIVER_NOTICE_KEYS,
+  "not-authorized-delete": DIVER_NOTICE_KEYS,
+  "not-authorized-erase": DIVER_NOTICE_KEYS,
+  "not-authorized-guardian-email": DIVER_NOTICE_KEYS,
+  "not-authorized-fit": DIVER_NOTICE_KEYS,
+  "pulse-not-authorized": PULSE_NOTICES,
+  "bill-not-authorized": { "bill-not-authorized": counterLimitWords("bill") },
+  "earlier-not-owner": { "earlier-not-owner": { key: "integrations.notice.earlier-not-owner" } },
+  "void-not-authorized": ORDER_DETAIL_NOTICES,
+  "local-order-invalid": ORDERS_INDEX_NOTICES,
+  "drill-invalid": { "drill-invalid": { key: "incidents.safety.drills.invalid" } },
+  "drysuit-experience-not-authorized": DIVER_NOTICE_KEYS,
 };
 
 describe("the refusals that name a landing", () => {
@@ -51,7 +65,7 @@ describe("the refusals that name a landing", () => {
       for (const code of LANDED_REFUSAL_NOTICES) {
         const entry = LANDED_ON[code][code];
         expect([code, entry === undefined]).toEqual([code, false]);
-        const words = entry?.key ? t(entry.key) : "";
+        const words = entry?.key ? t(entry.key, entry.values) : "";
         expect([code, locale, words.length > 10, words === entry?.key]).toEqual([
           code,
           locale,

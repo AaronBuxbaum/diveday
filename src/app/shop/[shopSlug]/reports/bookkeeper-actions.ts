@@ -21,6 +21,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
+import { BOOKKEEPER_GATES } from "../settings/action-gates";
 
 /** What the form says after a save; the words are the component's. */
 export type BookkeeperFormState = {
@@ -31,7 +32,7 @@ export type BookkeeperFormState = {
     | "invalid"
     /** A confirm link went to the address; nothing is sent until it is used. */
     | "confirmation-sent"
-    /** Saved, but the link could not go now (rate limit, no origin, a failed send). */
+    /** Saved, but the link could not go now (rate limit, a failed send). */
     | "confirmation-not-sent";
 };
 
@@ -39,7 +40,7 @@ type SurfaceShop = ActionShop;
 
 /** **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). */
 export const saveBookkeeperAction = defineAnswer({
-  gate: [{ allow: "exportShopData", refusal: { notice: "reports-not-authorized" } }],
+  gate: BOOKKEEPER_GATES,
   takes: "state",
   input: z.object({ email: text() }),
   run: async (ctx, { email: raw }): Promise<BookkeeperFormState> => {
@@ -106,7 +107,6 @@ async function sendBookkeeperConfirmation(
   now: Date,
 ): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   const [byShop, byRecipient] = await Promise.all([
     checkRateLimit(
       rateLimitKey("bookkeeper-confirmation", "shop", shop.id),

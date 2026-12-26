@@ -69,6 +69,7 @@ export {
   countCrewDeparturesNotHome,
   getTripCrewAssignments,
   getTripCrewAssignmentsByTrip,
+  listCrewableStaff,
   listStaff,
   type StaffPerson,
   tripCrewByTrip,

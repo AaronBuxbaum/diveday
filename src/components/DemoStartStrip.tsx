@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
-import { useHydrated } from "@/components/use-hydrated";
+import { TapButton } from "@/components/ui/TapButton";
 import type { DiverMessages } from "@/i18n/messages";
 
 /**
@@ -36,7 +36,6 @@ export function DemoStartStrip({
   onDismiss: () => void;
 }) {
   const [dismissed, setDismissed] = useState(false);
-  const hydrated = useHydrated();
   if (dismissed || dismissedOnShop) return null;
   return (
     <section
@@ -46,10 +45,8 @@ export function DemoStartStrip({
     >
       <div className="flex items-center justify-between gap-1 sm:gap-3">
         <h2 className={EYEBROW_CLASS}>{copy.startTitle}</h2>
-        <button
-          type="button"
+        <TapButton
           aria-label={copy.dismissStarts}
-          disabled={!hydrated}
           className={buttonClass({ variant: "ghost", size: "icon-sm" })}
           onClick={() => {
             setDismissed(true);
@@ -57,14 +54,13 @@ export function DemoStartStrip({
           }}
         >
           <DiveDayIcon name="close" className="size-4" />
-        </button>
+        </TapButton>
       </div>
       <div className="mt-1 flex flex-wrap gap-2">
         {choices.map((choice) => (
-          <button
+          <TapButton
             key={choice.id}
-            type="button"
-            disabled={pending || !hydrated}
+            disabled={pending}
             className={buttonClass({
               variant: "secondary",
               size: "sm",
@@ -74,7 +70,7 @@ export function DemoStartStrip({
           >
             {choice.label}
             <DiveDayIcon name="arrow-right" className="size-3.5 text-primary" />
-          </button>
+          </TapButton>
         ))}
       </div>
     </section>

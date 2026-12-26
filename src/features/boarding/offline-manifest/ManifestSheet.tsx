@@ -4,6 +4,7 @@ import { BoatSafetyNotices } from "@/components/BoatSafetyNotices";
 import { AutoPrint } from "@/components/paper/AutoPrint";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { useInterval } from "@/components/use-interval";
 import { useWindowEvent } from "@/components/use-window-event";
@@ -261,7 +262,7 @@ export function OfflineManifestSheet({
 }: {
   view: OfflineTripView;
   controls: SheetControls;
-  origin: string | null;
+  origin: string;
   onBack: () => void;
 }) {
   const { t, locale } = controls;
@@ -290,15 +291,10 @@ export function OfflineManifestSheet({
     <main className="w-full flex-1 bg-background">
       <AutoPrint />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className={buttonClass({ variant: "ghost", size: "sm" })}
-        >
+        <TapButton onClick={onBack} className={buttonClass({ variant: "ghost", size: "sm" })}>
           {t("shared.offlineManifest.sheet.back")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => {
             if (expired()) onBack();
             else window.print();
@@ -306,7 +302,7 @@ export function OfflineManifestSheet({
           className={buttonClass({ variant: "secondary" })}
         >
           {t("shared.offlineManifest.sheet.print")}
-        </button>
+        </TapButton>
       </div>
       <div className="paper-sheet-frame">
         <div>

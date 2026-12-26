@@ -15,6 +15,7 @@ export function OrderMoreMenu({
   shopSlug,
   orderId,
   canDisputeSheet,
+  canVoid,
   stripeOpen,
   demo,
 }: {
@@ -22,7 +23,8 @@ export function OrderMoreMenu({
   shopSlug: string;
   orderId: string;
   canDisputeSheet: boolean;
-  /** An open Stripe invoice: the one state with Refresh and Void. */
+  canVoid: boolean;
+  /** An open Stripe invoice: the one state with Refresh, and Void for whoever may void it. */
   stripeOpen: boolean;
   demo: boolean;
 }) {
@@ -45,9 +47,11 @@ export function OrderMoreMenu({
             <button type="button" disabled className={menuRowClass("quiet", { gutter: false })}>
               {t("orders.detail.refreshStatus")}
             </button>
-            <button type="button" disabled className={menuRowClass("danger", { gutter: false })}>
-              {t("orders.detail.voidOrder")}
-            </button>
+            {canVoid ? (
+              <button type="button" disabled className={menuRowClass("danger", { gutter: false })}>
+                {t("orders.detail.voidOrder")}
+              </button>
+            ) : null}
             <p className="px-3 py-2 text-xs text-muted">{t("orders.detail.demoActionHint")}</p>
           </>
         ) : (
@@ -61,18 +65,20 @@ export function OrderMoreMenu({
                 {t("orders.detail.refreshStatus")}
               </SubmitButton>
             </form>
-            <form action={voidAction}>
-              <input type="hidden" name="orderId" value={orderId} />
-              <SubmitButton
-                pendingLabel={t("orders.detail.voiding")}
-                // One row under Refresh in a menu: a void cannot be taken
-                // back, so it asks first, as the inbox's Delete does.
-                confirmMessage={t("orders.detail.voidConfirm")}
-                className={menuRowClass("danger", { gutter: false })}
-              >
-                {t("orders.detail.voidOrder")}
-              </SubmitButton>
-            </form>
+            {canVoid ? (
+              <form action={voidAction}>
+                <input type="hidden" name="orderId" value={orderId} />
+                <SubmitButton
+                  pendingLabel={t("orders.detail.voiding")}
+                  // One row under Refresh in a menu: a void cannot be taken
+                  // back, so it asks first, as the inbox's Delete does.
+                  confirmMessage={t("orders.detail.voidConfirm")}
+                  className={menuRowClass("danger", { gutter: false })}
+                >
+                  {t("orders.detail.voidOrder")}
+                </SubmitButton>
+              </form>
+            ) : null}
           </>
         )
       ) : null}

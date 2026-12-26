@@ -16,8 +16,7 @@ const fileCtx = fileScopedShopContext();
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
-import { instance } from "@/test/narrow";
-import { insertPerson } from "@/test/rows";
+import { insertPerson, insertStaff } from "@/test/rows";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
@@ -219,16 +218,13 @@ describe("holdSendAction wait-list invite", () => {
   for (const role of ALL_ROLES) {
     const allowed = KIND_AUDIENCE.seat_wanted.includes(role);
     it(`${allowed ? "does not refuse" : "refuses"} a ${role}`, async () => {
-      const { db, shop, owner, captain, seat } = await context();
-      // The live roles are the database's: an owner for the roles the audience
-      // admits, a captain (not in it) for the rest.
-      const person = allowed ? owner : captain;
-      await signInAsPerson(person.personId, { claims: { roles: [role] } });
+      const { db, shop, seat } = await context();
+      const person = await insertStaff(db, shop.id, [role]);
+      await signInAsPerson(person.id, { claims: { roles: [role] } });
       const attempt = holdSendAction(waitlistForm(seat.tripId));
       if (allowed) {
-        await attempt.catch((error: unknown) => {
-          expect(instance(error, Error).message).not.toBe("not_authorized");
-        });
+        const ticket = await attempt;
+        expect((await heldRows(db, { shopId: shop.id })).map((row) => row.id)).toEqual([ticket.id]);
       } else {
         await expect(attempt).rejects.toThrow(
           role === "diver" ? "REDIRECT:/sign-in" : "not_authorized",
@@ -391,6 +387,38 @@ describe("undo and early release", () => {
     await signIn(captain);
     await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
     expect(await heldRows(db, { shopId: shop.id })).toHaveLength(1);
+  });
+});
+
+describe("a seat offer's own gates", () => {
+  async function heldOffer(discounted: boolean) {
+    const ctx = await context();
+    await signIn(ctx.owner);
+    const form = dealForm(ctx.seat.tripId, ctx.owner.personId);
+    if (!discounted) form.delete("discountPercent");
+    const ticket = await holdSendAction(form);
+    return { ...ctx, form, ticket };
+  }
+
+  async function asDesk(db: AppDb, shopId: string) {
+    await signInAsPerson((await insertStaff(db, shopId, ["desk"])).id);
+  }
+
+  it("keeps a discount from the desk, which may offer an ordinary seat", async () => {
+    const { db, shop, form, ticket } = await heldOffer(true);
+    await asDesk(db, shop.id);
+    await expect(holdSendAction(form)).rejects.toThrow("not_authorized");
+    await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    await expect(releaseHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    expect(await heldRows(db, { shopId: shop.id })).toHaveLength(1);
+  });
+
+  it("lets the desk take back an ordinary offer, and not a captain", async () => {
+    const { db, shop, captain, ticket } = await heldOffer(false);
+    await signIn(captain);
+    await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    await asDesk(db, shop.id);
+    expect(await undoHeldSendAction(ticket.id)).toBe(true);
   });
 });
 

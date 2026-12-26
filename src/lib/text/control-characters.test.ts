@@ -53,14 +53,16 @@ describe("shared control-character patterns", () => {
   });
 
   it("matches every code point alike over the whole BMP", () => {
-    for (const name of Object.keys(SHARED)) {
+    const differences = Object.keys(SHARED).flatMap((name) => {
       for (let code = 0; code <= 0xffff; code++) {
         const text = ch(code);
         if (text.replace(SHARED[name], "#") !== text.replace(ORIGINALS[name], "#")) {
-          throw new Error(`${name} differs at U+${code.toString(16)}`);
+          return [`${name} differs at U+${code.toString(16)}`];
         }
       }
-    }
+      return [];
+    });
+    expect(differences).toEqual([]);
   });
 
   it("tests whole strings the way the call sites do", () => {

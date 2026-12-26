@@ -91,5 +91,10 @@ describe("cards refuse a verdict with no evidence behind it", () => {
         agency_check_verdict = 'namesake', agency_check_verdict_at = now(),
         agency_check_verdict_by_person_id = ${card.reviewer} where id = ${card.id}`,
     );
+
+    const { rows } = await ctx.db.execute<{ deletion_kind: string; agency_check_verdict: string }>(
+      sql`select deletion_kind, agency_check_verdict from cards where id = ${card.id}`,
+    );
+    expect(rows).toEqual([{ deletion_kind: "system", agency_check_verdict: "namesake" }]);
   });
 });

@@ -143,7 +143,7 @@ export async function sendBackOnNotices(
   const outcome: BackOnNoticeOutcome = { told: 0, failed: 0 };
   const origin = publicAppUrl();
   const departure = await untoldDeparture(db, shopId, payload.tripId);
-  if (!origin || !departure) return outcome;
+  if (!departure) return outcome;
   const { trip, shop } = departure;
   const backOnAt = new Date(payload.backOnAt);
   const claimed = await db

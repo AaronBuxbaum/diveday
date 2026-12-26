@@ -18,7 +18,7 @@ import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { currencySymbol, minorToMajor } from "@/lib/money/money";
-import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
+import { ORDER_STATUS_TABLE, orderHoldsMoney } from "@/lib/money/order-status";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -87,7 +87,7 @@ export async function OrderDetailPageBody({
   const canOfferRefund =
     canRefund &&
     counterCollection === null &&
-    (order.order.status === "paid" || order.order.status === "partly_refunded") &&
+    orderHoldsMoney(order.order.status) &&
     order.order.amountPaidCents > 0;
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
@@ -126,6 +126,7 @@ export async function OrderDetailPageBody({
               shopSlug={shopSlug}
               orderId={order.order.id}
               canDisputeSheet={canDisputeSheet}
+              canVoid={page.can.manageOrders}
               stripeOpen={stripeOpen}
               demo={demo}
             />
@@ -212,7 +213,7 @@ export async function OrderDetailPageBody({
         />
 
         <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={LOCAL_RECEIPT_WORDS}>
-          <LocalOrderControls order={order.order} canManage={page.can.localManage} t={t} />
+          <LocalOrderControls order={order.order} canManage={page.can.manageOrders} t={t} />
         </StaffIntlProvider>
         <RecordedPurchaseRefund
           order={order.order}

@@ -1,0 +1,14 @@
+// @rule surfaces
+language js
+
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $button where {
+  $button <: r"(?s)<button\b.*",
+  $button <: contains JsxAttribute() as $handler where { $handler <: r"(?s)onClick\s*=.*" },
+  not $button <: contains JsxAttribute() as $type where {
+    $type <: r"(?s)type\s*=\s*\{?\s*[\"'`]submit[\"'`]\s*\}?"
+  },
+  register_diagnostic(span=$button, message="rawTap: a raw <button onClick> is in the server's page before its code arrives, looks ready, and drops the tap. Draw TapButton (@/components/ui/TapButton), which is dimmed until the tap can land and live from the first paint when it is mounted later. A submit button is left alone, because its form posts without the code.", severity="error")
+}

@@ -1,3 +1,5 @@
+import { TapButton } from "@/components/ui/TapButton";
+
 /**
  * The control that opens the palette. `bar` is the shell's own, a field from
  * `sm` and an icon below it; `field` is the same palette as a full-width field
@@ -18,8 +20,7 @@ export function PaletteTrigger({
   hydrated: boolean;
 }) {
   return variant === "field" ? (
-    <button
-      type="button"
+    <TapButton
       onClick={onOpen}
       aria-keyshortcuts="Meta+K Control+K"
       aria-label={search}
@@ -43,10 +44,9 @@ export function PaletteTrigger({
       <kbd className="hidden rounded border border-border bg-surface-sunken px-1.5 text-xs font-semibold text-muted sm:inline">
         ⌘K
       </kbd>
-    </button>
+    </TapButton>
   ) : (
-    <button
-      type="button"
+    <TapButton
       onClick={onOpen}
       aria-keyshortcuts="Meta+K Control+K"
       aria-label={search}
@@ -91,6 +91,6 @@ export function PaletteTrigger({
       <kbd className="hidden rounded border border-border bg-surface-sunken px-1.5 text-xs font-semibold text-muted sm:inline">
         ⌘K
       </kbd>
-    </button>
+    </TapButton>
   );
 }

@@ -19,7 +19,6 @@ export const GET = staffShopRoute({
     // Every link in the email is built from the configured origin, never the request's: a Host-header
     // origin is how a link gets pointed at someone else's server.
     const origin = publicAppUrl();
-    if (!origin) return new Response(null, { status: 503 });
     const preview = await previewWeeklyDigest(db, {
       shop,
       personId: session.user.personId,

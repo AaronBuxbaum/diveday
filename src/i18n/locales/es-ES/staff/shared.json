@@ -83,7 +83,6 @@
     "reasonTestRecipient": "{count, plural, one {Esta dirección de prueba no puede recibir correo.} other {# direcciones de prueba no pueden recibir correo.}}",
     "reasonUnconfigured": "DiveDay todavía no puede enviar correo desde esta instalación.",
     "reasonTextUnconfigured": "DiveDay todavía no puede enviar mensajes desde esta instalación.",
-    "reasonNoAppOrigin": "Esta instalación no tiene una dirección web pública configurada, así que no se puede crear un enlace.",
     "sent": "Exención enviada a {names}",
     "alreadyDone": "{count, plural, one {{names} ya tiene una exención firmada, así que no se reenvió nada.} other {{names} ya tienen una exención firmada, así que no se reenvió nada.}}",
     "errors": "No se pudo enviar a {names}. Revisa la reserva en el listado.",
@@ -547,6 +546,11 @@
       "expired": "Caducada en este teléfono · {time}",
       "notSaved": "Aún no está en este teléfono"
     }
+  },
+  "pullToRefresh": {
+    "pulling": "Desliza hacia abajo para sincronizar…",
+    "release": "Suelta para sincronizar",
+    "refreshing": "Sincronizando…"
   },
   "haptics": {
     "toggleLabel": "Vibrar en cada toque"

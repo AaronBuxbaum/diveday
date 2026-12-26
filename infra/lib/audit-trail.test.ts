@@ -37,13 +37,15 @@ function auditBucket(template: Template) {
 describe("account audit trail", () => {
   it("is one trail covering every region and the global services", () => {
     const template = main();
-    template.resourceCountIs("AWS::CloudTrail::Trail", 1);
-    template.hasResourceProperties("AWS::CloudTrail::Trail", {
-      IsMultiRegionTrail: true,
-      IncludeGlobalServiceEvents: true,
-      IsLogging: true,
-      EnableLogFileValidation: true,
-    });
+    expect(() => {
+      template.resourceCountIs("AWS::CloudTrail::Trail", 1);
+      template.hasResourceProperties("AWS::CloudTrail::Trail", {
+        IsMultiRegionTrail: true,
+        IncludeGlobalServiceEvents: true,
+        IsLogging: true,
+        EnableLogFileValidation: true,
+      });
+    }).not.toThrow();
   });
 
   it("records read and write management events, and nothing billed beyond them", () => {
@@ -134,16 +136,18 @@ describe("inbound mail bucket", () => {
     const template = Template.fromStack(
       new EmailStack(app, "DiveDayEmail", { env: { account, region: SES_REGION } }),
     );
-    template.hasResourceProperties("AWS::S3::Bucket", {
-      BucketName: "diveday-inbound-mail",
-      LifecycleConfiguration: {
-        Rules: Match.arrayWith([
-          Match.objectLike({
-            Id: "expire-inbound-mail",
-            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 },
-          }),
-        ]),
-      },
-    });
+    expect(() => {
+      template.hasResourceProperties("AWS::S3::Bucket", {
+        BucketName: "diveday-inbound-mail",
+        LifecycleConfiguration: {
+          Rules: Match.arrayWith([
+            Match.objectLike({
+              Id: "expire-inbound-mail",
+              AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 },
+            }),
+          ]),
+        },
+      });
+    }).not.toThrow();
   });
 });

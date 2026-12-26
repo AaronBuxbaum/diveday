@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { requestElearningPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
@@ -102,8 +103,7 @@ export function ElearningCheck({
       ) : null}
       {materialsDone ? null : (
         <div className="mt-2">
-          <button
-            type="button"
+          <TapButton
             onClick={check}
             disabled={busy}
             aria-busy={busy}
@@ -117,7 +117,7 @@ export function ElearningCheck({
             {busy
               ? t("trips.roster.elearningCheck.checking")
               : t("trips.roster.elearningCheck.check")}
-          </button>
+          </TapButton>
           {outcome ? (
             <span className="mt-1 block">
               <FormStatus tone={result && !result.ok ? "danger" : "warning"}>{outcome}</FormStatus>

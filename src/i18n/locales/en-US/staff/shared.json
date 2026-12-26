@@ -83,7 +83,6 @@
     "reasonTestRecipient": "{count, plural, one {This test email address can’t receive mail.} other {# test email addresses can’t receive mail.}}",
     "reasonUnconfigured": "DiveDay can’t send email from this deployment yet.",
     "reasonTextUnconfigured": "DiveDay can’t send texts from this deployment yet.",
-    "reasonNoAppOrigin": "This deployment has no public web address set, so a link can’t be built.",
     "sent": "Waiver sent to {names}",
     "alreadyDone": "{count, plural, one {{names} already has a signed waiver, so nothing was reissued.} other {{names} already have a signed waiver, so nothing was reissued.}}",
     "errors": "Couldn’t send to {names}. Open the divers to check the booking.",
@@ -547,6 +546,11 @@
       "expired": "Expired on this phone · {time}",
       "notSaved": "Not on this phone yet"
     }
+  },
+  "pullToRefresh": {
+    "pulling": "Pull down to sync…",
+    "release": "Release to sync",
+    "refreshing": "Syncing…"
   },
   "haptics": {
     "toggleLabel": "Buzz on each tap"

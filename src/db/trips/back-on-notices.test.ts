@@ -12,7 +12,7 @@ import { setBookingPayment } from "@/test/seat-payment";
 import { backOnOffer, holdBackOnNotice, sendBackOnNotices } from "./back-on-notices";
 import { createTrip, reinstateTrip, setTripStatus } from "./trips";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const HOUR = 60 * 60 * 1000;
 
 beforeEach(() => {

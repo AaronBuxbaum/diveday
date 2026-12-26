@@ -79,7 +79,7 @@ export function seatShare(cents: SQL): SQL<number> {
 const checkoutPaidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.checkoutId} = ${fareCheckouts.id})`;
 
 export function handedBackSince(paidBy: SQL): SQL {
-  return sql`exists (select 1 from booking_payment_events returned where returned.shop_id = ${bookings.shopId} and returned.booking_id = ${bookings.id} and returned.source_kind = 'decision' and returned.status = 'refunded' and exists (select 1 from booking_payment_events before where before.shop_id = returned.shop_id and before.booking_id = returned.booking_id and before.seq < returned.seq and ${paidBy} in (before.checkout_id, before.order_id)) and not exists (select 1 from booking_payment_events later where later.shop_id = returned.shop_id and later.booking_id = returned.booking_id and later.seq > returned.seq and ${paidBy} in (later.checkout_id, later.order_id)))`;
+  return sql`exists (select 1 from booking_payment_events returned where returned.shop_id = ${bookings.shopId} and returned.booking_id = ${bookings.id} and ((returned.source_kind = 'decision' and returned.status = 'refunded') or (returned.amount_cents = 0 and returned.occurred_at <= ${bookings.rebookedAt})) and exists (select 1 from booking_payment_events before where before.shop_id = returned.shop_id and before.booking_id = returned.booking_id and before.seq < returned.seq and ${paidBy} in (before.checkout_id, before.order_id)) and not exists (select 1 from booking_payment_events later where later.shop_id = returned.shop_id and later.booking_id = returned.booking_id and later.seq > returned.seq and ${paidBy} in (later.checkout_id, later.order_id)))`;
 }
 
 export const fareTakenByCheckouts = (landingSessionId?: string | null) =>
@@ -90,7 +90,7 @@ const seatShareNotAllReturned = sql`(${checkoutBookingsOfEitherPurpose.refundedT
 const chargeNotAllReturned = sql`(${fareCheckouts.refundedCents} = 0 or ${fareCheckouts.refundedCents} < ${checkoutChargedCents})`;
 
 export const checkoutHoldsMoneyForSeat =
-  sql`exists (select 1 from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and ${chargeNotAllReturned} and ${seatShareNotAllReturned})`.mapWith(
+  sql`exists (select 1 from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and ${chargeNotAllReturned} and ${seatShareNotAllReturned} and not ${handedBackSince(sql`${fareCheckouts.id}`)})`.mapWith(
     asBoolean,
   );
 

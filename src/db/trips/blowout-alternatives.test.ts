@@ -97,9 +97,15 @@ describe("staff-selected non-boat recovery offers", () => {
 
   it("retains the first call's preference while resuming pending messages with changed input", async () => {
     const { db, shore, pool, input } = await setup();
-    vi.stubEnv("APP_HOST", "");
-    await callTripBlowout(db, { ...input, preferredAlternativeTripIds: [shore.id] });
-    vi.stubEnv("APP_HOST", "https://diveday.example");
+    await callTripBlowout(db, {
+      ...input,
+      preferredAlternativeTripIds: [shore.id],
+      provider: fakeEmail().provider,
+    });
+    await db
+      .update(tripBlowoutDivers)
+      .set({ messageStatus: "pending" })
+      .where(eq(tripBlowoutDivers.shopId, input.shopId));
     const email = fakeEmail();
     expect(
       await callTripBlowout(db, {
@@ -278,9 +284,9 @@ describe("staff-selected non-boat recovery offers", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() + 5 * HOUR) })
       .where(eq(tripsWithDeleted.id, shore.id));
-    vi.stubEnv("APP_HOST", "");
     await callDayBlowout(db, {
       ...input,
+      provider: fakeEmail({ status: "failed", retryable: false }).provider,
       tripIds: [input.tripId, shore.id],
       preferredAlternativeTripIds: [pool.id],
     });
@@ -288,7 +294,6 @@ describe("staff-selected non-boat recovery offers", () => {
       .update(tripsWithDeleted)
       .set({ status: "scheduled", cancelledAt: null })
       .where(eq(tripsWithDeleted.id, shore.id));
-    vi.stubEnv("APP_HOST", "https://diveday.example");
     const email = fakeEmail();
     await resumeTripBlowout(db, { ...input, provider: email.provider });
     expect(messages(email.sent)[0].alternatives.some((offer) => offer.title === shore.title)).toBe(

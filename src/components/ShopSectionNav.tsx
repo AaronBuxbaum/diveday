@@ -17,6 +17,7 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { Badge } from "@/components/ui/badge";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
+import { TapButton } from "@/components/ui/TapButton";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -447,8 +448,7 @@ function MoreMenu({
   const { mounted, closing } = useExitAnimation(open, motionMs("base"));
   return (
     <div ref={rootRef} className="relative flex min-w-max flex-1 basis-0">
-      <button
-        type="button"
+      <TapButton
         ref={triggerRef}
         onClick={() => setOpen((shown) => !shown)}
         aria-expanded={open}
@@ -462,7 +462,7 @@ function MoreMenu({
           <DiveDayIcon name="more" className="size-6" />
           <span>{copy.more}</span>
         </span>
-      </button>
+      </TapButton>
       {mounted ? (
         <ul
           className={`absolute end-2 bottom-full mb-2 min-w-48 ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}

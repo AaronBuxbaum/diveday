@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { formatMoneyCents } from "@/lib/time/format";
 import { tripCreditAction } from "../trip-credit-actions";
@@ -84,8 +85,7 @@ export function TripCreditForms({
       </FormStatus>
       {canGrant ? (
         grantComplete ? (
-          <button
-            type="button"
+          <TapButton
             className={buttonClass({ variant: "secondary" })}
             onClick={() => {
               setGrantId(crypto.randomUUID());
@@ -93,7 +93,7 @@ export function TripCreditForms({
             }}
           >
             {t("divers.tripCredit.more")}
-          </button>
+          </TapButton>
         ) : (
           <form key={grantId} action={action} className="space-y-3">
             {scope(grantId, "grant")}

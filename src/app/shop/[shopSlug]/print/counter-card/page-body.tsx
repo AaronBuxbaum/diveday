@@ -26,7 +26,7 @@ export async function CounterCardPageBody({
   if (!shop.selfRegistrationEnabled) redirect(shopPath(shopSlug, "settings"));
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  const registerUrl = `${publicAppUrl() ?? ""}${publicShopRegisterPath(shopSlug)}`;
+  const registerUrl = `${publicAppUrl()}${publicShopRegisterPath(shopSlug)}`;
 
   return (
     <SheetDocument

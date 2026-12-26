@@ -47,7 +47,6 @@ describe("the week-out reminder switch", () => {
       now: new Date(reef.startsAt.getTime() - 100 * HOUR),
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     expect(
       email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId).map((n) => n.kind),
@@ -72,7 +71,6 @@ describe("the week-out reminder switch", () => {
     const opts = {
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     };
     const mine = () =>
       email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId).map((n) => n.kind);
@@ -97,7 +95,6 @@ describe("the week-out reminder switch", () => {
       now: new Date(reef.startsAt.getTime() - 100 * HOUR),
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     expect(
       email.sent.filter((n) => "bookingId" in n && n.bookingId === bookingId).map((n) => n.kind),

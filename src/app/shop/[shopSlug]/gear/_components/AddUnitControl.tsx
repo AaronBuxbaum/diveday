@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/ui/layer";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 
 /** The one add door and sheet, composed at whichever register location is active. */
@@ -23,8 +24,7 @@ export function AddUnitControl({
 
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         className={className}
         onClick={() => setOpen(true)}
         // Publish readiness for browser journeys; before hydration the painted
@@ -32,7 +32,7 @@ export function AddUnitControl({
         data-hydrated={hydrated ? "true" : undefined}
       >
         {title}
-      </button>
+      </TapButton>
       <Dialog open={open} onClose={() => setOpen(false)} title={title} className="max-w-xl">
         <div id="add-unit">{children}</div>
       </Dialog>

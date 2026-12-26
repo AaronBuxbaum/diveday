@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { Field, textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { diveHeading, RecordDetails } from "./ComputerRecord";
@@ -28,22 +29,20 @@ export function HistoryLedger({
         </h2>
         {canExport && history.length > 0 ? (
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
+            <TapButton
               onClick={() => download("json")}
               disabled={pending}
               className={buttonClass({ variant: "secondary" })}
             >
               {t("computerDives.export")}
-            </button>
-            <button
-              type="button"
+            </TapButton>
+            <TapButton
               onClick={() => download("csv")}
               disabled={pending}
               className={buttonClass({ variant: "secondary" })}
             >
               {t("computerDives.exportCsv")}
-            </button>
+            </TapButton>
           </div>
         ) : null}
       </div>
@@ -91,14 +90,13 @@ export function HistoryLedger({
                   >
                     {t("computerDives.save")}
                   </button>
-                  <button
-                    type="button"
+                  <TapButton
                     onClick={() => mutate(dive, dive.deletedAt ? "restore" : "delete")}
                     disabled={pending}
                     className={buttonClass({ variant: "secondary" })}
                   >
                     {dive.deletedAt ? t("computerDives.restore") : t("computerDives.delete")}
-                  </button>
+                  </TapButton>
                 </div>
               </form>
             </div>

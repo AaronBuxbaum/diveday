@@ -6,6 +6,7 @@ import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsent
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { suggestEmailTypo } from "@/lib/people/email-typo";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
@@ -256,13 +257,12 @@ function RememberedDiver({ name, onForget }: { name: string; onForget: () => voi
         name,
         strong: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
         button: (chunks) => (
-          <button
-            type="button"
+          <TapButton
             onClick={onForget}
             className="relative text-base font-medium text-primary before:absolute before:-inset-x-1 before:-inset-y-3 before:min-h-11 before:content-[''] hover:underline"
           >
             {chunks}
-          </button>
+          </TapButton>
         ),
       })}
     </p>
@@ -367,8 +367,7 @@ function EmailField({
       error={error}
       description={
         suggestion ? (
-          <button
-            type="button"
+          <TapButton
             onClick={() => onChange(suggestion)}
             className={buttonClass({
               variant: "link",
@@ -378,7 +377,7 @@ function EmailField({
             })}
           >
             {t("party.didYouMeanEmail", { email: suggestion })}
-          </button>
+          </TapButton>
         ) : undefined
       }
     >

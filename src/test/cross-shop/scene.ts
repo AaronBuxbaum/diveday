@@ -36,7 +36,7 @@ export function signedForCaller(signed: string, asked: SceneCall): SceneCall {
 }
 
 export function read<Args extends unknown[], Answer>(
-  fn: (db: AppDb, ...args: Args) => Promise<Answer>,
+  fn: (db: AppDb, ...args: Args) => Answer | Promise<Answer>,
   args: Args,
   seen: (answer: Answer) => unknown,
 ): SceneCall {

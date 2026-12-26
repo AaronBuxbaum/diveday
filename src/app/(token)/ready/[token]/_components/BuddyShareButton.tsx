@@ -2,6 +2,7 @@
 
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /**
@@ -73,14 +74,13 @@ export function BuddyShareButton({
     <>
       {/* The button's own name is the whole feedback, and it keeps focus after
           the tap — so no `aria-live` twin says the same three words again. */}
-      <button
-        type="button"
+      <TapButton
         onClick={share}
         aria-describedby={BUDDY_LINK_ID}
         className={buttonClass({ variant: "secondary", className: "mt-4" })}
       >
         {label}
-      </button>
+      </TapButton>
       {/* One element, two jobs. It is always the button's description, so a
           screen reader can learn what is about to be sent; and it becomes
           *visible* exactly when the clipboard refused, because that is the

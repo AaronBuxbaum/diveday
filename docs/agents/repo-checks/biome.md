@@ -2,6 +2,8 @@
 
 A guard that is one syntactic pattern is a rule in `pnpm lint`: a GritQL plugin in `scripts/lint-rules/<rule>.grit`, scoped and exempted by an `overrides` entry in `biome.json`, and tested through that real config by `scripts/lint-rules/<rule>.test.mjs` or `lint-rules.test.mjs` beside it. A rule reads the syntax tree, so a comment or a string that only *mentions* the call passes. `pnpm lint:rules` runs these rules alone.
 
+**These rules are most of a lint's time.** A pattern with no gate is tried at every node of every file. A rule about one name opens with `file(body=$file) where { $file <: r"(?s).*name.*", $file <: contains bubble … }`, so a file that never says the name costs one search (`bookingLinkDoor` went from 31 seconds to one). The gate must match every file the pattern could. It can cost more when most files say the name, so time both. `JsModule()` at the top of a rule matches nothing.
+
 The escape hatch is Biome's own, and its reason is required: `// biome-ignore lint/plugin/<rule>: <why>` on the line above. One with nothing after the rule name is itself an error, so the hatch cannot be taken silently. A file-wide exemption is a negated glob in the rule's `biome.json` override, with its reason in this section.
 
 **Three guards stay scripts**, because a GritQL rule sees one syntax node at a time and Biome's regex has no lookaround (issue #2359): the tokens and type-ramp rules of `check-styles` read comments and text across nodes, and `check-uuid-segments` judges a page by its directory path. Port a guard only when it refuses exactly the lines the script refuses. Revisit when Biome's plugins can read trivia and paths.
@@ -32,7 +34,7 @@ Refuses a static import of `@sentry/nextjs` that brings in a value (a namespace,
 
 ## seatStatus
 
-Refuses `ne(bookings.status, "cancelled")` under `src`, outside tests and `src/db/trips/trips-queries.ts`, which defines the two answers (issue #2758). The clause was typed by hand more than 200 times and reads as one thing while meaning two: the seats somebody still holds (`seatHeld`) or everyone not cancelled, a `no_show` included (`seatNotCancelled`). A reader names which.
+Refuses `ne(bookings.status, "cancelled")`, `not(eq(…))` of the same and either through a namespace (`schema.bookings.status`) under `src`, outside tests and `src/db/trips/trips-queries.ts`, which defines the two answers (issue #2758). The clause was typed by hand more than 200 times and reads as one thing while meaning two: the seats somebody still holds (`seatHeld`) or everyone not cancelled, a `no_show` included (`seatNotCancelled`). A reader names which.
 
 ## seatLock
 
@@ -82,7 +84,7 @@ Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)
 
 ## shopCurrencyWrite
 
-Refuses `.update(shops).set(…)` whose values name `currency`, anywhere under `src` but tests, test support and `src/features/shop-setup/shop-currency.ts`. `setShopCurrency` there is the one door: it locks the shop row and answers `money-exists` once the shop holds a payment, order, checkout, credit or collection, because every stored amount is in the currency it was taken in. The database holds the same line on its own: each money table keys `(shop_id, currency)` to the shop's `(id, currency)`, so a switch under money fails whoever writes it, and a money row written beside a racing switch fails instead of landing in the old currency. The rule keeps writers on the door that answers `money-exists` rather than meeting that key. Creating a shop (`insert(shops)`) names its first currency and is not a switch. A currency written through a variable patch is not seen; none is.
+Refuses `.update(shops).set(…)` whose values name `currency`, anywhere under `src` but tests, test support and `src/features/shop-setup/shop-currency.ts`. `setShopCurrency` there is the one door: it locks the shop row and answers `money-exists` once the shop holds a payment, order, checkout, credit or collection, because every stored amount is in the currency it was taken in. The database holds the same line on its own: each money table keys `(shop_id, currency)` to the shop's `(id, currency)`, so a switch under money fails whoever writes it, and a money row written beside a racing switch fails instead of landing in the old currency. The rule keeps writers on the door that answers `money-exists` rather than meeting that key. Creating a shop (`insert(shops)`) names its first currency and is not a switch. A patch held in a variable of the same file, or spread into the write, is read too; one that arrives as a parameter is held by its type. The table may not take a second name (`shops as …`, `const … = shops`).
 
 ## uniqueViolation
 
@@ -94,15 +96,15 @@ Refuses, anywhere under `src` outside tests, a `domain` property (any case, quot
 
 ## buddyTeamWrite
 
-Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEvents` under `src` outside `src/db/boarding/buddy-teams.ts`, the seeds and tests. Every buddy-team act appends a `buddy_team_events` row (ADR 20260804-buddy-teams), and the store is the one file whose every member write records its event in the same transaction, so a team changed anywhere else leaves no trail of who paired whom. The one exemption carries a `biome-ignore` with its reason: erasure (`src/features/records/anonymize/activity.ts`) redacts an erased person's name inside past events, element for element. Retention prunes the events through its generic table list in `src/features/records/retention/store.ts`, which this rule does not read.
+Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEvents`, plain or through a namespace, and a second name for either, under `src` outside `src/db/boarding/buddy-teams.ts`, the seeds and tests. Every buddy-team act appends a `buddy_team_events` row (ADR 20260804-buddy-teams), and the store is the one file whose every member write records its event in the same transaction, so a team changed anywhere else leaves no trail of who paired whom. The one exemption carries a `biome-ignore` with its reason: erasure (`src/features/records/anonymize/activity.ts`) redacts an erased person's name inside past events, element for element. Retention prunes the events through its generic table list in `src/features/records/retention/store.ts`, which this rule does not read.
 
 ## cardWrite
 
-Refuses an `insert`, `update` or `delete` of `cards` (or `schema.cards`) under `src` outside `src/db/boarding/readiness/`, the seeds, `src/test/**`, tests and the seven files `biome.json` names, each of which owns an act that is not a card verb (a diver's declaration, the agency check, telling the agency, a card's restore, the junior status, erasure and import). A level, a specialty and a nitrox card are captured, reviewed, undone, deleted and issued by one function per act, and what differs between them is a field of `CARD_RULES` (`src/db/boarding/readiness/card-rules.ts`).
+Refuses an `insert`, `update` or `delete` of `cards` (or `schema.cards`), and a second name for the table, under `src` outside `src/db/boarding/readiness/`, the seeds, `src/test/**`, tests and the seven files `biome.json` names, each of which owns an act that is not a card verb (a diver's declaration, the agency check, telling the agency, a card's restore, the junior status, erasure and import). A level, a specialty and a nitrox card are captured, reviewed, undone, deleted and issued by one function per act, and what differs between them is a field of `CARD_RULES` (`src/db/boarding/readiness/card-rules.ts`).
 
 ## offlineGeneration
 
-Refuses `offlineAssignmentGeneration` or `offlineMeetingGeneration` as a key inside `.set(…)` under `src` outside `src/db/boarding/offline-generation.ts`, `src/test/**` and tests. Triggers on `bookings` and `trips` draw the next number when a seat's status, person or departure changes, or a trip's status, start, end or boat does. The two exceptions are functions in that file: `advanceMeetingGeneration`, for meeting days (rows of their own), and `keepingSeatGeneration`, for a write that must not invalidate the marks standing on the seat. Tests: `scripts/lint-rules/offlineGeneration.test.mjs`.
+Refuses `offlineAssignmentGeneration` or `offlineMeetingGeneration` as a key inside `.set(…)`, or in a variable of the same file that `.update(…).set(…)` is given, under `src` outside `src/db/boarding/offline-generation.ts`, `src/test/**` and tests. Triggers on `bookings` and `trips` draw the next number when a seat's status, person or departure changes, or a trip's status, start, end or boat does. The two exceptions are functions in that file: `advanceMeetingGeneration`, for meeting days (rows of their own), and `keepingSeatGeneration`, for a write that must not invalidate the marks standing on the seat. Tests: `scripts/lint-rules/offlineGeneration.test.mjs`.
 
 ## emailForm
 
@@ -190,7 +192,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 
 ## noticeLookup
 
-`scripts/lint-rules/noticeLookup.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a computed read whose object's name holds `notice` (`NOTICES`, `noticeMessages(t)`) and whose key is `notice`, a name ending `Notice`, or a member `x.notice`. The code comes off the URL, so `?notice=constructor` walks a bare lookup onto `Object.prototype`; `noticeFromParam(code, map)` asks `Object.hasOwn` first. It reads names, so a map or a code under another name passes.
+`scripts/lint-rules/noticeLookup.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a computed read whose object's name holds `notice` (`NOTICES`, `noticeMessages(t)`) and whose key is `notice`, a name ending `Notice`, or a member `x.notice`. The code comes off the URL, so `?notice=constructor` walks a bare lookup onto `Object.prototype`; `noticeFromParam(code, map)` asks `Object.hasOwn` first. It reads names, so a map or a code under another name passes. `noticeSpelling.grit`, over the same files, refuses `===` or `!==` between such a code and a literal that is not lower-case kebab, which never matches.
 
 ## tokenNotFound
 

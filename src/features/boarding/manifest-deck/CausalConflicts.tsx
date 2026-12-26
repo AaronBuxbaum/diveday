@@ -2,6 +2,7 @@
 
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import type { OfflineTripControls } from "./controls";
@@ -58,9 +59,8 @@ export function RollCallConflicts({
         t={t}
       >
         {ROLL_CALL_EVENT_STATUSES.map((status) => (
-          <button
+          <TapButton
             key={status}
-            type="button"
             className={buttonClass({ variant: "secondary" })}
             disabled={view.expired || controls.busyBooking === row.id}
             onClick={async () => {
@@ -85,7 +85,7 @@ export function RollCallConflicts({
                     ? "manifest.conflicts.confirmAshore"
                     : "manifest.conflicts.confirmMissing",
             )}
-          </button>
+          </TapButton>
         ))}
       </RollCallEvidencePanel>
     );

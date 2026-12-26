@@ -13,7 +13,7 @@ import {
 } from "@/features/ai/description-draft";
 import { BENCH_NOTE_FEATURE, benchNote, benchNoteCall } from "@/features/gear/bench-note";
 import { text as textField } from "@/features/platform/form-parse";
-import { type ActionGates, defineAnswer } from "@/features/platform/server-action";
+import { defineAnswer } from "@/features/platform/server-action";
 import { SITE_BRIEF_FEATURE, siteBrief, siteBriefCall } from "@/features/sites/site-brief";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -29,28 +29,13 @@ import { isCertificationLevel } from "@/lib/certifications/certification-levels"
 import { isDiveSpecialty } from "@/lib/certifications/certification-options";
 import { uuidParam } from "@/lib/platform/uuid";
 import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
+import { gateFor } from "./content-assist-gates";
 
 /**
  * The content assists' server actions: each takes the form's current words, answers values for its
  * boxes (or null), and writes nothing, except the Spanish save, which is the staffer's own Save on
  * their own words.
  */
-
-/** The gate each kind's own edit form takes, so a draft or a save is never wider than the edit. */
-function gateFor(kind: string): ActionGates {
-  if (kind === "trip") {
-    return [{ allow: "configureTrips", refusal: { notice: "not-authorized", landing: ["trips"] } }];
-  }
-  if (kind === "course") {
-    return [
-      {
-        allow: "editCourseTemplates",
-        refusal: { notice: "not-authorized", landing: ["courses"] },
-      },
-    ];
-  }
-  return "staff";
-}
 
 /** The form's current words, as the assist button hands them over. */
 const formWords = z.tuple([

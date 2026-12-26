@@ -3,13 +3,15 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { capRefundsToSeats, countRefundToSeat } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
+import { countDivesSpentOnBooking } from "@/db/money/dive-packages";
 import {
   hasUndrawnSettlementHold,
   REFUND_FAILURE_ATTRIBUTION,
   waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
+import { receiptsPayOnlyExtras, seatFareCovered } from "@/db/money/seat-fare";
+import { handedBackBeforeRebooking, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema/index";
@@ -26,7 +28,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
-import { type ReceiptSource, statusAfterFailedRefund } from "@/lib/money/seat-source";
+import { paidByDives, type ReceiptSource, statusAfterFailedRefund } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
 import { markFailedRefundOwed } from "./owed-cancellation-refunds";
@@ -230,6 +232,8 @@ async function restoreRefundedSeat(
     )
     .limit(1);
   if (!seat) return null;
+  const refunded = { shopId: checkout.shopId, bookingId: seat.bookingId };
+  if (await handedBackBeforeRebooking(tx, refunded, { checkoutId: checkout.id })) return null;
   // The newest entry is the refund itself: it is where the seat got this refund's id.
   const [, before] = await tx
     .select()
@@ -299,18 +303,24 @@ async function putFailedRefundBack(
   },
 ): Promise<void> {
   const { shopId, bookingId, from, cents, currency, provider, pointsAt } = back;
-  if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
+  if (await handedBackBeforeRebooking(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
   const { handHeldCents, method } = seat ?? { handHeldCents: 0, method: null };
+  const entries = await seatEntriesNewestFirst(tx, { shopId, bookingId });
+  const status = statusAfterFailedRefund(entries, change);
+  const fareUnpaid =
+    status === "paid" &&
+    handHeldCents === 0 &&
+    ((await receiptsPayOnlyExtras(tx, { shopId, bookingId })) ||
+      (paidByDives(entries) &&
+        (await countDivesSpentOnBooking(tx, shopId, bookingId)) === 0 &&
+        (await seatFareCovered(tx, { shopId, bookingId, seat })) === false));
   await setSeatSource(tx, {
     source: change,
     shopId,
     bookingId,
-    status: statusAfterFailedRefund(
-      await seatEntriesNewestFirst(tx, { shopId, bookingId }),
-      change,
-    ),
+    status: fareUnpaid ? "deposit_paid" : status,
     method: handHeldCents > 0 ? method : null,
     currency,
     provider,

@@ -77,17 +77,10 @@ describe("the fold line's address", () => {
     );
   });
 
-  it("falls back to the path rather than printing a broken host", () => {
-    // A sheet saying `https://undefined/s/blue-mantis` is worse than one saying
-    // where the page lives and nothing about the host.
-    expect(storefrontAddress("blue-mantis", null)).toBe("/s/blue-mantis");
-  });
-
   it("prints any diver page's address by the same rule", () => {
     expect(paperAddress("/s/blue-mantis/courses/owd", "https://dive.day/")).toBe(
       "dive.day/s/blue-mantis/courses/owd",
     );
-    expect(paperAddress("/s/blue-mantis/courses/owd", null)).toBe("/s/blue-mantis/courses/owd");
   });
 });
 

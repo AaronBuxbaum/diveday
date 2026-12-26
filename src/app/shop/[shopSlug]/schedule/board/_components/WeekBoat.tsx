@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL, menuRowClass } from "@/components/ui/menu";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { TapButton } from "@/components/ui/TapButton";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isSoldOut, seatFill } from "@/lib/trips/week-seats";
@@ -61,8 +62,7 @@ function RowActions({
   return (
     // `data-row-menu` is the copy-free hook a spec asks "is this list open?" with.
     <div ref={rootRef} className={`${open ? "z-30" : "z-10"} relative ${className}`.trim()}>
-      <button
-        type="button"
+      <TapButton
         ref={(el) => {
           triggerRef.current = el;
           register(el);
@@ -73,16 +73,15 @@ function RowActions({
         className={buttonClass({ variant: "ghost", size: "icon-sm" })}
       >
         <DiveDayIcon name="more" className="size-4" />
-      </button>
+      </TapButton>
       {open ? (
         <div
           data-row-menu={departure.tripId}
           className={`absolute end-0 top-full mt-1 w-40 animate-scale-in ${MENU_PANEL}`}
         >
           {items.map((item, index) => (
-            <button
+            <TapButton
               key={item.kind}
-              type="button"
               // The first act takes focus, so a keyboard reader lands in the
               // list they opened, and Escape hands it back to the "⋯".
               ref={index === 0 ? focusOnMount : undefined}
@@ -93,7 +92,7 @@ function RowActions({
               })}
             >
               {item.label}
-            </button>
+            </TapButton>
           ))}
         </div>
       ) : null}

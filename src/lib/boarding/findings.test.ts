@@ -73,14 +73,11 @@ describe("the strictness table", () => {
     );
   });
 
-  it("has no code that is both a blocker and an advisory", () => {
+  it("has no code that is both a blocker and an advisory, in values or in types", () => {
     const blockers = new Set<string>(BLOCKER_CODES);
     expect(ADVISORY_CODES.filter((code) => blockers.has(code))).toEqual([]);
     // And the compiler agrees: the overlap of the two unions is empty.
     expectTypeOf<Extract<ReadinessBlockerCode, AdvisoryCode>>().toBeNever();
-  });
-
-  it("keeps advisories out of the blocker list by type", () => {
     // `.blockers` is read in dozens of places; none of them can meet an advisory.
     expectTypeOf<Extract<ReadinessResult["blockers"][number]["code"], AdvisoryCode>>().toBeNever();
     // `calculateReadiness` has no advisory input to be handed one through.

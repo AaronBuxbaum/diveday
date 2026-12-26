@@ -50,7 +50,7 @@ export const GET = tokenRoute<ArrivalCard, { shopSlug: string; id: string }>({
   throttle: [{ bucket: "arrival-card", limit: RATE_LIMITS.capabilityAction, by: "address" }],
   token: (request) => new URL(request.url).searchParams.get("booking")?.trim() ?? null,
   open: ({ params, token }) => openArrivalCard(params, token),
-  run: async ({ request, params: { shopSlug, id }, opened: { db, capability, shop, trip } }) => {
+  run: async ({ params: { shopSlug, id }, opened: { db, capability, shop, trip } }) => {
     const locale = await requestLocale(shop.defaultLocale);
     const t = diverTranslator(locale);
     const address: ShopAddressParts = {
@@ -68,7 +68,7 @@ export const GET = tokenRoute<ArrivalCard, { shopSlug: string; id: string }>({
     // than this request's `Host`. A Host-derived link is fine for a redirect back to a sibling page
     // and wrong on paper: whatever hostname the download happened to be made through — a preview
     // deployment, a proxy, a forged header — is printed into a card nobody can correct afterwards.
-    const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl() ?? request.url).toString();
+    const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl()).toString();
     const support = [shop.contactPhone, shop.contactEmail].filter(Boolean).join(" · ");
     // The "be at the dock by" line `/ready` gives, on the paper a diver has at the dock — omitted, as
     // there, for a diver being collected from their hotel, and when the shop asks for no lead time.

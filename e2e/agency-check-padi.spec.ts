@@ -137,7 +137,7 @@ async function diverWithPendingPadiCard(
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("padi");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   const cardNumber = `1506AB${String(stamp).slice(-4)}${prefix.startsWith("Zeta") ? "2" : ""}`;
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
   await page.evaluate(

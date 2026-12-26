@@ -2,14 +2,13 @@ import { getTripRequirements } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import type { ShopStripeAccount } from "@/db/schema";
-import { publicAppUrl } from "@/lib/messages/notifications";
 import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
 import { isDemoTestModeAccount } from "@/lib/money/payments/stripe-keys";
 import { type CoursePricing, perDiverBookingPriceCents } from "@/lib/training/courses";
 
 /**
- * **Whether a booking on this trip pays at checkout**: priced, the shop's Stripe account can charge,
- * and return links have an origin. The demo's test account also needs the trip to require payment (ADR 20261009-demo-test-mode-payments).
+ * **Whether a booking on this trip pays at checkout**: priced, and the shop's Stripe account can charge.
+ * The demo's test account also needs the trip to require payment (ADR 20261009-demo-test-mode-payments).
  */
 export async function payAtBookingFor(
   db: DbExecutor,
@@ -25,7 +24,7 @@ export async function payAtBookingFor(
       ? null
       : perDiver + (parsePassThroughFee(input.shop.passThroughFee)?.amountCents ?? 0);
   const stripeAccount = payable ? await getShopStripeAccount(db, input.shop.id) : null;
-  const canPay = Boolean(payable && canAcceptPayments(stripeAccount) && publicAppUrl());
+  const canPay = Boolean(payable && canAcceptPayments(stripeAccount));
   if (!canPay || !isDemoTestModeAccount(stripeAccount?.stripeAccountId)) {
     return { stripeAccount, payAtBooking: canPay };
   }

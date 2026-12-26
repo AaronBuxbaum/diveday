@@ -1,7 +1,7 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { cards, peopleWithRemoved, rollCallEventsBothSubjects } from "@/db/schema";
+import { type bookings, cards, peopleWithRemoved, rollCallEventsBothSubjects } from "@/db/schema";
 import { markKindIs } from "./roll-call-subject";
 
 /**
@@ -45,7 +45,10 @@ export async function lockBoardingCertificationEvidence(
  * erasure until this transaction commits; this must not run in an outer
  * REPEATABLE READ transaction whose snapshot predates that lock.
  */
-export function boardingCertificationSnapshot(shopId: string, personId: string): SQL {
+export function boardingCertificationSnapshot(
+  shopId: string,
+  personId: string | typeof bookings.personId,
+): SQL {
   // A still-unsighted claim, of any kind: a specialty a diver typed on /ready
   // is as much a claim as a level they typed, and the record says so.
   const selfDeclared = sql`${cards.selfDeclaredAt} is not null and ${cards.status} = 'pending'`;

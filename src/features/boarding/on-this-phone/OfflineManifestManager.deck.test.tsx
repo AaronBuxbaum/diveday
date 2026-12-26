@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 import type { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -63,4 +64,24 @@ describe("Deck compact device problems", () => {
       expect(screen.getByRole("button", { name: "Sync could not reach DiveDay" })).toBeVisible(),
     );
   });
+});
+
+it("waits for the page's code before it offers to save the copy again", async () => {
+  const saved = savedCopy();
+  sync.state = {
+    tripId: "trip-1",
+    saved,
+    message: "",
+    busy: false,
+    settled: true,
+    refresh: vi.fn(),
+  };
+  const t = staffTranslator("en-US");
+  const ui = <OfflineManifestManager t={t} payload={saved.snapshot} locale="en-US" />;
+  const page = serverMarkup(ui);
+  const name = t("trips.offlineManifestManager.refreshNowLabel");
+  const button = within(page).getByRole("button", { name, hidden: true });
+  expect(button).toBeDisabled();
+  await wake(page, ui);
+  expect(within(page).getByRole("button", { name, hidden: true })).toBeEnabled();
 });

@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { fillFormFields, formTextValues } from "./fill-form";
 
 /**
@@ -49,16 +50,15 @@ export function AssistFillButton({
 
   return (
     <>
-      <button
+      <TapButton
         ref={ref}
-        type="button"
         onClick={run}
         disabled={pending}
         aria-busy={pending || undefined}
         className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       <FormStatus tone="neutral">{empty && emptyLabel ? emptyLabel : null}</FormStatus>
     </>
   );

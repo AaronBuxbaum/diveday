@@ -96,6 +96,13 @@ describe("waiver_records refuses a release whose lifecycle contradicts itself", 
         select shop_id, booking_id, person_id, template_id, template_title, template_version, template_body, now()
         from waiver_records where id = ${release.id}`,
     );
+
+    const { rows } = await ctx.db.execute<{ live: boolean }>(
+      sql`select (superseded_at is null) as live from waiver_records
+        where booking_id = (select booking_id from waiver_records where id = ${release.id})
+        order by live`,
+    );
+    expect(rows).toEqual([{ live: false }, { live: true }]);
   });
 });
 

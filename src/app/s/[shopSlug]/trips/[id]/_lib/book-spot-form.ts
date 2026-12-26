@@ -148,7 +148,7 @@ export async function startCheckoutUrl(
   },
 ): Promise<{ url: string | null; promoUsedUp: boolean }> {
   const origin = publicAppUrl();
-  if (!origin || !input.customerEmail) return { url: null, promoUsedUp: false };
+  if (!input.customerEmail) return { url: null, promoUsedUp: false };
   const returnBase = `${origin}${input.landing}`;
   // Stripe's line words come from the diver's bundle in the page's language (ADR
   // 20260731-domain-layer-copy-leaks).

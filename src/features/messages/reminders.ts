@@ -4,6 +4,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, recordNotificationDelivery } from "@/db/messages/notifications";
 import { deliverySettled } from "@/db/messages/send-holds";
+import { textDoors } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { retryOwedFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
@@ -35,7 +36,6 @@ import {
   reminderForecast,
   reminderTexts,
   type SmsProvider,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import {
@@ -87,7 +87,7 @@ export type SendDueRemindersOptions = {
   smsProvider?: SmsProvider;
   /** Keyed by shop id; defaults to what the scanned shops have connected. */
   whatsAppProviders?: Map<string, CourtesyProvider>;
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 function remindersWithIssuedLinks<T extends { row: { booking: { id: string } } }>(
@@ -501,8 +501,8 @@ export async function sendDueReminders(
   options: SendDueRemindersOptions = {},
 ): Promise<ReminderRunSummary> {
   const { now, emailProvider } = await reminderClockAndCorrections(db, options);
-  const smsProvider = options.smsProvider ?? smsProviderFromEnvironment();
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const texts = textDoors(options.smsProvider);
+  const { appOrigin: origin = publicAppUrl() } = options;
   // Without a receiving domain, replies go to the shop's front desk, so a line
   // offering `C` would be a promise the app cannot keep.
   const inboundEmailOn = Boolean(inboundEmailDomain());
@@ -577,7 +577,7 @@ export async function sendDueReminders(
     emailWork,
     smsWork,
     emailProvider,
-    smsProvider,
+    texts,
     whatsAppProviders,
     now,
     links,

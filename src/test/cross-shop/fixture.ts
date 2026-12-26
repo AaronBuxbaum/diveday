@@ -19,6 +19,8 @@ import {
   bookingPayments,
   bookings,
   courseElearningCodes,
+  divePackageEntitlements,
+  includingDeleted,
   mediaDeletionAttempts,
   orderLineItems,
   orders,
@@ -714,9 +716,11 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     actorPersonId: owner.person_id,
     code: "booking_removed",
   });
+  const handedBack = await reopenSeatHandedBack(db, a, picked);
+  await spendDivesOnSeat(db, a, picked, handedBack.handedBackBookingId);
   return {
     ...emptied,
-    ...(await reopenSeatHandedBack(db, a, picked)),
+    ...handedBack,
     gearOnlyBookingId: await payForGearAlone(db, a, picked, owner.person_id),
     backOnTripId: await putTripBackOn(db, a),
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
@@ -795,6 +799,31 @@ async function unpaidSeat(db: AppDb, a: Shop, picked: Record<string, unknown>) {
     .limit(1);
   if (!seat) throw new Error("cross-shop fixture: no unpaid seat left in shop A");
   return seat;
+}
+
+async function spendDivesOnSeat(
+  db: AppDb,
+  a: Shop,
+  picked: Record<string, unknown>,
+  bookingId: string,
+): Promise<void> {
+  const [seat] = await db
+    .select({ personId: bookings.personId, plannedDives: tripsWithDeleted.plannedDives })
+    .from(bookings)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(eq(bookings.id, bookingId));
+  if (!seat) throw new Error("cross-shop fixture: no seat to spend dives on in shop A");
+  const spent = {
+    shopId: a.id,
+    packageId: text(picked.packageId),
+    orderId: text(picked.orderId),
+    personId: seat.personId,
+    bookingId,
+    consumedAt: nowDate(),
+  };
+  await db
+    .insert(divePackageEntitlements)
+    .values(Array.from({ length: seat.plannedDives }, () => spent));
 }
 
 async function payForGearAlone(
@@ -903,7 +932,7 @@ async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, u
   });
   await db
     .update(bookings)
-    .set({ seatReopenedAt: nowDate() })
+    .set({ rebookedAt: nowDate() })
     .where(eq(bookings.id, handedBackBookingId));
   const handedBackCheckoutId = await first(
     db,

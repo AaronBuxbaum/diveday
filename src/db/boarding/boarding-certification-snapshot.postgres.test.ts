@@ -37,6 +37,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const hold = new Promise<void>((resolve) => {
       release = resolve;
     });
+    const holding: string[] = [];
     const start = (mode: "boarding" | "rewrite", lockShopId = shopId) => {
       let acquired!: () => void;
       const locked = new Promise<void>((resolve) => {
@@ -44,6 +45,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
       });
       const transaction = pg.connect().transaction(async (tx) => {
         await lockBoardingCertificationEvidence(tx, lockShopId, mode);
+        holding.push(`${mode} ${lockShopId}`);
         acquired();
         await hold;
       });
@@ -54,11 +56,17 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     try {
       await Promise.race([first.locked, first.transaction]);
       await Promise.race([second.locked, second.transaction]);
-      const otherShop = start("rewrite", "22222222-2222-4222-8222-222222222222");
+      const otherShopId = "22222222-2222-4222-8222-222222222222";
+      const otherShop = start("rewrite", otherShopId);
       await Promise.race([otherShop.locked, otherShop.transaction]);
       const rewrite = start("rewrite");
       try {
         await waitForLockWaiters(pg.db, 1);
+        expect(holding).toEqual([
+          `boarding ${shopId}`,
+          `boarding ${shopId}`,
+          `rewrite ${otherShopId}`,
+        ]);
       } finally {
         release();
         await Promise.all([
@@ -336,6 +344,12 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
       agreed: true,
       medicalAnswers: emptyMedicalAnswers(RSTC_QUESTIONNAIRE),
     });
+    const seatEvents = () =>
+      pg.db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
+    const seeded = new Set((await seatEvents()).map((event) => event.id));
     const gate = await holdRowLock(
       pg,
       sql`select id from bookings where id = ${seat.booking.id} for update`,
@@ -368,10 +382,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     }
     const [boardResult, eraseResult] = await Promise.all([board, erase]);
     if (!boardResult || !eraseResult) throw new Error("contender missing");
-    const events = await pg.db
-      .select()
-      .from(rollCallEventsBothSubjects)
-      .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
+    const events = (await seatEvents()).filter((event) => !seeded.has(event.id));
     return { boardResult, eraseResult, events, personId: seat.person.id };
   }
 

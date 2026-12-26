@@ -3,7 +3,7 @@ import type { VerifiedUser } from "@/db/certifications/credentials";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { personRoles, shops, userAccounts } from "@/db/schema";
-import { isStaff } from "@/lib/accounts/authz";
+import { can, isStaff } from "@/lib/accounts/authz";
 import { bindSignInToken, openSignInToken } from "@/lib/accounts/magic-sign-in";
 import { demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
@@ -31,7 +31,7 @@ async function eligible(tx: AppTransaction, id: string, demo = false) {
       .from(personRoles)
       .where(eq(personRoles.personId, locked.person.id))
   ).map((r) => r.role);
-  if (!isStaff(roles) || (demo && !roles.includes("owner"))) return null;
+  if (!isStaff(roles) || (demo && !can(roles, "demoMagicSignIn"))) return null;
   return {
     ...locked,
     person: locked.person,

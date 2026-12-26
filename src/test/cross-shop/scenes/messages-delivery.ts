@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { executeHeldSend, holdSend } from "@/db/messages/held-sends";
 import {
@@ -9,11 +10,12 @@ import { sendStaffSeatingConfirmation } from "@/db/messages/notifications/confir
 import { recordNotificationDelivery } from "@/db/messages/notifications/delivery";
 import { sendNotification, sendNotificationBatch } from "@/db/messages/notifications/send";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
-import type { Shop } from "@/db/schema";
+import { textsFor, textsWithheld } from "@/db/messages/text-door";
+import { type Shop, shops } from "@/db/schema";
 import { fakeEmail } from "@/test/fakes";
 import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import type { ShopA } from "../fixture";
-import { call, type Scene, scene } from "../scene";
+import { call, read, type Scene, scene } from "../scene";
 
 async function deliveries(db: AppDb, a: ShopA) {
   const diver = await insertPerson(db, a.shopId, {
@@ -122,6 +124,13 @@ export const MESSAGES_DELIVERY_SCENES: readonly Scene[] = [
         actorPersonId: staffId,
         runAt: sent.held.runAt,
       }),
+    ],
+  ),
+  scene(
+    (db, _, b) => db.update(shops).set({ isDemo: false }).where(eq(shops.id, b.shopId)),
+    ({ shopId }) => [
+      call(textsWithheld, shopId),
+      read(textsFor, [shopId], (texts) => texts.mayNotReach("+13055550177")),
     ],
   ),
 ];

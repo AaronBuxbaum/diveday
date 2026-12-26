@@ -67,6 +67,7 @@ const CREW_WORDS = [
   "trips.crew.roleCrew",
   "trips.crew.awayWarning",
   "trips.crew.coverWarning",
+  "trips.crew.emailFailed",
   "trips.crew.assignLabel",
   "trips.crew.assignOption",
   "trips.crew.unassignAria",
@@ -296,6 +297,7 @@ function crewRow(context: TripAboutRowsContext) {
     Boolean(noticeForForm(tripNotice, "crew")) ||
     (shop.crewScheduleEnabled && crewIds.length === 0) ||
     liveClashes.length > 0 ||
+    crew.emailFailedPersonIds.length > 0 ||
     (!cancelled &&
       (crewGap.code !== "none" ||
         underTargetNote !== null ||
@@ -328,6 +330,7 @@ function crewRow(context: TripAboutRowsContext) {
               onShiftIds={cancelled ? null : onShiftIds}
               awayPersonIds={cancelled ? [] : crew.awayPersonIds}
               coverPersonIds={cancelled ? [] : crew.coverPersonIds}
+              emailFailedPersonIds={crew.emailFailedPersonIds}
               clashes={liveClashes}
               crewGapCode={cancelled ? "none" : crewGap.code}
               bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}

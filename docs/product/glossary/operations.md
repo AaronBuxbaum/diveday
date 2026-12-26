@@ -2024,7 +2024,8 @@
   (`WithheldDelivery`, `src/lib/messages/notifications/provider.ts`). It is not a failure, so it is never
   retried and no other channel stands in for it; its row is still stored as `failed` with the code
   `demo_shop_held` or `rehearsal_departure`. An address that bounced for good is a failure, which a text
-  does stand in for. Not a **held send**, which is a tapped send waiting out its Undo.
+  does stand in for. Every text asks first at one door, `textsFor` (`src/db/messages/text-door.ts`). Not a
+  **held send**, which is a tapped send waiting out its Undo.
 - **DAN** — Divers Alert Network; dive accident insurance divers may carry. Captured as the
   free-text `people.dive_insurance` field (DAN or any provider) and shown on the diver profile — a
   safety detail for the crew, never a boarding gate.

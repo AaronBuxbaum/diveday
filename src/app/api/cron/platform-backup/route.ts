@@ -76,14 +76,14 @@ export const GET = cronRoute({
     log("cron_platform_backup.not_configured", "warn", {});
     return Response.json({ error: "not_configured" }, { status: 501 });
   },
-  run: async (request, config) => {
+  run: async (_request, config) => {
     const db = await getDb();
     const now = nowDate();
     const runDate = backupRunDate(now);
     const startedAt = performance.now();
     // Event links inside trips.ics come from server configuration, never a
     // request header (src/lib/messages/notifications/app-url.ts).
-    const origin = publicAppUrl() ?? new URL(request.url).origin;
+    const origin = publicAppUrl();
 
     const shops = await listShopsForPlatformBackup(db);
     const outcomes: { shop: string; status: string; errorCode?: string }[] = [];

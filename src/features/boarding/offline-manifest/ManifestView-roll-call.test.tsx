@@ -15,6 +15,7 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { instance } from "@/test/narrow";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
@@ -88,7 +89,9 @@ const DIVER_FACTS = t("manifest.diverFactsSummary");
 async function selectPerson(name = "Priya Shah") {
   await screen.findByRole("heading", { name: t("manifest.deck.title") });
   fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
 }
 
 async function openPersonDetails(name = "Priya Shah") {

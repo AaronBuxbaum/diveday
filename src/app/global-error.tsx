@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/Logo";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { useCrashRecovery } from "@/components/use-crash-recovery";
 import { CRASH_COPY, crashLocale } from "@/i18n/crash-copy";
@@ -58,13 +59,12 @@ export default function GlobalError({
           <p className="text-muted leading-7">{copy.body}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
+          <TapButton
             onClick={() => (stale ? window.location.reload() : reset())}
             className={buttonClass()}
           >
             {copy.tryAgain}
-          </button>
+          </TapButton>
           <a href={`mailto:${SUPPORT_EMAIL}`} className={buttonClass({ variant: "outline" })}>
             {copy.email(SUPPORT_EMAIL)}
           </a>

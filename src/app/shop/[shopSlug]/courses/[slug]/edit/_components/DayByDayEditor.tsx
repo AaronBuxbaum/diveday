@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { repeatingItemAddClass } from "@/components/editor/RepeatingItemCard";
 import { byPlace } from "@/components/ui/by-place";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDraftRows } from "@/components/use-draft-rows";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SCHEDULE_DAYS } from "@/lib/training/course-limits";
@@ -60,8 +61,7 @@ export function DayByDayEditor({
           onRemove={() => removeDay(dayIndex)}
         />
       ))}
-      <button
-        type="button"
+      <TapButton
         onClick={addDay}
         disabled={days.length >= MAX_SCHEDULE_DAYS}
         className={`${repeatingItemAddClass} self-start`}
@@ -69,7 +69,7 @@ export function DayByDayEditor({
         {days.length >= MAX_SCHEDULE_DAYS
           ? t("courses.dayByDay.daysMax", { max: MAX_SCHEDULE_DAYS })
           : t("courses.dayByDay.addDay")}
-      </button>
+      </TapButton>
     </div>
   );
 }

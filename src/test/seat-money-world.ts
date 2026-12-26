@@ -18,6 +18,7 @@ import {
   createOrder,
   recordOrderPaymentIntent,
   recordPaymentOnOpenOrder,
+  refundOrder,
 } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import {
@@ -304,13 +305,38 @@ export async function openMoneyWorld(
       await applyInvoicePaid(on, { stripeInvoiceId, amountPaidCents: GEAR_CENTS });
       await recordOrderPaymentIntent(on, { stripeInvoiceId, paymentIntentId: GEAR_INTENT });
     },
-    refundGear: async (on: AppDb) => {
+    refundGearInDiveDay: async (on: AppDb) => {
+      advanceClock();
+      const [order] = await on
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.shopId, shopId), eq(orders.stripePaymentIntentId, GEAR_INTENT)));
+      if (!order) throw new Error("no gear invoice to refund");
+      const refunded = await refundOrder(on, shopId, order.id, fakeInvoicing());
+      if (refunded.status !== "refunded") throw new Error(`gear not refunded: ${refunded.status}`);
+    },
+    refundGear: async (on: AppDb, refundedSoFarCents = GEAR_CENTS) => {
       advanceClock();
       await recordStripeChargeRefund(on, {
         stripeAccountId: ACCOUNT,
         paymentIntentId: GEAR_INTENT,
         chargeId: "ch_seat_money_gear",
-        amountRefundedCents: GEAR_CENTS,
+        amountRefundedCents: refundedSoFarCents,
+        occurredAt: nowDate(),
+      });
+    },
+    gearRefundFailed: async (on: AppDb) => {
+      advanceClock();
+      await recordStripeRefundFailure(on, {
+        stripeAccountId: ACCOUNT,
+        paymentIntentId: GEAR_INTENT,
+        refund: {
+          id: "re_gear",
+          amountCents: GEAR_CENTS,
+          currency: "usd",
+          status: "failed",
+          failureReason: "expired_or_canceled_card",
+        },
         occurredAt: nowDate(),
       });
     },

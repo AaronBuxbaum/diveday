@@ -78,12 +78,11 @@ async function wantingOwners(db: DbExecutor, shopId: string) {
 
 export async function sendDueHowItWentEmails(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<HowItWentEmailSummary> {
   const now = input.now ?? nowDate();
   const summary: HowItWentEmailSummary = { checked: 0, sent: 0, emails: 0, released: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const { origin = publicAppUrl() } = input;
   const dueTo = new Date(now.getTime() - rungOffsetMs("recap_due"));
   const dueFrom = new Date(dueTo.getTime() - HOW_IT_WENT_LOOKBACK_MS);
   const due = await db

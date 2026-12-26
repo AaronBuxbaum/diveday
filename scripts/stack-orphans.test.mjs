@@ -1,6 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import * as cdk from "aws-cdk-lib";
+import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { InfraStack } from "../infra/lib/infra-stack";
+import { MAIN_STACK_NAME } from "../infra/lib/stack-config";
 import { orphansFrom, resolveTemplateValue, templateFileNameFor } from "./stack-orphans.mjs";
 
 /**
@@ -172,20 +174,12 @@ describe("orphansFrom", () => {
     expect(orphansFrom({}, { account, region }).logGroups).toEqual([]);
   });
 
-  it("resolves every name in the real synthesized template, when one is present", () => {
-    // The strongest version of this needs `cdk.out`, which is a build artifact
-    // and absent on a clean checkout -- so it is skipped rather than failed
-    // there. When present it is the one check that catches a new resource whose
-    // name is built in a shape the resolver cannot read.
-    let template;
-    try {
-      template = JSON.parse(
-        readFileSync(join(process.cwd(), "cdk.out", templateFileNameFor("DiveDay")), "utf8"),
-      );
-    } catch {
-      return;
-    }
-    const found = orphansFrom(template, { account, region });
+  it("resolves every name in the real synthesized template", () => {
+    const stack = new InfraStack(new cdk.App(), "DiveDay", {
+      stackName: MAIN_STACK_NAME,
+      env: { account, region },
+    });
+    const found = orphansFrom(Template.fromStack(stack).toJSON(), { account, region });
     expect(found.unresolved).toEqual([]);
     expect(found.unsupportedRetained).toEqual([]);
     expect(found.logGroups).toContain("/aws/lambda/diveday-sns-sms-delivery-status-attributes");

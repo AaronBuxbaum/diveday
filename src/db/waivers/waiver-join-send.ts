@@ -7,7 +7,7 @@ import { retryBookingConfirmation, sendClaimedSeatConfirmation } from "@/db/mess
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { type NotificationProvider, publicAppUrl } from "@/lib/messages/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
@@ -40,7 +40,7 @@ export type JoinSignStep = {
 
 /**
  * One booking, one email, one link: open the booker's release for the confirmation to carry. Null when none is
- * owed or no origin; the caller falls back to `issueWaiverOnJoin`.
+ * owed; the caller falls back to `issueWaiverOnJoin`.
  */
 export async function openJoinSignStep(
   db: DbExecutor,
@@ -48,7 +48,6 @@ export async function openJoinSignStep(
   bookingId: string,
   now: Date = nowDate(),
 ): Promise<JoinSignStep | null> {
-  if (!publicAppUrl()) return null;
   const [observed] = await db
     .select({
       personId: bookings.personId,
@@ -158,13 +157,12 @@ export async function settleJoinWaiverDelivery(
   return null;
 }
 
-/** The Sign step a re-sent confirmation carries, or null when none is owed, the seat is held, or no origin. */
+/** The Sign step a re-sent confirmation carries, or null when none is owed, or the seat is held. */
 async function signStepForResend(
   db: AppDb,
   shopId: string,
   bookingId: string,
 ): Promise<JoinSignStep | null> {
-  if (!publicAppUrl()) return null;
   const readiness = await getBookingReadiness(db, shopId, bookingId);
   const owed = readiness?.blockers.some(
     (blocker) =>

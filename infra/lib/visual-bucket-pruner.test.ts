@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { InfraStack } from "./infra-stack";
 
 /**
@@ -20,48 +20,56 @@ describe("visual regression bucket pruner", () => {
   // 24-hour floor under everything else -- only how long an already-collectable
   // branch snapshot waits, which falls from up to ~48h to ~30h.
   it("runs on EventBridge Scheduler every six hours", () => {
-    template().hasResourceProperties("AWS::Scheduler::Schedule", {
-      Name: "diveday-visual-bucket-pruner",
-      ScheduleExpression: "cron(0 */6 * * ? *)",
-      ScheduleExpressionTimezone: "Etc/UTC",
-      FlexibleTimeWindow: { Mode: "OFF" },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Scheduler::Schedule", {
+        Name: "diveday-visual-bucket-pruner",
+        ScheduleExpression: "cron(0 */6 * * ? *)",
+        ScheduleExpressionTimezone: "Etc/UTC",
+        FlexibleTimeWindow: { Mode: "OFF" },
+      });
+    }).not.toThrow();
   });
 
   it("is a Lambda with the bucket and repo environment variables", () => {
-    template().hasResourceProperties("AWS::Lambda::Function", {
-      FunctionName: "diveday-visual-bucket-pruner",
-      Runtime: "nodejs26.x",
-      Timeout: 900,
-      Environment: {
-        Variables: Match.objectLike({
-          GITHUB_REPO: "AaronBuxbaum/diveday",
-          DEFAULT_BRANCH: "main",
-        }),
-      },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: "diveday-visual-bucket-pruner",
+        Runtime: "nodejs26.x",
+        Timeout: 900,
+        Environment: {
+          Variables: Match.objectLike({
+            GITHUB_REPO: "AaronBuxbaum/diveday",
+            DEFAULT_BRANCH: "main",
+          }),
+        },
+      });
+    }).not.toThrow();
   });
 
   it("holds scoped IAM permissions on the visual regression bucket only", () => {
     const rendered = template();
-    rendered.hasResourceProperties("AWS::IAM::Policy", {
-      PolicyDocument: Match.objectLike({
-        Statement: Match.arrayWith([
-          Match.objectLike({ Sid: "ListVisualBucketOnly", Action: "s3:ListBucket" }),
-          Match.objectLike({
-            Sid: "ManageVisualBucketObjects",
-            Action: ["s3:GetObject", "s3:DeleteObject"],
-          }),
-        ]),
-      }),
-    });
+    expect(() => {
+      rendered.hasResourceProperties("AWS::IAM::Policy", {
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({ Sid: "ListVisualBucketOnly", Action: "s3:ListBucket" }),
+            Match.objectLike({
+              Sid: "ManageVisualBucketObjects",
+              Action: ["s3:GetObject", "s3:DeleteObject"],
+            }),
+          ]),
+        }),
+      });
+    }).not.toThrow();
   });
 
   it("keeps its own log group bounded to 1 month retention", () => {
-    template().hasResourceProperties("AWS::Logs::LogGroup", {
-      LogGroupName: "/aws/lambda/diveday-visual-bucket-pruner",
-      RetentionInDays: 30,
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Logs::LogGroup", {
+        LogGroupName: "/aws/lambda/diveday-visual-bucket-pruner",
+        RetentionInDays: 30,
+      });
+    }).not.toThrow();
   });
 
   // The pruner keeps ten main baselines by COUNT plus a 24-hour floor; the
@@ -74,16 +82,18 @@ describe("visual regression bucket pruner", () => {
   // than steady state. This case is the guard that stops a future tightening
   // dropping the floor inside the pruner's own horizon.
   it("expires objects far beyond the pruner's own retention, never inside it", () => {
-    template().hasResourceProperties("AWS::S3::Bucket", {
-      LifecycleConfiguration: {
-        Rules: Match.arrayWith([
-          Match.objectLike({
-            Id: "expire-old-visual-snapshots",
-            Status: "Enabled",
-            ExpirationInDays: 60,
-          }),
-        ]),
-      },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::S3::Bucket", {
+        LifecycleConfiguration: {
+          Rules: Match.arrayWith([
+            Match.objectLike({
+              Id: "expire-old-visual-snapshots",
+              Status: "Enabled",
+              ExpirationInDays: 60,
+            }),
+          ]),
+        },
+      });
+    }).not.toThrow();
   });
 });

@@ -4,7 +4,14 @@ import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
-import { bookings, includingDeleted, people, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/boarding/running-late";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
@@ -251,7 +258,7 @@ export async function markPersonRunningLate(
 
 /**
  * A `LATE` text. With a shop sender, that shop's soonest open seat only; on the shared sender, the soonest
- * open seat under exactly that E.164 number in any shop, plus that departure's other seats under it. It
+ * open seat under exactly that E.164 number in any real shop, plus that departure's other seats under it. It
  * gates nothing, and the answer goes only to the phone that texted.
  */
 export async function markPhoneRunningLate(
@@ -263,13 +270,14 @@ export async function markPhoneRunningLate(
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
         eq(tripsWithDeleted.shopId, bookings.shopId),
         eq(people.shopId, bookings.shopId),
         eq(people.phone, input.phone),
         isNull(people.anonymizedAt),
-        input.shopId ? eq(bookings.shopId, input.shopId) : undefined,
+        input.shopId ? eq(bookings.shopId, input.shopId) : eq(shops.isDemo, false),
         openSeatsWhere(input.now),
         isNull(tripsWithDeleted.deletedAt),
       ),

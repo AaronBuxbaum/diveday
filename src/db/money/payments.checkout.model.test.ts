@@ -539,7 +539,7 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
           "a repeated payment message lands a waiting payment twice": 2,
           "a waiting payment is still listed whole after its refund": 14,
         },
-        "states": 749,
+        "states": 751,
         "steps": 1346,
       }
     `);

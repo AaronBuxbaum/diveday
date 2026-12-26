@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFillForm } from "@/components/use-fill-form";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -84,14 +85,13 @@ export function PartyRows({
                 className={controlClass}
               />
             </label>
-            <button
-              type="button"
+            <TapButton
               onClick={() => setRows((current) => current.filter((row) => row !== number))}
               aria-label={t("divers.page.party.removeFor", { n: String(index + 2) })}
               className={buttonClass({ variant: "ghost" })}
             >
               {t("divers.page.party.remove")}
-            </button>
+            </TapButton>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
@@ -120,14 +120,9 @@ export function PartyRows({
       ))}
       {rows.length < PARTY_MAX - 1 ? (
         <div>
-          <button
-            type="button"
-            onClick={add}
-            disabled={!hydrated}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
+          <TapButton onClick={add} className={buttonClass({ variant: "secondary", size: "sm" })}>
             {t("divers.page.party.add")}
-          </button>
+          </TapButton>
         </div>
       ) : null}
     </div>

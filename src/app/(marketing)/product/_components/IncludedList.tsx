@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** How many lines a phone shows before "Show all". */
 export const INCLUDED_PREVIEW_COUNT = 5;
@@ -40,13 +41,12 @@ export function IncludedList({ items, showAllLabel }: { items: string[]; showAll
         ))}
       </ul>
       {collapsible && !expanded ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => setExpanded(true)}
           className={buttonClass({ variant: "secondary", className: "mt-4 w-full sm:hidden" })}
         >
           {showAllLabel}
-        </button>
+        </TapButton>
       ) : null}
     </>
   );

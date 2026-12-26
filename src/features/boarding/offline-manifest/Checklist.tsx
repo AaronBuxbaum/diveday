@@ -1,5 +1,6 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { latestOfflineChecklistCheck } from "@/lib/boarding/offline-manifest-latest-records";
@@ -128,8 +129,7 @@ function OfflineChecklistRow({
   const confirmClear = t("shared.offlineManifest.single.checklist.confirmClear");
   return (
     <li>
-      <button
-        type="button"
+      <TapButton
         disabled={busy || expired}
         aria-busy={busy}
         aria-pressed={checked}
@@ -161,7 +161,7 @@ function OfflineChecklistRow({
             </span>
           )}
         </span>
-      </button>
+      </TapButton>
       {/* A changed button name is not announced; this is. */}
       <span role="status" className="sr-only">
         {armed ? confirmClear : ""}

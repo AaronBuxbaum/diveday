@@ -54,7 +54,7 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
     .where(eq(notificationDeliveries.bookingId, bookingId));
 }
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 describe("sendDueReminders", () => {
   it("emails the due 7-day reminder, records it, and is a no-op on a second run", async () => {
@@ -65,7 +65,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     };
 
     await sendDueReminders(db, opts);
@@ -116,7 +115,6 @@ describe("sendDueReminders", () => {
       now: new Date(reef.startsAt.getTime() - 300 * 60 * 60 * 1000),
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)).toHaveLength(0);
     expect(await rowsFor(db, bookingId)).toHaveLength(0);
@@ -133,7 +131,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     const mine = sms.sent.filter((m) => m.to === PHONE);
     expect(mine).toHaveLength(1);
@@ -186,7 +183,6 @@ describe("sendDueReminders", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const viaWhatsApp = whatsapp.sent.filter((m) => m.to === PHONE);
@@ -212,7 +208,6 @@ describe("sendDueReminders", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(1);
@@ -231,7 +226,6 @@ describe("sendDueReminders", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: fakeSms({ status: "not_configured" }).provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const [row] = await db
@@ -253,7 +247,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     const mine = sms.sent.filter((m) => m.to === PHONE);
     expect(mine[0].body).toMatch(/ Responde STOP para darte de baja\.$/);
@@ -272,7 +265,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     expect(sms.sent.filter((m) => m.to === PHONE)).toHaveLength(0);
     const rows = await rowsFor(db, bookingId);
@@ -292,7 +284,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)).toHaveLength(0);
     const rows = await rowsFor(db, bookingId);
@@ -307,7 +298,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     const [reminder] = emailsFor(email, bookingId);
     expect(reminder.kind).toBe("trip_reminder_7d");
@@ -335,7 +325,6 @@ describe("sendDueReminders", () => {
       now: inWeekBucket,
       emailProvider: fakeEmail({ status: "not_configured" }).provider,
       smsProvider: fakeSms({ status: "not_configured" }).provider,
-      appOrigin: null,
     });
     const rows = await rowsFor(db, bookingId);
     expect(rows[0].status).toBe("not_configured");
@@ -385,7 +374,6 @@ describe("a moved departure's reminders", () => {
         emailProvider: email.provider,
         smsProvider: fakeSms().provider,
         whatsAppProviders: new Map(),
-        appOrigin: null,
       });
     const nightBefore = new Date(reef.startsAt.getTime() - 20 * 60 * 60 * 1000);
     await send(nightBefore);
@@ -417,7 +405,6 @@ describe("a moved departure's reminders", () => {
         emailProvider: email.provider,
         smsProvider: fakeSms().provider,
         whatsAppProviders: new Map(),
-        appOrigin: null,
       });
     const nightBefore = new Date(reef.startsAt.getTime() - 20 * 60 * 60 * 1000);
     await send(nightBefore);
@@ -441,7 +428,6 @@ describe("a moved departure's reminders", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: fakeSms().provider,
       whatsAppProviders: new Map(),
-      appOrigin: null,
     });
     const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     const outcome = await editTrip(db, shop.id, reef.id, {
@@ -467,7 +453,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)[0]).toMatchObject({ locale: "es-ES" });
   });
@@ -486,7 +471,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)[0]).toMatchObject({ locale: "en-US" });
   });
@@ -502,7 +486,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
       smsProvider: week.provider,
-      appOrigin: null,
     });
     expect(week.sent.find((m) => m.to === PHONE)?.body).not.toContain("Reply LATE");
 
@@ -511,7 +494,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: fakeEmail().provider,
       smsProvider: day.provider,
-      appOrigin: null,
     });
     expect(day.sent.find((m) => m.to === PHONE)?.body).toContain("Running late? Reply LATE.");
   });
@@ -531,7 +513,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
       emailProvider: fakeEmail().provider,
       smsProvider: day.provider,
-      appOrigin: null,
     });
     const body = day.sent.find((m) => m.to === PHONE)?.body;
     expect(body).toBeDefined();
@@ -550,7 +531,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
       smsProvider: sms.provider,
-      appOrigin: null,
     });
     const mine = sms.sent.filter((m) => m.to === PHONE);
     expect(mine).toHaveLength(1);
@@ -571,7 +551,6 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       now: inWeekBucket,
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
     expect(emailsFor(email, bookingId)[0]).toMatchObject({ locale: "es-ES" });
   });

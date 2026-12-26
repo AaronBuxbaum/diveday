@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { MoreMenu } from "./MoreMenu";
+import { TapButton } from "./ui/TapButton";
 
 beforeEach(() => navigateTo("/shop/blue-mantis"));
 
@@ -98,4 +100,20 @@ describe("MoreMenu", () => {
     const panel = document.querySelector("[data-more-menu-panel]");
     expect(panel?.className).toContain("start-0");
   });
+});
+
+it("waits for the page's code, then opens with focus on its first row", async () => {
+  const ui = (
+    <MoreMenu label="More">
+      <TapButton>Export</TapButton>
+    </MoreMenu>
+  );
+  const page = serverMarkup(ui);
+  const trigger = within(page).getByRole("button", { name: "More" });
+  expect(trigger).toBeDisabled();
+  await wake(page, ui);
+  await userEvent.click(trigger);
+  expect(within(page).getByRole("button", { name: "Export" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  expect(trigger).toHaveFocus();
 });

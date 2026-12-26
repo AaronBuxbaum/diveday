@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 type CopyStatus = "idle" | "copied" | "failed";
 
@@ -120,8 +121,7 @@ export function Copyable({
   // stay in their caller's row.
   const panel = layout === "panel";
   const button = (
-    <button
-      type="button"
+    <TapButton
       onClick={copy}
       className={buttonClass({
         variant: "ghost",
@@ -133,7 +133,7 @@ export function Copyable({
       <span aria-live="polite" className={status === "failed" ? "text-danger" : undefined}>
         {buttonText}
       </span>
-    </button>
+    </TapButton>
   );
 
   if (!panel) return <span className={className}>{button}</span>;

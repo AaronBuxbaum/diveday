@@ -23,7 +23,7 @@ describe("register", () => {
     await expect(register()).resolves.toBeUndefined();
   });
 
-  it("does nothing when APP_HOST is unset", async () => {
+  it("starts when APP_HOST is blank", async () => {
     vi.stubEnv("NEXT_RUNTIME", "nodejs");
     vi.stubEnv("APP_HOST", "");
     await expect(register()).resolves.toBeUndefined();

@@ -388,7 +388,10 @@ const guardianSeenScene = scene(
 );
 
 const whatsAppScene = scene(
-  (db, a) => connectShopWhatsAppAccount(db, connection(a.shopId)),
+  async (db, a) => {
+    await db.update(shops).set({ isDemo: false }).where(eq(shops.id, a.shopId));
+    await connectShopWhatsAppAccount(db, connection(a.shopId));
+  },
   ({ shopId }) => [
     call(canTextNumber, shopId, "+13055550177"),
     call(textWaiverLink, {

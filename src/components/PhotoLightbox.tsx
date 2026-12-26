@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { TapButton } from "@/components/ui/TapButton";
 import type { DiverMessages } from "@/i18n/messages";
 
 export type LightboxPhoto = { src: string; alt: string };
@@ -57,8 +58,7 @@ export function PhotoLightbox({
   const many = photos.length > 1;
 
   const thumbButton = (p: LightboxPhoto, index: number) => (
-    <button
-      type="button"
+    <TapButton
       onClick={(e) => {
         opener.current = e.currentTarget;
         setOpen(index);
@@ -68,7 +68,7 @@ export function PhotoLightbox({
       className="block w-full cursor-zoom-in rounded-inset focus-visible:focus-ring"
     >
       <StoredPhoto src={p.src} alt="" className={thumbClassName} sizes={sizes} />
-    </button>
+    </TapButton>
   );
 
   const thumbnails = photos.map((p, index) =>
@@ -120,23 +120,22 @@ export function PhotoLightbox({
             </div>
             <div className="flex items-center justify-between gap-3 p-3">
               {many ? (
-                <button type="button" onClick={() => step(-1)} className="min-h-11 px-4 text-sm">
+                <TapButton onClick={() => step(-1)} className="min-h-11 px-4 text-sm">
                   {words.photoPrevious}
-                </button>
+                </TapButton>
               ) : (
                 <span />
               )}
-              <button
-                type="button"
+              <TapButton
                 onClick={() => setOpen(null)}
                 className="min-h-11 px-4 text-sm font-medium"
               >
                 {words.photoClose}
-              </button>
+              </TapButton>
               {many ? (
-                <button type="button" onClick={() => step(1)} className="min-h-11 px-4 text-sm">
+                <TapButton onClick={() => step(1)} className="min-h-11 px-4 text-sm">
                   {words.photoNext}
-                </button>
+                </TapButton>
               ) : (
                 <span />
               )}

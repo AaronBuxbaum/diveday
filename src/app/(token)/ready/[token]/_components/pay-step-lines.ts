@@ -15,6 +15,7 @@ import { partyMoneyTerms } from "@/lib/money/deposits";
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { PackageDiveGroup } from "@/lib/money/dive-packages";
 import { toShopCurrency } from "@/lib/money/money";
+import type { PaymentStanding } from "@/lib/money/payment-status";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents, joinFacts } from "@/lib/time/format";
 
@@ -147,7 +148,7 @@ export type AtShopAsk = {
   partySeats: readonly {
     claimed: boolean;
     participantType: ParticipantType;
-    paymentStatus?: string | null;
+    paymentStatus?: PaymentStanding | null;
     seatHeld?: boolean;
     differentDeparture?: boolean;
   }[];

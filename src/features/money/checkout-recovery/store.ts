@@ -248,7 +248,7 @@ async function changedSinceTheScan(
 type RecoverySend = {
   candidate: RecoveryCandidate;
   checkoutUrl: string;
-  origin: string | null;
+  origin: string;
   emailProvider: NotificationProvider;
   now: Date;
 };
@@ -262,11 +262,6 @@ async function sendRecoveryEmail(
   // Consent is resolved as late as possible. A commercial send honours the opt-out and carries a
   // working unsubscribe link, or does not go (ADR 20260814-checkout-recovery-is-commercial).
   if (!checkout.customerEmail) {
-    summary.failed += 1;
-    return;
-  }
-  if (!origin) {
-    // An unsubscribe link needs a public origin.
     summary.failed += 1;
     return;
   }

@@ -43,6 +43,7 @@ export async function tripRosterActions({
   locale,
   now,
   mayRetireRefusal,
+  mayCertifyStudent,
 }: {
   db: AppDb;
   shop: { id: string; timezone: string };
@@ -53,6 +54,7 @@ export async function tripRosterActions({
   locale: string;
   now: Date;
   mayRetireRefusal: boolean;
+  mayCertifyStudent: boolean;
 }) {
   return {
     addBookingAction: seatNewDiverAction.bind(null, "departure"),
@@ -74,7 +76,7 @@ export async function tripRosterActions({
     splitDiverIdentityAction: splitDiverIdentityAction.bind(null, tripId),
     repointDiverIdentityAction: repointDiverIdentityAction.bind(null, tripId),
     sendNewWaiverAction: mayRetireRefusal ? sendNewWaiverAction.bind(null, tripId) : undefined,
-    ...courseRosterActions(Boolean(trip.course), tripId),
+    ...courseRosterActions(Boolean(trip.course), mayCertifyStudent, tripId),
     ...trainingMarkRosterActions(Boolean(trip.course), canConfigure, tripId),
     ...noteRosterActions(tripId),
     saveRosterEmergencyContactAction: saveRosterEmergencyContactAction.bind(null, tripId),

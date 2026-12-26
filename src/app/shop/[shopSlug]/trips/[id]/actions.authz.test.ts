@@ -54,7 +54,13 @@ import { certifyDiverFromRosterAction } from "./course-actions";
 import { reinstateTripAction } from "./details-actions";
 import { removeBookingAction, setParticipantTypeAction } from "./roster-seating-actions";
 import { saveRequirementsAction } from "./terms-actions";
-import { certBlockGate, medicalRefusalGate, refundGate, tripConfigGate } from "./trip-config";
+import {
+  certBlockGate,
+  certifyStudentGate,
+  medicalRefusalGate,
+  refundGate,
+  tripConfigGate,
+} from "./trip-config";
 
 async function requirementsOf(db: AppDb, tripId: string) {
   const [row] = await db.select().from(tripRequirements).where(eq(tripRequirements.tripId, tripId));
@@ -482,6 +488,8 @@ describe("who may run each action on the trip page", () => {
    */
   const CERT_CALL = ["setParticipantTypeAction"];
 
+  const CERTIFIES = ["certifyDiverFromRosterAction"];
+
   /** The day's work, and deliberately open. */
   const OPEN_TO_ALL_STAFF = [
     "recordTripPrintPdfAction",
@@ -524,13 +532,8 @@ describe("who may run each action on the trip page", () => {
     "updateTripCrewAction",
     "moveTripCrewAction",
     "withdrawCrewAwayAcknowledgementAction",
-    // Same H-20260814-may-sight-card trust boundary as reviewCard (any active staff
-    // role, not instructor-only) — scoped to the surface rather than the role: the tap only
-    // ever lands beside a name on that session's own roster.
-    "certifyDiverFromRosterAction",
     "setCourseStepDoneAction",
-    // The other half of teaching a session, open on the
-    // same terms as the tap above it: it appears only beside a name on that
+    // Any staffer's, unlike Certify: it appears only beside a name on that
     // session's own roster, and records a sentence rather than a credential.
     "saveCourseNextStepAction",
     // Roster ticks (ADR 20261008-course-learning-materials, item 46), open like the next step above.
@@ -587,6 +590,7 @@ describe("who may run each action on the trip page", () => {
     if (!declared) return "NOT_A_DECLARATION";
     const { gate, asks } = declared;
     if (gate === tripConfigGate && asks === undefined) return "TRIP_CONFIG";
+    if (gate === certifyStudentGate && asks === undefined) return "CERTIFIES";
     if (gate !== "staff") return "REFUSES_SOMEBODY_UNACCOUNTED_FOR";
     if (asks === refundGate) return "MONEY";
     if (asks === medicalRefusalGate) return "MEDICAL";
@@ -601,6 +605,7 @@ describe("who may run each action on the trip page", () => {
       ...MONEY.map((name) => [name, "MONEY"] as const),
       ...MEDICAL.map((name) => [name, "MEDICAL"] as const),
       ...CERT_CALL.map((name) => [name, "CERT_CALL"] as const),
+      ...CERTIFIES.map((name) => [name, "CERTIFIES"] as const),
       ...OPEN_TO_ALL_STAFF.map((name) => [name, "OPEN_TO_ALL_STAFF"] as const),
     ]);
     const actions = await declaredActions();

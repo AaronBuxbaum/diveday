@@ -60,11 +60,6 @@
   "sendFailed": "No se envió. Toca la fila otra vez.",
   "sendFailedButton": "No se envió. Tócalo otra vez.",
   "offlineLabel": "Sin conexión: este listado puede estar desactualizado",
-  "pullToRefresh": {
-    "pulling": "Desliza hacia abajo para sincronizar…",
-    "release": "Suelta para sincronizar",
-    "refreshing": "Sincronizando…"
-  },
   "undoAriaLabel": "Deshacer el check-in de {name}",
   "notice": {
     "offerUnavailable": "No se envió nada: esa salida ya no existe o está completa, o no puede reservarla.",

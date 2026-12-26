@@ -175,14 +175,14 @@ export async function assessMerge(
   if (source.deletedAt || survivor.deletedAt) return refuse("already_removed");
 
   const ids = [source.id, survivor.id];
-  const roles = await db
+  const roleRows = await db
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)
     .where(inArray(personRoles.personId, ids));
   if (
-    !roles.some((row) => row.personId === source.id && row.role === "diver") ||
-    !roles.some((row) => row.personId === survivor.id && row.role === "diver") ||
-    roles.some((row) => row.role !== "diver")
+    !roleRows.some((row) => row.personId === source.id && row.role === "diver") ||
+    !roleRows.some((row) => row.personId === survivor.id && row.role === "diver") ||
+    roleRows.some((row) => row.role !== "diver")
   ) {
     return refuse("staff_record");
   }

@@ -3,6 +3,7 @@
 import { type ReactNode, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { ConfirmProposalsResult } from "../proposal-actions";
@@ -33,8 +34,7 @@ export function ProposedUnit({
             ? t("gear.prep.proposal.none")
             : t("gear.prep.proposal.unit", { unit })}
         </span>
-        <button
-          type="button"
+        <TapButton
           onClick={() => setChanging(true)}
           className={buttonClass({
             variant: "ghost",
@@ -44,7 +44,7 @@ export function ProposedUnit({
           })}
         >
           {t(unit === undefined ? "gear.prep.proposal.pick" : "gear.prep.proposal.change")}
-        </button>
+        </TapButton>
       </div>
     </div>
   );
@@ -77,8 +77,7 @@ export function ConfirmProposals({
       className={`flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 ${className}`}
       data-hydrated={hydrated ? "true" : undefined}
     >
-      <button
-        type="button"
+      <TapButton
         disabled={isPending}
         onClick={() => {
           setMessage(null);
@@ -91,7 +90,7 @@ export function ConfirmProposals({
         className={buttonClass({ className: "max-w-full whitespace-normal break-words" })}
       >
         {isPending ? t("gear.prep.assigning") : t("gear.prep.proposal.assignAll", { count })}
-      </button>
+      </TapButton>
       {message ? <ErrorToast message={message} tone="warning" /> : null}
     </div>
   );

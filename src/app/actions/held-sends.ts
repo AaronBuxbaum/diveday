@@ -4,9 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordPaymentNotice } from "@/app/shop/[shopSlug]/orders/[id]/order-detail-keys";
 import type { HeldTicket } from "@/components/SendHold";
-import type { DiveDaySession } from "@/db/accounts/auth";
-import { canPerson, canPersonActOnKind } from "@/db/accounts/authz";
-import type { AppDb } from "@/db/client";
 import {
   claimHeldSend,
   executeHeldSend,
@@ -19,6 +16,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { holdBackOnNotice } from "@/db/trips/back-on-notices";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { refusalHoldsSend } from "@/db/waivers/waivers";
+import { HELD_SEND_GATES } from "@/features/messages/held-send-gates";
 import {
   formValue,
   parseForm,
@@ -26,9 +24,12 @@ import {
   single,
   trimmedText,
 } from "@/features/platform/form-parse";
-import { defineAnswer } from "@/features/platform/server-action";
+import {
+  type ActionContext,
+  defineAnswer,
+  type NamedWeighing,
+} from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import type { Permission } from "@/lib/accounts/authz";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { addPanelHref } from "@/lib/platform/add-panel";
@@ -152,15 +153,14 @@ const holdKindForm = z.object({ holdKind: formValue() });
 
 export const holdSendAction = defineAnswer({
   gate: "staff",
-  run: async ({ session, db, form: formData }): Promise<HeldTicket> => {
+  weighsEach: HELD_SEND_GATES,
+  run: async ({ session, db, form: formData, allows }): Promise<HeldTicket> => {
     // The shop's currency, only to read a fixed-amount deal's major units.
     const { holdKind } = readForm(holdKindForm, formData);
     if (holdKind === "trip_rescheduled" || holdKind === "back_on_notice") {
       // "Tell them" after an Undo: the same gate as the move that held it, and the same hold, so a
       // second tap folds into the first rather than sending twice.
-      if (!(await canPerson(db, session.user.shopId, session.user.personId, "configureTrips"))) {
-        throw new Error("not_authorized");
-      }
+      if (!(await allows("tellThem"))) throw new Error("not_authorized");
       const tell = parseForm(tellThemForm, formData);
       if (!tell.ok) throw new Error("unreadable hold form");
       const form = tell.data;
@@ -180,20 +180,11 @@ export const holdSendAction = defineAnswer({
     if (payload.kind === "seat_offer" && payload.discount) {
       // Discounting is money work wherever the button sits: the
       // same gate the promo page and the old immediate action stood behind.
-      const allowed = await canPerson(
-        db,
-        session.user.shopId,
-        session.user.personId,
-        "managePaymentSettings",
-      );
-      if (!allowed) throw new Error("not_authorized");
+      if (!(await allows("discount"))) throw new Error("not_authorized");
     }
     // An offer of a seat is Today’s `seat_wanted` row: what Today hides from
     // a role, the action refuses it too.
-    if (
-      payload.kind === "seat_offer" &&
-      !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
-    ) {
+    if (payload.kind === "seat_offer" && !(await allows("seatOffer"))) {
       throw new Error("not_authorized");
     }
     if (
@@ -239,44 +230,33 @@ function ticketFor(held: { id: string; runAt: Date }): HeldTicket {
  * notice or deal blast, nor send it sooner.
  */
 async function assertMayActOnHeld(
-  db: AppDb,
-  session: DiveDaySession & { user: { shopId: string; personId: string } },
+  { db, shopId, allows }: ActionContext & NamedWeighing<keyof typeof HELD_SEND_GATES>,
   id: string,
 ): Promise<void> {
-  const row = await pendingHeldSend(db, session.user.shopId, id);
+  const row = await pendingHeldSend(db, shopId, id);
   if (!row) return;
-  const permission: Permission | null =
-    row.kind === "trip_rescheduled" || row.kind === "back_on_notice"
-      ? "configureTrips"
-      : row.kind === "seat_offer" && row.payload.kind === "seat_offer" && row.payload.discount
-        ? "managePaymentSettings"
-        : null;
-  if (
-    permission &&
-    !(await canPerson(db, session.user.shopId, session.user.personId, permission))
-  ) {
-    throw new Error("not_authorized");
-  }
-  if (
-    row.kind === "seat_offer" &&
-    !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
-  ) {
-    throw new Error("not_authorized");
-  }
+  const told = row.kind === "trip_rescheduled" || row.kind === "back_on_notice";
+  if (told && !(await allows("tellThem"))) throw new Error("not_authorized");
+  if (row.kind !== "seat_offer") return;
+  const discounted = row.payload.kind === "seat_offer" && row.payload.discount;
+  if (discounted && !(await allows("discount"))) throw new Error("not_authorized");
+  if (!(await allows("seatOffer"))) throw new Error("not_authorized");
 }
 
 export const undoHeldSendAction = defineAnswer({
   gate: "staff",
+  weighsEach: HELD_SEND_GATES,
   takes: "args",
   input: z.tuple([z.unknown()]),
   invalid: () => false,
-  run: async ({ session, db }, [id]): Promise<boolean> => {
+  run: async (ctx, [id]): Promise<boolean> => {
+    const { db, shopId } = ctx;
     // A stale or hand-posted id is nothing to undo, not a 500.
     const parsed = z.uuid().safeParse(id);
     if (!parsed.success) return false;
     const heldId = parsed.data;
-    await assertMayActOnHeld(db, session, heldId);
-    return undoHeldSend(db, session.user.shopId, heldId);
+    await assertMayActOnHeld(ctx, heldId);
+    return undoHeldSend(db, shopId, heldId);
   },
 });
 
@@ -309,14 +289,16 @@ function waiverSendPath(
 
 export const releaseHeldSendAction = defineAnswer({
   gate: "staff",
+  weighsEach: HELD_SEND_GATES,
   takes: "args",
   input: z.tuple([z.unknown()]),
   invalid: (): ReleasedSend => ({ status: "gone" }),
-  run: async ({ session, db }, [id]): Promise<ReleasedSend> => {
+  run: async (ctx, [id]): Promise<ReleasedSend> => {
+    const { session, db } = ctx;
     const parsed = z.uuid().safeParse(id);
     if (!parsed.success) return { status: "gone" };
     const heldId = parsed.data;
-    await assertMayActOnHeld(db, session, heldId);
+    await assertMayActOnHeld(ctx, heldId);
     // The actor's own countdown is the clock (see `claimHeldSend`).
     const claim = await claimHeldSend(db, session.user.shopId, heldId, undefined, {
       early: true,

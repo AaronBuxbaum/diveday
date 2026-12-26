@@ -10,7 +10,7 @@ import { sendDueReminders } from "./reminders";
 
 // The night-before brief in full travels over WhatsApp; the SMS is its short form.
 const PHONE = "+13055559997";
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function reminderContext() {
   const { db, shop } = ctx;
@@ -71,7 +71,6 @@ describe("the night-before brief on WhatsApp", () => {
       emailProvider: email.provider,
       smsProvider: sms.provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const [reminder] = emailsFor(email, bookingId);
@@ -107,7 +106,6 @@ describe("the night-before brief on WhatsApp", () => {
       emailProvider: fakeEmail().provider,
       smsProvider: fakeSms().provider,
       whatsAppProviders: new Map([[shop.id, whatsapp.provider]]),
-      appOrigin: null,
     });
 
     const [message] = whatsapp.sent.filter((m) => m.to === PHONE);

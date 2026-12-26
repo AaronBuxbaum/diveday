@@ -24,7 +24,7 @@ import {
 } from "@/lib/safety/emergency-reference";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { parseServiceWindow } from "@/lib/trips/service-window";
-import { registerBlock } from "../register-block";
+import { BOAT_GATES } from "../register-gates";
 import { boatRowId } from "./certificate-error";
 
 /** A fleet row as posted; the boat's papers are narrowed by `boatPapers`. */
@@ -186,12 +186,11 @@ function boatCapacity(raw: unknown): number {
 
 /** Creates a new boat for the shop. */
 export const createBoatAction = defineAction({
-  gate: "staff",
+  gate: BOAT_GATES,
   input: boatForm,
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, "manageBoats");
 
     const name = form.name;
     const capacity = boatCapacity(form.capacity);
@@ -223,12 +222,11 @@ export const createBoatAction = defineAction({
 
 /** Updates an existing boat: its name, seats, line, certificate and papers. */
 export const updateBoatAction = defineAction({
-  gate: "staff",
+  gate: BOAT_GATES,
   input: boatForm,
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, "manageBoats");
 
     const rawBoatId = form.boatId;
     const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
@@ -303,12 +301,11 @@ export const updateBoatAction = defineAction({
 
 /** Deletes a boat from the shop. */
 export const deleteBoatAction = defineAction({
-  gate: "staff",
+  gate: BOAT_GATES,
   input: boatForm,
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, "manageBoats");
 
     const rawBoatId = form.boatId;
     const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;

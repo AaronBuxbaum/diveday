@@ -425,6 +425,10 @@ export async function getTripOverview(
       clashes,
       awayWorking: crewAwayWorking,
       awayPersonIds,
+      emailFailedPersonIds:
+        trip.startsAt <= now
+          ? []
+          : crewAssignments.filter((entry) => entry.emailFailed).map((entry) => entry.personId),
       coverPersonIds: crewAssignments
         .filter((entry) => entry.coverAsked)
         .map((entry) => entry.personId),

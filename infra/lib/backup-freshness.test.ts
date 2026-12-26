@@ -38,32 +38,38 @@ function template() {
 
 describe("backup freshness watchdog", () => {
   it("runs on EventBridge Scheduler, in the account that holds the bucket", () => {
-    template().hasResourceProperties("AWS::Scheduler::Schedule", {
-      Name: "diveday-backup-freshness",
-      ScheduleExpression: "cron(0 6 ? * TUE *)",
-      ScheduleExpressionTimezone: "Etc/UTC",
-      FlexibleTimeWindow: { Mode: "OFF" },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Scheduler::Schedule", {
+        Name: "diveday-backup-freshness",
+        ScheduleExpression: "cron(0 6 ? * TUE *)",
+        ScheduleExpressionTimezone: "Etc/UTC",
+        FlexibleTimeWindow: { Mode: "OFF" },
+      });
+    }).not.toThrow();
   });
 
   it("is a Lambda with the bucket, topic and threshold it needs", () => {
-    template().hasResourceProperties("AWS::Lambda::Function", {
-      FunctionName: "diveday-backup-freshness-check",
-      Environment: {
-        Variables: Match.objectLike({ MAX_AGE_DAYS: "8" }),
-      },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: "diveday-backup-freshness-check",
+        Environment: {
+          Variables: Match.objectLike({ MAX_AGE_DAYS: "8" }),
+        },
+      });
+    }).not.toThrow();
   });
 
   it("can list both backup buckets", () => {
     const rendered = template();
-    for (const sid of ["ListBackupBundlesOnly", "ListDatabaseDumpsOnly"]) {
-      rendered.hasResourceProperties("AWS::IAM::Policy", {
-        PolicyDocument: Match.objectLike({
-          Statement: Match.arrayWith([Match.objectLike({ Sid: sid, Action: "s3:ListBucket" })]),
-        }),
-      });
-    }
+    expect(() => {
+      for (const sid of ["ListBackupBundlesOnly", "ListDatabaseDumpsOnly"]) {
+        rendered.hasResourceProperties("AWS::IAM::Policy", {
+          PolicyDocument: Match.objectLike({
+            Statement: Match.arrayWith([Match.objectLike({ Sid: sid, Action: "s3:ListBucket" })]),
+          }),
+        });
+      }
+    }).not.toThrow();
   });
 
   /*
@@ -160,10 +166,12 @@ describe("backup freshness watchdog", () => {
   });
 
   it("keeps its own log group bounded rather than letting Lambda make an eternal one", () => {
-    template().hasResourceProperties("AWS::Logs::LogGroup", {
-      LogGroupName: "/aws/lambda/diveday-backup-freshness-check",
-      RetentionInDays: 30,
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::Logs::LogGroup", {
+        LogGroupName: "/aws/lambda/diveday-backup-freshness-check",
+        RetentionInDays: 30,
+      });
+    }).not.toThrow();
   });
 });
 

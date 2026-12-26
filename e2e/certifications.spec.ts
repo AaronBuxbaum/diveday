@@ -84,7 +84,7 @@ test("staff captures and verifies level and specialty certifications before eith
   await form.locator('select[name="agency"]').selectOption("padi");
   // One select, two option groups: the ladder and the specialties, with the
   // value carrying its own kind.
-  await form.locator('select[name="card"]').selectOption("level:advanced_open_water");
+  await form.locator('select[name="certification"]').selectOption("level:advanced_open_water");
   await form
     .getByLabel(staff("divers.certifications.cardNumber"))
     .fill(`PADI-AOW-${e2eNow().getTime()}`);
@@ -121,7 +121,7 @@ test("staff captures and verifies level and specialty certifications before eith
   const cardNo = `PADI-WRECK-${e2eNow().getTime()}`;
   const specialty = captureForm(page);
   await specialty.locator('select[name="agency"]').selectOption("padi");
-  await specialty.locator('select[name="card"]').selectOption("specialty:wreck");
+  await specialty.locator('select[name="certification"]').selectOption("specialty:wreck");
   await specialty.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNo);
   await specialty
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
@@ -240,7 +240,7 @@ test("an instructor certifies a diver from the course roster, and they can book 
  * **What the student does next** (issues #1196 and #1205, delight reports D36
  * and D45).
  *
- * The box sits beside the certify tap and under the same condition, because
+ * The box sits beside the certify tap on a course session, because
  * both are things only a course session's instructor has to say. A fun dive
  * offers neither, which is the LMS boundary made visible on the surface — the
  * writer refuses one there too (`recordCourseNextStep`).
@@ -575,4 +575,37 @@ test("a diver with no card says so on the readiness page, and the desk sees why"
   await page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }).fill(diver);
   await page.getByRole("link", { name: diver }).click();
   await expect(page.getByText(/Says they’re not certified yet/).first()).toBeVisible();
+});
+
+test("a refused card number keeps the agency and card that were picked", async ({ page }) => {
+  await page.goto("/shop/blue-mantis/divers");
+  await page
+    .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+    .fill("Priya Sharma");
+  await page.getByRole("link", { name: /Priya Sharma/ }).click();
+  const group = await openDiverFileGroup(page, "Certification records");
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
+  const form = captureForm(page);
+  const agency = form.getByLabel(staff("divers.certifications.agency"));
+  const card = form.getByLabel(staff("divers.certifications.cardLabel"), { exact: true });
+  const number = form.getByLabel(staff("divers.certifications.cardNumber"));
+  const add = form.getByRole("button", { name: staff("divers.certifications.captureForReview") });
+
+  await agency.selectOption("ssi");
+  await card.selectOption("level:rescue");
+  await number.fill("xx");
+  await add.click();
+  await expect(page.getByText(staff("divers.notices.invalid"))).toBeVisible();
+  await expect(agency).toHaveValue("ssi");
+  await expect(card).toHaveValue("level:rescue");
+  await expect(number).toHaveValue("xx");
+
+  await number.fill("SSI-771204");
+  await add.click();
+  await expect(group.getByText("SSI-771204")).toBeVisible();
+  if (!(await number.isVisible())) {
+    await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
+  }
+  await expect(number).toHaveValue("");
+  await expect(card).toHaveValue("level:open_water");
 });

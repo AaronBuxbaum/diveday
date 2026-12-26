@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { EDITOR_REVEAL_EVENT } from "@/components/ui/reveal-event";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** A long-form editor section and its rail entry (ADR 20260827-the-shops-shelves). */
 export type EditorSectionRef = {
@@ -107,8 +108,7 @@ export function EditorSection({
       <span id={labelId} className="max-lg:hidden">
         {label}
       </span>
-      <button
-        type="button"
+      <TapButton
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => {
@@ -148,7 +148,7 @@ export function EditorSection({
           direction="down"
           className={`size-4 text-muted ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </TapButton>
     </>
   );
   const describe =

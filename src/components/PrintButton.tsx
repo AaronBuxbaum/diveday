@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * Opens the browser's print dialog for the page it sits on. It sits outside
@@ -11,12 +12,8 @@ import { buttonClass } from "@/components/ui/button";
  */
 export function PrintButton({ label }: { label: string }) {
   return (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className={buttonClass({ variant: "secondary" })}
-    >
+    <TapButton onClick={() => window.print()} className={buttonClass({ variant: "secondary" })}>
       {label}
-    </button>
+    </TapButton>
   );
 }

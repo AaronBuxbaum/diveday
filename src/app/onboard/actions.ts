@@ -155,9 +155,8 @@ export const onboardAction = definePublicAction({
       }
     }
 
-    // 2. Welcome + verify-email are best-effort — no working link exists
-    // without a configured APP_HOST, and a failed send never blocks
-    // onboarding either way (20260725-account-lifecycle-emails). Deferred with
+    // 2. Welcome + verify-email are best-effort: a failed send never blocks
+    // onboarding (20260725-account-lifecycle-emails). Deferred with
     // after() rather than awaited: a slow or hanging Resend call must not risk
     // timing out the response the new owner is waiting on to reach their shop
     // (security review finding) — a real database write and network call have
@@ -167,8 +166,6 @@ export const onboardAction = definePublicAction({
       const shopId = newShopId;
       const locale = toDiverLocale(newShopLocale);
 
-      // The founder alert needs no link, so it doesn't wait on APP_HOST being configured the way the
-      // owner-facing mail below does.
       after(async () => {
         try {
           await sendNotification(await getDb(), {
@@ -191,50 +188,48 @@ export const onboardAction = definePublicAction({
       });
 
       const origin = publicAppUrl();
-      if (origin) {
-        after(async () => {
-          const issued = await issueAccountToken(db, {
-            userAccountId: accountId,
-            purpose: "email_verification",
-          }).catch((error: unknown) => {
-            // Degrades to "welcome sent, verification never arrives" — say so,
-            // or the only trace is a diver who cannot verify.
-            log("onboard.verification_token_failed", "error", {
-              errorCode: error instanceof Error ? error.name : "unknown_error",
-            });
-            return null;
+      after(async () => {
+        const issued = await issueAccountToken(db, {
+          userAccountId: accountId,
+          purpose: "email_verification",
+        }).catch((error: unknown) => {
+          // Degrades to "welcome sent, verification never arrives" — say so,
+          // or the only trace is a diver who cannot verify.
+          log("onboard.verification_token_failed", "error", {
+            errorCode: error instanceof Error ? error.name : "unknown_error",
           });
-          await recovered("welcome_email", null, () =>
+          return null;
+        });
+        await recovered("welcome_email", null, () =>
+          sendNotification(db, {
+            kind: "welcome",
+            userAccountId: accountId,
+            shopId,
+            to: toEmail(ownerEmail),
+            locale,
+            ownerName,
+            shopName,
+            signInUrl: new URL("/sign-in", `${origin}/`).toString(),
+          }),
+        );
+        if (issued) {
+          await recovered("address_confirmation_email", null, () =>
             sendNotification(db, {
-              kind: "welcome",
+              kind: "address_confirmation",
+              purpose: "account",
               userAccountId: accountId,
+              tokenId: issued.tokenId,
               shopId,
               to: toEmail(ownerEmail),
               locale,
               ownerName,
-              shopName,
-              signInUrl: new URL("/sign-in", `${origin}/`).toString(),
+              confirmUrl: new URL(verifyAccountLinkPath(issued.token), `${origin}/`).toString(),
+              expiresAt: issued.expiresAt,
+              timezone,
             }),
           );
-          if (issued) {
-            await recovered("address_confirmation_email", null, () =>
-              sendNotification(db, {
-                kind: "address_confirmation",
-                purpose: "account",
-                userAccountId: accountId,
-                tokenId: issued.tokenId,
-                shopId,
-                to: toEmail(ownerEmail),
-                locale,
-                ownerName,
-                confirmUrl: new URL(verifyAccountLinkPath(issued.token), `${origin}/`).toString(),
-                expiresAt: issued.expiresAt,
-                timezone,
-              }),
-            );
-          }
-        });
-      }
+        }
+      });
     }
 
     // 3. Sign in the new owner and redirect to dashboard

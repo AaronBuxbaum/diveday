@@ -8,8 +8,8 @@ import { uuidParam } from "@/lib/platform/uuid";
  */
 export const cardForm = z.object({
   agency: formValue(),
-  card: text(),
   cardType: formValue(),
+  certification: text(),
   certificationId: text(),
   firstName: formValue(),
   identifier: formValue(),

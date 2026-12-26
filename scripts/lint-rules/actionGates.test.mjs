@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { lintFixtures, refusals } from "./lint-fixtures.mjs";
 
 const FILE = "src/app/shop/[shopSlug]/trips/[id]/details-actions.ts";
-const lint = (body, file = FILE) => refusals({ [file]: `${body}\n` }, "tripActionGates");
+const lint = (body, file = FILE) => refusals({ [file]: `${body}\n` }, "actionGates");
 
 const OPEN = (run) =>
   `export const cancelTripAction = defineAction({\n  gate: "staff",\n  bound: tripBound,\n  run: async (ctx, _input, tripId) => {\n    const back = tripPage(ctx, tripId);\n${run}\n    return land(back, "trip-cancelled");\n  },\n});`;
 
-describe("tripActionGates", () => {
+describe("actionGates", () => {
   it.each([
     [
       "a role predicate imported into an action file",
@@ -54,6 +54,14 @@ describe("tripActionGates", () => {
       "a gate list spelled at the top of a declaration",
       'export const a = defineAction({ gate: [{ allow, refusal }], run: async () => land("/") });',
     ],
+    [
+      "a gate spelled in a constant beside the actions",
+      "const SETTINGS_ONLY = { allow: async () => true, refusal: null };",
+    ],
+    [
+      "a gate spelled inside a named weighing",
+      'export const a = defineAction({ gate: "staff", weighsEach: { refund: { allow, refusal } }, run: async () => land("/") });',
+    ],
   ])("refuses %s", (_name, body) => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
@@ -69,7 +77,7 @@ describe("tripActionGates", () => {
     const { diagnostics } = lintFixtures({
       [FILE]: 'import { canPerson } from "@/db/accounts/authz";\n',
     });
-    const [refusal] = diagnostics.filter((diagnostic) => diagnostic.rule === "tripActionGates");
+    const [refusal] = diagnostics.filter((diagnostic) => diagnostic.rule === "actionGates");
     expect(refusal?.message).toContain("asks:");
   });
 
@@ -84,6 +92,14 @@ describe("tripActionGates", () => {
       'export const s = defineAction({ gate: tripConfigGate, run: async () => land("/") });',
     ],
     [
+      "a list of gates named from their module",
+      'export const s = defineAction({ gate: [SETTINGS_GATE, FEATURE_GATE], run: async () => land("/") });',
+    ],
+    [
+      "named weighings read in the body",
+      'export const s = defineAction({ gate: "staff", weighsEach: HELD_SEND_GATES, run: async (ctx) => ((await ctx.allows("discount")) ? land("/") : land("/", "invalid")) });',
+    ],
+    [
       "a domain reason mapped to its notice outside any declaration",
       'const NOTICE = { not_authorized: "not-authorized" } as const;',
     ],
@@ -91,9 +107,30 @@ describe("tripActionGates", () => {
     expect(lint(body)).toEqual([]);
   });
 
-  it("leaves the trip gate module and other action files alone", () => {
+  it.each([
+    "trips/[id]/blowout-actions.ts",
+    "trips/[id]/_arrivals/actions.ts",
+    "trips/[id]/manifest/medical-alert-action.ts",
+    "trips/[id]/party/[leadId]/waivers/actions.ts",
+    "orders/actions.ts",
+    "orders/create-order-actions.ts",
+    "orders/[id]/counter-actions.ts",
+    "divers/[personId]/record-actions.ts",
+    "settings/billing/actions.ts",
+    "_components/today/actions.ts",
+  ])("reads %s, named by no list", (file) => {
+    const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
+    expect(lint(body, `src/app/shop/[shopSlug]/${file}`).length).toBeGreaterThan(0);
+  });
+
+  it("reads the actions shared between pages", () => {
+    const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
+    expect(lint(body, "src/app/actions/held-sends.ts").length).toBeGreaterThan(0);
+  });
+
+  it("leaves the gate modules alone", () => {
     const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
     expect(lint(body, "src/app/shop/[shopSlug]/trips/[id]/trip-config.ts")).toEqual([]);
-    expect(lint(body, "src/app/shop/[shopSlug]/trips/[id]/blowout-actions.ts")).toEqual([]);
+    expect(lint(body, "src/app/shop/[shopSlug]/orders/_lib/order-gates.ts")).toEqual([]);
   });
 });

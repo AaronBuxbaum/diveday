@@ -86,6 +86,7 @@ export async function readDeparturePage({
   ] = await readBesideManifest({
     ...{ db, shop, shopSlug, tripId, trip, overview, reading, now, locale, t },
     ...{ showDetails, stageReading, cancelled, scheduleDays, mayRetireRefusal },
+    mayCertifyStudent: staffGates.mayCertifyStudent,
     ...{ notice, bid, diverq, rest },
   });
 

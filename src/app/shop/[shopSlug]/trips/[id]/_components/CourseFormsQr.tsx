@@ -7,6 +7,7 @@ import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/layer";
 import { RawImage } from "@/components/ui/RawImage";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { QrSigning } from "./qr-signing";
 
@@ -120,24 +121,22 @@ function CourseFormsQrDialog({
         // A minor's code waits on the desk's word that a guardian is here.
         <div className="mt-4">
           <p role="status">{t(signing.guardian.check)}</p>
-          <button
-            type="button"
+          <TapButton
             onClick={onGuardianConfirmed}
             className={buttonClass({ variant: "secondary", className: "mt-3" })}
           >
             {t(signing.guardian.confirm)}
-          </button>
+          </TapButton>
         </div>
       ) : (
         <ErrorToast message={t(signing.failed)} />
       )}
-      <button
-        type="button"
+      <TapButton
         onClick={close}
         className={buttonClass({ variant: "secondary", className: "mt-4" })}
       >
         {t(signing.close)}
-      </button>
+      </TapButton>
     </Dialog>
   );
 }
@@ -154,13 +153,12 @@ export function CourseFormsQrButton({
   const t = useStaffTranslations();
   if (!context) return null;
   return (
-    <button
-      type="button"
+    <TapButton
       aria-label={t(context.signing.showFor, { name })}
       onClick={() => context.show({ bookingId, name })}
       className={buttonClass({ variant: quiet ? "ghost" : "secondary" })}
     >
       {t(context.signing.show)}
-    </button>
+    </TapButton>
   );
 }

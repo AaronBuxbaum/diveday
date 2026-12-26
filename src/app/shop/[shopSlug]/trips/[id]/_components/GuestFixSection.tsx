@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import { type FixListGuest, type FixListRow, GuestFixRow } from "./GuestFixRow";
 import { CARD_HEADING, CARD_INSET, NamesLine, QUIET_ACTION } from "./trip-ink";
 
@@ -116,15 +117,14 @@ export function GuestFixSection({
             names={section.summary.phrase}
             lead={<StatusMark variant="success" size="md" className="shrink-0" />}
             action={
-              <button
-                type="button"
+              <TapButton
                 data-fix-fold={`${section.key}:summary`}
                 aria-expanded={summaryOpen}
                 onClick={() => unfold(`${section.key}:summary`)}
                 className={QUIET_ACTION}
               >
                 {section.summary.toggle}
-              </button>
+              </TapButton>
             }
           />
           {summaryOpen ? rowList(summaryRows, "border-t border-border") : null}

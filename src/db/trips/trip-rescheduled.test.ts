@@ -43,7 +43,7 @@ function rescheduleOf(payload: unknown) {
   return parsed;
 }
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function movedTrip() {
   const { db, shop } = ctx;

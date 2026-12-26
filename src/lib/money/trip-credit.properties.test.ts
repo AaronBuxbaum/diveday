@@ -30,9 +30,14 @@ describe("trip credit amounts", () => {
   });
 
   /** A grant or redemption is a positive integer within the column's range. */
-  property("a credit amount is a positive safe integer in range", [fc.double()], (amount) => {
-    if (!validTripCreditAmount(amount)) return;
-    expect(Number.isSafeInteger(amount)).toBe(true);
-    expect(amount > 0 && amount <= MAX_TRIP_CREDIT_CENTS).toBe(true);
+  const arbAmount = fc.oneof(
+    fc.double(),
+    fc.integer(),
+    fc.integer({ min: 1, max: MAX_TRIP_CREDIT_CENTS }),
+    fc.constantFrom(0, 1, MAX_TRIP_CREDIT_CENTS, MAX_TRIP_CREDIT_CENTS + 1),
+  );
+  property("a credit amount is a positive safe integer in range", [arbAmount], (amount) => {
+    const inRange = Number.isInteger(amount) && amount >= 1 && amount <= MAX_TRIP_CREDIT_CENTS;
+    expect(validTripCreditAmount(amount)).toBe(inRange);
   });
 });

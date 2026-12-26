@@ -3,6 +3,7 @@ import { EntryDone } from "@/components/account/EntryShell";
 import { buttonClass } from "@/components/ui/button";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
+import type { PaymentStatus } from "@/db/schema";
 import type { CancelledReadyPage } from "@/features/boarding/ready-page";
 import { partySeatsKeptAfterLeadCancel } from "@/features/bookings/seat-claims";
 import { nextPublicTripInSeries } from "@/features/trips/series-next";
@@ -29,7 +30,7 @@ import { ForgetReadyCopy } from "./ForgetReadyCopy";
 export async function cancelledNotice(
   db: AppDb,
   input: {
-    paymentStatus: string | null | undefined;
+    paymentStatus: PaymentStatus | null | undefined;
     trip: { id: string; title: string };
     shop: { id: string; slug: string; name: string; timezone: string };
     locale: string;

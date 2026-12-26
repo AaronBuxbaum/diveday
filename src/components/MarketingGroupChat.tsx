@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import type { DiverMessages } from "@/i18n/messages";
 
 type Crew = "sal" | "keiko" | "marcus";
@@ -256,8 +257,7 @@ function ListCard({
           </p>
         </div>
         {state === "open" ? (
-          <button
-            type="button"
+          <TapButton
             data-try-tap
             onClick={onNudge}
             className={`${buttonClass({ variant: "secondary", size: "sm" })} shrink-0 ${
@@ -265,7 +265,7 @@ function ListCard({
             }`}
           >
             {labels.nudge}
-          </button>
+          </TapButton>
         ) : state === "sent" ? (
           <span className="marketing-chat-in shrink-0 text-xs font-semibold text-primary">
             {labels.sent}
@@ -516,14 +516,13 @@ export function MarketingGroupChat({
       <div className="mx-auto mt-4 max-w-[22.5rem] text-center">
         <p className="text-sm text-muted">{labels.note}</p>
         {/* Kept in the layout from the start, so the page does not move when the chat ends. */}
-        <button
-          type="button"
+        <TapButton
           data-try-tap
           onClick={() => setAt(0)}
           className={`${buttonClass({ variant: "link", size: "sm" })} ${ended ? "" : "invisible"}`}
         >
           {labels.replay}
-        </button>
+        </TapButton>
       </div>
     </div>
   );

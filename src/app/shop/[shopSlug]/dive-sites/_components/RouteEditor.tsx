@@ -7,6 +7,7 @@ import { RouteWaypoint } from "@/components/RouteWaypoint";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFormFieldInput } from "@/components/use-form-field-input";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
@@ -139,8 +140,7 @@ function RouteMap({
         zoom={zoom}
         className="h-[calc(18rem+4rem)]"
       >
-        <button
-          type="button"
+        <TapButton
           aria-label={t("diveSites.form.route.mapAriaLabel")}
           onClick={onPoint}
           className="absolute inset-0 h-full w-full cursor-crosshair rounded-t-lg focus-visible:focus-ring-inset"
@@ -207,40 +207,36 @@ function RouteControls({
         <span className="text-sm font-medium text-muted">
           {t("diveSites.form.route.zoomLabel")}
         </span>
-        <button
-          type="button"
+        <TapButton
           onClick={() => setZoom((z) => Math.max(MIN_ROUTE_ZOOM, z - 1))}
           disabled={zoom <= MIN_ROUTE_ZOOM}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("diveSites.form.route.zoomOut")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => setZoom((z) => Math.min(MAX_ROUTE_ZOOM, z + 1))}
           disabled={zoom >= MAX_ROUTE_ZOOM}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("diveSites.form.route.zoomIn")}
-        </button>
+        </TapButton>
       </span>
       <span className="flex items-center gap-5">
-        <button
-          type="button"
+        <TapButton
           onClick={() => setPoints((current) => current.slice(0, -1))}
           disabled={count === 0}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("diveSites.form.route.undo")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => setPoints([])}
           disabled={count === 0}
           className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
         >
           {t("diveSites.form.route.clear")}
-        </button>
+        </TapButton>
       </span>
     </div>
   );

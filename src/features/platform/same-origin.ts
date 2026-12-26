@@ -28,8 +28,7 @@ function crossSite(headers: HeaderReader, isOwn: (origin: string) => boolean): b
 }
 
 function isPublicOrigin(origin: string): boolean {
-  const configured = publicAppUrl();
-  return configured !== null && origin === configured;
+  return origin === publicAppUrl();
 }
 
 function originOf(url: string): string {

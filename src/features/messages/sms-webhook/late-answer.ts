@@ -1,13 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { bookings, includingRemoved, peopleWithRemoved, shops } from "@/db/schema";
 import type { RunningLateOutcome } from "@/features/boarding/running-late";
 import {
   recipientLocale,
   replyKeywordSmsText,
   type SmsProvider,
-  smsProviderFromEnvironment,
 } from "@/lib/messages/notifications";
 
 /**
@@ -25,6 +24,7 @@ export async function answerLateByText(
   if (input.outcome.status === "closed") return "silent";
   const [seat] = await db
     .select({
+      shopId: shops.id,
       shopName: shops.name,
       timezone: shops.timezone,
       shopLocale: shops.defaultLocale,
@@ -42,7 +42,7 @@ export async function answerLateByText(
     .where(eq(bookings.id, input.outcome.bookingId))
     .limit(1);
   if (!seat) return "silent";
-  const sms = stopListedSmsProvider(db, provider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, seat.shopId, provider);
   const body = replyKeywordSmsText(
     {
       name: seat.shopName,

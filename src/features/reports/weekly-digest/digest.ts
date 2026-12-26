@@ -758,7 +758,7 @@ export type WeeklyDigestPassSummary = {
  */
 export async function sendDueWeeklyDigests(
   db: AppDb,
-  options: { now?: Date; provider?: NotificationProvider; origin?: string | null } = {},
+  options: { now?: Date; provider?: NotificationProvider; origin?: string } = {},
 ): Promise<WeeklyDigestPassSummary> {
   const now = options.now ?? nowDate();
   const summary: WeeklyDigestPassSummary = {
@@ -769,11 +769,7 @@ export async function sendDueWeeklyDigests(
     quietShops: 0,
     shopErrors: 0,
   };
-  const origin = options.origin === undefined ? publicAppUrl() : options.origin;
-  if (!origin) {
-    log("weekly_digest.no_origin", "error", {});
-    return summary;
-  }
+  const { origin = publicAppUrl() } = options;
   const candidates = await db
     .select({
       id: shops.id,

@@ -7,6 +7,7 @@ import { forgetThisDevice } from "@/components/forget-device";
 import type { LanguageChoice } from "@/components/LanguageChoices";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import type { GearItemStatus } from "@/lib/gear/gear";
@@ -301,9 +302,8 @@ function PaletteRow({
   onChoose: (item: PaletteItem) => void;
 }) {
   return (
-    <button
+    <TapButton
       id={id}
-      type="button"
       role="option"
       aria-label={item.ariaLabel ?? item.label}
       aria-selected={isActive}
@@ -343,7 +343,7 @@ function PaletteRow({
           ) : null}
         </span>
       )}
-    </button>
+    </TapButton>
   );
 }
 

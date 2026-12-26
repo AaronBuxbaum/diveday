@@ -9,6 +9,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/components/ui/menu";
 import { RawImage } from "@/components/ui/RawImage";
+import { TapButton } from "@/components/ui/TapButton";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -116,8 +117,7 @@ export function ShopIdentityMenu({
     // so as a block child it would simply overflow this box instead of letting
     // the name inside it truncate.
     <div ref={rootRef} className="relative flex min-w-0 shrink">
-      <button
-        type="button"
+      <TapButton
         ref={triggerRef}
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
@@ -177,7 +177,7 @@ export function ShopIdentityMenu({
             className={`size-3 text-muted transition-transform ${open ? "rotate-180" : ""}`}
           />
         </span>
-      </button>
+      </TapButton>
       {mounted ? (
         // The shared menu panel and its rows (`ui/menu.ts`): a `p-1` panel
         // whose rows nest in its corner, and one tick gutter that
@@ -272,8 +272,7 @@ function BoatModeRow({ label }: { label: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(isBoatModeOn()), []);
   return (
-    <button
-      type="button"
+    <TapButton
       aria-pressed={on}
       onClick={() => {
         setBoatMode(!on);
@@ -287,6 +286,6 @@ function BoatModeRow({ label }: { label: string }) {
         </span>
       ) : null}
       {label}
-    </button>
+    </TapButton>
   );
 }

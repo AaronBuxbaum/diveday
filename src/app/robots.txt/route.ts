@@ -10,7 +10,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 export const GET = publicRoute({
   openBecause: "every crawler reads it before anything else",
   run: () => {
-    const origin = publicAppUrl() ?? "http://localhost:3000";
+    const origin = publicAppUrl();
     return new Response(renderRobotsTxt(origin), {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

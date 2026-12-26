@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { loadOfflineManifest, saveOfflineManifest } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { LiveDeck } from "./LiveDeck";
@@ -46,7 +47,9 @@ function live(rollCall: RollCallAction, over: Partial<Parameters<typeof LiveDeck
 }
 
 function openNora() {
-  fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  });
 }
 
 async function refusedAfterMovingOn() {
@@ -101,7 +104,9 @@ describe("a refusal that lands after the Deck moved on", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Sal Moretti" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Sal Moretti" }));
+    });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       fireEvent.click(screen.getByRole("button", { name: "Record Sal Moretti aboard" }));

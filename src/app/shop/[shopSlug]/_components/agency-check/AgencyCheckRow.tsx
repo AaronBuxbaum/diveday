@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
@@ -126,8 +127,7 @@ function AgencyCheckRowItem({
       className={align === "end" ? "flex flex-col items-end" : undefined}
     >
       {showButton ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => host.checkOne(card)}
           disabled={host.busy}
           aria-busy={state?.phase === "checking"}
@@ -136,7 +136,7 @@ function AgencyCheckRowItem({
           {state?.phase === "checking"
             ? t("divers.certifications.agencyCheck.checking", { agency: t(AGENCY_KEYS[agency]) })
             : agencyCheckButtonText(t, agency, card.kind)}
-        </button>
+        </TapButton>
       ) : null}
       {outcome && settled ? (
         <CheckOutcome
@@ -215,14 +215,9 @@ function CheckOutcome({
         ) : null}
         {spelling && !respelling ? (
           <span className="flex">
-            <button
-              type="button"
-              onClick={() => setRespelling(true)}
-              disabled={busy}
-              className={LINK_BUTTON}
-            >
+            <TapButton onClick={() => setRespelling(true)} disabled={busy} className={LINK_BUTTON}>
               {t("divers.certifications.agencyCheck.anotherSpelling")}
-            </button>
+            </TapButton>
           </span>
         ) : null}
       </div>

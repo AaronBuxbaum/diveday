@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { heldChoice } from "@/components/ui/held-choice";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 
@@ -162,8 +163,7 @@ export function RepeatFields({
               </label>
             );
           })}
-          <button
-            type="button"
+          <TapButton
             aria-pressed={everyDay}
             onClick={() => {
               setTouched(true);
@@ -172,7 +172,7 @@ export function RepeatFields({
             className={buttonClass({ variant: "ghost", size: "sm", shape: "pill" })}
           >
             {t("schedule.builder.everyDay")}
-          </button>
+          </TapButton>
         </div>
       </fieldset>
 

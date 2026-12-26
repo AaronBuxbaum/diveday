@@ -82,7 +82,7 @@ async function newDiverWithPendingCard(page: Page, prefix: string) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("naui");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`NAUI-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })

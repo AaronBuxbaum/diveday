@@ -81,7 +81,7 @@ async function diverWithPendingCard(page: Page, agency: "gue" | "ssi" = "gue", o
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption(agency);
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form
     .getByLabel(staff("divers.certifications.cardNumber"))
     .fill(`${agency.toUpperCase()}-${stamp}`);

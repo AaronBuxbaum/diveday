@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { loadOfflineManifest } from "@/features/boarding/offline";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { failAfter } from "@/lib/platform/deadline";
@@ -131,15 +132,14 @@ export function MedicalAlertReveal({
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
-        type="button"
+      <TapButton
         onClick={reveal}
         disabled={pending}
         aria-busy={pending}
         className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
       >
         {t(pending ? "manifest.medicalAlertShowing" : "manifest.medicalAlertShow")}
-      </button>
+      </TapButton>
       <p className="text-xs text-muted">{t("manifest.medicalAlertShowHint")}</p>
       {problem ? (
         <ErrorToast
@@ -221,8 +221,7 @@ function EmergencyRead({
         <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2">
           <p className="text-sm font-medium">{t("manifest.medicalAlertEmergencyConfirmBody")}</p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
+            <TapButton
               onClick={confirm}
               disabled={pending}
               aria-busy={pending}
@@ -231,25 +230,20 @@ function EmergencyRead({
               {t(
                 pending ? "manifest.medicalAlertShowing" : "manifest.medicalAlertEmergencyConfirm",
               )}
-            </button>
+            </TapButton>
             {/* Enabled while it waits: on one bar the staffer must be able to back out. */}
-            <button
-              type="button"
-              onClick={cancel}
-              className={buttonClass({ variant: "ghost", size: "sm" })}
-            >
+            <TapButton onClick={cancel} className={buttonClass({ variant: "ghost", size: "sm" })}>
               {t("manifest.medicalAlertEmergencyCancel")}
-            </button>
+            </TapButton>
           </div>
         </div>
       ) : (
-        <button
-          type="button"
+        <TapButton
           onClick={() => setConfirming(true)}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("manifest.medicalAlertEmergencyOffer")}
-        </button>
+        </TapButton>
       )}
       {problemText ? (
         <ErrorToast

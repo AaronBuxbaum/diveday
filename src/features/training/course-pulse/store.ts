@@ -11,6 +11,7 @@ import {
 } from "@/db/schema/index";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
+import { can } from "@/lib/accounts/authz";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
@@ -27,8 +28,8 @@ async function canPersonUseCoursePulse(
 ): Promise<boolean> {
   const roles = await readActiveStaffRoles(db, shopId, personId);
   if (!roles) return false;
-  if (roles.some((role) => role === "owner" || role === "manager")) return true;
-  if (!roles.includes("instructor")) return false;
+  if (can(roles, "followEveryCoursePulse")) return true;
+  if (!can(roles, "followTaughtCoursePulse")) return false;
   const [assignment] = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
@@ -119,7 +120,7 @@ export async function getCoursePulse(
         )
     : [];
   const roles = await readActiveStaffRoles(db, shopId, personId);
-  const manages = roles?.some((role) => role === "owner" || role === "manager") ?? false;
+  const manages = can(roles, "followEveryCoursePulse");
   const followupByBooking = new Map(
     followups.map((row) => [
       row.bookingId,

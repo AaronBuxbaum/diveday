@@ -25,7 +25,7 @@ import {
  * item it is may only come from a seat on that departure of that shop, and a
  * second tap never messages them again.
  */
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const HOUR = 3_600_000;
 
 async function departure(db: AppDb, shopId: string) {

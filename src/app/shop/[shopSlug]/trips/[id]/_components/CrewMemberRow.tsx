@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 
@@ -20,6 +21,7 @@ const ROLE_NAMES = {
 export type CrewStanding = {
   away: boolean;
   needsCover: boolean;
+  emailFailed: boolean;
   /** Null when the shop has no shift schedule: no coverage badge is shown. */
   onShift: boolean | null;
   /** The other boats this person is on at the same hours. */
@@ -68,6 +70,12 @@ export function CrewMemberRow({
             </Badge>
           )}
         </div>
+        {standing.emailFailed ? (
+          <span className="flex items-start gap-1 font-medium text-warning-strong">
+            <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
+            <span>{t("trips.crew.emailFailed")}</span>
+          </span>
+        ) : null}
         {standing.clashes.map((clash) => (
           <span
             key={clash.otherTripId}
@@ -102,14 +110,13 @@ export function CrewMemberRow({
             ))}
           </Select>
         </span>
-        <button
-          type="button"
+        <TapButton
           onClick={onUnassign}
           className={buttonClass({ variant: "danger-ghost", size: "icon" })}
           aria-label={t("trips.crew.unassignAria", { name: member.fullName })}
         >
           <DiveDayIcon name="close" className="size-4" />
-        </button>
+        </TapButton>
       </span>
     </li>
   );

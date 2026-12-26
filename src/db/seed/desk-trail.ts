@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   activityEvents,
@@ -6,9 +6,9 @@ import {
   includingRemoved,
   internalNotes,
   peopleWithRemoved,
+  tripAssignments,
   type tripsWithDeleted,
 } from "@/db/schema";
-import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
 /**
@@ -29,13 +29,9 @@ import { at } from "./clock";
  * readiness counts and head counts are untouched by every row here. The live
  * manifest displays notes as crew context, but never uses them as a gate.
  *
- * Activity rows are seeded exactly as `addInternalNote` and
- * `recordTripActivity` store them — a code from `src/lib/records/activity.ts` and the
- * names its sentence needs — so the demo's trail is rendered by the same path
- * a real shop's is, in whichever language the reader has chosen.
- * Four of these lines are work a dive shop does at a desk and DiveDay does not
- * record for itself; they carry `demo_` codes, and nothing in `src/app` writes
- * them.
+ * Activity rows are the ones `addInternalNote` and `recordTripActivity` would
+ * have written: a line per note, the departure going on the board, and one for
+ * each of its real crew.
  *
  * Note **bodies** stay free text, because they are: a note is what a staffer
  * typed, and the product never chose those words.
@@ -74,22 +70,6 @@ const NOTE_PLANS: {
   },
 ];
 
-/**
- * What has been done to the boat.
- *
- * Codes, like every other row on this table — the demo is the
- * surface an evaluating shop reads all day, and a Spanish-speaking one should
- * not have to read its trail in English to decide whether to buy. The sentences
- * live in the `activity` staff namespace beside the product's own, under
- * `demo_` names, and nothing in `src/app` writes them.
- */
-const ACTIVITY_PLANS: { daysAgo: number; hour: number; code: ActivityCode }[] = [
-  { daysAgo: 4, hour: 9, code: "demo_charter_confirmed" },
-  { daysAgo: 2, hour: 14, code: "demo_second_dive_moved" },
-  { daysAgo: 1, hour: 15, code: "demo_tanks_counted" },
-  { daysAgo: 1, hour: 18, code: "demo_crew_briefed" },
-];
-
 export async function seedDeskTrail(
   db: DbExecutor,
   shopId: string,
@@ -99,18 +79,22 @@ export async function seedDeskTrail(
     /** Its roster, in the order the trip scenario booked it. */
     roster: (typeof bookings.$inferSelect)[];
     divers: (typeof peopleWithRemoved.$inferSelect)[];
-    /** The staffer whose desk this is, and whose name the trail carries. */
+    /** Who put the departure on the board and crewed it. */
+    ownerId: string;
+    /** The staffer who kept the notes. */
     actorPersonId: string;
   },
 ): Promise<void> {
   // Looked up rather than passed in: the trail is written in the actor's own
   // name, and the canonical demo and a minted one give their staff different
   // rows. Same reason `seedDemoSchedule` looks the instructor up by role.
-  const [actor] = await db
+  const staff = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, ctx.actorPersonId));
-  if (!actor) return;
+    .where(inArray(peopleWithRemoved.id, [ctx.actorPersonId, ctx.ownerId]));
+  const actor = staff.find((person) => person.id === ctx.actorPersonId);
+  const owner = staff.find((person) => person.id === ctx.ownerId);
+  if (!actor || !owner) return;
   const tripRoster = ctx.roster.filter((booking) => booking.tripId === ctx.trip.id);
   const diverName = (personId: string) =>
     ctx.divers.find((person) => person.id === personId)?.fullName ?? null;
@@ -144,17 +128,31 @@ export async function seedDeskTrail(
     params: { actor: actor.fullName, diver: diverName(note.personId) ?? "" },
     occurredAt: note.createdAt,
   }));
-  const tripEvents = ACTIVITY_PLANS.map((plan, index) => ({
-    shopId,
-    tripId: ctx.trip.id,
-    bookingId: null,
-    actorPersonId: actor.id,
-    code: plan.code,
-    params: { actor: actor.fullName },
-    occurredAt: at(-plan.daysAgo, plan.hour, (index * 17) % 60),
+  const crew = await db
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(tripAssignments)
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
+    .where(eq(tripAssignments.tripId, ctx.trip.id))
+    .orderBy(asc(peopleWithRemoved.fullName));
+  const byOwner = { shopId, tripId: ctx.trip.id, actorPersonId: owner.id };
+  const added = {
+    ...byOwner,
+    code: "departure_added" as const,
+    params: { actor: owner.fullName },
+    occurredAt: at(-12, 9),
+  };
+  const crewed = crew.map((member, index) => ({
+    ...byOwner,
+    subjectPersonId: member.id,
+    code: "crew_assigned" as const,
+    params: { actor: owner.fullName, crew: member.fullName },
+    occurredAt: at(-6, 14, index),
   }));
-  const events = [...noteEvents, ...tripEvents].sort(
+  const events = [added, ...crewed, ...noteEvents].sort(
     (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
   );
-  if (events.length > 0) await db.insert(activityEvents).values(events);
+  await db.insert(activityEvents).values(events);
 }

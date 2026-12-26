@@ -2,6 +2,7 @@ import { useReducer } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { radioClass, radioRingClass } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls } from "@/features/boarding/manifest-deck";
 import {
   completeOfflineRollCallConfirmation,
@@ -229,14 +230,13 @@ function ReviewChoice({
           </label>
         ))}
       </fieldset>
-      <button
-        type="button"
+      <TapButton
         className={buttonClass({ size: "boat" })}
         disabled={busy || !confirm}
         onClick={confirm}
       >
         {t("shared.offlineManifest.single.reviewConfirm")}
-      </button>
+      </TapButton>
     </>
   );
 }
@@ -280,14 +280,13 @@ function HeldObservation({
   const seat = confirmableSeat(event, attempt);
   return (
     <div className="mt-2 space-y-2 text-foreground">
-      <button
-        type="button"
+      <TapButton
         className={buttonClass({ variant: "secondary", size: "boat" })}
         disabled={busy}
         onClick={() => void loadCurrent()}
       >
         {t("shared.offlineManifest.single.reviewLoad")}
-      </button>
+      </TapButton>
       {original?.name && (
         <p>
           {t("shared.offlineManifest.single.reviewOriginalNameOnline", { name: original.name })}
@@ -320,8 +319,7 @@ function HeldObservation({
         </div>
       )}
       {confirmation && (
-        <button
-          type="button"
+        <TapButton
           className={buttonClass({ variant: "secondary", size: "boat" })}
           disabled={busy}
           onClick={() =>
@@ -332,27 +330,25 @@ function HeldObservation({
           }
         >
           {t("shared.offlineManifest.single.reviewRetry")}
-        </button>
+        </TapButton>
       )}
       {!confirmation &&
         (attempt.discarding ? (
-          <button
-            type="button"
+          <TapButton
             className={buttonClass({ variant: "danger", size: "boat" })}
             disabled={busy}
             onClick={() => void discard()}
           >
             {t("shared.offlineManifest.single.reviewDiscardConfirm")}
-          </button>
+          </TapButton>
         ) : (
-          <button
-            type="button"
+          <TapButton
             className={buttonClass({ variant: "secondary", size: "boat" })}
             disabled={busy}
             onClick={() => dispatch({ type: "discard-asked" })}
           >
             {t("shared.offlineManifest.single.reviewDiscard")}
-          </button>
+          </TapButton>
         ))}
       {attempt.failed && <ErrorToast message={t("shared.offlineManifest.single.reviewFailed")} />}
     </div>

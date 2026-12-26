@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { crewNotices, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { createTrip, editTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
 import { changeTripCrew, setTripCrew } from "@/db/trips/trips-crew";
-import { listStaff } from "@/db/trips/trips-crew-reads";
+import { getTripCrewAssignments, listStaff } from "@/db/trips/trips-crew-reads";
 import { moveTrip } from "@/db/trips/trips-schedule";
 import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-and-boats/crew-notices";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
@@ -272,6 +272,49 @@ describe("the hourly pass", () => {
     await sendDueCrewNotices(db, { now: settled(), provider, origin: ORIGIN });
     expect(sent.filter((n) => n.to.startsWith("crew-"))).toEqual([]);
     expect(await countPendingCrewNotices(db, shop.id, crew.id)).toBe(0);
+  });
+});
+
+describe("who the desk still has to call", () => {
+  const refuses: NotificationProvider = {
+    async send() {
+      return { status: "failed", errorCode: "bounced", retryable: false };
+    },
+  };
+
+  const stillToCall = async (tripId: string) =>
+    (await getTripCrewAssignments(ctx.db, ctx.shop.id, tripId))
+      .filter((entry) => entry.emailFailed)
+      .map((entry) => entry.personId);
+
+  it("names the person whose email failed, until a later one goes out", async () => {
+    const { db, shop, owner, crew } = await context();
+    const trip = await departure(3);
+    const other = await departure(5);
+    const as = { actorPersonId: owner.id };
+    const onto = { operation: "assign" as const, personId: crew.id };
+    await changeTripCrew(db, shop.id, trip.id, onto, as);
+    expect(await stillToCall(trip.id)).toEqual([]);
+    await sendDueCrewNotices(db, { now: settled(), provider: refuses, origin: ORIGIN });
+    expect(await stillToCall(trip.id)).toEqual([crew.id]);
+    expect(await stillToCall(other.id)).toEqual([]);
+
+    await changeTripCrew(db, shop.id, other.id, onto, as);
+    await sendDueCrewNotices(db, {
+      now: settled(),
+      provider: recorder().provider,
+      origin: ORIGIN,
+    });
+    expect(await stillToCall(trip.id)).toEqual([crew.id]);
+
+    await changeTripCrew(db, shop.id, trip.id, { ...onto, tripRole: "crew" }, as);
+    expect(await stillToCall(trip.id)).toEqual([crew.id]);
+    await sendDueCrewNotices(db, {
+      now: settled(),
+      provider: recorder().provider,
+      origin: ORIGIN,
+    });
+    expect(await stillToCall(trip.id)).toEqual([]);
   });
 });
 
