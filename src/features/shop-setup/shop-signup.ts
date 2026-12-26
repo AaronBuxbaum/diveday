@@ -126,6 +126,7 @@ export async function createSignedUpShop(
         shopId: shop.id,
         pricingPlan: terms.plan,
         pricingPlanSource: "assigned",
+        assignedPricingPlan: terms.plan,
         pricingPlanSetAt: pricingSetAt,
         createdAt: pricingSetAt,
         updatedAt: pricingSetAt,
