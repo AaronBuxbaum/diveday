@@ -1,3 +1,4 @@
+import type { SeatChangeCode } from "@/db/platform/operations";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import {
   refusalIsLevelOnly,
@@ -73,6 +74,7 @@ export type BookingRequest = {
   declaredAge?: number;
   /** Participant type (ADR 20261007-participant-types): snorkelers and riders skip cert and diver limits; refused on courses. */
   participantType?: ParticipantType;
+  trail?: { actorPersonId: string; code: SeatChangeCode };
 } & BookingPerson;
 
 /** Every refusal, as codes. `trip_prerequisite` is the boat's own gate (DOM-M6), with detail; `course_prerequisite` the course's. */

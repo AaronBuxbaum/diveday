@@ -63,12 +63,14 @@ export async function takeASeatSinceTheOwnerLooked(
     eventIds: [],
   });
   // The line seating writes, which the catch-up reads as "took a seat".
-  await recordSeatChange(db, {
-    shopId: shop.id,
-    tripId: seat.tripId,
-    actorPersonId: actor.personId,
-    bookingId: seat.bookingId,
-    code: "seat_added",
-  });
+  await db.transaction((tx) =>
+    recordSeatChange(tx, {
+      shopId: shop.id,
+      tripId: seat.tripId,
+      actorPersonId: actor.personId,
+      bookingId: seat.bookingId,
+      code: "seat_added",
+    }),
+  );
   return { personName: seat.personName, tripTitle: seat.tripTitle };
 }

@@ -4,7 +4,7 @@ import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-life
 import { movableSameNameSeats } from "@/db/bookings/bookings";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { flySafeCorrectionLease, leaseCleared } from "@/db/platform/lease";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -174,26 +174,6 @@ export async function repointHeldBooking(
     throw error;
   }
   if (outcome.refused) return { ok: false, reason: outcome.refused };
-  for (const tripId of new Set(outcome.seats.map((seat) => seat.tripId))) {
-    await recordTripActivity(db, {
-      shopId: input.shopId,
-      tripId,
-      actorPersonId: input.actorPersonId,
-      entry: { code: "identity_repointed", diver: outcome.bookedAs },
-    });
-  }
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: outcome.fromPersonId,
-    actorPersonId: input.actorPersonId,
-    code: "identity_repointed_off",
-  });
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: input.toPersonId,
-    actorPersonId: input.actorPersonId,
-    code: "identity_repointed_onto",
-  });
   const [first] = outcome.seats;
   return {
     ok: true,
@@ -376,7 +356,7 @@ async function moveSeatsToPerson(
 
 /** The re-point's reads, refusals and writes, in the caller's transaction. */
 async function repointInTransaction(
-  tx: DbExecutor,
+  tx: AppTransaction,
   input: RepointHeldBookingInput,
 ): Promise<RepointOutcome> {
   const now = nowDate();
@@ -499,6 +479,26 @@ async function repointInTransaction(
   }
 
   await moveSeatsToPerson(tx, input, seatIds, booking.personId, now);
+  for (const tripId of new Set(seats.map((seat) => seat.tripId))) {
+    await recordTripActivity(tx, {
+      shopId: input.shopId,
+      tripId,
+      actorPersonId: input.actorPersonId,
+      entry: { code: "identity_repointed", diver: bookedAs },
+    });
+  }
+  await recordDiverActivity(tx, {
+    shopId: input.shopId,
+    personId: booking.personId,
+    actorPersonId: input.actorPersonId,
+    code: "identity_repointed_off",
+  });
+  await recordDiverActivity(tx, {
+    shopId: input.shopId,
+    personId: input.toPersonId,
+    actorPersonId: input.actorPersonId,
+    code: "identity_repointed_onto",
+  });
   return {
     refused: null,
     fromPersonId: booking.personId,

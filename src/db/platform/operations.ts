@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { inLongList } from "@/db/platform/query-helpers";
 import {
   activityEvents,
@@ -415,7 +415,7 @@ type TripActivityInput = {
     }
 );
 
-export async function recordTripActivity(db: DbExecutor, input: TripActivityInput) {
+export async function recordTripActivity(db: AppTransaction, input: TripActivityInput) {
   const entry = input.entry;
   const [scope] = await db
     .select({ actorName: peopleWithRemoved.fullName })
@@ -445,7 +445,7 @@ export async function recordTripActivity(db: DbExecutor, input: TripActivityInpu
 
 /** A seat change on the trail, named from the seat (a held seat by its booked name), in the caller's transaction. */
 export async function recordSeatChange(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     tripId: string;
@@ -535,7 +535,7 @@ export async function recordSystemTripActivity(
 
 /** A diver gave up their seat from their prep link, and whether the refund went; on that seat's departure, shop-scoped. */
 export async function recordDiverSelfCancel(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     bookingId: string;

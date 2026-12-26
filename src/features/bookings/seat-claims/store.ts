@@ -410,7 +410,18 @@ export async function claimPartySeatRecord(
   input: ClaimSeatInput,
 ): Promise<ClaimSeatResult> {
   return db
-    .transaction((tx) => claimSeatRecord(tx, input))
+    .transaction(async (tx) => {
+      const claimed = await claimSeatRecord(tx, input);
+      if (claimed.ok) {
+        await recordTripActivity(tx, {
+          shopId: claimed.shopId,
+          tripId: claimed.tripId,
+          actorPersonId: claimed.personId,
+          entry: { code: "seat_claimed" },
+        });
+      }
+      return claimed;
+    })
     .catch((error: unknown): ClaimSeatResult => {
       // Two concurrent new-email claims on two seats both pass the serial check; the unique index catches the second, reported as the serial refusal.
       if (violatesUniqueIndex(error, "bookings_trip_person_unique"))
@@ -436,19 +447,6 @@ export async function settleClaimedSeat(
     await confirmClaimedSeat(db, outcome.shopId, outcome.bookingId);
   } catch (error) {
     log("seat_claim.confirmation_failed", "error", {
-      bookingId: outcome.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
-    });
-  }
-  try {
-    await recordTripActivity(db, {
-      shopId: outcome.shopId,
-      tripId: outcome.tripId,
-      actorPersonId: outcome.personId,
-      entry: { code: "seat_claimed" },
-    });
-  } catch (error) {
-    log("seat_claim.activity_record_failed", "error", {
       bookingId: outcome.bookingId,
       errorCode: error instanceof Error ? error.name : "unknown_error",
     });

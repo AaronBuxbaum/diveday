@@ -159,12 +159,16 @@ export async function sendFindMyBookingLinks(
       if (!result) continue;
       // Best-effort trail line, never why a sent link looks unsent.
       if (result?.status === "sent") {
-        await recordTripActivity(db, {
-          shopId: input.shopId,
-          tripId: row.tripId,
-          actorPersonId: row.personId,
-          entry: { code: "booking_link_requested" },
-        }).catch(() => null);
+        await db
+          .transaction((tx) =>
+            recordTripActivity(tx, {
+              shopId: input.shopId,
+              tripId: row.tripId,
+              actorPersonId: row.personId,
+              entry: { code: "booking_link_requested" },
+            }),
+          )
+          .catch(() => null);
       }
     } catch (error) {
       log("find_my_booking.resend_failed", "error", {

@@ -4,6 +4,7 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
+import { recordTripActivity } from "@/db/platform/operations";
 import {
   type BlowoutCause,
   bookings,
@@ -270,6 +271,15 @@ async function setUpTripBlowout(
           })),
         )
         .onConflictDoNothing({ target: tripBlowoutDivers.bookingId });
+    }
+
+    if (freshCall) {
+      await recordTripActivity(tx, {
+        shopId: input.shopId,
+        tripId: input.tripId,
+        actorPersonId: input.calledByPersonId,
+        entry: { code: cause === "run_ended" ? "series_cancelled" : "blowout_called" },
+      });
     }
 
     return {

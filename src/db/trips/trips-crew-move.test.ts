@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { personClashesAfterMove, personClashesByTrip } from "@/db/people/person-clashes";
-import { activityEvents, tripAssignments } from "@/db/schema";
+import { tripAssignments } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   changeTripCrewOutcome,
@@ -157,12 +157,6 @@ describe("moveTripCrewMember", () => {
     expect(
       (await personClashesByTrip(ctx.db, ctx.shop.id, [afternoon.id], at(0))).get(afternoon.id),
     ).toBeUndefined();
-    // The move wrote no activity line of its own: the action records it.
-    const lines = await ctx.db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
-      .where(eq(activityEvents.tripId, afternoon.id));
-    expect(lines.filter((line) => line.code === "crew_assigned")).toEqual([]);
   });
 });
 

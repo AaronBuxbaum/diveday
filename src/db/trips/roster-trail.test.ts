@@ -135,13 +135,15 @@ describe("a seat change on the departure's trail", () => {
     // The compiler holds the rule for every caller: a roster code takes a subject.
     expectTypeOf<RosterTripActivityEntry["code"]>().toEqualTypeOf<RosterChangeCode>();
     const write = () =>
-      // @ts-expect-error a seat change names its subject
-      recordTripActivity(ctx.db, {
-        shopId: ctx.shop.id,
-        tripId: "trip",
-        actorPersonId: "actor",
-        entry: { code: "booking_removed", diver: "Jo Smith" },
-      });
+      ctx.db.transaction((tx) =>
+        // @ts-expect-error a seat change names its subject
+        recordTripActivity(tx, {
+          shopId: ctx.shop.id,
+          tripId: "trip",
+          actorPersonId: "actor",
+          entry: { code: "booking_removed", diver: "Jo Smith" },
+        }),
+      );
     expect(typeof write).toBe("function");
   });
 });

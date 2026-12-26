@@ -4,7 +4,7 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { currentTripCreditCoverage } from "@/db/money/trip-credit-ledger";
@@ -354,7 +354,7 @@ async function settleDivingExtras(
 }
 
 async function recordTypeChange(
-  tx: DbExecutor,
+  tx: AppTransaction,
   { shopId, to, actorPersonId }: SetParticipantTypeInput,
   { trip, booking }: SeatOnTrip,
   changed: {
@@ -412,7 +412,7 @@ async function changeParticipantType(
 }
 
 async function changeTypeIn(
-  tx: DbExecutor,
+  tx: AppTransaction,
   input: SetParticipantTypeInput,
 ): Promise<SetParticipantTypeOutcome> {
   const { shopId, to } = input;

@@ -59,14 +59,16 @@ async function noted(db: AppDb, a: ShopA) {
   const goneSeatNoteId = await note({ bookingId: booking.id, ...gone });
   const diverNoteId = await note({});
   const goneDiverNoteId = await note(gone);
-  await recordTripActivity(db, {
-    shopId: a.shopId,
-    tripId: trip.id,
-    actorPersonId: a.staffId,
-    bookingId: booking.id,
-    subjectPersonId: diver.id,
-    entry: { code: "identity_confirmed", diver: "Noted Diver" },
-  });
+  await db.transaction((tx) =>
+    recordTripActivity(tx, {
+      shopId: a.shopId,
+      tripId: trip.id,
+      actorPersonId: a.staffId,
+      bookingId: booking.id,
+      subjectPersonId: diver.id,
+      entry: { code: "identity_confirmed", diver: "Noted Diver" },
+    }),
+  );
   const queued = await queueMediaDeletion(db, {
     shopId: a.shopId,
     kind: "recap_photo",

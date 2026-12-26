@@ -668,11 +668,13 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     const [entry] = await getTripRoster(db, shop.id, trip.id);
     if (!entry) throw new Error("expected a seat");
 
-    await recordDiverSelfCancel(db, {
-      shopId: shop.id,
-      bookingId: entry.booking.id,
-      refunded: true,
-    });
+    await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, {
+        shopId: shop.id,
+        bookingId: entry.booking.id,
+        refunded: true,
+      }),
+    );
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_self_refunded",
       params: { actor: entry.person.fullName },
@@ -680,11 +682,13 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
       subjectPersonId: entry.person.id,
     });
 
-    await recordDiverSelfCancel(db, {
-      shopId: shop.id,
-      bookingId: entry.booking.id,
-      refunded: false,
-    });
+    await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, {
+        shopId: shop.id,
+        bookingId: entry.booking.id,
+        refunded: false,
+      }),
+    );
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_self_cancelled",
     });
@@ -701,19 +705,23 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
       .set({ identityUnconfirmedAt: nowDate() })
       .where(eq(bookings.id, entry.booking.id));
 
-    await recordDiverSelfCancel(db, {
-      shopId: shop.id,
-      bookingId: entry.booking.id,
-      refunded: false,
-    });
+    await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, {
+        shopId: shop.id,
+        bookingId: entry.booking.id,
+        refunded: false,
+      }),
+    );
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_holder_cancelled",
     });
-    await recordDiverSelfCancel(db, {
-      shopId: shop.id,
-      bookingId: entry.booking.id,
-      refunded: true,
-    });
+    await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, {
+        shopId: shop.id,
+        bookingId: entry.booking.id,
+        refunded: true,
+      }),
+    );
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_holder_refunded",
     });
@@ -732,12 +740,14 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     const [lead, seat] = await getTripRoster(db, shop.id, trip.id);
     if (!lead || !seat) throw new Error("expected two seats");
 
-    await recordDiverSelfCancel(db, {
-      shopId: shop.id,
-      bookingId: seat.booking.id,
-      refunded: false,
-      party: { leadBookingId: lead.booking.id, seatName: "Milo Ortiz" },
-    });
+    await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, {
+        shopId: shop.id,
+        bookingId: seat.booking.id,
+        refunded: false,
+        party: { leadBookingId: lead.booking.id, seatName: "Milo Ortiz" },
+      }),
+    );
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "party_seat_self_cancelled",
       params: { actor: lead.person.fullName, diver: "Milo Ortiz" },
@@ -756,11 +766,13 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
       .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
-      await recordDiverSelfCancel(db, {
-        shopId: shop.id,
-        bookingId: entry.booking.id,
-        refunded: true,
-      }),
+      await db.transaction((tx) =>
+        recordDiverSelfCancel(tx, {
+          shopId: shop.id,
+          bookingId: entry.booking.id,
+          refunded: true,
+        }),
+      ),
     ).not.toBeNull();
     expect((await listTripActivity(db, shop.id, trip.id))[0]).toMatchObject({
       code: "seat_self_refunded",
@@ -782,11 +794,13 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     // A deleted departure is off every trail a staffer reads, so the line has
     // nowhere to be seen; the caller logs the null instead of dropping it.
     expect(
-      await recordDiverSelfCancel(db, {
-        shopId: shop.id,
-        bookingId: entry.booking.id,
-        refunded: false,
-      }),
+      await db.transaction((tx) =>
+        recordDiverSelfCancel(tx, {
+          shopId: shop.id,
+          bookingId: entry.booking.id,
+          refunded: false,
+        }),
+      ),
     ).toBeNull();
   });
 
@@ -798,11 +812,13 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     if (!entry) throw new Error("expected a seat");
     const before = (await listTripActivity(db, shop.id, trip.id)).length;
     expect(
-      await recordDiverSelfCancel(db, {
-        shopId: "00000000-0000-4000-8000-000000000000",
-        bookingId: entry.booking.id,
-        refunded: true,
-      }),
+      await db.transaction((tx) =>
+        recordDiverSelfCancel(tx, {
+          shopId: "00000000-0000-4000-8000-000000000000",
+          bookingId: entry.booking.id,
+          refunded: true,
+        }),
+      ),
     ).toBeNull();
     expect(await listTripActivity(db, shop.id, trip.id)).toHaveLength(before);
   });

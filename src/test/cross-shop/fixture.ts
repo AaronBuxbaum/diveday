@@ -709,13 +709,15 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   const emptied = await parkRefundOnEmptiedCheckout(db, a, picked);
-  await recordSeatChange(db, {
-    shopId: a.id,
-    tripId: emptied.emptiedTripId,
-    bookingId: emptied.emptiedBookingId,
-    actorPersonId: owner.person_id,
-    code: "booking_removed",
-  });
+  await db.transaction((tx) =>
+    recordSeatChange(tx, {
+      shopId: a.id,
+      tripId: emptied.emptiedTripId,
+      bookingId: emptied.emptiedBookingId,
+      actorPersonId: owner.person_id,
+      code: "booking_removed",
+    }),
+  );
   const handedBack = await reopenSeatHandedBack(db, a, picked);
   await spendDivesOnSeat(db, a, picked, handedBack.handedBackBookingId);
   return {
