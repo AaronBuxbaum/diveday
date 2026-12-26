@@ -331,7 +331,7 @@
       "heading": "Buddy credit",
       "value": "{price} per friend",
       "description": "Trip credit a diver earns when a friend books through their Bring a buddy link and dives.",
-      "detail": "Earned once per friend, an hour after the friend’s boat is back. Set 0 to give none.",
+      "detail": "Earned once per friend, a few hours after the friend’s boat is back. Set 0 to give none.",
       "amountLabel": "Credit per friend",
       "amountHint": "Blank or 0 gives none.",
       "submit": "Save buddy credit"
@@ -536,7 +536,7 @@
       "checkoutRecovery": {
         "heading": "Checkout reminders",
         "label": "Email a diver who didn’t finish paying",
-        "description": "One email, two hours after a diver leaves checkout, with a link back."
+        "description": "One email, a few hours after a diver leaves checkout, with a link back."
       },
       "buddyLinks": {
         "heading": "Bring a buddy",
