@@ -13,8 +13,16 @@ describe("cardWrite", () => {
     ["a card certified", UPDATE],
     ["a card dropped", "export const f = (tx) => tx.delete(cards);"],
     ["a card written through the namespace", "export const f = (tx) => tx.delete(schema.cards);"],
+    ["a card written through another namespace", "export const f = (tx) => tx.delete(t.cards);"],
+    ["the table under a second name", "const table = cards;"],
   ])("refuses %s outside the card verbs", (_name, body) => {
     expect(lint(body)).toEqual([`${FILE}:2`]);
+  });
+
+  it("refuses the table imported under another name", () => {
+    const body =
+      'import { cards as c } from "@/db/schema";\nexport const f = (tx) => tx.delete(c);\n';
+    expect(refusals({ [FILE]: body }, "cardWrite")).toEqual([`${FILE}:1`]);
   });
 
   it("leaves a read alone", () => {

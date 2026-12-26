@@ -17,6 +17,19 @@ describe("shopCurrencyWrite", () => {
       "a currency set in shorthand beside another column",
       "export const f = (tx, id, currency) => tx.update(shops).set({ name: 'Reef', currency });",
     ],
+    [
+      "a currency set through the namespace",
+      'export const f = (tx) => tx.update(schema.shops).set({ currency: "eur" });',
+    ],
+    [
+      "a currency held in a variable first",
+      'export const f = (tx) => { const values = { currency: "eur" }; return tx.update(shops).set(values); };',
+    ],
+    [
+      "a variable spread into the write",
+      'export const f = (tx) => { const values = { currency: "eur" }; return tx.update(shops).set({ name: "Reef", ...values }); };',
+    ],
+    ["the table under a second name", "const table = shops;"],
   ])("refuses %s", (_name, body) => {
     expect(lint(body)).toEqual([`${FILE}:2`]);
   });
@@ -46,6 +59,10 @@ describe("shopCurrencyWrite", () => {
     [
       "the default currency of a terminal",
       "export const f = (tx, t) => tx.update(t).set({ currency: 'eur' });",
+    ],
+    [
+      "a variable that holds other columns",
+      "export const f = (tx, currency) => { const price = { currency }; const values = { name: 'Reef' }; show(price); return tx.update(shops).set(values); };",
     ],
   ])("leaves %s alone", (_name, body) => {
     expect(lint(body)).toEqual([]);
