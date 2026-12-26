@@ -6,6 +6,8 @@ import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-ack
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { crewHaveScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
+import { getShopPersonName } from "@/db/people/people";
+import { recordTripActivity } from "@/db/platform/operations";
 import {
   includingDeleted,
   people,
@@ -355,6 +357,24 @@ async function courseSurvivesChange(
   return courseCrewKeepsInstructor(tx, proposedRoles);
 }
 
+async function recordCrewLine(
+  tx: AppTransaction,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
+  code: "crew_assigned" | "crew_removed",
+  { actorPersonId }: CrewChangeOptions,
+): Promise<void> {
+  if (!actorPersonId) return;
+  const crew = await getShopPersonName(tx, shopId, personId);
+  if (crew === null) return;
+  await recordTripActivity(tx, {
+    shopId,
+    tripId,
+    actorPersonId,
+    subjectPersonId: personId,
+    entry: { code, crew },
+  });
+}
+
 async function assignToCrew(
   tx: AppTransaction,
   shopId: string,
@@ -394,6 +414,12 @@ async function assignToCrew(
         },
       ],
       options.now,
+    );
+    await recordCrewLine(
+      tx,
+      { shopId, tripId, personId: change.personId },
+      "crew_assigned",
+      options,
     );
   }
   const insert = tx.insert(tripAssignments).values({
@@ -447,6 +473,12 @@ async function unassignFromCrew(
         },
       ],
       options.now,
+    );
+    await recordCrewLine(
+      tx,
+      { shopId, tripId, personId: change.personId },
+      "crew_removed",
+      options,
     );
   }
   return { ok: true };
@@ -654,6 +686,8 @@ export async function moveTripCrewMember(
       ],
       options.now,
     );
+    await recordCrewLine(tx, { shopId, tripId: from.id, personId }, "crew_removed", options);
+    await recordCrewLine(tx, { shopId, tripId: to.id, personId }, "crew_assigned", options);
     return { ok: true };
   });
   if (outcome.ok) {

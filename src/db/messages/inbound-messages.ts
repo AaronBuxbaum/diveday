@@ -1,10 +1,27 @@
-import { and, asc, count, desc, eq, gte, isNull, ne, not, notLike, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNull,
+  ne,
+  not,
+  notExists,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { lockSeat } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
+  bookingArrivalEvents,
   bookings,
   inboundMessages,
   includingRemoved,
@@ -576,6 +593,76 @@ export async function getInboundMessage(db: DbExecutor, shopId: string, messageI
     .where(and(liveMessage(shopId), eq(inboundMessages.id, messageId)))
     .limit(1);
   return row ?? null;
+}
+
+export async function lockLiveMessage(tx: AppTransaction, shopId: string, messageId: string) {
+  const [row] = await tx
+    .select()
+    .from(inboundMessages)
+    .where(and(liveMessage(shopId), eq(inboundMessages.id, messageId)))
+    .limit(1)
+    .for("update");
+  return row ?? null;
+}
+
+export async function findUnansweredDelivery(
+  db: DbExecutor,
+  input: { shopId: string; channel: InboundChannel; providerMessageId: string; since: Date },
+): Promise<string | null> {
+  const later = alias(inboundMessages, "later_message");
+  const [row] = await db
+    .select({ id: inboundMessages.id })
+    .from(inboundMessages)
+    .where(
+      and(
+        liveMessage(input.shopId),
+        notExists(
+          db
+            .select({ id: later.id })
+            .from(later)
+            .where(
+              and(
+                eq(later.shopId, input.shopId),
+                eq(later.channel, input.channel),
+                eq(later.fromAddress, inboundMessages.fromAddress),
+                gt(later.threadSeq, inboundMessages.threadSeq),
+                isNull(later.deletedAt),
+              ),
+            ),
+        ),
+        notExists(
+          db
+            .select({ id: bookingArrivalEvents.id })
+            .from(bookingArrivalEvents)
+            .innerJoin(bookings, eq(bookings.id, bookingArrivalEvents.bookingId))
+            .where(
+              and(
+                eq(bookingArrivalEvents.shopId, input.shopId),
+                eq(bookings.personId, inboundMessages.personId),
+                gt(bookingArrivalEvents.occurredAt, inboundMessages.receivedAt),
+              ),
+            ),
+        ),
+        eq(inboundMessages.channel, input.channel),
+        eq(inboundMessages.providerMessageId, input.providerMessageId),
+        gte(inboundMessages.receivedAt, input.since),
+        isNull(inboundMessages.keywordIntent),
+        isNull(inboundMessages.answeredAt),
+        notExists(
+          db
+            .select({ id: staffReplies.id })
+            .from(staffReplies)
+            .where(
+              and(
+                eq(staffReplies.shopId, input.shopId),
+                eq(staffReplies.inboundMessageId, inboundMessages.id),
+              ),
+            ),
+        ),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** When this diver last wrote on a channel (Meta's 24-hour window), or null. */

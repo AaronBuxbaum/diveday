@@ -9,7 +9,7 @@ import {
 } from "@/db/bookings/seat-balance";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { bookingPaymentsFor, setSeatSource } from "@/db/money/payments";
 import { paidOnlyExtras, paidTowardFareCents } from "@/db/money/seat-fare";
 import { asBoolean } from "@/db/platform/sql-values";
@@ -373,7 +373,7 @@ export async function markPartyPaid(
         recordedByPersonId: input.recordedByPersonId,
       });
       if (!saved) throw new Error("party payment: a locked seat refused its own write");
-      await recordShopActivityWithin(tx, {
+      await recordShopActivity(tx, {
         shopId: input.shopId,
         actorPersonId: input.recordedByPersonId,
         write: { code: "party_marked_paid", bookingId: share.bookingId },

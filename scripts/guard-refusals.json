@@ -66,11 +66,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "critical-text": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "db-concurrency": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-25",
@@ -190,11 +185,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-06",
       "refusals": 7
-    },
-    "notice-codes": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
     },
     "offline-manifest-bundle": {
       "firstSeen": "2026-12-17",

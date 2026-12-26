@@ -697,3 +697,16 @@ describe("today's departed boats fold into one disclosure", () => {
     expect(container.querySelector("#day-2026-08-27")?.querySelector("details")).not.toBeNull();
   });
 });
+
+describe("critical text on a phone", () => {
+  it("sets the date chip, the seat count and the price at 16px", () => {
+    render(<WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-(--chrome-h)" />);
+
+    for (const text of ["Thu", "Aug", "3 seats", "$95.00"]) {
+      for (const element of screen.getAllByText(text)) {
+        expect(element).toHaveClass("text-base");
+        expect(element).not.toHaveClass("text-sm");
+      }
+    }
+  });
+});

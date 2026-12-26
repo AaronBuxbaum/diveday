@@ -5,6 +5,7 @@ import { realignTripLinkExpiry } from "@/db/bookings/booking-capability-lifecycl
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { rewindowTripGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -233,6 +234,13 @@ export async function moveTrip(
       actorPersonId: options.actorPersonId ?? null,
       now,
     });
+    if (options.actorPersonId) {
+      await recordShopActivity(tx, {
+        shopId,
+        actorPersonId: options.actorPersonId,
+        write: { code: "departure_moved", tripId },
+      });
+    }
     moved = true;
     return {
       ok: true,
@@ -262,6 +270,7 @@ export async function deleteTrip(
   db: DbExecutor,
   shopId: string,
   tripId: string,
+  { actorPersonId }: { actorPersonId?: string } = {},
 ): Promise<DeleteTripOutcome> {
   return db.transaction(async (tx) => {
     const [existing] = await tx
@@ -334,6 +343,10 @@ export async function deleteTrip(
       );
     // Its Spanish description goes with it: a removed date is never shown again.
     await forgetTranslationsOf(tx, shopId, "trip", tripId);
+    if (actorPersonId) {
+      const write = { code: "departure_deleted" as const, tripId };
+      await recordShopActivity(tx, { shopId, actorPersonId, write });
+    }
     return { ok: true };
   });
 }
@@ -505,7 +518,7 @@ export async function copyWeekFromYearBefore(
   shopId: string,
   weekStart: CalendarDate,
   timeZone: string,
-  now: Date = nowDate(),
+  { actorPersonId, now = nowDate() }: { actorPersonId: string; now?: Date },
 ): Promise<CopyWeekOutcome> {
   const { from, to } = weekWindow(weekStart, timeZone);
   return db.transaction(async (tx) => {
@@ -532,7 +545,10 @@ export async function copyWeekFromYearBefore(
       const copy = await duplicateTrip(tx, shopId, source.id, startsAt);
       // A copy whose hull is in the yard that week is left off (null),
       // like one that would already have left.
-      if (copy) tripIds.push(copy.id);
+      if (!copy) continue;
+      tripIds.push(copy.id);
+      const write = { code: "departure_copied" as const, tripId: copy.id };
+      await recordShopActivity(tx, { shopId, actorPersonId, write });
     }
     return tripIds.length > 0 ? { ok: true, tripIds } : { ok: false, reason: "nothing_to_copy" };
   });

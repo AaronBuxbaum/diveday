@@ -48,15 +48,18 @@ export {
 export {
   createTrip,
   createTripOrRefusal,
+  type NewTrip,
   type TripDiveDraft,
 } from "./trips-create";
 export {
+  applyTripCrewChange,
   changeTripCrew,
   changeTripCrewOutcome,
   listCrewMoveTargets,
   moveTripCrewMember,
   setTripCrew,
   type TripCrewChange,
+  type TripCrewMemberInput,
 } from "./trips-crew";
 export {
   type CrewClash,
@@ -74,7 +77,7 @@ export {
   type StaffPerson,
   tripCrewByTrip,
 } from "./trips-crew-reads";
-export { swapTripCrew } from "./trips-crew-swap";
+export { applyCrewSwap, swapTripCrew } from "./trips-crew-swap";
 export {
   livePublicTripForShop,
   noDepartureOrNotRehearsal,
@@ -91,7 +94,9 @@ export {
 export {
   cancelDeparturesBelowMinimum,
   listMinimumNotMetRecipients,
+  listUntoldMinimumCallOffs,
   reinstateTrip,
+  type SweptDeparture,
 } from "./trips-minimum";
 export {
   bookedDiversCount,

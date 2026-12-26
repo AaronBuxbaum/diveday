@@ -1,6 +1,6 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { listTripsReadiness } from "@/db/boarding/readiness";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
 import { tripRequirements, trips } from "@/db/schema/index";
 import type { CertificationLevel, ReadinessBlockerCode } from "@/lib/boarding/readiness";
@@ -32,7 +32,7 @@ function levelAfterCourseChange(
   return sessionLevel === from ? to : higherCertificationLevel(sessionLevel, to);
 }
 
-export async function sessionsNotStartedFollowCourseLevel(tx: DbExecutor, change: LevelChange) {
+export async function sessionsNotStartedFollowCourseLevel(tx: AppTransaction, change: LevelChange) {
   const { shopId, courseId, from, to } = change;
   if (from === to) return;
   const sessions = await tx

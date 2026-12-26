@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
 import type { Trip } from "@/db/schema";
 import { boats, tripsWithDeleted } from "@/db/schema";
@@ -131,7 +131,7 @@ export async function recordBoatSwap(
           .where(and(eq(boats.shopId, shopId), eq(boats.id, before.boatId)))
           .limit(1)
       : [];
-    await recordShopActivityWithin(tx, {
+    await recordShopActivity(tx, {
       shopId,
       actorPersonId: actorPersonId,
       write: {

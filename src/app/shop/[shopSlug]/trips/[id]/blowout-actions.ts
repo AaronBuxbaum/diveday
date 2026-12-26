@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
-import { recordTripActivity } from "@/db/platform/operations";
 import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/trips/blowouts";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
@@ -65,14 +64,6 @@ export const callBlowoutAction = defineAction({
       failed: outcome.failed,
       noEmail: outcome.noEmail,
     });
-    if (!outcome.resumed) {
-      await recordTripActivity(db, {
-        shopId: s.user.shopId,
-        tripId,
-        actorPersonId: s.user.personId,
-        entry: { code: "blowout_called" },
-      });
-    }
     refreshBlowoutSurfaces(ctx.shopSlug, tripId);
     return land(back, outcome.resumed ? "resumed" : "called");
   },

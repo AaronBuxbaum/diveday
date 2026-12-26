@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // `pnpm check` — the pre-commit gate — as one concurrent, fail-slow pass.
 //
-// It used to be a serial chain: `check:repo && check:critical-text && lint && typecheck
-// && test`. Two costs, both paid by whoever is iterating rather than by the machine.
+// It used to be a serial chain: `check:repo && lint && typecheck && test`. Two costs, both paid by whoever is iterating rather than by the machine.
 //
 // The chain **stopped at the first failure**, so a change that broke lint and typecheck
 // and a test reported one of the three. Fixing it and re-running surfaced the second,
@@ -14,9 +13,6 @@
 // And the chain was **serial** where nothing about it is ordered. The three static phases
 // take about twenty seconds between them and the unit suite takes minutes; run
 // concurrently they cost nothing at all, because they finish long before the suite does.
-//
-// It also ran `check:critical-text` twice — once on its own and once inside `check:repo`,
-// which has spawned it since the guards table was written.
 //
 // Output is grouped per phase and buffered rather than interleaved, and the failures print
 // **last**, after the one-line summaries of everything that passed. A session reading the
@@ -48,8 +44,7 @@ const PHASE_TIMEOUT_MS = 45 * 60_000;
  */
 export const phases = [
   // Spawns every repository guard itself, concurrently, and reports all of their
-  // failures in one pass. `check:critical-text` is one of them; it is deliberately not
-  // repeated here.
+  // failures in one pass.
   { label: "repo", command: process.execPath, args: ["scripts/check-repo.mjs"] },
   { label: "lint", command: "pnpm", args: ["exec", "biome", "check", "."] },
   {

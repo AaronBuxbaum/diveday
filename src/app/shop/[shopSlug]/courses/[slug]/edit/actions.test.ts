@@ -19,7 +19,7 @@ import {
 import { storeCourseImage } from "@/lib/platform/storage";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { NotFound, Redirected, redirectedTo } from "@/test/harness";
-import { EMPTY_DB } from "@/test/sentinel-db";
+import { EMPTY_DB, TRANSACTING_DB } from "@/test/sentinel-db";
 import { aCourse } from "@/test/trip";
 
 vi.mock("@/features/training/courses/store", () => ({
@@ -100,6 +100,7 @@ function coursePage(fields: [string, string][] = []): FormData {
 
 /** Where the editor's one Save sent the browser. */
 async function savedTo(formData: FormData) {
+  vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
   try {
     await saveCourseContentAction("open-water-diver", formData);
   } catch (error) {
@@ -411,6 +412,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
     vi.mocked(queueAndAttemptMediaDeletion).mock.calls.map(([, input]) => input.url);
 
   beforeEach(() => {
+    vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
     vi.mocked(storeCourseImage).mockResolvedValue({ status: "stored", url: UPLOADED });
   });
 
@@ -420,7 +422,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
     expect(result).toEqual({ ok: false, reason: "conflict" });
     expect(deleted()).toEqual([UPLOADED]);
     expect(queueAndAttemptMediaDeletion).toHaveBeenCalledWith(
-      {},
+      TRANSACTING_DB,
       expect.objectContaining({ shopId: SHOP_ID, kind: "course_photo" }),
     );
   });

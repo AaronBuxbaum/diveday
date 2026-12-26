@@ -27,7 +27,7 @@ describe("a claim beside its party", () => {
     });
     expect(claimed.ok).toBe(true);
     expect(seatLocks(log.statements)[0]).toMatch(
-      /"bookings"\."id" in \(\$1, \$2\) order by "bookings"\."id" asc for update/,
+      /"bookings"\."id" in \(\$2, \$3\)\)\) order by "bookings"\."id" asc for update/,
     );
   });
 });

@@ -168,47 +168,53 @@ async function persistCourseContent(input: {
   // The row's edit generation as this page last saw it.
   const expectedVersion = Number.parseInt(extras.expectedVersion, 10);
 
-  const saved = await editCourseContent(
-    db,
-    staff.user.shopId,
-    course.id,
-    {
-      summary: value.summary,
-      overview: value.overview,
-      heroImageUrl: photos.heroImageUrl,
-      heroImageAlt: photos.heroImageAlt,
-      galleryPhotos: photos.galleryPhotos,
-      durationText: value.durationText,
-      groupSizeText: value.groupSizeText,
-      prerequisiteNote: value.prerequisiteNote,
-      includes: parseLines(value.includes),
-      excludes: parseLines(value.excludes),
-      scheduleDays: sections.scheduleDays,
-      faqs: sections.faqs,
-      learningMaterials: sections.learningMaterials,
-    },
-    { expectedVersion: Number.isNaN(expectedVersion) ? null : expectedVersion },
-  );
-  // **Refused, and the page keeps what you typed.** Returning rather than redirecting is the whole
-  // point: a redirect re-renders the form from the database, which would throw away the very work
-  // this refusal exists to protect.
-  if (!saved.ok && saved.reason === "conflict") {
+  const { shopId } = staff.user;
+  // One transaction: a page saved without its prices or forms would also have moved its edit
+  // generation on, so trying again would be refused as somebody else's edit.
+  const outcome = await db.transaction(async (tx) => {
+    const saved = await editCourseContent(
+      tx,
+      shopId,
+      course.id,
+      {
+        summary: value.summary,
+        overview: value.overview,
+        heroImageUrl: photos.heroImageUrl,
+        heroImageAlt: photos.heroImageAlt,
+        galleryPhotos: photos.galleryPhotos,
+        durationText: value.durationText,
+        groupSizeText: value.groupSizeText,
+        prerequisiteNote: value.prerequisiteNote,
+        includes: parseLines(value.includes),
+        excludes: parseLines(value.excludes),
+        scheduleDays: sections.scheduleDays,
+        faqs: sections.faqs,
+        learningMaterials: sections.learningMaterials,
+      },
+      { expectedVersion: Number.isNaN(expectedVersion) ? null : expectedVersion },
+    );
+    if (!saved.ok) return saved;
+    await saveCourseCodes(tx, shopId, course, value, sections.codes);
+    await saveCourseTerms(tx, shopId, course, { value, currency, extras, formData });
+    const formsRefused = formsPlan?.ok
+      ? await writeCourseFormRequirements(tx, formsPlan.write)
+      : null;
+    if (!formsRefused) {
+      await writeSpanishBoxes(tx, shopId, { kind: "course", id: course.id }, spanish.boxes);
+    }
+    return { ok: true as const, formsRefused };
+  });
+  // Returned, not redirected: a redirect redraws the form without what was typed.
+  if (!outcome.ok && outcome.reason === "conflict") {
     return { ok: false as const, reason: "conflict" as const };
   }
   // The course is gone — deleted from another tab, or never this shop's. There is nothing to price
   // and nothing to revalidate, and carrying on would tell the staffer their edit saved.
-  if (!saved.ok) notFound();
+  if (!outcome.ok) notFound();
   progress.landed = true;
-  await saveCourseCodes(db, staff.user.shopId, course, value, sections.codes);
-  await saveCourseTerms(db, staff.user.shopId, course, { value, currency, extras, formData });
-
-  if (formsPlan?.ok) {
-    const refused = await writeCourseFormRequirements(db, formsPlan.write);
-    if (refused) redirect(noticeUrl(`${base}#forms`, refused));
-    // Every roster and prep page reading this course's readiness changes with it.
-    ctx.revalidate(ctx.path(), "layout");
-  }
-  await writeSpanishBoxes(db, staff.user.shopId, { kind: "course", id: course.id }, spanish.boxes);
+  if (outcome.formsRefused) redirect(noticeUrl(`${base}#forms`, outcome.formsRefused));
+  // Every roster and prep page reading this course's readiness changes with it.
+  if (formsPlan) ctx.revalidate(ctx.path(), "layout");
 
   await dropSupersededPhotos(db, staff.user.shopId, course, photos);
 

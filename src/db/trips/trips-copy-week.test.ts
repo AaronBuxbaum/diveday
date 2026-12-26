@@ -23,6 +23,7 @@ const TZ = "America/New_York";
 // March 10, 2025 (EDT from the 9th). The copy keeps the wall-clock hour.
 const WEEK = "2026-03-09";
 const BEFORE_EVERYTHING = new Date("2026-01-01T00:00:00Z");
+const by = (now: Date) => ({ actorPersonId: "00000000-0000-4000-8000-000000000000", now });
 
 async function shopRow(db: AppDb, slug: string): Promise<string> {
   const row = await insertShop(db, { name: slug, slug, timezone: TZ });
@@ -81,7 +82,7 @@ describe("copyWeekFromYearBefore", () => {
     await insertTripAssignment(db, { shopId: shopId, tripId: tuesday, personId: captain.id });
 
     expect(await departuresWeekBefore(db, shopId, WEEK, TZ)).toHaveLength(2);
-    const outcome = await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING);
+    const outcome = await copyWeekFromYearBefore(db, shopId, WEEK, TZ, by(BEFORE_EVERYTHING));
     expect(outcome.ok && outcome.tripIds.length).toBe(2);
 
     const copies = await liveTripsFrom(db, shopId, new Date("2026-03-09T00:00:00Z"));
@@ -100,8 +101,10 @@ describe("copyWeekFromYearBefore", () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "copy-week-twice");
     await trip(db, shopId, "2025-03-11T12:00:00Z");
-    expect((await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING)).ok).toBe(true);
-    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING)).toEqual({
+    expect((await copyWeekFromYearBefore(db, shopId, WEEK, TZ, by(BEFORE_EVERYTHING))).ok).toBe(
+      true,
+    );
+    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, by(BEFORE_EVERYTHING))).toEqual({
       ok: false,
       reason: "week_not_empty",
     });
@@ -113,7 +116,7 @@ describe("copyWeekFromYearBefore", () => {
     const shopId = await shopRow(db, "copy-week-late");
     await trip(db, shopId, "2025-03-11T12:00:00Z");
     const afterTuesday = new Date("2026-03-11T00:00:00Z");
-    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, afterTuesday)).toEqual({
+    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, by(afterTuesday))).toEqual({
       ok: false,
       reason: "nothing_to_copy",
     });
@@ -124,7 +127,7 @@ describe("copyWeekFromYearBefore", () => {
     const shopId = await shopRow(db, "copy-week-owner");
     const other = await shopRow(db, "copy-week-other");
     await trip(db, other, "2025-03-11T12:00:00Z");
-    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING)).toEqual({
+    expect(await copyWeekFromYearBefore(db, shopId, WEEK, TZ, by(BEFORE_EVERYTHING))).toEqual({
       ok: false,
       reason: "nothing_to_copy",
     });

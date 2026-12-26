@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { recordTripActivity } from "@/db/platform/operations";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
@@ -12,7 +11,6 @@ import {
 } from "@/db/trips/trips";
 import { checkbox, formValue } from "@/features/platform/form-parse";
 import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
-import { log } from "@/lib/platform/log";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -114,25 +112,6 @@ export const cancelSeriesAction = defineAction({
     if (!result) {
       return land(back, "series-error");
     }
-    // One line on each date's own log, so a departure that disappeared from the board says who took
-    // it and why.
-    await Promise.all(
-      result.tripIds.map(async (tripOfRun) => {
-        try {
-          await recordTripActivity(db, {
-            shopId: s.user.shopId,
-            tripId: tripOfRun,
-            actorPersonId: s.user.personId,
-            entry: { code: "series_cancelled" },
-          });
-        } catch (error) {
-          log("series.cancel_activity_failed", "error", {
-            tripId: tripOfRun,
-            errorCode: error instanceof Error ? error.name : "unknown_error",
-          });
-        }
-      }),
-    );
     ctx.revalidate(ctx.path("schedule", "board"));
     ctx.revalidate(ctx.path());
     return result.skipped > 0

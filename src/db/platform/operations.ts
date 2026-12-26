@@ -1,5 +1,5 @@
-import { and, count, desc, eq, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import { and, count, desc, eq, exists, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { inLongList } from "@/db/platform/query-helpers";
 import {
   activityEvents,
@@ -15,6 +15,7 @@ import { startReadMark } from "@/db/trips/trip-read-marks";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   catchUpKind,
@@ -378,6 +379,7 @@ type OtherTripActivityEntry =
       code:
         | "blowout_called"
         | "series_cancelled"
+        | "series_date_dropped"
         | "booking_link_requested"
         | "seat_claimed"
         // A held seat's own cancel names nobody but "the diver on
@@ -415,7 +417,7 @@ type TripActivityInput = {
     }
 );
 
-export async function recordTripActivity(db: DbExecutor, input: TripActivityInput) {
+export async function recordTripActivity(db: AppTransaction, input: TripActivityInput) {
   const entry = input.entry;
   const [scope] = await db
     .select({ actorName: peopleWithRemoved.fullName })
@@ -445,7 +447,7 @@ export async function recordTripActivity(db: DbExecutor, input: TripActivityInpu
 
 /** A seat change on the trail, named from the seat (a held seat by its booked name), in the caller's transaction. */
 export async function recordSeatChange(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     tripId: string;
@@ -456,7 +458,7 @@ export async function recordSeatChange(
     turnedAway?: boolean;
   },
 ) {
-  const [seat] = await db
+  const seats = await db
     .select({
       personId: bookings.personId,
       fullName: peopleWithRemoved.fullName,
@@ -467,7 +469,7 @@ export async function recordSeatChange(
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
-  if (!seat) return null;
+  const seat = firstRow(seats, "the seat this line tells of");
   const { code, turnedAway } = input;
   const diver = seatName(seat.fullName, seat);
   const movedOut = code === "seat_moved_away" && turnedAway;
@@ -507,10 +509,10 @@ export async function staffRemovedSeat(
   return removed !== undefined;
 }
 
-/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. */
+/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. `now` is the call-off's own time, which `calledOffBySystem` matches. */
 export async function recordSystemTripActivity(
   db: DbExecutor,
-  input: { shopId: string; tripId: string; reason: SystemReason },
+  input: { shopId: string; tripId: string; reason: SystemReason; now: Date },
 ) {
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
@@ -527,15 +529,32 @@ export async function recordSystemTripActivity(
       systemReason: input.reason,
       code: "departure_called_off_automatically",
       params: { reason: input.reason },
-      occurredAt: nowDate(),
+      occurredAt: input.now,
     })
     .returning();
   return event ?? null;
 }
 
+// no-shop-ok: reads and writes only within the shop of the row it is handed
+export function calledOffBySystem(db: DbExecutor, reason: SystemReason) {
+  return exists(
+    db
+      .select({ id: activityEvents.id })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.shopId, tripsWithDeleted.shopId),
+          eq(activityEvents.tripId, tripsWithDeleted.id),
+          eq(activityEvents.systemReason, reason),
+          eq(activityEvents.occurredAt, tripsWithDeleted.cancelledAt),
+        ),
+      ),
+  );
+}
+
 /** A diver gave up their seat from their prep link, and whether the refund went; on that seat's departure, shop-scoped. */
 export async function recordDiverSelfCancel(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     bookingId: string;

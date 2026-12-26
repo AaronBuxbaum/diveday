@@ -123,7 +123,7 @@ export async function markBookingRunningLate(
   );
 }
 
-async function pingWhenMarked(
+export async function pingWhenMarked(
   db: AppDb,
   shopId: string,
   outcome: RunningLateOutcome,
@@ -222,16 +222,22 @@ function openSeatsWhere(now: Date) {
     eq(bookings.status, "booked"),
     not(seatCheckedIn),
     eq(tripsWithDeleted.status, "scheduled"),
+    sailsNearWhere(now),
+  );
+}
+
+function sailsNearWhere(now: Date) {
+  return and(
     // `hasSailed`: the scheduled time plus the buffer.
     gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
     lte(tripsWithDeleted.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
   );
 }
 
-/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list. */
+/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. With an earlier `saidAt`, the soonest seat of that moment, so one closed since is not passed over for the next boat. It only adds a line to a list; the caller pings the crew (`pingWhenMarked`) once it is saved. */
 export async function markPersonRunningLate(
-  db: AppDb,
-  input: { shopId: string; personId: string; now: Date },
+  db: DbExecutor,
+  input: { shopId: string; personId: string; now: Date; saidAt?: Date },
 ): Promise<RunningLateOutcome> {
   const [next] = await db
     .select({ bookingId: bookings.id })
@@ -242,18 +248,14 @@ export async function markPersonRunningLate(
         eq(bookings.shopId, input.shopId),
         eq(tripsWithDeleted.shopId, input.shopId),
         eq(bookings.personId, input.personId),
-        openSeatsWhere(input.now),
+        input.saidAt ? sailsNearWhere(input.saidAt) : openSeatsWhere(input.now),
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
-  return pingWhenMarked(
-    db,
-    input.shopId,
-    await stampWithParty(db, input.shopId, next.bookingId, input.now),
-  );
+  return stampWithParty(db, input.shopId, next.bookingId, input.now, input.saidAt);
 }
 
 /**

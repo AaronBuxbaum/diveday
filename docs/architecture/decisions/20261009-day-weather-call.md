@@ -52,7 +52,7 @@ blow-out.**
   single-trip `callBlowoutAction` stays open to all staff. The action **re-reads the date's
   departures in the shop's zone** and calls only submitted ids that are on that day and still
   callable. Every other submitted id is counted as skipped in the `?notice=`; there is no silent
-  cap. It records the same `blowout_called` trip activity per departure, each in its own `try`.
+  cap. Each departure's `blowout_called` line is written with its setup.
 - The crew of every called departure are told at once (ADR
   [20261009-crew-hear-about-their-boats](20261009-crew-hear-about-their-boats.md)).
 - The doors are where the single-trip call is reached: the departure's More list ("Weather blow-out

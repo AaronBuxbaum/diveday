@@ -1,12 +1,12 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/messages/inbound-messages";
+import { shopIdForInboundEmailToken } from "@/db/messages/inbound-messages";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { parseSesInboundNotification } from "@/features/messages/email-events";
 import { parseInboundEmail } from "@/features/messages/inbound-email";
 import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mail-store";
-import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
+import { receiveInboundMessage } from "@/features/messages/reply-keywords";
 import { snsWebhookRoute } from "@/features/messages/sns-webhook";
 import {
   normalizeEmailAddress,
@@ -133,7 +133,7 @@ export const POST = snsWebhookRoute({
       return new Response(null, { status: 200 });
     }
 
-    const result = await recordInboundMessage(db, {
+    const result = await receiveInboundMessage(db, {
       shopId,
       channel: "email",
       fromAddress: from,
@@ -147,14 +147,8 @@ export const POST = snsWebhookRoute({
       senderAuthenticated,
       spamFlagged: notification.spamFlagged,
     });
-    // Only a message that was actually filed; a redelivery is `duplicate` and
-    // never reaches this. SNS retries every non-2xx, so a keyword read off a
-    // replay would be a second cancellation of the same seat.
-    if (result.status === "recorded") {
-      const outcome = await handleInboundReplyKeyword(db, {
-        shopId,
-        inboundMessageId: result.id,
-      });
+    if ("outcome" in result) {
+      const { outcome } = result;
       if (outcome !== "not_a_keyword") {
         log("email_inbound.reply_keyword", "info", { shopId, outcome });
       }

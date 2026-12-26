@@ -421,7 +421,7 @@ async function captureInTransaction(
       ),
     )
     .limit(1)
-    .for("update", { of: tripsWithDeleted });
+    .for("no key update", { of: tripsWithDeleted });
   if (!trip?.boatId) return "no_boat";
   if (hasSailed(trip.startsAt, asOf)) return "sailed";
   // Share editTrip's lock: a capture cannot read hull A, wait on the

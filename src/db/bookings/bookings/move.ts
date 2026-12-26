@@ -8,7 +8,7 @@ import {
 } from "@/db/bookings/date-request-offer-bookings";
 import { lockPartySeats } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { getBookingPayment } from "@/db/money/payments";
@@ -433,7 +433,10 @@ async function carryOpenAsks(tx: DbExecutor, booking: BookingRow, target: TripRo
  * one difference (see {@link moveParty}): the seat keeps its party link and
  * the lead is not refused for the followers who are moving with it.
  */
-async function moveBookingIn(tx: DbExecutor, input: MoveSeatInput): Promise<MoveBookingOutcome> {
+async function moveBookingIn(
+  tx: AppTransaction,
+  input: MoveSeatInput,
+): Promise<MoveBookingOutcome> {
   const { shopId, fromTripId, toTripId, bookingId } = input;
   const now = input.now ?? nowDate();
   const { source, target } = await lockBothTrips(tx, input);

@@ -389,9 +389,10 @@ describe("applyBillingEffect", () => {
     expect(await applyBillingEffect(db, paid("sub_a", 0))).toBe("zero_amount");
     expect(await applyBillingEffect(db, paid("sub_a", 9_900))).toBe("first_paid");
     expect(await applyBillingEffect(db, paid("sub_a", 3_150))).toBe("already_paid");
+    expect(await applyBillingEffect(db, paid("sub_a", 1))).toBe("already_paid");
     // Another subscription's invoice is not this shop's money.
     expect(await applyBillingEffect(db, paid("sub_other", 5_000))).toBe("foreign_subscription");
-    expect((await getShopSubscription(db, shop.id))?.paidTotalCents).toBe(13_050);
+    expect((await getShopSubscription(db, shop.id))?.paidTotalCents).toBe(13_051);
   });
 
   it("records the funnel's first_paid_month milestone for a real shop", async () => {

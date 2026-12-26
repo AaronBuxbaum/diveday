@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
 import { aLiveReadyPage } from "@/test/ready-page";
-import { EMPTY_DB } from "@/test/sentinel-db";
+import { TRANSACTING_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -43,7 +43,7 @@ async function redirectedTo(): Promise<string> {
 beforeEach(() => {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: EMPTY_DB,
+    db: TRANSACTING_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,

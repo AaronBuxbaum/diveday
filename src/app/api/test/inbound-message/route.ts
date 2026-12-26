@@ -2,10 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
+import { receiveInboundMessage } from "@/features/messages/reply-keywords";
 import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
 import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
@@ -25,9 +24,8 @@ import { nowDate } from "@/lib/time/clock";
  * It grants a spec nothing a webhook does not already grant its provider: the
  * shop is resolved from a slug, the sender must be a **live diver on that
  * shop's roster** (the route looks the address up itself rather than taking an
- * id), and the message then goes through `recordInboundMessage` and
- * `handleInboundReplyKeyword` unchanged — the same two calls, in the same
- * order, that `/api/webhooks/email-inbound` makes. Gated identically to
+ * id), and the message then goes through `receiveInboundMessage` unchanged — the
+ * same call that `/api/webhooks/email-inbound` makes. Gated identically to
  * `/api/test/reset`, so it can never be reachable in a real deployment.
  */
 const bodySchema = z.object({
@@ -65,7 +63,7 @@ export const POST = defineTestRoute(async (request) => {
     .limit(1);
   if (!diver) return NextResponse.json({ error: "diver_not_found" }, { status: 404 });
 
-  const received = await recordInboundMessage(db, {
+  const received = await receiveInboundMessage(db, {
     shopId: shop.id,
     channel: parsed.data.channel,
     fromAddress: parsed.data.from,
@@ -79,9 +77,5 @@ export const POST = defineTestRoute(async (request) => {
     return NextResponse.json({ error: received.status }, { status: 409 });
   }
 
-  const outcome = await handleInboundReplyKeyword(db, {
-    shopId: shop.id,
-    inboundMessageId: received.id,
-  });
-  return NextResponse.json({ ok: true, outcome });
+  return NextResponse.json({ ok: true, outcome: received.outcome });
 });

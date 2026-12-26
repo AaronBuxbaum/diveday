@@ -66,6 +66,7 @@ async function callOffSeriesDates(
   db: AppDb,
   input: SeriesCallOffInput,
   upcoming: readonly { id: string }[],
+  trailCode: "series_cancelled" | "series_date_dropped",
   now: Date,
 ): Promise<SeriesCancelResult> {
   if (upcoming.length === 0) return { cancelled: 0, skipped: 0, divers: 0, tripIds: [] };
@@ -74,6 +75,7 @@ async function callOffSeriesDates(
     tripIds: upcoming.map((trip) => trip.id),
     calledByPersonId: input.calledByPersonId,
     cause: "run_ended",
+    trailCode,
     now,
     provider: input.provider,
     checkout: input.checkout,
@@ -99,7 +101,7 @@ export async function cancelOffCadenceSeriesTrips(
 ): Promise<SeriesCancelResult> {
   const now = input.now ?? nowDate();
   const stale = await listOffCadenceSeriesTrips(db, input.shopId, input.seriesId, now);
-  return callOffSeriesDates(db, input, stale, now);
+  return callOffSeriesDates(db, input, stale, "series_date_dropped", now);
 }
 
 export type SeriesCadencePatch = {
@@ -197,7 +199,7 @@ export async function cancelFutureSeriesTrips(
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const stopped = await setSeriesRepeat(db, input.shopId, input.seriesId, false, now);
   if (!stopped) return null;
-  return callOffSeriesDates(db, input, upcoming, now);
+  return callOffSeriesDates(db, input, upcoming, "series_cancelled", now);
 }
 
 export type SeriesCrewApplyResult = { updated: number; skipped: number };

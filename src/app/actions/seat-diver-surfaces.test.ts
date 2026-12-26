@@ -88,7 +88,7 @@ describe("every seat surface says a held seat is held", () => {
           .size,
       ).toBe(3);
       // The one spelling a notice code is allowed to have — a code the landing page's map cannot
-      // match renders no banner at all (src/lib/platform/staff-notices.ts, `NOTICE_CODE_PATTERN`).
+      // match renders no banner at all (src/lib/platform/staff-notices.ts, `noticeUrl`).
       expect(seatedIdentityUnconfirmedNotice).toMatch(/^[a-z0-9-]+$/);
     });
   }

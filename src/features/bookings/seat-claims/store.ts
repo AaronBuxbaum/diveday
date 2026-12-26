@@ -1,4 +1,14 @@
-import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { type IssuedCapability, verifyBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -7,7 +17,7 @@ import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-life
 import { staleClaimSeat } from "@/db/bookings/booking-capability-stale";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
-import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
+import { holdDeparturesOfSeats } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { depositBalancesFor } from "@/db/money/checkouts";
 import { paidOnlyExtras } from "@/db/money/seat-fare";
@@ -265,14 +275,22 @@ async function claimSeatRecord(
   });
   if (!capability) return { ok: false, reason: "invalid" };
 
-  // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses. The lead too, for the party key.
   const [named] = await tx
     .select({ lead: bookings.partyLeadBookingId })
     .from(bookings)
     .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)));
-  await lockSeatsInOrder(
-    tx,
-    named?.lead ? [capability.bookingId, named.lead] : [capability.bookingId],
+  const locked = named?.lead ? [capability.bookingId, named.lead] : [capability.bookingId];
+  const seatRows = await holdDeparturesOfSeats(tx, {
+    shopId: capability.shopId,
+    bookingIds: locked,
+  });
+  // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses. The lead too, for the party key.
+  await seatRows(
+    tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(and(eq(bookings.shopId, capability.shopId), inArray(bookings.id, locked)))
+      .orderBy(asc(bookings.id)),
   );
   const [booking] = await tx
     .select()
@@ -419,7 +437,18 @@ export async function claimPartySeatRecord(
   input: ClaimSeatInput,
 ): Promise<ClaimSeatResult> {
   return db
-    .transaction((tx) => claimSeatRecord(tx, input))
+    .transaction(async (tx) => {
+      const claimed = await claimSeatRecord(tx, input);
+      if (claimed.ok) {
+        await recordTripActivity(tx, {
+          shopId: claimed.shopId,
+          tripId: claimed.tripId,
+          actorPersonId: claimed.personId,
+          entry: { code: "seat_claimed" },
+        });
+      }
+      return claimed;
+    })
     .catch((error: unknown): ClaimSeatResult => {
       // Two concurrent new-email claims on two seats both pass the serial check; the unique index catches the second, reported as the serial refusal.
       if (violatesUniqueIndex(error, "bookings_trip_person_unique"))
@@ -445,19 +474,6 @@ export async function settleClaimedSeat(
     await confirmClaimedSeat(db, outcome.shopId, outcome.bookingId);
   } catch (error) {
     log("seat_claim.confirmation_failed", "error", {
-      bookingId: outcome.bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
-    });
-  }
-  try {
-    await recordTripActivity(db, {
-      shopId: outcome.shopId,
-      tripId: outcome.tripId,
-      actorPersonId: outcome.personId,
-      entry: { code: "seat_claimed" },
-    });
-  } catch (error) {
-    log("seat_claim.activity_record_failed", "error", {
       bookingId: outcome.bookingId,
       errorCode: error instanceof Error ? error.name : "unknown_error",
     });

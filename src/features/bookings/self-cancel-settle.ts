@@ -53,12 +53,10 @@ export async function settleSelfCancelledSeat(
   }
   // Names the diver as the refunder. Caught: the cancel already happened.
   try {
-    const recorded = await recordDiverSelfCancel(db, {
-      shopId,
-      bookingId,
-      refunded: refund.status === "refunded",
-      party: input.party,
-    });
+    const refunded = refund.status === "refunded";
+    const recorded = await db.transaction((tx) =>
+      recordDiverSelfCancel(tx, { shopId, bookingId, refunded, party: input.party }),
+    );
     // The departure was deleted: at least log it for a disputed refund.
     if (!recorded) log("booking.self_cancel_activity_skipped", "warn", { bookingId });
   } catch (error) {

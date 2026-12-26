@@ -98,6 +98,7 @@
     "departure_deleted": "{actor} deleted the departure",
     "departure_retitled_by_erasure": "{actor} renamed the departure while erasing a diver’s data",
     "series_cancelled": "{actor} canceled every upcoming date of this repeating departure",
+    "series_date_dropped": "{actor} canceled this date, which is no longer part of its run",
     "departure_called_off_automatically": "Automatically called off: {reason, select, minimum_not_met {minimum not met} other {rule}}",
     "review_replied": "{actor} replied to a review",
     "review_reply_edited": "{actor} changed the reply to a review",

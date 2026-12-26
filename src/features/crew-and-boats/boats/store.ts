@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
 import { boats, includingDeleted, trips, tripsWithDeleted } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
@@ -311,7 +311,7 @@ async function recordPaperChanges(
   after: Boat,
 ): Promise<void> {
   for (const change of boatPaperChanges(before ? paperRecord(before) : null, paperRecord(after))) {
-    await recordShopActivityWithin(db, {
+    await recordShopActivity(db, {
       shopId,
       actorPersonId,
       write: { code: "boat_papers_changed", boat: after.name, ...change },

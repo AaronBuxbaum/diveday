@@ -40,13 +40,14 @@ export async function GearUnitPageBody({
   params: { shopSlug, id },
   searchParams: { notice, edit },
 }: StaffPageBodyProps<{ shopSlug: string; id: string }, { notice?: string; edit?: string }>) {
+  const seenAt = nowDate();
   const detail = await getGearItemDetail(db, shop.id, id);
   if (!detail) notFound();
   const hull = await gearUnitHull(db, shop, detail.item);
 
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
+  const todayLocal = calendarDateInTimezone(seenAt, shop.timezone);
   const { item, clocks, history, reservations, priorAssignments } = detail;
   // A dated condition note carries no clock and isn't service work — it reads
   // in its own Notes section below, never twice.
@@ -133,6 +134,7 @@ export async function GearUnitPageBody({
         <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={PULL_WORDS}>
           <UnitSummary
             detail={detail}
+            seenAt={seenAt}
             hull={hull}
             editing={editing}
             unitPath={unitPath}

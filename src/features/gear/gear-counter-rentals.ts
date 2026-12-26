@@ -101,7 +101,7 @@ export type CreateCounterRentalOutcome =
  * (an invoice goes to an email, so one without is not offered).
  */
 export async function counterRentalPerson(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   personId: string,
 ): Promise<{
@@ -130,7 +130,7 @@ export async function counterRentalPerson(
  * level and specialty cards in this shop, whatever their status. The predicate
  * (`counterRentalCardRefusal`) decides which of them count.
  */
-export async function counterRentalCards(db: AppDb, shopId: string, personId: string) {
+export async function counterRentalCards(db: DbExecutor, shopId: string, personId: string) {
   // One read of the two kinds that count; a nitrox card is never a rung.
   const rows = await db
     .select()
@@ -441,7 +441,7 @@ async function assertCounterRentable(
  * pulled for service is refused, as the trip writer refuses it.
  */
 export async function createCounterRental(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     personId: string;
@@ -517,10 +517,10 @@ export async function createCounterRental(
   // way an EANx fill could leave without meeting the card check.
   if (unfilledTank) return { ok: false, reason: "fill_missing" };
   const tankIds = kinds.filter((unit) => unit.kind === "tank").map((unit) => unit.id);
-  const [verdicts, fillSettings, o2Clean] = await Promise.all([
-    counterRentalServiceVerdicts(db, input.shopId, kinds, reservedUntil),
-    shopFillSettings(db, input.shopId),
-    tankO2CleanOnFillDay(db, input.shopId, tankIds, input.todayLocal),
+  const [verdicts, fillSettings, o2Clean] = await queryAll(db, [
+    () => counterRentalServiceVerdicts(db, input.shopId, kinds, reservedUntil),
+    () => shopFillSettings(db, input.shopId),
+    () => tankO2CleanOnFillDay(db, input.shopId, tankIds, input.todayLocal),
   ]);
   // **An EANx tank with no current O2-clean record**: judged on
   // the day of the fill, today, which is the day the counter's warning reads
@@ -602,7 +602,7 @@ export async function createCounterRental(
  * invoice cannot quietly replace the first.
  */
 export async function linkCounterRentalOrder(
-  db: AppDb,
+  db: DbExecutor,
   input: { shopId: string; reservationIds: readonly string[]; orderId: string },
 ): Promise<number> {
   if (input.reservationIds.length === 0) return 0;

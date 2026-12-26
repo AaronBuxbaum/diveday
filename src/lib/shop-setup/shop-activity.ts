@@ -115,6 +115,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   departure_deleted: "departures",
   departure_retitled_by_erasure: "departures",
   series_cancelled: "departures",
+  series_date_dropped: "departures",
   departure_called_off_automatically: "departures",
   review_replied: "reviews",
   review_reply_edited: "reviews",

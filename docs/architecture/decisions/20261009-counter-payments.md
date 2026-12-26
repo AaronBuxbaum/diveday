@@ -101,10 +101,9 @@ Fourth UX review, items 18 and 19. Two gaps in "money the shop took":
   does not offer Void on one. Money taken back over the counter after such a settle is not
   recordable yet.
 - **A bench ticket paid at pickup.** `recordWorkOrderCounterPayment`
-  (`src/features/gear/work-order-follow-up/store.ts`) records the ticket's lines through `recordCounterOrder` and
-  links the order as the ticket's bill. One bill per ticket is re-checked under the ticket's lock;
-  the loser of a double tap is voided by `voidPaidCounterOrder` (the void without its role gate,
-  the system undoing its own race rather than anyone's decision).
+  (`src/features/gear/work-order-follow-up/bill.ts`) locks the ticket, records its lines through
+  `recordCounterOrder` and links the order as the ticket's bill, in one transaction. A second tap
+  waits for the lock and is refused.
 - **Online seat payments on the ledger.** A diver who paid at booking left a `booking_checkouts`
   row and no order, so the Money ledger and "Download orders (CSV)" never showed that money.
   `src/db/money/seat-payments.ts` lists one row per seat of a completed checkout, its share of the

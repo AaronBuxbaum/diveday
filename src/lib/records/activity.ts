@@ -258,6 +258,7 @@ type ActivityParamShapes = {
   departure_retitled_by_erasure: { actor: string };
   /** The departure came off with the rest of its run, via the blow-out cascade. */
   series_cancelled: { actor: string };
+  series_date_dropped: { actor: string };
   /** The system called the departure off: no actor, `reason` is the `system_reason` (`src/db/trips/trips-minimum.ts`). */
   departure_called_off_automatically: { reason: SystemReason };
   /** The shop answered, changed or removed a public review reply; names no reviewer. */
@@ -399,6 +400,7 @@ export const ACTIVITY_CODES = [
   "departure_deleted",
   "departure_retitled_by_erasure",
   "series_cancelled",
+  "series_date_dropped",
   "departure_called_off_automatically",
   "review_replied",
   "review_reply_edited",
