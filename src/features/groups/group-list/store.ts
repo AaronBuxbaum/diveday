@@ -119,6 +119,7 @@ export async function recordLeaderDivers(
         groupListId,
         fullName: diver.fullName.trim(),
         email: diver.email,
+        addedByLeader: true,
       })),
     )
     .onConflictDoNothing({

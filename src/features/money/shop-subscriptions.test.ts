@@ -507,6 +507,7 @@ describe("the pricing plan (ADR 20261108-configured-pricing)", () => {
       shopId: shop.id,
       pricingPlan: "flat_monthly",
       pricingPlanSource: "assigned",
+      assignedPricingPlan: "flat_monthly",
     });
     expect(
       await setShopPricingPlan(
@@ -521,6 +522,7 @@ describe("the pricing plan (ADR 20261108-configured-pricing)", () => {
     expect(await getShopSubscription(db, shop.id)).toMatchObject({
       pricingPlan: "percent_of_volume",
       pricingPlanSource: "override",
+      assignedPricingPlan: "flat_monthly",
       planMonthlyCents: 1_500,
       planBasisPoints: 300,
     });
