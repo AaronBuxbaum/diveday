@@ -228,11 +228,12 @@ function openSeatsWhere(now: Date) {
   );
 }
 
-/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list; the caller pings the crew (`pingWhenMarked`) once it is saved. */
+/** A `LATE` reply: the soonest seat open at `saidAt`, never an ambiguity refusal. It only adds a line to a list; the caller pings the crew (`pingWhenMarked`) once it is saved. */
 export async function markPersonRunningLate(
   db: DbExecutor,
-  input: { shopId: string; personId: string; now: Date },
+  input: { shopId: string; personId: string; now: Date; saidAt?: Date },
 ): Promise<RunningLateOutcome> {
+  const saidAt = input.saidAt ?? input.now;
   const [next] = await db
     .select({ bookingId: bookings.id })
     .from(bookings)
@@ -242,14 +243,14 @@ export async function markPersonRunningLate(
         eq(bookings.shopId, input.shopId),
         eq(tripsWithDeleted.shopId, input.shopId),
         eq(bookings.personId, input.personId),
-        openSeatsWhere(input.now),
+        openSeatsWhere(saidAt),
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
-  return stampWithParty(db, input.shopId, next.bookingId, input.now);
+  return stampWithParty(db, input.shopId, next.bookingId, input.now, saidAt);
 }
 
 /**
