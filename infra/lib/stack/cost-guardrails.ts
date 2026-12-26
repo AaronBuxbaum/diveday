@@ -1,7 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import * as budgets from "aws-cdk-lib/aws-budgets";
 import * as ce from "aws-cdk-lib/aws-ce";
-import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import type { InfraStack } from "../infra-stack";
 import { alertEmailFrom, webhookHostFrom } from "../stack-config";
 import type { addCdkDeployer } from "./cdk-deployer";
@@ -159,8 +158,5 @@ export function addCostGuardrails(
   // Must be the canonical origin. `dive.day` 308-redirects to `www.dive.day`,
   // and a redirect is not a confirmation.
   const webhookHost = webhookHostFrom(this);
-  const webhookSubscription = (path: string) =>
-    new subscriptions.UrlSubscription(`${webhookHost}${path}`);
-
-  return { alertEmail, webhookHost, webhookSubscription };
+  return { alertEmail, webhookHost };
 }

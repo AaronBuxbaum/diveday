@@ -52,6 +52,7 @@ describe("snsWebhookRoute", () => {
 
   it.each([
     ["not_configured", 503],
+    ["certificate_unavailable", 503],
     ["malformed", 400],
     ["invalid_signature", 400],
     ["invalid_topic", 400],

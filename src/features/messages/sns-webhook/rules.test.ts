@@ -91,7 +91,8 @@ describe("verifySnsMessage", () => {
         new Response(null, { status: 302, headers: { Location: "https://evil.example.com/" } }),
       );
     const result = await verifySnsMessage(JSON.stringify(message), topicArn, fetchImpl);
-    expect(result).toEqual({ status: "invalid_signature" });
+    expect(result).toEqual({ status: "certificate_unavailable" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("verifies a signed message with a large body (the size cap lives in the webhook door, not here)", async () => {
@@ -170,10 +171,13 @@ describe("verifySnsMessage", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("treats a failed certificate fetch as an invalid signature", async () => {
+  it.each([
+    ["answers with an error", certFetch("", false)],
+    ["cannot be reached", vi.fn().mockRejectedValue(new Error("network"))],
+  ])("asks to try again when the certificate host %s", async (_, fetchImpl) => {
     const message = signedNotification();
-    const result = await verifySnsMessage(JSON.stringify(message), topicArn, certFetch("", false));
-    expect(result).toEqual({ status: "invalid_signature" });
+    const result = await verifySnsMessage(JSON.stringify(message), topicArn, fetchImpl);
+    expect(result).toEqual({ status: "certificate_unavailable" });
   });
 
   it("rejects a message published more than an hour ago", async () => {

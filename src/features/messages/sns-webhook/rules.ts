@@ -54,6 +54,7 @@ export type SnsVerification =
   | { status: "verified"; message: SnsMessage }
   | { status: "not_configured" }
   | { status: "invalid_signature" }
+  | { status: "certificate_unavailable" }
   | { status: "invalid_topic" }
   | { status: "stale" }
   | { status: "malformed" };
@@ -126,7 +127,6 @@ function verifyRsaSignature(
 }
 
 async function fetchSigningCertificate(url: string, fetchImpl: Fetch): Promise<string | null> {
-  if (!isTrustedSnsUrl(url)) return null;
   try {
     // `redirect: "manual"` so a 3xx is never silently followed to a host this
     // module never validated — `isTrustedSnsUrl` only ever checked the URL
@@ -156,10 +156,9 @@ async function fetchSigningCertificate(url: string, fetchImpl: Fetch): Promise<s
  * later re-opts-out a diver who has since opted back in. Checked here, once, so
  * every SNS-fed webhook inherits it rather than each route remembering to.
  *
- * The window is deliberately generous against SNS's own retry behaviour —
- * it retries a failing endpoint with backoff for far longer than an hour, and
- * a message refused here is one this app has decided not to act on rather than
- * one it will get another chance at. An hour is long enough that an outage
+ * The window outlasts SNS's own retries, which each subscription sets to about
+ * 48 minutes (`infra/lib/stack/webhook-topic.ts`); what is still undelivered
+ * then waits in a queue a person reads. An hour is long enough that an outage
  * and its recovery both fall inside it, and short enough that a captured
  * message is worthless by the time it could be used.
  *
@@ -204,8 +203,9 @@ export async function verifySnsMessage(
   // without this module making an outbound request on its behalf.
   if (!isFresh(message.Timestamp, nowMs())) return { status: "stale" };
 
+  if (!isTrustedSnsUrl(message.SigningCertURL)) return { status: "invalid_signature" };
   const certificate = await fetchSigningCertificate(message.SigningCertURL, fetchImpl);
-  if (!certificate) return { status: "invalid_signature" };
+  if (!certificate) return { status: "certificate_unavailable" };
 
   const valid = verifyRsaSignature(
     stringToSign(message),

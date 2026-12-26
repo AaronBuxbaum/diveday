@@ -570,7 +570,7 @@ Verification fails closed: SNS message signature verification happens by hand
 (`src/features/messages/sns-webhook/rules.ts`) against `SigningCertURL`, which is validated against
 `^https://sns\.[a-zA-Z0-9-]+\.amazonaws\.com(\.cn)?/` before ever being fetched. A missing or invalid
 signature, or a `TopicArn` mismatch, is rejected before the database is touched. A 503 means
-`SES_SNS_TOPIC_ARN` isn't set.
+`SES_SNS_TOPIC_ARN` isn't set, or Amazon's signing certificate could not be fetched just then.
 
 **Local development** needs a public URL to receive SNS notifications. Tunnel with `ngrok http 3000`
 and create a *second* SNS subscription pointing at the tunnel — don't point production's subscription
@@ -619,6 +619,30 @@ an unauthenticated message reads as an unknown sender rather than as words on a 
 record. A virus verdict is refused; a spam verdict is kept, because a diver's reply from hotel
 Wi-Fi trips it too often. Attachments are counted, never fetched. A failed S3 read answers 500 so
 SNS retries; everything else verified answers 200.
+
+### Messages the app never took
+
+Bounces and complaints, divers' email replies, and texts reach the app over SNS. Each subscription retries a 5xx or 429 answer for about 48 minutes, then moves the message to a queue that keeps it for 14 days and raises an alarm. Any other answer is final and goes straight to the queue. The app refuses a message older than an hour, so nothing here can be sent to it again: a person reads it and acts.
+
+| Queue | Region | What to do with a message |
+| --- | --- | --- |
+| `diveday-undelivered-texts` | main stack | A STOP first: `aws pinpoint-sms-voice-v2 put-opted-out-number --region <region> --opt-out-list-name Default --opted-out-number <number>`, in case AWS has not already listed it. Then a cancel or late reply: tell the shop. A receipt needs nothing |
+| `diveday-undelivered-inbound-email` | email stack | Forward the reply to its shop, unless its `receipt` shows a `spamVerdict` or `virusVerdict` other than `PASS`; the raw mail is in the bucket below |
+| `diveday-undelivered-email-events` | email stack | Suppress a hard-bounced or complaining address; a delivery event needs nothing |
+
+```bash
+queue="$(aws sqs get-queue-url --region <region> --queue-name <queue> --query QueueUrl --output text)"
+aws sqs receive-message --region <region> --queue-url "$queue" --max-number-of-messages 10 --wait-time-seconds 20
+```
+
+One read may show fewer messages than there are. Delete each one you have handled, by its own `ReceiptHandle`, then read again:
+
+```bash
+aws sqs delete-message --region <region> --queue-url "$queue" --receipt-handle "<ReceiptHandle>"
+aws sqs get-queue-attributes --region <region> --queue-url "$queue" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible
+```
+
+You are done when both counts are 0; the alarm then clears by itself. Never empty the queue in one go: that also deletes what nobody has read.
 
 **Reading a raw message by hand** — the bucket keeps SES's copy for 30 days:
 
@@ -713,7 +737,7 @@ A failed send's row keeps the AWS error's name and HTTP status, never SES's mess
 
 | Symptom | Look at |
 | --- | --- |
-| Endpoint returns 503 | `SES_SNS_TOPIC_ARN` unset |
+| Endpoint returns 503 | `SES_SNS_TOPIC_ARN` unset, or `certificate_unavailable` in the refusal line: Amazon's signing certificate could not be fetched, and SNS tries again |
 | Endpoint returns 400 | An unverified SNS signature, a `TopicArn` mismatch, or a malformed message |
 | Nothing sends, no error | `SES_AWS_*` unset or invalid, or `SES_FROM_EMAIL` set empty — check the shop dashboard for `not_configured` rows |
 | Sends fail `403 AccessDeniedException` and the resource ARN is the **configuration set** (`configuration-set/diveday-transactional-email`) | The sender user is missing that resource — redeploy the stack. A send is authorized against every SES resource it touches, and the config set is attached to the identity, so it is on every send; CDK's `grantSendEmail` adds the identity ARN alone, so the stack now grants the config set explicitly alongside it. Nothing else masks this one: it fails even to the mailbox simulator, since it has nothing to do with the recipient |

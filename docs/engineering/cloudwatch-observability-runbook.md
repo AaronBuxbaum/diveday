@@ -62,7 +62,8 @@ Thirteen signals. Ten are alarmed; three are counters only, declared once in
 `infra/lib/observability.ts` and still available as dashboard series. Every other event code the app emits stays queryable — see
 the saved queries below — it just does not have a metric. Two more alarms watch numbers AWS
 publishes rather than lines the app writes: SES's account bounce and complaint rates, at the bottom
-of the table. One more, `diveday-uptime-health-probe`, watches a Route 53 health check polling
+of the table. Three watch the queues that keep messages the app never took
+([ses-email-runbook.md](ses-email-runbook.md), "Messages the app never took"). One more, `diveday-uptime-health-probe`, watches a Route 53 health check polling
 `/api/health` from outside this account — the only alarm here that can fire when the app is not
 running to write anything (ADR
 [20260907-external-uptime-monitor](../architecture/decisions/20260907-external-uptime-monitor.md)),
@@ -264,7 +265,7 @@ does not depend on the account's age or plan. What that covers, and what this st
 | Always free, per month | Used | Billed |
 | --- | --- | --- |
 | 10 custom metrics | 22 (13 signals + 5 web vitals + mutation duration + 3 render cost) | 12 × $0.30 = **$3.60** |
-| 10 standard-resolution alarms | 16 (10 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + the external uptime alarm) | 6 × $0.10 = **$0.60** |
+| 10 standard-resolution alarms | 19 (10 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + 3 undelivered-message queues + the external uptime alarm) | 9 × $0.10 = **$0.90** |
 | 3 dashboards | 1 | **$0.00** (a 4th would be $3.00) |
 | 5 GB log ingestion + archive + Insights scan | well under | $0.50/GB ingested, $0.12/GB scanned beyond |
 | 1 Contributor Insights rule | 0 | — |
@@ -275,7 +276,7 @@ One cost in this stack is not CloudWatch's: the Route 53 health check the uptime
 matching. It is the only signal that survives a total outage, and the reasoning is in ADR
 [20260907-external-uptime-monitor](../architecture/decisions/20260907-external-uptime-monitor.md).
 
-So the fixed monthly cost of everything in this runbook is about **$4.20**, plus that check. A counter-only signal
+So the fixed monthly cost of everything in this runbook is about **$4.50**, plus that check. A counter-only signal
 added to the registry costs **$0.30**; an alarmed signal costs **$0.40** — $0.30 for the metric plus
 $0.10 for the alarm.
 

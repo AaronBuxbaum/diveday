@@ -19,6 +19,8 @@ export type WebhookRouteSpec<Verified> = {
   readonly run: (verified: Verified) => Promise<Response>;
 };
 
+const RETRY_LATER: ReadonlySet<string> = new Set(["not_configured", "certificate_unavailable"]);
+
 export type WebhookRoute = (request: Request) => Promise<Response>;
 
 export type WebhookHandshakeSpec = {
@@ -36,7 +38,7 @@ export function webhookHandshakeRoute(spec: WebhookHandshakeSpec): WebhookRoute 
 export function webhookRoute<Verified>(spec: WebhookRouteSpec<Verified>): WebhookRoute {
   const refuse = (reason: string) => {
     logWebhookRefusal(spec.webhook, reason);
-    return new Response(null, { status: reason === "not_configured" ? 503 : 400 });
+    return new Response(null, { status: RETRY_LATER.has(reason) ? 503 : 400 });
   };
   return async (request) => {
     const payload = await readCappedText(request.body, spec.maxBytes);

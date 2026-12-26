@@ -8,12 +8,14 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as cr from "aws-cdk-lib/custom-resources";
 import * as esbuild from "esbuild";
 import type { InfraStack } from "../infra-stack";
+import { UNDELIVERED } from "../observability";
 import type { addCdkDeployer } from "./cdk-deployer";
 import type { addCostGuardrails } from "./cost-guardrails";
 import type { readPreamble } from "./preamble";
 import type { addRegSuit } from "./reg-suit";
 import type { addSesCredential } from "./ses-credential";
 import { NODEJS_RUNTIME } from "./shared";
+import { subscribeWebhook } from "./webhook-topic";
 
 export function addSms(
   this: InfraStack,
@@ -23,7 +25,7 @@ export function addSms(
     ReturnType<typeof addCostGuardrails> &
     ReturnType<typeof addSesCredential>,
 ) {
-  const { envValues, mintAccessKey, webhookHost, webhookSubscription } = ctx;
+  const { envValues, mintAccessKey, webhookHost } = ctx;
   // 9. SNS direct-to-phone SMS sending - see ADR 20260802-sns-sms-adapter.
   // This is a distinct SNS use from the email stack's SesEmailEventNotifications
   // (that topic carries *inbound* SES event notifications the app subscribes
@@ -66,7 +68,10 @@ export function addSms(
     topicName: "diveday-sms-delivery-receipts",
   });
 
-  smsDeliveryReceipts.addSubscription(webhookSubscription("/api/webhooks/sms"));
+  const textsUndelivered = subscribeWebhook(this, smsDeliveryReceipts, {
+    url: `${webhookHost}/api/webhooks/sms`,
+    undelivered: UNDELIVERED.texts,
+  });
 
   // Replies to DiveDay's texting number ride the same topic (ADR
   // 20261007-sms-stop-and-help). AWS End User Messaging answers HELP and STOP
@@ -343,5 +348,11 @@ exports.handler = async (event) => {
     },
   });
 
-  return { bundleLambdaHandler, smsAllowedCountries, smsDeliveryReceipts, smsMonthlySpendLimitUsd };
+  return {
+    bundleLambdaHandler,
+    smsAllowedCountries,
+    smsDeliveryReceipts,
+    smsMonthlySpendLimitUsd,
+    textsUndelivered,
+  };
 }
