@@ -114,7 +114,7 @@ export async function courseFormListRefusal(
  * (`canPerson(…, "manageWaiverTemplates")`); asking more stays open.
  */
 export async function setCourseFormRequirements(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     courseId: string;

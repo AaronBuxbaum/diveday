@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   courseFormListRefusal,
   setCourseFormRequirements,
@@ -78,7 +78,7 @@ export async function planCourseFormRequirements(
 
 /** Write a planned list; a refusal the database still has is answered as a notice. */
 export async function writeCourseFormRequirements(
-  db: AppDb,
+  db: DbExecutor,
   write: CourseFormsWrite,
 ): Promise<CourseFormsRefusal | null> {
   const result = await setCourseFormRequirements(db, write);

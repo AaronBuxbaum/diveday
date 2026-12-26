@@ -19,7 +19,7 @@ import {
 import { storeCourseImage } from "@/lib/platform/storage";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { NotFound, Redirected, redirectedTo } from "@/test/harness";
-import { EMPTY_DB } from "@/test/sentinel-db";
+import { TRANSACTING_DB } from "@/test/sentinel-db";
 import { aCourse } from "@/test/trip";
 
 vi.mock("@/features/training/courses/store", () => ({
@@ -67,7 +67,7 @@ async function pulledTo(mode: "preserve-shop-edits" | "replace-template-copy") {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
+  vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(getCourseBySlug).mockResolvedValue(
     aCourse({ id: COURSE_ID, slug: "open-water-diver" }),

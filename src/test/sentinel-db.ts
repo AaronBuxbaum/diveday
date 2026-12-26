@@ -23,3 +23,10 @@ const unqueryable = Object.assign(Object.create(PgAsyncDatabase.prototype), {
 export const SENTINEL_DB: AppDb = appDb(Object.assign(Object.create(unqueryable), { fake: "db" }));
 
 export const EMPTY_DB: AppDb = appDb(Object.create(unqueryable));
+
+/** {@link EMPTY_DB} for code that opens a transaction: whatever it calls is a mock, and still may not query. */
+export const TRANSACTING_DB: AppDb = appDb(
+  Object.assign(Object.create(EMPTY_DB), {
+    transaction: <T>(act: (tx: AppDb) => Promise<T>) => act(EMPTY_DB),
+  }),
+);

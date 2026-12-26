@@ -1,4 +1,4 @@
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { readTranslations, recordTranslation } from "@/db/shop-setup/shop-text-translations";
 import {
   sourceDigest,
@@ -50,7 +50,7 @@ export async function planSpanishBoxes(
 }
 
 export async function writeSpanishBoxes(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   subject: { kind: TranslatableKind; id: string },
   boxes: readonly SpanishBox[],

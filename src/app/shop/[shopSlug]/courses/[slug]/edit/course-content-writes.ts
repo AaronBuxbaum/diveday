@@ -1,4 +1,4 @@
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
 import { editCourse } from "@/features/training/courses";
@@ -15,7 +15,7 @@ import {
 
 /** Removes the unused eLearning codes when asked, then adds the pasted ones. */
 export async function saveCourseCodes(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   course: EditedCourse,
   value: CourseContentValue,
@@ -34,7 +34,7 @@ export async function saveCourseCodes(
 }
 
 export async function saveCourseTerms(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   course: EditedCourse,
   {

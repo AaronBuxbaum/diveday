@@ -87,7 +87,7 @@ export function readsTranslations(locale: string, shopLocale: string): boolean {
  * or text too long.
  */
 export async function recordTranslation(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   subject: Subject,
   input: { text: string; original: string; translatedFrom: string },
