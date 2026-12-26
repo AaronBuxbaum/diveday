@@ -236,17 +236,6 @@ export async function rewriteTripCrew(
   return true;
 }
 
-/** What a saved crew owes once it is committed: every live manifest reads it, and late news goes now, not on the hour. */
-export async function announceTripCrew(
-  db: AppDb,
-  shopId: string,
-  tripIds: readonly string[],
-  now?: Date,
-): Promise<void> {
-  for (const tripId of tripIds) await publishManifestEvent(db, shopId, tripId);
-  await flushUrgentCrewNotices(db, { shopId, tripIds, now });
-}
-
 export async function setTripCrew(
   db: AppDb,
   shopId: string,
@@ -257,7 +246,10 @@ export async function setTripCrew(
   const changed = await db.transaction((tx) =>
     rewriteTripCrew(tx, shopId, tripId, personIds, options),
   );
-  if (changed) await announceTripCrew(db, shopId, [tripId], options.now);
+  if (changed) {
+    await publishManifestEvent(db, shopId, tripId);
+    await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId], now: options.now });
+  }
   return changed;
 }
 

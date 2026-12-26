@@ -1,5 +1,7 @@
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { attachDateInterestsToDeparture } from "@/db/bookings/interests";
 import type { AppDb, AppTransaction } from "@/db/client";
+import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import {
   createTripOrRefusal,
@@ -7,10 +9,11 @@ import {
   duplicateTripOrRefusal,
   getTripCrewAssignments,
   isSeriesBoatOutOfService,
+  type NewTrip,
   type NewTripSeries,
+  rewriteTripCrew,
+  type TripCrewMemberInput,
 } from "@/db/trips/trips";
-import type { NewTrip } from "@/db/trips/trips-create";
-import { announceTripCrew, rewriteTripCrew, type TripCrewMemberInput } from "@/db/trips/trips-crew";
 import { type CarryInterestsOutcome, carryInterests } from "@/features/bookings/interest-roll";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import type { CalendarDate } from "@/lib/time/calendar-date";
@@ -46,7 +49,7 @@ async function saveWhole<T>(
     crewFor: (tripId: string, crew: readonly TripCrewMemberInput[]) => void,
   ) => Promise<T>,
 ): Promise<{ saved: T; crewIncomplete: boolean }> {
-  const { saved, wanted, crewed } = await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const wanted: { tripId: string; crew: readonly TripCrewMemberInput[] }[] = [];
     const saved = await save(tx, (tripId, crew) => {
       if (crew.length > 0) wanted.push({ tripId, crew });
@@ -58,8 +61,12 @@ async function saveWhole<T>(
     }
     return { saved, wanted, crewed };
   });
-  await announceTripCrew(db, shopId, crewed);
-  return { saved, crewIncomplete: crewed.length < wanted.length };
+  for (const tripId of outcome.crewed) await publishManifestEvent(db, shopId, tripId);
+  await flushUrgentCrewNotices(db, { shopId, tripIds: outcome.crewed });
+  return {
+    saved: outcome.saved,
+    crewIncomplete: outcome.crewed.length < outcome.wanted.length,
+  };
 }
 
 async function answerAsks(
