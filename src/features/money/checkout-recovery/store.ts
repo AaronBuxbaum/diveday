@@ -16,7 +16,11 @@ import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
 } from "@/db/messages/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import {
+  notificationProviderForDb,
+  sendNotification,
+  sendUnderClaim,
+} from "@/db/messages/notifications";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
@@ -38,7 +42,6 @@ import {
 import { seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import {
-  type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
@@ -302,15 +305,15 @@ async function sendRecoveryEmail(
       .set({ abandonedRecoverySentAt: null })
       .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
 
-  let delivery: NotificationDelivery;
-  try {
-    delivery = await sendNotification(
+  const { customerEmail } = checkout;
+  const delivery = await sendUnderClaim(release, async (noteDelivery) => {
+    const result = await sendNotification(
       db,
       {
         kind: "checkout_recovery",
         checkoutId: checkout.id,
         shopId: shop.id,
-        to: checkout.customerEmail,
+        to: customerEmail,
         // The language the diver booked in, recorded on them as the checkout
         // started, then the shop's.
         locale: recipientLocale(recipient.locale, shop.defaultLocale),
@@ -324,17 +327,13 @@ async function sendRecoveryEmail(
       },
       emailProvider,
     );
-  } catch (error) {
-    await release();
-    throw error;
-  }
+    noteDelivery(result);
+    return result;
+  });
 
   if (delivery.status === "sent") {
     summary.sent += 1;
   } else {
-    // A retry the send queue already holds keeps the claim: releasing it
-    // would have the next scan send the same mail beside the queue's own.
-    if (!(delivery.status === "failed" && delivery.retryQueued)) await release();
     summary.failed += 1;
   }
 }
