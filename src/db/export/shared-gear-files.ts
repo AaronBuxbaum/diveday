@@ -128,6 +128,39 @@ export const GEAR_RESERVATIONS_CSV = sharedFile<ShopRow<"gearReservationRows">>(
   },
 });
 
+export const PRIOR_GEAR_ASSIGNMENTS_CSV = sharedFile<ShopRow<"priorGearAssignmentRows">>({
+  file: "prior_gear_assignments.csv",
+  columns: [
+    { header: "id", in: "both", value: (row) => row.id },
+    { header: "gear_item_id", in: "shop", value: (row) => row.gearItemId },
+    {
+      header: "gear_item_label",
+      in: "both",
+      value: (row, { gearItemLabel }) => gearItemLabel.get(row.gearItemId),
+    },
+    { header: "person_id", in: "shop", value: (row) => row.personId },
+    {
+      header: "person_name",
+      in: "shop",
+      value: (row, { personName }) => personName.get(row.personId),
+    },
+    { header: "assigned_from", in: "both", value: (row) => row.assignedFrom },
+    { header: "assigned_until", in: "both", value: (row) => row.assignedUntil },
+    { header: "status_label", in: "both", value: (row) => row.statusLabel },
+    { header: "source_reference", in: "shop", value: (row) => row.sourceReference },
+    { header: "note", in: "shop", value: (row) => row.note },
+    { header: "imported_at", in: "both", value: (row) => row.importedAt },
+  ],
+  shop: {
+    rows: ({ priorGearAssignmentRows }) => priorGearAssignmentRows,
+    note: EXPORT_FILE_NOTES["prior_gear_assignments.csv"],
+  },
+  diver: {
+    rows: ({ priorGearAssignmentRows }) => priorGearAssignmentRows,
+    note: "Past gear rentals the shop imported from its previous system for this diver.",
+  },
+});
+
 export const CUSTOMER_GEAR_ITEMS_CSV = sharedFile<ShopRow<"customerGearItemRows">>({
   file: "customer_gear_items.csv",
   columns: [
