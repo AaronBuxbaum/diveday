@@ -217,7 +217,7 @@ async function recordCounterOrderActivity(
  * every refusal is `invalid`. Emits `order.paid` under a settled invoice's key.
  */
 export async function recordCounterOrder(
-  db: AppDb,
+  db: DbExecutor,
   input: NewCounterOrderInput,
 ): Promise<RecordCounterOrderOutcome> {
   const invalid = { ok: false, reason: "invalid" } as const;
@@ -632,20 +632,11 @@ export async function voidCounterOrder(
   if (!(await canPerson(db, input.shopId, input.actorPersonId, "refund"))) {
     return { ok: false, reason: "not_authorized" };
   }
-  return voidPaidCounterOrder(db, input.shopId, input.orderId);
-}
-
-/** The void with no role check, for `voidCounterOrder` and the bench's undo of a lost-race counter tap. */
-export async function voidPaidCounterOrder(
-  db: AppDb,
-  shopId: string,
-  orderId: string,
-): Promise<VoidCounterOrderOutcome> {
   return db.transaction(async (tx): Promise<VoidCounterOrderOutcome> => {
     const [current] = await tx
       .select()
       .from(orders)
-      .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
+      .where(and(eq(orders.id, input.orderId), eq(orders.shopId, input.shopId)))
       .for("update");
     if (!current) return { ok: false, reason: "not_found" };
     if (
