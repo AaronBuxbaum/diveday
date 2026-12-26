@@ -69,14 +69,14 @@ const extrasInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invo
 
 const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare} and not ${handedBackSince(sql`${orders.id}`)})`;
 
-const packageDiveCoversSeat = sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`;
+const packageDivesCoverSeat = sql`(select count(*) from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id}) >= (select planned.planned_dives from trips planned where planned.shop_id = ${bookings.shopId} and planned.id = ${bookings.tripId})`;
 
 const tripCreditCoversSeat = sql`exists (select 1 from ${tripCreditEntries} where ${tripCreditEntries.shopId} = ${bookings.shopId} and ${tripCreditEntries.bookingId} = ${bookings.id} and ${tripCreditEntries.kind} = 'redeem' and not exists (select 1 from trip_credit_entries restored where restored.shop_id = ${tripCreditEntries.shopId} and restored.restores_entry_id = ${tripCreditEntries.id}))`;
 
 const staffClearedSeatWithoutMoney = sql`coalesce((select ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'waived') and coalesce(${bookingPaymentEvents.sourceHeldCents}, 0) = 0 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.operation} = 'manual_mark' order by ${bookingPaymentEvents.occurredAt} desc, ${bookingPaymentEvents.seq} desc limit 1), false)`;
 
 const receiptsHoldOnlyExtras =
-  sql`(${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney})`.mapWith(
+  sql`(${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not (${packageDivesCoverSeat}) and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney})`.mapWith(
     asBoolean,
   );
 
@@ -94,7 +94,7 @@ const invoicePaidSinceEmptied = sql`exists (select 1 from ${orders} where ${invo
 
 const lastMoneyMoveLeftAPart = sql`coalesce((select newest.status = 'partly_refunded' from booking_payment_events newest where newest.shop_id = ${bookings.shopId} and newest.booking_id = ${bookings.id} and newest.operation not in ${PACKAGE_MOVES} order by newest.occurred_at desc, newest.seq desc limit 1), false)`;
 
-const holdsOnlyBouncedRefunds = sql`(${lastMoneyMoveLeftAPart} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and exists (select 1 from booking_payment_events emptied where emptied.shop_id = ${bookings.shopId} and emptied.booking_id = ${bookings.id} and emptied.status = 'refunded' and not ${paidAgainSinceEmptied} and not ${invoicePaidSinceEmptied}))`;
+const holdsOnlyBouncedRefunds = sql`(${lastMoneyMoveLeftAPart} and not (${packageDivesCoverSeat}) and not ${tripCreditCoversSeat} and exists (select 1 from booking_payment_events emptied where emptied.shop_id = ${bookings.shopId} and emptied.booking_id = ${bookings.id} and emptied.status = 'refunded' and not ${paidAgainSinceEmptied} and not ${invoicePaidSinceEmptied}))`;
 
 const receiptsPayNoFare = sql`(${receiptsHoldOnlyExtras} or ${holdsOnlyBouncedRefunds})`;
 
