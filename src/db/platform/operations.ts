@@ -535,6 +535,7 @@ export async function recordSystemTripActivity(
   return event ?? null;
 }
 
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export function calledOffBySystem(db: DbExecutor, reason: SystemReason) {
   return exists(
     db
