@@ -59,6 +59,13 @@ export function refundAtStripe(): SQL {
     eq(paymentOperationIntents.kind, "refund"),
     eq(paymentOperationIntents.status, "started"),
     isNull(paymentOperationIntents.errorMessage),
+    anyOf(
+      isNotNull(paymentOperationIntents.stripeObjectId),
+      gt(
+        paymentOperationIntents.startedAt,
+        new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS),
+      ),
+    ),
   );
 }
 
