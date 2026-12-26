@@ -95,12 +95,17 @@ export async function addDeparture(
     if (!first.ok) return first;
     const second = input.also ? await add(input.also) : null;
     const carried = await answerAsks(tx, author, first.tripId, input.asked);
-    return { ok: true as const, added: second?.ok ? [first, second] : [first], carried };
+    return {
+      ok: true as const,
+      tripId: first.tripId,
+      added: second?.ok ? [first, second] : [first],
+      carried,
+    };
   });
   if (!saved.ok) return saved;
-  const { added, carried } = saved;
+  const { added, carried, tripId } = saved;
   const crewIncomplete = !(await putCrewOn(db, author, added));
-  return { ok: true, tripId: added[0].tripId, count: added.length, crewIncomplete, carried };
+  return { ok: true, tripId, count: added.length, crewIncomplete, carried };
 }
 
 /** A repeating departure: every date, its crew, and one line on the first. */
