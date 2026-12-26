@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { countConsumedEntitlementsForBookings } from "@/db/money/dive-packages";
 import {
@@ -20,6 +20,7 @@ import {
 import type { BookingCheckout, Course, Trip } from "@/db/schema";
 import { bookingPayments, bookings, courses, trips } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
+import { groupHoldAllowsPayment, payByDeadline } from "@/db/trips/group-hold-lapse";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -106,7 +107,7 @@ async function checkoutSeats(
     .select({
       id: bookings.id,
       participantType: bookings.participantType,
-      groupHoldUntil: bookings.groupHoldUntil,
+      payByDeadline,
     })
     .from(bookings)
     .where(
@@ -117,7 +118,7 @@ async function checkoutSeats(
         // Only a seat the diver still holds is charged: a released one (turned
         // away, not here) may already be resold (layer 3 review, dde-2 #1).
         seatHeld,
-        or(isNull(bookings.groupHoldUntil), gt(bookings.groupHoldUntil, nowDate())),
+        groupHoldAllowsPayment(nowDate()),
       ),
     );
 }
@@ -388,7 +389,7 @@ export async function startBookingCheckout(
   const bookingRows = await checkoutSeats(db, input);
   if (bookingRows.length !== input.bookingIds.length) return { ok: false, reason: "invalid" };
   const holdExpiresAt = groupHoldCheckoutDeadline(
-    bookingRows.map((seat) => seat.groupHoldUntil),
+    bookingRows.map((seat) => seat.payByDeadline),
     nowDate(),
   );
 

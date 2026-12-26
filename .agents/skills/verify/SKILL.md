@@ -11,7 +11,7 @@ holds the why. A change is verified when you have **observed** it working, not w
 
 **`pnpm verify`** is the one "did I break it" command. **`pnpm verify --plan`** prints what it
 would run for the live worktree (staged, unstaged and untracked): the affected specs with their
-`pnpm e2e` command, the five smoke tests, and the units. **`pnpm verify`** runs static checks,
+`pnpm e2e` command, the smoke tests, and the units. **`pnpm verify`** runs static checks,
 affected units, browser smoke and the highest-ranked reach. Neither is full CI. For a tight loop on one unit
 test, `pnpm test <file> --reporter=dot` (add `--since-last-run` to rerun only what changed; see
 [local incremental unit loop](../../../docs/agents/verifying.md#local-incremental-unit-loop)).
@@ -29,7 +29,7 @@ Before every commit:
    selects:
    `pnpm test src/db/export/index.test.ts src/db/people/diver-merge.test.ts src/db/people/delete-path-coverage.test.ts src/features/records/retention/store.test.ts --reporter=dot`
 4. **A flow, a page or its copy changed**: `pnpm verify --plan` names the specs that read what
-   you changed, plus five smoke tests; run them with `pnpm e2e <spec…> --reporter=line`
+   you changed, plus the smoke tests; run them with `pnpm e2e <spec…> --reporter=line`
    (section 2).
 5. **UI changed**: look at it (section 3).
 

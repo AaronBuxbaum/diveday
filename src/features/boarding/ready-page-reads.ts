@@ -20,6 +20,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { courseCodesByBooking } from "@/db/training/course-codes";
+import { payByDeadline } from "@/db/trips/group-hold-lapse";
 import { asDayWindows } from "@/db/trips/trip-meeting-windows";
 import { getTripWithBookedOnce } from "@/db/trips/trips";
 import { getHelpRequestForBooking } from "@/features/messages/help-requests";
@@ -45,6 +46,7 @@ async function readySeatRow(db: AppDb, bookingId: string) {
     .select({
       shopId: bookings.shopId,
       groupHoldUntil: bookings.groupHoldUntil,
+      payByDeadline,
       tripId: bookings.tripId,
       personId: bookings.personId,
       wantsNitrox: bookings.wantsNitrox,

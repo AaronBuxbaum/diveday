@@ -1,6 +1,7 @@
 import { and, asc, eq, getViewSelectedFields, gt, isNull, not, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingPayments, bookings, shops, trips } from "@/db/schema";
+import { groupHoldAllowsPayment } from "@/db/trips/group-hold-lapse";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";
@@ -29,7 +30,7 @@ export async function tripCreditBookingOptions(
         eq(bookings.personId, personId),
         bookingId ? eq(bookings.id, bookingId) : undefined,
         eq(bookings.status, "booked"),
-        or(isNull(bookings.groupHoldUntil), gt(bookings.groupHoldUntil, nowDate())),
+        groupHoldAllowsPayment(nowDate()),
         isNull(bookings.identityUnconfirmedAt),
         eq(bookings.wantsNitrox, false),
         eq(trips.status, "scheduled"),

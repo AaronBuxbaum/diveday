@@ -342,7 +342,8 @@ Renaming a journey's test renames its row in the same change.
 | Staff verify a certification | `e2e/certifications.spec.ts` | staff captures and verifies level and specialty certifications before either can be trusted |
 | The counter checks a diver in | `e2e/check-in.spec.ts` | counter check-in finds a diver's boat, confirms live readiness, and keeps blocked rows out of the line |
 | Roll call on the live manifest | `e2e/manifest.spec.ts` | live manifest retains blocked divers and records an explicit not-boarded result |
-| Roll call offline | `e2e/manifest.spec.ts` | captain saves the full checkpoint manifest, reloads it offline, and reconciles roll call |
+| Roll call offline | `e2e/manifest.spec.ts` | captain saves the full checkpoint manifest, reloads it offline, and records roll call |
+| Offline roll call reaches the shop | `e2e/manifest.spec.ts` | roll call marked offline warns until the phone is back, then reconciles |
 | A canceled booking flags its refund | `e2e/refunds.spec.ts` | canceling a paid counter booking inside the free-cancellation window flags a manual refund |
 | Staff sign in and out | `e2e/auth.spec.ts` | staff sign-in lands on the shop dashboard and sign-out locks it again |
 | A role is refused what it may not touch | `e2e/role-permissions.spec.ts` | the daily crew (captain) is denied money, legal, deletion, and trip config |
@@ -699,7 +700,9 @@ the guard nothing reaches. No comment excuses a line. Logging calls, types, impo
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
-Before any break, each selected test file runs once unbroken, however many changed files select it, a few files to a run; a red baseline stops the drills. Those runs
+Before any break, each selected test file runs once unbroken, however many changed files select it, a few files to a run; a red baseline stops the drills.
+A break gets twice the time its tests took unbroken (at least 30 seconds, or 90 with a database), so slow
+tests cannot pass for a catch. The unbroken runs
 take at most half the time, files with the fewest tests first, and a file not reached is not
 broken. A run tries at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in

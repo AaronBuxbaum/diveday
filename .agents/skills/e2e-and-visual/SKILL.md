@@ -21,7 +21,7 @@ The normal matrix, from the `capture()` helper: light at phone and desktop (390x
 ## What a diff runs
 
 - **Specs**: `pnpm verify --plan` names the strong specs (edited, quoting removed text, on an edited
-  route), the five smoke tests, and the reach specs ranked by how much of the diff they name;
+  route), the smoke tests, and the reach specs ranked by how much of the diff they name;
   `verify --push` runs them. `--commit <sha>` replays one commit. It excludes every visual spec.
 - **Captures**: a pull request photographs what `scripts/visual-affected.mjs` selects, in light
   mode only unless the diff touches a colour token or theme module (`THEME` there); main photographs

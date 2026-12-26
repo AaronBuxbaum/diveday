@@ -41,6 +41,7 @@ import {
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
+import { payByDeadline } from "@/db/trips/group-hold-lapse";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waiver-doors";
 import { confirmClaimedSeat } from "@/db/waivers/waiver-join-send";
@@ -559,6 +560,7 @@ export async function issuePartySeatClaims(
       waiver: WAIVER_STATE_COLUMNS,
       generation: currentWaiverGenerationColumn(input.shopId),
       leadTripId: partyLead.tripId,
+      payByDeadline,
       course: courses,
       paymentStatus: bookingPayments.status,
       paidOnlyExtras,
@@ -641,7 +643,7 @@ export async function issuePartySeatClaims(
       bookingId: row.booking.id,
       paymentStatus: paymentStanding(row.paymentStatus, row.paidOnlyExtras),
       seatPriceCents: seatListPriceCents(row.trip, row.course, row.booking.participantType),
-      groupHoldUntil: row.booking.groupHoldUntil,
+      groupHoldUntil: row.payByDeadline,
       groupHoldExpired: row.booking.groupHoldExpiredAt !== null,
       differentDeparture: row.booking.tripId !== row.leadTripId,
       seatHeld: seatIsHeld(row.booking.status),

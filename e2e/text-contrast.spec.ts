@@ -4,6 +4,12 @@ import { measureTextContrast } from "./text-contrast";
 
 async function everyButtonTakesATap(page: Page) {
   await expect(page.locator("[data-tap-waiting]").filter({ visible: true })).toHaveCount(0);
+  await page.evaluate(() => {
+    const fadingIn = document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition);
+    return Promise.allSettled(fadingIn.map((transition) => transition.finished));
+  });
 }
 
 for (const colorScheme of ["light", "dark"] as const) {

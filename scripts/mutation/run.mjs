@@ -120,6 +120,11 @@ export function baselineBatches(selections, size = 6) {
   );
 }
 
+export function breakLimit(files, unbrokenRuns, floorMs) {
+  const needed = unbrokenRuns.filter((run) => run.files.some((file) => files.includes(file)));
+  return Math.max(floorMs, 2 * needed.reduce((sum, run) => sum + run.ms, 0));
+}
+
 async function pool(items, size, work, { deadline }) {
   let next = 0;
   let stopped = false;
@@ -208,6 +213,7 @@ export async function runDrills({
   budgetMs = mode === "file" ? BUDGET_MS_FILE : BUDGET_MS,
   parallel = Math.min(4, availableParallelism()),
   policy = readPolicy(root),
+  limits = SUBPROCESS_TIMEOUTS,
   log = () => {},
 }) {
   const started = Date.now();
@@ -272,23 +278,30 @@ export async function runDrills({
       .toSorted((a, b) => a.selected.files.length - b.selected.files.length);
     const unproved = new Set(baselines.map(({ entry }) => entry.path));
     const batches = baselineBatches(baselines.map(({ selected }) => selected.files));
+    for (const { entry, selected } of baselines)
+      if (selected.narrowedFrom)
+        log(
+          `narrowed: ${entry.path} to the ${selected.files.length} test files named after it; ${selected.narrowedFrom} import it, too many to run per break`,
+        );
     log(`baseline: ${batches.flat().length} test files over ${baselines.length} changed files`);
-    const passed = new Set();
+    const unbrokenRuns = [];
     let red = null;
     const baselined = await pool(
       batches,
       parallel,
       async (files, index) => {
         if (red) return;
+        const began = Date.now();
         const run = await vitest(root, workDir, `baseline-${index}`, files, {
-          timeoutMs: SUBPROCESS_TIMEOUTS.mutationBaseline,
+          timeoutMs: limits.mutationBaseline,
           workers,
         });
-        if (run.status === 0) for (const file of files) passed.add(file);
+        if (run.status === 0) unbrokenRuns.push({ files, ms: Date.now() - began });
         else red ??= { log: run.log, file: firstFailingFile(run.log) ?? files.join(", ") };
       },
       { deadline: baselineDeadline },
     );
+    const passed = new Set(unbrokenRuns.flatMap((run) => run.files));
     for (const { entry, selected } of baselines)
       if (selected.files.every((file) => passed.has(file))) unproved.delete(entry.path);
     if (red) {
@@ -327,15 +340,15 @@ export async function runDrills({
             (file) => !selected.db.includes(file) && !selected.near.includes(file),
           );
           const tiers = [
-            [selected.near, SUBPROCESS_TIMEOUTS.mutantRun],
-            [rest, SUBPROCESS_TIMEOUTS.mutantRun],
-            [selected.db, SUBPROCESS_TIMEOUTS.mutantRunDb],
+            [selected.near, limits.mutantRun],
+            [rest, limits.mutantRun],
+            [selected.db, limits.mutantRunDb],
           ].filter(([tier]) => tier.length > 0);
           outcome = "survived";
-          for (const [tier, timeoutMs] of tiers) {
+          for (const [tier, floorMs] of tiers) {
             const run = await vitest(root, workDir, `mutant-${index}`, tier, {
               env,
-              timeoutMs,
+              timeoutMs: breakLimit(tier, unbrokenRuns, floorMs),
               workers,
             });
             if (run.status === 0) continue;
