@@ -3,6 +3,7 @@ import {
   handedBackBy,
   handTakings,
   namesReceipt,
+  paidByDives,
   receiptColumns,
   receiptHeldCents,
   receiptId,
@@ -184,6 +185,29 @@ describe("receiptId", () => {
     expect(receiptId(ORDER)).toBe("order-1");
     expect(sourceId(ORDER)).toBe("order-1");
     expect(sourceId("hand")).toBe("hand");
+  });
+});
+
+describe("paidByDives", () => {
+  type Entry = Parameters<typeof paidByDives>[0][number];
+  const dives: Entry = {
+    sourceKind: "dive_package",
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents: 0,
+    status: "paid",
+  };
+  const decision: Entry = { ...dives, sourceKind: "decision" };
+  const gear: Entry = { ...receiptColumns(ORDER), sourceHeldCents: 3_000, status: "paid" };
+
+  it.each([
+    ["says yes when dives paid beside a gear invoice", [gear, dives], true],
+    ["says yes when dives paid after a staff decision", [dives, decision], true],
+    ["says no when a staff decision came after the dives", [gear, decision, dives], false],
+    ["says no for money alone", [gear], false],
+    ["says no for a seat with no history", [], false],
+  ])("%s", (_why, newestFirst, answer) => {
+    expect(paidByDives(newestFirst)).toBe(answer);
   });
 });
 
