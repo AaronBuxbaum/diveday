@@ -30,8 +30,13 @@ export async function receiveInboundMessage(
   message: Parameters<typeof recordInboundMessage>[1],
   options: Pick<HandleReplyKeywordInput, "now" | "provider" | "sms"> = {},
 ): Promise<ReceivedMessage> {
-  const act = (inboundMessageId: string) =>
-    handleInboundReplyKeyword(db, { shopId: message.shopId, inboundMessageId, ...options });
+  const act = (inboundMessageId: string, repeat: { repeated?: true } = {}) =>
+    handleInboundReplyKeyword(db, {
+      shopId: message.shopId,
+      inboundMessageId,
+      ...repeat,
+      ...options,
+    });
   const filed = await recordInboundMessage(db, message);
   if (filed.status === "invalid_address") return filed;
   if (filed.status === "recorded") return { ...filed, outcome: await act(filed.id) };
@@ -39,6 +44,6 @@ export async function receiveInboundMessage(
   const since = new Date((options.now ?? nowDate()).getTime() - HOUR_MS);
   const id = await findUnansweredDelivery(db, { shopId, channel, providerMessageId, since });
   if (!id) return { status: "duplicate" };
-  const outcome = await act(id);
+  const outcome = await act(id, { repeated: true });
   return NOTHING_DONE.has(outcome) ? { status: "duplicate" } : { status: "finished", id, outcome };
 }
