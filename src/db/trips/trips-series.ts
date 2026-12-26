@@ -78,21 +78,6 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
     // Another shop's hull is refused as a bad form before the yard is asked.
     if (!(await validateBoat(tx, input.shopId, input.boatId))) return null;
 
-    const [series] = await tx
-      .insert(tripSeries)
-      .values({
-        shopId: input.shopId,
-        title: input.title,
-        frequency: input.frequency,
-        intervalWeeks: input.intervalWeeks,
-        weekdayMask: input.weekdays,
-        anchorDate: input.anchorDate,
-        endsOn: input.endsOn,
-        occurrenceCount: 0,
-      })
-      .returning();
-    if (!series) throw new Error("createTripSeries: insert returned no row");
-
     // The seed instance is written directly, on the first cadence date on or after the anchor.
     const [seedDate] =
       seriesOccurrenceDates({
@@ -136,6 +121,20 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
     const seedFirst = seedDays[0];
     const seedLast = seedDays.at(-1);
     if (!seedFirst || !seedLast) return null;
+    const [series] = await tx
+      .insert(tripSeries)
+      .values({
+        shopId: input.shopId,
+        title: input.title,
+        frequency: input.frequency,
+        intervalWeeks: input.intervalWeeks,
+        weekdayMask: input.weekdays,
+        anchorDate: input.anchorDate,
+        endsOn: input.endsOn,
+        occurrenceCount: 0,
+      })
+      .returning();
+    if (!series) throw new Error("createTripSeries: insert returned no row");
     const seed = await insertTripInstance(tx, {
       shopId: input.shopId,
       seriesId: series.id,

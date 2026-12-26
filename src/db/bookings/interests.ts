@@ -601,7 +601,7 @@ export async function dateInterestsAskForCharter(
  * never the person link. Idempotent via the `(trip, parent)` index; a rehearsal gets none. Returns rows written.
  */
 export async function attachDateInterestsToDeparture(
-  db: AppDb,
+  db: DbExecutor,
   input: { shopId: string; tripId: string; interestIds: string[]; createdByPersonId: string },
 ): Promise<number> {
   const interestIds = [...new Set(input.interestIds)];

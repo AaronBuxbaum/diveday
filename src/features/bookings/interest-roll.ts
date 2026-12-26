@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { freshEachTurn, unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, interests, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
@@ -16,7 +16,7 @@ import { hasSailed } from "@/lib/trips/trips";
 
 const requestParent = alias(interests, "request_parent");
 
-function notADateRequest(db: AppDb) {
+function notADateRequest(db: DbExecutor) {
   return notExists(
     db
       .select({ id: requestParent.id })
@@ -28,7 +28,7 @@ function notADateRequest(db: AppDb) {
 }
 
 async function copyInterests(
-  db: AppDb,
+  db: DbExecutor,
   input: { shopId: string; fromTripId: string; toTripId: string; uninvitedOnly: boolean },
 ): Promise<string[]> {
   const waiting = await db
@@ -99,7 +99,7 @@ function takesSeats(shopId: string) {
   );
 }
 
-async function openDeparture(db: AppDb, shopId: string, tripId: string, now: Date) {
+async function openDeparture(db: DbExecutor, shopId: string, tripId: string, now: Date) {
   const [trip] = await db
     .select()
     .from(tripsWithDeleted)
@@ -124,7 +124,7 @@ export type CarryInterestsOutcome =
 
 /** "Carry the wait list" from the demand banner: staff choose the departure, and nobody is messaged until staff invite. */
 export async function carryInterests(
-  db: AppDb,
+  db: DbExecutor,
   input: { shopId: string; fromTripId: string; toTripId: string; now?: Date },
 ): Promise<CarryInterestsOutcome> {
   const now = input.now ?? nowDate();

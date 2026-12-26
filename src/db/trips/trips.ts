@@ -48,6 +48,7 @@ export {
 export {
   createTrip,
   createTripOrRefusal,
+  type NewTrip,
   type TripDiveDraft,
 } from "./trips-create";
 export {
@@ -57,6 +58,7 @@ export {
   moveTripCrewMember,
   setTripCrew,
   type TripCrewChange,
+  type TripCrewMemberInput,
 } from "./trips-crew";
 export {
   type CrewClash,
