@@ -284,6 +284,14 @@ exports[`the diver bundle's headers > are exactly the columns decided for the di
     "refunded_at",
     "created_at",
   ],
+  "prior_gear_assignments.csv": [
+    "id",
+    "gear_item_label",
+    "assigned_from",
+    "assigned_until",
+    "status_label",
+    "imported_at",
+  ],
   "prior_visits.csv": [
     "id",
     "visited_on",

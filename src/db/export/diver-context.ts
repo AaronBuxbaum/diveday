@@ -265,7 +265,10 @@ async function readDiverGearRows(tx: AppTransaction, scope: DiverExportScope) {
       asc(gearReservations.createdAt),
       asc(gearReservations.id),
     );
-  const gearItemIds = [...new Set(gearReservationRows.map((row) => row.gearItemId))];
+  const priorGearAssignmentRows = await readScoped(tx, "priorGearAssignments", scope);
+  const gearItemIds = [
+    ...new Set([...gearReservationRows, ...priorGearAssignmentRows].map((row) => row.gearItemId)),
+  ];
   const gearItemRows = gearItemIds.length
     ? await tx
         .select()
@@ -308,6 +311,7 @@ async function readDiverGearRows(tx: AppTransaction, scope: DiverExportScope) {
   return {
     rentalFitRows,
     gearReservationRows,
+    priorGearAssignmentRows,
     gearItemLabel,
     customerGearItemRows,
     workOrderRows,
