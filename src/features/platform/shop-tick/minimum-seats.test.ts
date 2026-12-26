@@ -274,6 +274,24 @@ describe("sweepMinimumSeats", () => {
       expect(toldNames(later.email.sent, trip.id)).toEqual(["Ada Again"]);
     });
 
+    it("tells nobody when staff call off a departure put back after an automatic call-off", async () => {
+      const { db, shop } = ctx;
+      const { trip } = await shortDeparture(
+        [{ name: "Remy Restored", email: "remy-restored@example.test" }],
+        tomorrow,
+      );
+      await (await pass()).run();
+      await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null });
+      const staffCall = new Date(now.getTime() + 1_800_000);
+      await db
+        .update(tripsWithDeleted)
+        .set({ status: "cancelled", cancelledAt: staffCall })
+        .where(eq(tripsWithDeleted.id, trip.id));
+      const later = await pass(new Date(now.getTime() + 3_600_000));
+      await later.run();
+      expect(mine(later.email.sent, trip.id)).toEqual([]);
+    });
+
     it("leaves a diver who gave up their seat alone, and a boat that has already left", async () => {
       const own = await shopOutsideTheRolledBackTransaction();
       const { db, trip, bookingIds } = await shortDeparture(
