@@ -28,6 +28,8 @@ Read the sticky `diveday:visual-summary` comment first ([pr-comment.md](pr-comme
    fix that; a zero there is not evidence.
 3. Fetch `pnpm visual:report --commit <sha>` for the CI commit under review ([fetching.md](fetching.md)). Local scoped capture uses `scripts/visual-review.mjs`; full Linux comparison is optional for an explicit whole-suite investigation. Never compare macOS output to Linux as evidence of regression.
 4. Read `.reg-report/<commit>/REPORT.md` and view the expected/actual/diff PNGs it lists.
+   A changed screen a marketing drawing names (`grep -rn "@mirrors" src/components`) means comparing
+   that drawing with it.
 5. Put each difference in one bucket:
    - **Expected:** the code change explains it. Merge the branch to update S3 references for subsequent builds.
    - **Regression:** the image reveals an unintended layout/content/state change. Fix the source, rerun comparison, and verify the diff is gone.
