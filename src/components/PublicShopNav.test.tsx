@@ -69,7 +69,7 @@ describe("PublicShopNav", () => {
 
   it("keeps every destination label at 16px, at every width", () => {
     // Design principle 2 counts a control's own label as critical text with a
-    // 16px floor, and `check:critical-text` already holds the staff dock to it.
+    // 16px floor.
     // This shipped as `text-sm sm:text-base` behind a comment arguing that
     // navigation is not critical text, which is an argument against a written
     // rule rather than a way of changing one. The pixels came out of padding
