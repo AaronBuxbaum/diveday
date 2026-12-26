@@ -63,8 +63,9 @@ export const groupLists = pgTable(
  * **One diver on a group list**: what the boat asks for and nothing more. No
  * waiver and no medical answers: the boat's own release stays the boat's.
  *
- * A row is made either by the leader typing a name and an address or by the
- * diver through the shared link. `answered_at` is the first save of the diver's own answers; until then the row is "Not
+ * A row is made either by the leader typing a name and an address
+ * (`added_by_leader`) or by the diver through the shared link. `answered_at`
+ * is the first save of the diver's own answers; until then the row is "Not
  * started". Each answer is nullable because null is "not answered yet", which
  * the status rule (`src/features/groups/diver-status.ts`) reads.
  *
@@ -81,6 +82,7 @@ export const groupListDivers = pgTable(
     fullName: text("full_name").notNull(),
     /** A diver is one per address on a list. */
     email: text("email").notNull(),
+    addedByLeader: boolean("added_by_leader").notNull().default(false),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     cardAgency: certificationAgency("card_agency"),
     cardLevel: certificationLevel("card_level"),
