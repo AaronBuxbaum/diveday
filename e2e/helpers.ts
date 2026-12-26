@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { PAGE_SIZE } from "../src/db/platform/paging";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
@@ -351,6 +352,13 @@ export async function openDiverFileGroup(page: Page, label: string): Promise<Loc
   await expect(details).toBeVisible();
   await openIfClosed(details);
   return details;
+}
+
+export async function fillDiverActivityPage(page: Page): Promise<void> {
+  for (let copy = 0; copy < PAGE_SIZE.section; copy += 1) {
+    expect((await page.request.get(`${page.url()}/export`)).ok()).toBe(true);
+  }
+  await page.reload();
 }
 
 /**

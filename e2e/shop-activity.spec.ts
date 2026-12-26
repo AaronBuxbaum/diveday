@@ -4,10 +4,7 @@ import { openSettingsRail } from "./helpers";
 
 const staff = staffTranslator("en-US");
 
-const demoCharterConfirmedMarcusCopy = staffTranslator("en-US")(
-  "activity.line.demo_charter_confirmed",
-  { actor: "Marcus Webb" },
-);
+const marcusNoteLine = /^Marcus Webb added a private note about /;
 const activityNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.activityNotAuthorized");
 
 /**
@@ -40,27 +37,28 @@ test.describe("the shop's activity log", () => {
     // line is its sentence (who, did what), its object as a link, and when.
     await page.getByLabel(staff("activity.log.personLabel")).selectOption({ label: "Marcus Webb" });
     await expect(page).toHaveURL(/personId=/);
-    const charter = page
+    const note = page
       .getByTestId("shop-activity")
       .getByRole("listitem")
-      .filter({ hasText: "Marcus Webb confirmed the charter with the captain" });
-    await expect(charter).toBeVisible();
-    await expect(charter.getByRole("link")).toHaveAttribute(
+      .filter({ hasText: "Marcus Webb added a private note about" })
+      .first();
+    await expect(note).toBeVisible();
+    await expect(note.getByRole("link")).toHaveAttribute(
       "href",
       /\/shop\/blue-mantis\/trips\/[0-9a-f-]{36}$/,
     );
 
-    // By kind: the charter is departure work, not money.
+    // By kind: a note is a record, not money.
     await page
       .getByLabel(staff("activity.log.kindLabel"))
       .selectOption({ label: staff("activity.log.kind.money") });
     await expect(page).toHaveURL(/kind=money/);
-    await expect(page.getByText(demoCharterConfirmedMarcusCopy)).toHaveCount(0);
+    await expect(page.getByText(marcusNoteLine)).toHaveCount(0);
     await page
       .getByLabel(staff("activity.log.kindLabel"))
-      .selectOption({ label: staff("activity.log.kind.departures") });
-    await expect(page).toHaveURL(/kind=departures/);
-    await expect(charter).toBeVisible();
+      .selectOption({ label: staff("activity.log.kind.records") });
+    await expect(page).toHaveURL(/kind=records/);
+    await expect(note).toBeVisible();
 
     // And back to the whole log.
     await page.getByRole("link", { name: staff("activity.log.clear") }).click();
@@ -81,6 +79,6 @@ test.describe("the activity log's gate", () => {
     // rendered banner are.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?|$)/);
     await expect(page.getByText(activityNotAuthorizedCopy)).toBeVisible();
-    await expect(page.getByText(demoCharterConfirmedMarcusCopy)).toHaveCount(0);
+    await expect(page.getByText(marcusNoteLine)).toHaveCount(0);
   });
 });

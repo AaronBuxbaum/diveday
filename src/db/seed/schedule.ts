@@ -440,6 +440,7 @@ const THE_DAY: readonly SeedStep[] = [
       trip: reefTrip(c),
       roster: c.bookings.bookingRows,
       divers: c.customers,
+      ownerId: c.staff.owner.id,
       actorPersonId: c.staff.instructor.id,
     }),
   ),
@@ -520,18 +521,6 @@ const THE_DAY: readonly SeedStep[] = [
       recordedById: c.staff.instructor.id,
     }),
   ),
-  // The desk's per-diver trail (src/db/seed/diver-trail.ts); last of the adds-only group, as it reads every sold seat.
-  demo((db, c) =>
-    seedDiverTrail(db, c.shopId, {
-      roster: c.bookings.bookingRows,
-      divers: c.customers,
-      // Instructor, then the divemaster and captain when the crew seed found
-      // them — the trail rotates through the crew in that order.
-      actorPersonIds: [c.staff.instructor.id, c.staff.divemasterId, c.staff.captainId].filter(
-        (id): id is string => typeof id === "string",
-      ),
-    }),
-  ),
   // The boat at sea mid roll call (src/db/seed/boat-at-sea.ts): after every seating, before the stage taps.
   history((db, c) => seedBoatAtSea(db, c.shopId)),
   // The booth's stories (src/db/seed/booth.ts): after the boat at sea, before the course forms are worded.
@@ -592,6 +581,17 @@ const THE_DAY: readonly SeedStep[] = [
   // catalog exists and re-found on every reset, which gives each course a new id.
   demo((db, c) => seedShopPick(db, c.shopId)),
   demo((db, c) => seedBoardingEvidence(db, c.shopId)),
+  // The desk's per-diver trail (src/db/seed/diver-trail.ts); last, as it dates its lines by every signed release.
+  demo((db, c) =>
+    seedDiverTrail(db, c.shopId, {
+      divers: c.customers,
+      staffIds: {
+        instructor: c.staff.instructor.id,
+        divemaster: c.staff.divemasterId,
+        captain: c.staff.captainId,
+      },
+    }),
+  ),
 ];
 
 /** The resettable half: the board, then each {@link THE_DAY} entry whose set the shape holds, in order. */

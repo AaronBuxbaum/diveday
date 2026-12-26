@@ -146,6 +146,46 @@ describe("RosterRow", () => {
     expect(screen.getByLabelText(t("trips.roster.paymentAmountLabel"))).toHaveValue("");
   });
 
+  it.each([
+    ["names both when part was paid online", true, "cash", 7_000, "paymentSourceMixed"],
+    [
+      "never says online when the desk took it all",
+      false,
+      "cash",
+      7_000,
+      "paymentSourceMixedOffline",
+    ],
+    ["says the counter when the desk took it one way", false, "cash", 0, "paymentSourceCounter"],
+    ["keeps the package when a package paid", false, "dive_package", 0, "paymentSourcePackage"],
+  ] as const)("%s", (_why, everPaidOnline, paymentProvider, handHeldCents, words) => {
+    const context = contextFor(BLOCKED, {
+      paymentStatus: "paid",
+      paymentProvider,
+      paidByHandToo: true,
+    });
+    context.trip.requiresPayment = true;
+    context.rows.paymentMarksByBooking = new Map([
+      [
+        "b-1",
+        {
+          shopCurrency: "usd",
+          everPaidOnline,
+          handHeldCents,
+          balanceOwedCents: null,
+          depositUnrecorded: false,
+          seatPriceCents: null,
+          mark: null,
+        },
+      ],
+    ]);
+    renderStaff(
+      <ul>
+        <RosterRow entry={seat} settled={false} context={context} />
+      </ul>,
+    );
+    expect(screen.getByText(t(`trips.roster.${words}`), { exact: false })).toBeInTheDocument();
+  });
+
   it("offers the whole fare on a seat whose only payment was a rental, since part refunded online", () => {
     const context = contextFor(["certification_missing", "payment_due"], {
       paymentStatus: "partly_refunded",

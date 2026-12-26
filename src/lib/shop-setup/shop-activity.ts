@@ -167,24 +167,6 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   // A hold kept governing over a release the merge brought in: the safety filter.
   diver_merge_import_set_aside: "safety",
   redacted: "records",
-  demo_charter_confirmed: "departures",
-  demo_second_dive_moved: "departures",
-  demo_tanks_counted: "departures",
-  demo_crew_briefed: "departures",
-  demo_deposit_taken: "money",
-  demo_release_sent: "seats",
-  demo_release_returned: "seats",
-  demo_card_checked: "safety",
-  demo_kit_reserved: "seats",
-  demo_called_about_time: "seats",
-  demo_moved_to_second_boat: "seats",
-  demo_briefing_walked: "seats",
-  demo_balance_taken: "money",
-  demo_driving_noted: "seats",
-  demo_bcd_swapped: "seats",
-  demo_nitrox_logged: "safety",
-  demo_own_computer_confirmed: "seats",
-  demo_paper_card_reminded: "seats",
 };
 
 /** The `activity_events` codes one kind covers, for the reader's `code in (…)`. */
