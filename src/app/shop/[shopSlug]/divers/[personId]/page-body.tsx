@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { EarnedMomentLine } from "@/components/EarnedMoment";
 import { FlashParams } from "@/components/FlashParams";
+import { keptTypedScope } from "@/components/kept-typed-scope";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { diverStanding } from "@/features/people/diver-standing";
 import { splitDiverStatus } from "@/features/people/diver-status";
@@ -271,6 +272,7 @@ export async function DiverDetailPageBody({
           activityPage={activityPage}
           lastDive={lastDive}
           computerDiveCount={computerDiveCount}
+          keptScope={`${keptTypedScope(shopSlug, session.user.personId)}.${personId}`}
           creditGroup={
             <TripCreditGroup
               shopId={shop.id}

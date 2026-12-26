@@ -101,6 +101,12 @@ export const NOTICE_KEYS: DiverNoticeMap = {
     key: "divers.notices.cardNumberImplausible",
     field: "sighted-identifier",
   },
+  "card-not-added": {
+    form: "cards",
+    tone: "danger",
+    key: "divers.notices.invalid",
+    field: "certification-add",
+  },
   "duplicate-card": { form: "cards", tone: "danger", key: "divers.notices.duplicateCard" },
   // Clearing the stamp removes its panel, so the confirmation belongs on page.
   "no-certification-cleared": {

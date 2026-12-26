@@ -21,6 +21,7 @@ const ROLE_NAMES = {
 export type CrewStanding = {
   away: boolean;
   needsCover: boolean;
+  emailFailed: boolean;
   /** Null when the shop has no shift schedule: no coverage badge is shown. */
   onShift: boolean | null;
   /** The other boats this person is on at the same hours. */
@@ -69,6 +70,12 @@ export function CrewMemberRow({
             </Badge>
           )}
         </div>
+        {standing.emailFailed ? (
+          <span className="flex items-start gap-1 font-medium text-warning-strong">
+            <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
+            <span>{t("trips.crew.emailFailed")}</span>
+          </span>
+        ) : null}
         {standing.clashes.map((clash) => (
           <span
             key={clash.otherTripId}

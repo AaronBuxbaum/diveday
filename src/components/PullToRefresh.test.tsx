@@ -7,6 +7,11 @@ import { instance } from "@/test/narrow";
 import { PullToRefresh } from "./PullToRefresh";
 
 const staff = staffTranslator("en-US");
+const COPY = {
+  pulling: staff("shared.pullToRefresh.pulling"),
+  release: staff("shared.pullToRefresh.release"),
+  refreshing: staff("shared.pullToRefresh.refreshing"),
+};
 
 afterEach(() => {
   cleanup();
@@ -15,7 +20,7 @@ afterEach(() => {
 describe("PullToRefresh", () => {
   it("renders children at rest", () => {
     render(
-      <PullToRefresh onRefresh={vi.fn()}>
+      <PullToRefresh copy={COPY} onRefresh={vi.fn()}>
         <div>Manifest Content</div>
       </PullToRefresh>,
     );
@@ -26,7 +31,7 @@ describe("PullToRefresh", () => {
   it("does not trigger on small drag below threshold", async () => {
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     const { container } = render(
-      <PullToRefresh onRefresh={onRefresh}>
+      <PullToRefresh copy={COPY} onRefresh={onRefresh}>
         <div>Manifest Content</div>
       </PullToRefresh>,
     );
@@ -47,7 +52,7 @@ describe("PullToRefresh", () => {
     const onRefresh = vi.fn().mockReturnValue(refreshPromise);
 
     const { container } = render(
-      <PullToRefresh onRefresh={onRefresh}>
+      <PullToRefresh copy={COPY} onRefresh={onRefresh}>
         <div>Manifest Content</div>
       </PullToRefresh>,
     );
@@ -57,14 +62,14 @@ describe("PullToRefresh", () => {
     // Pull down by 150px (damped value will exceed threshold 60px)
     fireEvent.pointerMove(root, { clientY: 160 });
 
-    expect(screen.getByText(staff("checkIn.pullToRefresh.release"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shared.pullToRefresh.release"))).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.pointerUp(root);
     });
 
     expect(onRefresh).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(staff("checkIn.pullToRefresh.refreshing"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shared.pullToRefresh.refreshing"))).toBeInTheDocument();
 
     await act(async () => {
       resolveRefresh();
@@ -74,7 +79,7 @@ describe("PullToRefresh", () => {
   it("accepts a touch pointer, whose primary button is -1", async () => {
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     const { container } = render(
-      <PullToRefresh onRefresh={onRefresh}>
+      <PullToRefresh copy={COPY} onRefresh={onRefresh}>
         <div>Manifest Content</div>
       </PullToRefresh>,
     );

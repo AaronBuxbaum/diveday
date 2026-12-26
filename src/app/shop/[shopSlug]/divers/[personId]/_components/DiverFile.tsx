@@ -51,6 +51,7 @@ export function DiverFile({
   lastDive,
   computerDiveCount,
   creditGroup,
+  keptScope,
 }: {
   diver: DiverProfile;
   shop: Shop;
@@ -75,6 +76,7 @@ export function DiverFile({
   lastDive: LastKnownDive;
   computerDiveCount: number;
   creditGroup: ReactNode;
+  keptScope: string;
 }) {
   const on = { personId, locale, t, timezone: shop.timezone };
   return (
@@ -95,6 +97,7 @@ export function DiverFile({
         status={statuses.cards}
         gap={gaps.file.certification}
         canAssist={gear.canAssist}
+        keptScope={keptScope}
       />
       <LastDiveGroup
         {...on}

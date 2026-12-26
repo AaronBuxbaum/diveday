@@ -44,7 +44,7 @@ async function addPendingGueCard(page: Page, search: string, name: string) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill("GUE-4411");
   await form.getByRole("button", { name: staff("divers.certifications.captureForReview") }).click();
   return openDiverFileGroup(page, "Certification records");
