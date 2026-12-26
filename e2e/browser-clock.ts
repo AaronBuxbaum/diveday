@@ -7,8 +7,20 @@ import type { BrowserContext, Worker } from "@playwright/test";
  */
 export const BROWSER_CLOCK_COOKIE = "diveday_sim_clock";
 
+/** The global a spec sets in a worker whose clock it moves itself; the pin leaves that worker alone. */
+export const SPEC_WORKER_CLOCK = "__diveDayTestClock";
+
 /** Runs in the page or the worker, so it can close over nothing. */
-function pinClock({ cookie, fallbackIso }: { cookie: string; fallbackIso: string }): void {
+function pinClock({
+  cookie,
+  fallbackIso,
+  specClock,
+}: {
+  cookie: string;
+  fallbackIso: string;
+  specClock: string;
+}): void {
+  if (specClock in globalThis) return;
   const cookies = typeof document === "undefined" ? "" : document.cookie;
   const match = cookies.match(new RegExp(`(?:^|; )${cookie}=([^;]+)`));
   const fixed = new Date(match ? decodeURIComponent(match[1]) : fallbackIso).getTime();
@@ -28,7 +40,11 @@ function pinClock({ cookie, fallbackIso }: { cookie: string; fallbackIso: string
  * One that closes before its pin lands has no copies left to open.
  */
 export async function pinBrowserClock(context: BrowserContext, fallback: string): Promise<void> {
-  const clock = { cookie: BROWSER_CLOCK_COOKIE, fallbackIso: fallback };
+  const clock = {
+    cookie: BROWSER_CLOCK_COOKIE,
+    fallbackIso: fallback,
+    specClock: SPEC_WORKER_CLOCK,
+  };
   const pinWorker = (worker: Worker) => worker.evaluate(pinClock, clock).catch(() => {});
   context.on("serviceworker", pinWorker);
   await Promise.all(context.serviceWorkers().map(pinWorker));

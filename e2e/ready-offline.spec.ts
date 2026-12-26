@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { SPEC_WORKER_CLOCK } from "./browser-clock";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { bookASeatAndOpenThread, e2eNow, publicTripUrl, signOut } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
@@ -47,15 +48,15 @@ async function openKeptReadyPage(
   // prove the banner does not use the phone's clock as freshness provenance.
   await context.route("**/manifest-sw.js", async (route) => {
     const response = await route.fetch();
-    const frozen = `globalThis.__diveDayTestClock = new Date(${JSON.stringify(E2E_FROZEN_CLOCK)}).getTime() + ${phoneClockOffsetMs};
+    const frozen = `globalThis.${SPEC_WORKER_CLOCK} = new Date(${JSON.stringify(E2E_FROZEN_CLOCK)}).getTime() + ${phoneClockOffsetMs};
 const __RealDate = Date;
 globalThis.Date = new Proxy(__RealDate, {
-  construct: (target, args) => Reflect.construct(target, args.length === 0 ? [globalThis.__diveDayTestClock] : args),
-  get: (target, prop, receiver) => (prop === "now" ? () => globalThis.__diveDayTestClock : Reflect.get(target, prop, receiver)),
+  construct: (target, args) => Reflect.construct(target, args.length === 0 ? [globalThis.${SPEC_WORKER_CLOCK}] : args),
+  get: (target, prop, receiver) => (prop === "now" ? () => globalThis.${SPEC_WORKER_CLOCK} : Reflect.get(target, prop, receiver)),
 });
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "e2e-set-clock") return;
-  globalThis.__diveDayTestClock = event.data.now;
+  globalThis.${SPEC_WORKER_CLOCK} = event.data.now;
   event.ports[0]?.postMessage({ ok: true });
 });
 `;
