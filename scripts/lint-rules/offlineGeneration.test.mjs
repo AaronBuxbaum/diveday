@@ -29,6 +29,16 @@ describe("offlineGeneration", () => {
     expect(refusals({ [FILE]: body }, "offlineGeneration")).toEqual([`${FILE}:3`]);
   });
 
+  it.each(["const values: Patch", "let values"])("refuses a number held in %s", (held) => {
+    const body = `export const f = (tx, next) => {\n  ${held} = ${SEAT};\n  return tx.update(bookings).set(values);\n};\n`;
+    expect(refusals({ [FILE]: body }, "offlineGeneration")).toEqual([`${FILE}:3`]);
+  });
+
+  it("leaves a value read off a row that also holds a number alone", () => {
+    const body = `export const f = (tx, next) => {\n  const row = pick(${SEAT});\n  return tx.update(bookings).set({ status: row.status });\n};\n`;
+    expect(refusals({ [FILE]: body }, "offlineGeneration")).toEqual([]);
+  });
+
   it("refuses a number in shorthand", () => {
     expect(lint("{ offlineAssignmentGeneration }")).toEqual([`${FILE}:2`]);
   });

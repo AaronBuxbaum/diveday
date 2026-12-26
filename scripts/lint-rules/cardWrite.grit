@@ -4,7 +4,7 @@ language js
 pattern cards_table() {
   or {
     `cards`,
-    `$_.cards`
+    `schema.cards`
   }
 }
 
@@ -13,8 +13,11 @@ or {
     $write <: r"(?:insert|update|delete)",
     $table <: cards_table() as $hit
   },
-  JsNamedImportSpecifier() as $hit where { $hit <: r"cards\s+as\s+.*" },
-  JsVariableDeclarator() as $hit where { $hit <: r"\w+\s*=\s*(?:\w+\.)?cards" }
+  JsNamedImportSpecifier() as $hit where {
+    $hit <: r"cards\s+as\s+.*",
+    $hit <: within JsImport() as $from where { $from <: r"(?s).*db/schema.*" }
+  },
+  JsVariableDeclarator() as $hit where { $hit <: r"\w+\s*=\s*(?:schema\.)?cards" }
 } as $act where {
   register_diagnostic(span=$hit, message="cardWrite: capture, review, undo, delete or issue a certification card through createCard, reviewCard, unreviewCard, deleteCard and issueShopCard in @/db/boarding/readiness, passing its kind. Import cards under its own name. A second writer for one kind of card drifts from the others, and CARD_RULES is the only place they may differ. A new act on a card is a file biome.json names for this rule.", severity="error")
 }

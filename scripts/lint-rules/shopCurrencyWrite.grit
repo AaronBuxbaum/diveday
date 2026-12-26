@@ -4,7 +4,7 @@ language js
 pattern shops_table() {
   or {
     `shops`,
-    `$_.shops`
+    `schema.shops`
   }
 }
 
@@ -13,13 +13,23 @@ or {
     $table <: shops_table(),
     or {
       $values <: r"(?s).*\bcurrency\b.*",
-      $values <: contains JsIdentifierExpression() as $name where {
-        $program <: contains `const $name = $held` where { $held <: r"(?s).*\bcurrency\b.*" }
+      and {
+        $values <: or {
+          JsIdentifierExpression() as $name,
+          contains JsSpread(argument=$name)
+        },
+        $program <: contains JsVariableDeclarator(id=$bound, initializer=$held) where {
+          $bound <: $name,
+          $held <: r"(?s).*\bcurrency\b.*"
+        }
       }
     }
   },
-  JsNamedImportSpecifier() as $hit where { $hit <: r"shops\s+as\s+.*" },
-  JsVariableDeclarator() as $hit where { $hit <: r"\w+\s*=\s*(?:\w+\.)?shops" }
+  JsNamedImportSpecifier() as $hit where {
+    $hit <: r"shops\s+as\s+.*",
+    $hit <: within JsImport() as $from where { $from <: r"(?s).*db/schema.*" }
+  },
+  JsVariableDeclarator() as $hit where { $hit <: r"\w+\s*=\s*(?:schema\.)?shops" }
 } as $act where {
   register_diagnostic(span=$hit, message="shopCurrencyWrite: change a shop's currency through setShopCurrency in src/features/shop-setup/shop-currency.ts, which locks the shop row and refuses once the shop holds money. Import shops under its own name. A currency written anywhere else reprices every stored amount the shop has taken.", severity="error")
 }
