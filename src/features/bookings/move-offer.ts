@@ -4,7 +4,7 @@ import { tripAdmissionsFor, tripCourseCrewCountsFor } from "@/db/bookings/bookin
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk } from "@/db/messages/inbound-messages";
 import { bookings, courses, trips, tripsWithDeleted } from "@/db/schema/index";
-import { heldSeatCountsFor, seatHeld, tripSellableSeatsSql } from "@/db/trips/trips";
+import { seatTaken, takenSeatCountsFor, tripSellableSeatsSql } from "@/db/trips/trips";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
@@ -98,7 +98,7 @@ export async function strandedMoveOffer(
               ),
             ),
         ),
-        sql`(select count(*) from ${bookings} where ${and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld)}) < ${tripSellableSeatsSql(tripsWithDeleted)}`,
+        sql`(select count(*) from ${bookings} where ${and(eq(bookings.tripId, tripsWithDeleted.id), seatTaken(now))}) < ${tripSellableSeatsSql(tripsWithDeleted)}`,
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
@@ -108,7 +108,7 @@ export async function strandedMoveOffer(
   const divesCourse = seat.courseId !== null && isDiver(seat.participantType);
   const divesCharter = seat.courseId === null && isDiver(seat.participantType);
   const [heldByTrip, crewByTrip] = await Promise.all([
-    heldSeatCountsFor(db, shopId, candidateIds),
+    takenSeatCountsFor(db, shopId, candidateIds, now),
     tripCourseCrewCountsFor(db, shopId, divesCourse ? candidateIds : []),
   ]);
   const roomFor = candidates.filter((target) => {

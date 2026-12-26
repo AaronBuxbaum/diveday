@@ -4,8 +4,8 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import {
-  liveBookingJoin,
   notRehearsal,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -80,7 +80,7 @@ export async function listThinBoats(
           booked: count(bookings.id),
         })
         .from(tripsWithDeleted)
-        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
         .where(
           and(
             and(

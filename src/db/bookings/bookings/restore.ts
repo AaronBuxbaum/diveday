@@ -16,6 +16,7 @@ import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { courseSeatRefusal } from "./course-seats";
+import { expireGroupHoldsOnTrip } from "./holds";
 import { settlePackageCoverage } from "./packages";
 
 const PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED = {
@@ -182,6 +183,7 @@ async function restoreBookingIn(
   // held seat, the divers-only limit against divers (ADR
   // 20261007-participant-types).
   // The boat's certificate caps it under the same lock (H-20261009-certificate-caps-seats).
+  await expireGroupHoldsOnTrip(tx, trip.shopId, trip.id, nowDate());
   const held = await heldSeatCounts(tx, trip.shopId, trip.id);
   const full = seatRefusal(
     booking.participantType,

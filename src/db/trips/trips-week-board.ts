@@ -28,7 +28,7 @@ import {
 } from "@/lib/trips/service-window";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import {
-  liveBookingJoin,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -118,7 +118,7 @@ export type WeekBoardSpan = {
  */
 export type WeekBoardHold = { boatId: string; spans: HullHeldSpan[] };
 
-function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date) {
+function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date, now: Date) {
   // Overlap, not containment: a course that met on Sunday and meets again on
   // Monday belongs to both weeks. The join is on the meeting windows rather
   // than on `trips.startsAt` for exactly that reason.
@@ -148,7 +148,7 @@ function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date
     .innerJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -259,7 +259,7 @@ export async function weekBoard(
   // would be re-deriving the calendar this query already knows.
   const days: Record<CalendarDate, WeekBoardEntry[]> = recordFrom(dayIsos, () => []);
 
-  const overlapping = await departuresTouching(db, shopId, from, to);
+  const overlapping = await departuresTouching(db, shopId, from, to, now);
 
   if (overlapping.length === 0) return { days, spans: [], held: [] };
 

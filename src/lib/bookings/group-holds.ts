@@ -12,8 +12,10 @@ export function groupHoldDeadline(now: Date, startsAt: Date, requested?: Date): 
   return Number.isFinite(deadline) && deadline > now.getTime() ? new Date(deadline) : null;
 }
 
+export const SEAT_SETTLING_STATUSES = [...capturedPaymentStatuses, "waived"] as const;
+
 export function groupSeatSettled(status: PaymentStanding | null | undefined): boolean {
-  return capturedPaymentStatuses.some((captured) => captured === status) || status === "waived";
+  return SEAT_SETTLING_STATUSES.some((settling) => settling === status);
 }
 
 /** Undefined: ordinary checkout; null: Stripe's minimum would outlive the hold. */

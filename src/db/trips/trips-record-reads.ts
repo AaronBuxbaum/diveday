@@ -34,16 +34,18 @@ import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import { primaryLanguage } from "@/lib/text/primary-language";
+import { nowDate } from "@/lib/time/clock";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import { notRehearsal } from "./trips-live";
 import {
-  bookedDiversCount,
-  bookedSnorkelersCount,
-  seatHeld,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
   tripBoatCertifiedTotalPersons,
+  tripRosterDivers,
+  tripRosterSize,
+  tripRosterSnorkelers,
 } from "./trips-queries";
 
 /**
@@ -117,8 +119,9 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
       course: courses,
       diveSite: diveSites,
       booked: count(bookings.id),
-      bookedDivers: bookedDiversCount(),
-      bookedSnorkelers: bookedSnorkelersCount(),
+      rosterSize: tripRosterSize(tripsWithDeleted),
+      rosterDivers: tripRosterDivers(tripsWithDeleted),
+      rosterSnorkelers: tripRosterSnorkelers(tripsWithDeleted),
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       certifiedTotalPersons: tripBoatCertifiedTotalPersons(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
@@ -127,7 +130,7 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, nowDate()))
     .where(
       and(
         and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)),
@@ -165,9 +168,10 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
         course: row.course,
         diveSite: row.diveSite,
         booked: row.booked,
-        bookedDivers: row.bookedDivers,
-        /** Snorkelers holding a seat, for the snorkel-site line (domain review F8). */
-        bookedSnorkelers: row.bookedSnorkelers,
+        rosterSize: row.rosterSize,
+        rosterDivers: row.rosterDivers,
+        /** Snorkelers on the roster, for the snorkel-site line (domain review F8). */
+        rosterSnorkelers: row.rosterSnorkelers,
       }
     : null;
 }

@@ -26,7 +26,7 @@ export function crewStanding({
   crewAssignments,
   credentials,
 }: {
-  trip: Pick<Trip, "startsAt" | "endsAt" | "course" | "diveMode" | "bookedDivers" | "selfGuided">;
+  trip: Pick<Trip, "startsAt" | "endsAt" | "course" | "diveMode" | "rosterDivers" | "selfGuided">;
   shop: { timezone: string } & Parameters<typeof shopCrewTarget>[0];
   staff: Awaited<ReturnType<typeof listStaff>>;
   crewAssignments: readonly Pick<
@@ -75,7 +75,7 @@ export function crewStanding({
   const crewGap = courseCrewGap({
     course: courseSession(trip.course, trip.diveMode),
     ...inWaterCrew,
-    booked: trip.bookedDivers,
+    booked: trip.rosterDivers,
   });
   // The shop's own target, measured off the same crew count and reported
   // separately from the two agency gates above — it applies to every departure,
@@ -83,7 +83,7 @@ export function crewStanding({
   const ratioGap = divemasterRatioGap({
     // Divers only (ADR 20261007-participant-types): a snorkeler or a rider is
     // aboard, not supervised underwater.
-    divers: trip.bookedDivers,
+    divers: trip.rosterDivers,
     divemasterCount: inWaterDivemasterCount(inWaterCrew),
     diversPerDivemaster: shopCrewTarget(shop),
     // A departure the shop has marked self-guided is never short of its own

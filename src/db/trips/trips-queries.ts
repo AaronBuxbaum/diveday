@@ -14,6 +14,7 @@ import {
   min,
   ne,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -50,6 +51,7 @@ import {
   type TripDiveSiteRef,
   type TripDiveSiteSummary,
 } from "@/lib/trips/trip-dives";
+import { groupHoldKeepsSeat } from "./group-hold-lapse";
 
 /** Reading the board: schedule lists, aggregates and calendar feeds; prefer the keyset-paged reads. */
 
@@ -102,8 +104,9 @@ export type TripWithBookedCount = typeof tripsWithDeleted.$inferSelect & {
   assignedCrewCount: number;
   /** Seats this departure may sell (H-20261009-certificate-caps-seats): `capacity` capped by the boat (`sellableSeats`). */
   sellableCapacity: number;
-  /** Divers among `booked` (ADR 20261007-participant-types): what the ratio supervises. */
-  bookedDivers: number;
+  /** Everyone on the roster, a lapsed group hold included. Crew is sized on this, never on `booked`. */
+  rosterSize: number;
+  rosterDivers: number;
   course: BoardCourse | null;
   diveSite: BoardDiveSite | null;
 };
@@ -123,7 +126,7 @@ export async function shopDayTripsWithCounts(
   return db
     .select({ id: tripsWithDeleted.id, booked: count(bookings.id) })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -279,14 +282,25 @@ const seatAwaitedAtDock = and(
   sql`exists (select 1 from ${boardingObservations} where ${boardingObservations.bookingId} = ${bookings.id} and ${boardingObservations.tripId} = ${bookings.tripId} and ${boardingObservations.shopId} = ${bookings.shopId} and (${boardingObservations.state} = 'pending' or (${boardingObservations.state} = 'conflict' and ${inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS])})))`,
 );
 
-/** The join that counts held seats, shared so every reader uses the schedule's predicate. */
-export const liveBookingJoin = (trip: TripRows) => and(eq(bookings.tripId, trip.id), seatHeld);
+/** A held seat that is not back on sale: what a seat count asks. `seatHeld` asks who is on the departure. */
+export const seatTaken = (now: Date) => and(seatHeld, groupHoldKeepsSeat(now));
+
+export const takenSeatJoin = (trip: TripRows, now: Date) =>
+  and(eq(bookings.tripId, trip.id), seatTaken(now));
+
+const rosterCount = (trip: TripRows, who?: SQL) =>
+  sql`(select count(*)::int from ${bookings} where ${and(eq(bookings.tripId, trip.id), seatHeld, who)})`.mapWith(
+    asInteger,
+  );
+
+export const tripRosterSize = (trip: TripRows) => rosterCount(trip);
+export const tripRosterDivers = (trip: TripRows) =>
+  rosterCount(trip, eq(bookings.participantType, "diver"));
+export const tripRosterSnorkelers = (trip: TripRows) =>
+  rosterCount(trip, eq(bookings.participantType, "snorkeler"));
 
 /** Divers among held seats; `count(bookings.id)` so the left join counts zero. */
 export const bookedDiversCount = () => countWhere(eq(bookings.participantType, "diver"));
-
-/** The snorkelers among the held seats, the same count shape as `bookedDiversCount`. */
-export const bookedSnorkelersCount = () => countWhere(eq(bookings.participantType, "snorkeler"));
 
 /** Held seats and the divers among them (ADR 20261007-participant-types; `docs/engineering/code-notes/db-trips-trips-queries.md`). */
 export async function heldSeatCounts(
@@ -295,7 +309,13 @@ export async function heldSeatCounts(
   tripId: string,
   options: HeldSeatOptions = {},
 ): Promise<SeatCounts> {
-  const counts = await heldSeatCountsFor(tx, shopId, [tripId], options);
+  const held = options.awaited === false ? seatHeld : or(seatHeld, seatAwaitedAtDock);
+  const counts = await seatCountsWhere(
+    tx,
+    shopId,
+    [tripId],
+    and(held, options.exceptBookingId ? ne(bookings.id, options.exceptBookingId) : undefined),
+  );
   return counts.get(tripId) ?? { aboard: 0, divers: 0 };
 }
 
@@ -306,11 +326,30 @@ type HeldSeatOptions = {
   exceptBookingId?: string;
 };
 
-export async function heldSeatCountsFor(
+export function takenSeatCountsFor(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+  now: Date,
+): Promise<Map<string, SeatCounts>> {
+  return seatCountsWhere(db, shopId, tripIds, or(seatTaken(now), seatAwaitedAtDock));
+}
+
+export async function takenSeatCounts(
+  db: DbExecutor,
+  shopId: string,
+  tripId: string,
+  now: Date,
+): Promise<SeatCounts> {
+  const counts = await takenSeatCountsFor(db, shopId, [tripId], now);
+  return counts.get(tripId) ?? { aboard: 0, divers: 0 };
+}
+
+async function seatCountsWhere(
   tx: DbExecutor,
   shopId: string,
   tripIds: readonly string[],
-  options: HeldSeatOptions = {},
+  counted: SQL | undefined,
 ): Promise<Map<string, SeatCounts>> {
   if (tripIds.length === 0) return new Map();
   const rows = await tx
@@ -320,14 +359,7 @@ export async function heldSeatCountsFor(
       divers: countWhere(eq(bookings.participantType, "diver")),
     })
     .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        inArray(bookings.tripId, [...tripIds]),
-        options.awaited === false ? seatHeld : or(seatHeld, seatAwaitedAtDock),
-        options.exceptBookingId ? ne(bookings.id, options.exceptBookingId) : undefined,
-      ),
-    )
+    .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, [...tripIds]), counted))
     .groupBy(bookings.tripId);
   return new Map(rows.map(({ tripId, ...counts }) => [tripId, counts]));
 }

@@ -44,8 +44,8 @@ export function pushCrewGapRows(
     crewGapFor({
       course: courseSession(trip.course, trip.diveMode),
       counts: claim,
-      booked: trip.booked,
-      bookedDivers: trip.bookedDivers,
+      booked: trip.rosterSize,
+      bookedDivers: trip.rosterDivers,
       diversPerDivemaster,
       selfGuided: trip.selfGuided,
     });

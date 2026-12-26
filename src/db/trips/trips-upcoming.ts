@@ -29,11 +29,13 @@ import {
   boardCourseColumns,
   boardDiveSiteColumns,
   bookedDiversCount,
-  liveBookingJoin,
   type TripWithBookedCount,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
+  tripRosterDivers,
+  tripRosterSize,
   tripSellableSeatsSql,
   withSellableCapacity,
 } from "./trips-queries";
@@ -236,7 +238,8 @@ export async function pagedUpcomingTripsWithCounts(
       course: boardCourseColumns,
       diveSite: boardDiveSiteColumns,
       booked: count(bookings.id),
-      bookedDivers: bookedDiversCount(),
+      rosterSize: tripRosterSize(tripsWithDeleted),
+      rosterDivers: tripRosterDivers(tripsWithDeleted),
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
@@ -244,7 +247,7 @@ export async function pagedUpcomingTripsWithCounts(
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -273,7 +276,8 @@ export async function pagedUpcomingTripsWithCounts(
       course,
       diveSite,
       booked,
-      bookedDivers,
+      rosterSize,
+      rosterDivers,
       certifiedPassengers,
       boatCapacity,
       assignedCrewCount,
@@ -282,7 +286,8 @@ export async function pagedUpcomingTripsWithCounts(
       course,
       diveSite,
       booked,
-      bookedDivers,
+      rosterSize,
+      rosterDivers,
     }),
   );
   const first = page.at(0);
@@ -317,7 +322,7 @@ export async function openPublicFunDives(
       booked: count(bookings.id),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, nowDate()))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -430,7 +435,7 @@ export async function offsetUpcomingTripsWithCounts(
       const matching = db
         .select({ id: tripsWithDeleted.id })
         .from(tripsWithDeleted)
-        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
         .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
         .groupBy(tripsWithDeleted.id)
         .having(having)
@@ -445,7 +450,8 @@ export async function offsetUpcomingTripsWithCounts(
           course: boardCourseColumns,
           diveSite: boardDiveSiteColumns,
           booked: count(bookings.id),
-          bookedDivers: bookedDiversCount(),
+          rosterSize: tripRosterSize(tripsWithDeleted),
+          rosterDivers: tripRosterDivers(tripsWithDeleted),
           certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
           boatCapacity: tripBoatCapacity(tripsWithDeleted),
           assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
@@ -453,7 +459,7 @@ export async function offsetUpcomingTripsWithCounts(
         .from(tripsWithDeleted)
         .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
         .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
         .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
         .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
         .having(having)
@@ -473,7 +479,8 @@ export async function offsetUpcomingTripsWithCounts(
         course,
         diveSite,
         booked,
-        bookedDivers,
+        rosterSize,
+        rosterDivers,
         certifiedPassengers,
         boatCapacity,
         assignedCrewCount,
@@ -482,7 +489,8 @@ export async function offsetUpcomingTripsWithCounts(
         course,
         diveSite,
         booked,
-        bookedDivers,
+        rosterSize,
+        rosterDivers,
       }),
     ),
     page: paged.page,

@@ -23,6 +23,7 @@ export function departure(overrides: Partial<SpineDeparture> = {}): SpineDepartu
     priceCents: 9500,
     capacity: 12,
     booked: 10,
+    rosterSize: overrides.booked ?? 10,
     boarded: 0,
     blocked: 0,
     crew: [{ fullName: "Keiko Tanaka" }],

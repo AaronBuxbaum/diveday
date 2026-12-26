@@ -7,12 +7,13 @@ import { tripPrimarySiteId } from "./trip-primary-site";
 import {
   boardCourseColumns,
   boardDiveSiteColumns,
-  bookedDiversCount,
-  liveBookingJoin,
   type TripWithBookedCount,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
+  tripRosterDivers,
+  tripRosterSize,
   withSellableCapacity,
 } from "./trips-queries";
 
@@ -34,7 +35,8 @@ export async function upcomingTripsWithCounts(
       course: boardCourseColumns,
       diveSite: boardDiveSiteColumns,
       booked: count(bookings.id),
-      bookedDivers: bookedDiversCount(),
+      rosterSize: tripRosterSize(tripsWithDeleted),
+      rosterDivers: tripRosterDivers(tripsWithDeleted),
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
@@ -42,7 +44,7 @@ export async function upcomingTripsWithCounts(
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         and(
@@ -63,7 +65,8 @@ export async function upcomingTripsWithCounts(
       course,
       diveSite,
       booked,
-      bookedDivers,
+      rosterSize,
+      rosterDivers,
       certifiedPassengers,
       boatCapacity,
       assignedCrewCount,
@@ -72,7 +75,8 @@ export async function upcomingTripsWithCounts(
       course,
       diveSite,
       booked,
-      bookedDivers,
+      rosterSize,
+      rosterDivers,
     }),
   );
 }

@@ -580,14 +580,25 @@
   paid-or-covered counts and each seat's payment state. If their own unpaid seat expires, their
   original, still-unexpired link reads only the ledger and authorizes no booking actions. This
   is the existing booking/payment path, not a separate split-payment or charter concept.
+  A seat whose diver the crew have marked at roll call, or the desk has checked in, never lapses
+  unpaid; undoing the check-in makes it due again. A staff move clears the deadline of every seat
+  it moves, as Undo does.
+- **Seat taken** — a **seat held** that is not for sale (`seatTaken`,
+  `src/db/trips/trips-queries.ts`). The two differ only for a **group hold** past its deadline
+  that the sweep has not cancelled yet: its seats read as free from the deadline, while its divers
+  stay on the roster until the cancel. A seat that is settled, that has a checkout opening, that is
+  marked or checked in, or whose departure has started is still taken. Seats left, "Full", the
+  wait-list door and every schedule count read it. Who is aboard, and how many crew they need,
+  never does.
 - **Seat held** — the booking status that counts against a departure's capacity: `booked`, checked
   in or not, and nothing else (`seatIsHeld`, `src/lib/boarding/no-show.ts`,
   spelled once as a `where` clause in `seatHeld`, `src/db/trips/trips-queries.ts`). `cancelled` never held
   a seat, and `no_show` stopped holding one when the counter gained the power to release it (**seat
-  release**). Every seat *count* reads that one predicate — the booking transaction, the restore,
-  the walk-in picker, the departure's own record and its capacity floor, the wait-list join, the
-  public dive-site page's departures and the schedule board — because a call site that spells the
-  rule itself instead shows a shop "Full" over a seat that is free, or oversells a seat that is not.
+  release**). A *writer* that seats somebody (the booking transaction, the restore, the move) lapses
+  the due group holds and then counts that one predicate. The capacity floor, the crew ratios and
+  the roster size count it too, because they count people. A *screen* that says how many seats are
+  left reads **seat taken** instead. A call site that spells either rule itself shows a shop "Full"
+  over a seat that is free, or oversells a seat that is not.
   It is not the roster: the **manifest**, the gear register and the buddy builder still read every
   non-cancelled booking, and must. A few counts stay deliberately looser and treat a released seat
   as still held — crew sizing, the minimum-decision sweep, blow-out candidates — each conservative

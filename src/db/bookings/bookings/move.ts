@@ -29,9 +29,9 @@ import {
 } from "@/db/schema";
 import {
   heldSeatCounts,
-  liveBookingJoin,
   seatNotCancelled,
   sellableCapacity,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -49,6 +49,7 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasSailed } from "@/lib/trips/trips";
 import { courseSeatRefusal, tripAdmissionFor } from "./course-seats";
 import { withdrawPendingFareCheckouts } from "./fare-checkouts";
+import { expireGroupHoldsOnTrip } from "./holds";
 import { releasePackageCoverageForBooking, settlePackageCoverage } from "./packages";
 import { tripTakesSeatFrom } from "./seat-write";
 
@@ -380,6 +381,7 @@ async function reseatBooking(
       status: "booked",
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: now,
+      groupHoldUntil: null,
       turnedAwayReason: null,
       turnedAwayAt: null,
     })
@@ -480,6 +482,7 @@ async function moveBookingIn(
   if (blocked) return blocked;
 
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
+  await expireGroupHoldsOnTrip(tx, shopId, toTripId, now);
   const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);
   if (admissionRefusal) return admissionRefusal;
 
@@ -734,7 +737,7 @@ export async function listSeatMoveTargets(
       held: count(bookings.id),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         and(

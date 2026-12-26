@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, includingRehearsals, tripDives, trips, tripsWithDeleted } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
-  liveBookingJoin,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -87,7 +87,7 @@ export async function listUpcomingDeparturesForSite(
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         and(

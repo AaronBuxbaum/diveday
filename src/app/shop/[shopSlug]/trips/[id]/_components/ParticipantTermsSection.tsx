@@ -170,7 +170,7 @@ export function participantTermsRows({
   // snorkeling.
   const unsuitable = snorkelersOnUnsuitableSites({
     snorkelerSeatsOpen: trip.snorkelerPriceCents !== null,
-    snorkelersBooked: trip.bookedSnorkelers,
+    snorkelersBooked: trip.rosterSnorkelers,
     plannedSites: tripDiveList.flatMap(({ diveSite }) => (diveSite ? [diveSite] : [])),
   });
   return [
@@ -181,9 +181,9 @@ export function participantTermsRows({
         <>
           {summary}
           <span className="mt-0.5 block font-medium text-warning-strong">
-            {trip.bookedSnorkelers > 0
+            {trip.rosterSnorkelers > 0
               ? t("participants.terms.sitesNotForBookedSnorkelers", {
-                  count: trip.bookedSnorkelers,
+                  count: trip.rosterSnorkelers,
                 })
               : t("participants.terms.sitesNotForSnorkelers")}
           </span>

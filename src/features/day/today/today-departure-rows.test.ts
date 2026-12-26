@@ -50,7 +50,7 @@ describe("pushDepartureRows", () => {
     endsAt: new Date(NOW.getTime() + 6 * 3_600_000),
     capacity: 12,
     booked: 6,
-    bookedDivers: 6,
+    rosterDivers: 6,
   });
   const ana = { personId: "p-ana", fullName: "Ana Ruiz" };
   const ben = { personId: "p-ben", fullName: "Ben Cole" };
