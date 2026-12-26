@@ -224,16 +224,20 @@ describe("getDisputeSheet", () => {
     // Trip-level lines carry no booking and no subject, so the sheet cannot
     // tell whose they are and must not claim them. (A roster line always names
     // its subject now, so these are two lines that still may not.)
-    await recordTripActivity(seat.db, {
-      ...base,
-      tripId: seat.reef.id,
-      entry: { code: "departure_offered", diver: seat.entry.person.fullName },
-    });
-    await recordTripActivity(seat.db, {
-      ...base,
-      tripId: seat.reef.id,
-      entry: { code: "identity_confirmed", diver: seat.entry.person.fullName },
-    });
+    await seat.db.transaction((tx) =>
+      recordTripActivity(tx, {
+        ...base,
+        tripId: seat.reef.id,
+        entry: { code: "departure_offered", diver: seat.entry.person.fullName },
+      }),
+    );
+    await seat.db.transaction((tx) =>
+      recordTripActivity(tx, {
+        ...base,
+        tripId: seat.reef.id,
+        entry: { code: "identity_confirmed", diver: seat.entry.person.fullName },
+      }),
+    );
     await recordDiverActivity(seat.db, {
       ...base,
       personId: seat.entry.person.id,
@@ -245,7 +249,9 @@ describe("getDisputeSheet", () => {
       code: "record_exported",
     });
     // The diver's own cancel, from their trip link.
-    await recordDiverSelfCancel(seat.db, { shopId: seat.shop.id, bookingId, refunded: false });
+    await seat.db.transaction((tx) =>
+      recordDiverSelfCancel(tx, { shopId: seat.shop.id, bookingId, refunded: false }),
+    );
 
     const sheet = await sheetFor(seat);
     const codes = sheet?.activity.map((line) => line.code).sort();

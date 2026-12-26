@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { recordTripActivity } from "@/db/platform/operations";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { recordSeatChange, recordTripActivity } from "@/db/platform/operations";
 import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
@@ -30,9 +30,19 @@ export async function createBooking(db: AppDb, req: BookingRequest): Promise<Boo
   return db.transaction(async (tx) => {
     const pending: PendingDeclaration[] = [];
     const outcome = await createBookingRecord(tx, req, pending);
-    if (outcome.ok) await flushDeclarations(tx, pending);
+    if (outcome.ok) {
+      await flushDeclarations(tx, pending);
+      await recordSeating(tx, req, outcome.bookingId);
+    }
     return outcome;
   });
+}
+
+async function recordSeating(tx: AppTransaction, req: BookingRequest, bookingId: string) {
+  const { shopId, tripId, trail } = req;
+  if (!trail) return;
+  const { actorPersonId, code } = trail;
+  await recordSeatChange(tx, { shopId, tripId, actorPersonId, bookingId, code });
 }
 
 /** Books every named diver as one all-or-nothing party reservation. */
@@ -97,6 +107,10 @@ export async function createBookingParty(
           );
       }
       await flushDeclarations(tx, pending);
+      for (const [index, request] of requests.entries()) {
+        const seat = mustExist(created[index], "the seat written for this request");
+        await recordSeating(tx, request, seat.bookingId);
+      }
       return { ok: true as const, bookings: created };
     })
     .catch((error: unknown): BookingPartyOutcome => {

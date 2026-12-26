@@ -3,9 +3,7 @@
 /** Who crews a departure: day-of operating work, open to every staffer. */
 import { z } from "zod";
 import { withdrawCrewAwayAcknowledgement } from "@/db/crew-and-boats/crew-away-acknowledgements";
-import { getShopPersonName } from "@/db/people/people";
 import { personClashesAfterMove } from "@/db/people/person-clashes";
-import { recordTripActivity } from "@/db/platform/operations";
 import { changeTripCrewOutcome, moveTripCrewMember } from "@/db/trips/trips";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
@@ -39,22 +37,6 @@ export const updateTripCrewAction = defineAnswer({
       actorPersonId: s.user.personId,
     });
     if (outcome.ok) {
-      // One write path for crew (Today's board and the trip's CrewSection both call this), so the
-      // trip's activity log — read from the Trip surface — stays the single record of who touched
-      // the crew and when, regardless of which surface they used.
-      const crewName = await getShopPersonName(db, s.user.shopId, change.personId);
-      if (crewName !== null) {
-        await recordTripActivity(db, {
-          shopId: s.user.shopId,
-          tripId,
-          actorPersonId: s.user.personId,
-          subjectPersonId: change.personId,
-          entry:
-            change.operation === "assign"
-              ? { code: "crew_assigned", crew: crewName }
-              : { code: "crew_removed", crew: crewName },
-        });
-      }
       ctx.revalidate(ctx.path());
       ctx.revalidate(ctx.path("trips", tripId));
       ctx.revalidate(ctx.path("trips", tripId, "manifest"));
@@ -116,21 +98,6 @@ export const moveTripCrewAction = defineAction({
     );
     if (!moved.ok) {
       return land(back, "crew-conflict");
-    }
-    const crewName = await getShopPersonName(db, shopId, personId);
-    if (crewName !== null) {
-      for (const [trip, code] of [
-        [tripId, "crew_removed"],
-        [toTripId, "crew_assigned"],
-      ] as const) {
-        await recordTripActivity(db, {
-          shopId,
-          tripId: trip,
-          actorPersonId: s.user.personId,
-          subjectPersonId: personId,
-          entry: { code, crew: crewName },
-        });
-      }
     }
     const clashes = await personClashesAfterMove(db, { shopId, tripId: toTripId, personId });
     ctx.revalidate(ctx.path());

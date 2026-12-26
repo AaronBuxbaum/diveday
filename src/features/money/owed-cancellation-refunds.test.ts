@@ -345,13 +345,15 @@ describe("a cancelled seat's card refund that Stripe reports failed days later",
     const [staff] = await listStaff(db, shopId);
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!staff || !seat) throw new Error("demo staff or seat missing");
-    await recordSeatChange(db, {
-      shopId,
-      tripId: seat.tripId,
-      bookingId,
-      actorPersonId: staff.person.id,
-      code: "booking_removed",
-    });
+    await db.transaction((tx) =>
+      recordSeatChange(tx, {
+        shopId,
+        tripId: seat.tripId,
+        bookingId,
+        actorPersonId: staff.person.id,
+        code: "booking_removed",
+      }),
+    );
     await stripeSaysItFailed();
     expect(await owed(shopId)).toMatchObject([{ bookingId, cancelledBy: "shop" }]);
   });

@@ -1,8 +1,8 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
@@ -57,8 +57,10 @@ export async function confirmBookingIdentity(
   notices: SendRescheduleNoticesOptions = {},
 ): Promise<boolean | "contact_differs"> {
   const booking = await db.transaction(async (tx) => {
+    const { shopId, bookingId } = input;
+    const seatRows = await holdDeparturesOfSeats(tx, { shopId, bookingIds: [bookingId] });
     // The held seat's contact is never dropped silently (dive-domain review H3).
-    const [held] = await lockSeatRows(
+    const [held] = await seatRows(
       tx
         .select({
           personId: bookings.personId,
@@ -110,24 +112,24 @@ export async function confirmBookingIdentity(
       bookingId: input.bookingId,
       personId: row.personId,
     });
+    const code = "identity_confirmed";
+    const diver = await bookingDiverName(tx, input.shopId, input.bookingId);
+    await recordTripActivity(tx, {
+      shopId: input.shopId,
+      tripId: row.tripId,
+      actorPersonId: input.actorPersonId,
+      entry: { code, diver },
+    });
+    await recordDiverActivity(tx, {
+      shopId: input.shopId,
+      personId: row.personId,
+      actorPersonId: input.actorPersonId,
+      code,
+    });
     return row;
   });
   if (!booking) return false;
   if (booking === "contact_differs") return booking;
-  const code = "identity_confirmed";
-  const diver = await bookingDiverName(db, input.shopId, input.bookingId);
-  await recordTripActivity(db, {
-    shopId: input.shopId,
-    tripId: booking.tripId,
-    actorPersonId: input.actorPersonId,
-    entry: { code, diver },
-  });
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: booking.personId,
-    actorPersonId: input.actorPersonId,
-    code,
-  });
   // The reschedule notice the hold skipped, once. After the trail, so a
   // send that throws cannot lose the record that the tap happened.
   await sendMissedRescheduleNotice(
@@ -290,8 +292,12 @@ type Split =
       seats: Array<{ bookingId: string; tripId: string }>;
     };
 
-async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
-  const [booking] = await lockSeatRows(
+async function lockHeldSeat(tx: AppTransaction, input: SplitBookingIdentityInput) {
+  const seatRows = await holdDeparturesOfSeats(tx, {
+    shopId: input.shopId,
+    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
+  });
+  const [booking] = await seatRows(
     tx
       .select({
         tripId: bookings.tripId,
@@ -316,7 +322,7 @@ async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
           seatNotCancelled,
         ),
       ),
-    { of: bookings },
+    bookings,
   );
   return booking;
 }
@@ -485,7 +491,7 @@ async function moveSeatsToPerson(
 }
 
 async function splitHeldSeat(
-  tx: DbExecutor,
+  tx: AppTransaction,
   input: SplitBookingIdentityInput,
   typed: {
     fullName: string;
@@ -548,6 +554,22 @@ async function splitHeldSeat(
   });
   // Staff notes stay filed under the matched person: a note was written while the seat read as theirs, and may
   // be about them, so it is theirs to keep, export and erase.
+  // One line per departure a seat moved off, so each departure's trail says
+  // what happened to its own roster.
+  for (const tripId of new Set(seats.map((seat) => seat.tripId))) {
+    await recordTripActivity(tx, {
+      shopId: input.shopId,
+      tripId,
+      actorPersonId: input.actorPersonId,
+      entry: { code: "identity_split", diver: fullName },
+    });
+  }
+  await recordDiverActivity(tx, {
+    shopId: input.shopId,
+    personId: booking.personId,
+    actorPersonId: input.actorPersonId,
+    code: "identity_split_off",
+  });
   return {
     refused: null,
     tripId: booking.tripId,
@@ -588,22 +610,6 @@ export async function splitBookingIdentity(
     throw error;
   }
   if (split.refused) return { ok: false, reason: split.refused };
-  // One line per departure a seat moved off, so each departure's trail says
-  // what happened to its own roster.
-  for (const tripId of new Set(split.seats.map((seat) => seat.tripId))) {
-    await recordTripActivity(db, {
-      shopId: input.shopId,
-      tripId,
-      actorPersonId: input.actorPersonId,
-      entry: { code: "identity_split", diver: fullName },
-    });
-  }
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: split.matchedPersonId,
-    actorPersonId: input.actorPersonId,
-    code: "identity_split_off",
-  });
   // Each moved seat missed the reschedule notice while it was held; the new
   // record's own address hears it once.
   for (const seat of split.seats) {

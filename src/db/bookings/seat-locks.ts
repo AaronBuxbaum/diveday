@@ -6,8 +6,8 @@ import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 
 /**
  * **Every update lock on `bookings` is taken here** (the `seatLock` lint rule); share locks are not.
- * `lockSeat` takes the departure, then the seat: the one order every writer
- * that touches both takes (`seat-lock-order.postgres.test.ts`).
+ * The departure, then the seat (`lockSeat`, `holdDeparturesOfSeats`): the one order every
+ * writer that touches both takes (`seat-lock-order` and `call-off-meets-seat`.postgres.test.ts).
  */
 type LockableSeatQuery<Locked> = { for(strength: LockStrength, config?: LockConfig): Locked };
 
@@ -69,6 +69,23 @@ export async function lockSeat(
   );
   if (departure.rows.length === 0 || (await seatDeparture()) !== departureId) return null;
   return { departureId, seatRows: departure.seatRows };
+}
+
+export async function holdDeparturesOfSeats(
+  tx: AppTransaction,
+  { shopId, bookingIds }: { shopId: string; bookingIds: string[] },
+): Promise<SeatRowsUnderDeparture> {
+  const departures = tx
+    .select({ tripId: bookings.tripId })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), inArray(bookings.id, bookingIds)));
+  await tx
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, departures)))
+    .orderBy(asc(tripsWithDeleted.id))
+    .for("key share");
+  return seatRowsUnderDeparture;
 }
 
 // no-shop-ok: a lock or write wrapper that returns no row

@@ -78,7 +78,9 @@ describe("erasing a former staffer's activity lines", () => {
     expect(erased.ok).toBe(true);
 
     const rows = await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id));
-    const onOther = rows.find((row) => row.subjectPersonId === seat.personId);
+    const onOther = rows.find(
+      (row) => row.subjectPersonId === seat.personId && row.actorPersonId === formerId,
+    );
     expect(onOther).toMatchObject({
       code: "note_added",
       actorPersonId: formerId,

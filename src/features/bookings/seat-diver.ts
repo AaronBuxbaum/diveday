@@ -14,7 +14,7 @@ import {
   sendCourseSeatConfirmation,
   sendStaffSeatingConfirmation,
 } from "@/db/messages/notifications";
-import { recordSeatChange, type SeatChangeCode } from "@/db/platform/operations";
+import type { SeatChangeCode } from "@/db/platform/operations";
 import {
   correctFlySafeForPerson,
   type FlySafeCorrectionOutcome,
@@ -154,6 +154,7 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
     tripId: input.tripId,
     dateRequestInterestId: input.dateRequestInterestId,
     participantType: input.participantType,
+    trail: { actorPersonId: input.actorPersonId, code: activityCode(input.entry) },
     ...input.diver,
   });
   if (!outcome.ok) {
@@ -204,6 +205,7 @@ export async function seatParty(
       shopId: input.shopId,
       tripId: input.tripId,
       participantType: member.participantType,
+      trail: { actorPersonId: input.actorPersonId, code: activityCode(input.entry) },
       ...("personId" in member
         ? { personId: member.personId, fromNameMatch: { typedName: member.typedName } }
         : { fullName: member.fullName, email: member.email, phone: member.phone }),
@@ -341,15 +343,6 @@ async function seatConsequences(
       });
     }
   }
-
-  // Named off the seat: the identity path submits no name, and a held seat reads as booked. Written here so no seating door can forget the captain's catch-up line.
-  await recordSeatChange(db, {
-    shopId: input.shopId,
-    tripId: input.tripId,
-    actorPersonId: input.actorPersonId,
-    bookingId: outcome.bookingId,
-    code: activityCode(input.entry),
-  });
 
   // A counter seating lands while a captain walks to the boat (ADR 20260804-manifest-web-push). Best-effort, after the booking.
   if (options.publish !== false) await publishManifestEvent(db, input.shopId, input.tripId);

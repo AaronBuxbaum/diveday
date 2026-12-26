@@ -6,7 +6,7 @@ import {
   lockDateRequestOffer,
 } from "@/db/bookings/date-request-offer-bookings";
 import { lockSeat } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, includingRemoved, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
@@ -133,7 +133,7 @@ async function seatOfTheRecordThisDiverWasMergedInto(
 }
 
 async function restoreBookingIn(
-  tx: DbExecutor,
+  tx: AppTransaction,
   shopId: string,
   bookingId: string,
   trail?: { actorPersonId: string },

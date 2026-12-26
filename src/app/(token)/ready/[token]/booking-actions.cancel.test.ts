@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
+import { appDb } from "@/test/app-db";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
 import { aLiveReadyPage } from "@/test/ready-page";
@@ -33,6 +35,11 @@ const { sendBookingCancelledNotice } = await import("@/features/bookings/booking
 const { contextFor } = await import("./action-helpers");
 const { cancelMyBookingAction } = await import("./booking-actions");
 
+const TRANSACTING_DB = appDb(
+  Object.assign(Object.create(EMPTY_DB), {
+    transaction: <T>(act: (tx: AppDb) => Promise<T>) => act(EMPTY_DB),
+  }),
+);
 const TOKEN = "ready-token";
 const LEAD = "0f2a9c1e-1111-4222-8333-444444444444";
 
@@ -43,7 +50,7 @@ async function redirectedTo(): Promise<string> {
 beforeEach(() => {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: EMPTY_DB,
+    db: TRANSACTING_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,
