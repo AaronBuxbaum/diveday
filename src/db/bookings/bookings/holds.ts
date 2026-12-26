@@ -1,8 +1,9 @@
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { freshEachTurn } from "@/db/platform/query-helpers";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
+import { groupHoldDue } from "@/db/trips/group-hold-lapse";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { cancelBookingRow } from "./cancel";
@@ -18,12 +19,7 @@ export async function expireGroupHoldsOnTrip(
     .select({ id: bookings.id })
     .from(bookings)
     .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        seatHeld,
-        lte(bookings.groupHoldUntil, now),
-      ),
+      and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld, groupHoldDue(now)),
     )
     .orderBy(asc(bookings.id));
   let expired = 0;
@@ -60,7 +56,7 @@ export async function expireGroupHolds(
         .where(
           and(
             seatHeld,
-            lte(bookings.groupHoldUntil, now),
+            groupHoldDue(now),
             after
               ? sql`(${bookings.shopId}, ${bookings.tripId}) > (${after.shopId}, ${after.tripId})`
               : undefined,

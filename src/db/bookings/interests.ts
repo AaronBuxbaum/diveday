@@ -16,10 +16,10 @@ import {
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
-  heldSeatCounts,
   seatHeld,
   seatNotCancelled,
   sellableCapacity,
+  takenSeatCounts,
 } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import type { DateRequestOutcome } from "@/lib/bookings/date-requests";
@@ -254,9 +254,9 @@ async function lockFullDeparture(
   const capacity = await sellableCapacity(tx, trip.id, trip);
   const partySize = Math.max(1, Math.min(askedParty, capacity));
 
-  // `heldSeatCounts`, as `createBookingRecord` reads: free diver seats answer `trip_available`
+  // Seats taken, as `createBookingRecord` sells: free diver seats answer `trip_available`
   // (ADR 20261007-participant-types). A party waits until the whole party fits (ADR 20260719-trip-waitlist).
-  const held = await heldSeatCounts(tx, shopId, trip.id);
+  const held = await takenSeatCounts(tx, shopId, trip.id, nowDate());
   const withParty = { aboard: held.aboard + partySize - 1, divers: held.divers + partySize - 1 };
   // A course session also seats its students at the crew's ratio, as the
   // sale and the roll measure it: full at the ratio is full.

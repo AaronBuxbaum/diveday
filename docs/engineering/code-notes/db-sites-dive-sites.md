@@ -35,7 +35,7 @@ by a stranger, so it wears the same scope the storefront's own schedule
 does — live, scheduled, **not private**, inside the hour's late-arrival
 buffer — and counts live bookings so the page can say how much room is left.
 
-"Live" is `liveBookingJoin` — the seats somebody is actually holding — and
+"Live" is `takenSeatJoin` — the seats somebody is actually holding — and
 not "every booking but cancelled". A stranger reading this page must be told
 the same number `createBooking` will honour a second later: with the looser
 predicate, the moment the desk released a seat (`bookings.status =

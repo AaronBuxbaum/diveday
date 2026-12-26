@@ -34,12 +34,13 @@ import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import { primaryLanguage } from "@/lib/text/primary-language";
+import { nowDate } from "@/lib/time/clock";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import { notRehearsal } from "./trips-live";
 import {
   bookedDiversCount,
   bookedSnorkelersCount,
-  seatHeld,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -127,7 +128,7 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, nowDate()))
     .where(
       and(
         and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)),

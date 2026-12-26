@@ -24,8 +24,8 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import {
-  liveBookingJoin,
   notRehearsal,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -325,7 +325,7 @@ async function nextSessionsFor(
       booked: count(bookings.id),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         and(
