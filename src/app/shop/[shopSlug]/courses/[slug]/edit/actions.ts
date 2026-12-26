@@ -204,9 +204,7 @@ async function persistCourseContent(input: {
     }
     return { ok: true as const, formsRefused };
   });
-  // **Refused, and the page keeps what you typed.** Returning rather than redirecting is the whole
-  // point: a redirect re-renders the form from the database, which would throw away the very work
-  // this refusal exists to protect.
+  // Returned, not redirected: a redirect redraws the form without what was typed.
   if (!outcome.ok && outcome.reason === "conflict") {
     return { ok: false as const, reason: "conflict" as const };
   }
