@@ -285,7 +285,12 @@ describe("sweepMinimumSeats", () => {
       const staffCall = new Date(now.getTime() + 1_800_000);
       await db
         .update(tripsWithDeleted)
-        .set({ status: "cancelled", cancelledAt: staffCall })
+        .set({
+          status: "cancelled",
+          cancelledAt: staffCall,
+          minimumBookings: 4,
+          minimumDecisionHours: 24,
+        })
         .where(eq(tripsWithDeleted.id, trip.id));
       const later = await pass(new Date(now.getTime() + 3_600_000));
       await later.run();
