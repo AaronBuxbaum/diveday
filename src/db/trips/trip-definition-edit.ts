@@ -80,7 +80,8 @@ export async function hullRefusal(
       .select({ certifiedPassengers: boats.certifiedPassengers })
       .from(boats)
       .where(and(eq(boats.shopId, shopId), eq(boats.id, nextBoatId), isNull(boats.deletedAt)))
-      .limit(1);
+      .limit(1)
+      .for("share");
     if (!hull) return { ok: false, reason: "boat_not_found" };
     if (hull.certifiedPassengers !== null && patch.capacity > hull.certifiedPassengers) {
       return {

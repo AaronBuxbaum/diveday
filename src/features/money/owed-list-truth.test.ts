@@ -49,7 +49,7 @@ describe("what the owed list says between the cancel and the refund", () => {
           },
         },
       );
-      expect(during).toEqual([[], "in_progress"]);
+      expect(during).toEqual([[], "refund_pending"]);
       expect(outcome).toMatchObject({ status: "refunded" });
       expect(await owed(shopId)).toEqual([]);
     });

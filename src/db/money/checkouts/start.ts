@@ -451,7 +451,11 @@ export async function startBookingCheckout(
 
   if (holdExpiresAt === null) return { ok: false, reason: "hold_checkout_window" };
 
-  const claim = await claimCheckoutAttempt(db, input);
+  const claim = await claimCheckoutAttempt(
+    db,
+    input,
+    async () => !(await anySeatAlreadySettled(db, input)),
+  );
   if (!claim.ok) return claim;
   const { intentId } = claim;
 

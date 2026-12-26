@@ -1,4 +1,14 @@
-import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { type IssuedCapability, verifyBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -265,17 +275,27 @@ async function claimSeatRecord(
   });
   if (!capability) return { ok: false, reason: "invalid" };
 
+  const [named] = await tx
+    .select({ lead: bookings.partyLeadBookingId })
+    .from(bookings)
+    .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)));
+  const locked = named?.lead ? [capability.bookingId, named.lead] : [capability.bookingId];
   const seatRows = await holdDeparturesOfSeats(tx, {
     shopId: capability.shopId,
-    bookingIds: [capability.bookingId],
+    bookingIds: locked,
   });
-  // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses.
-  const [booking] = await seatRows(
+  // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses. The lead too, for the party key.
+  await seatRows(
     tx
-      .select()
+      .select({ id: bookings.id })
       .from(bookings)
-      .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId))),
+      .where(and(eq(bookings.shopId, capability.shopId), inArray(bookings.id, locked)))
+      .orderBy(asc(bookings.id)),
   );
+  const [booking] = await tx
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)));
   if (!booking) return { ok: false, reason: "invalid" };
   const [trip] = await tx
     .select()

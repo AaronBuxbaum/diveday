@@ -4,7 +4,7 @@ import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-prov
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
-import { leadMayActForParty } from "@/db/bookings/held-party";
+import { leadMayActForParty, lockPartySeats } from "@/db/bookings/held-party";
 import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
@@ -312,6 +312,7 @@ export async function selfCancelBooking(
 ): Promise<SelfCancelResult> {
   const now = input.now ?? nowDate();
   return db.transaction(async (tx) => {
+    if (input.withUnclaimedParty) await lockPartySeats(tx, input.shopId, input.bookingId);
     // Locks the row for the rest of this transaction — closes the gap a bare
     // read-then-write would leave open for a concurrent roll-call action to
     // check this seat in or flip it to no_show between the check below and

@@ -86,7 +86,7 @@ export async function issueBookingCapability(
         ),
       )
       .limit(1)
-      .for("update", { of: peopleWithRemoved });
+      .for("no key update", { of: peopleWithRemoved });
     if (!subject || subject.anonymizedAt) return null;
     const [booking] = await lockSeatRows(
       tx
@@ -102,6 +102,7 @@ export async function issueBookingCapability(
         .from(bookings)
         .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+      { of: bookings },
     );
     if (
       !booking ||

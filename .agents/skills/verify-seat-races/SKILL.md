@@ -45,6 +45,9 @@ Three suites check the **real code**. They need no such reading:
 | `src/db/bookings/seat-races.postgres.test.ts` | each seat operation, stopped before every statement while another runs |
 | `src/db/boarding/offline-sync-races.postgres.test.ts` | the same for an offline tap, a live tap, a move and a removal |
 | `src/db/boarding/offline-sync.model.test.ts` | every order of live taps, saved copies, offline taps and resends, five steps deep |
+| `src/db/bookings/party-races.postgres.test.ts` | lead cancel, party move, add a seat, claim, hold sweep and party payment, each stopped before every statement |
+| `src/db/money/money-races.postgres.test.ts` | refunds, tips, capped discounts, prepaid dives and checkout starts (pinned in `money-races.test.ts`) |
+| `src/db/trips/crew-seat-races.postgres.test.ts` | crew writes, boat swap, certificate, capacity and diver limits beside seat sales |
 
 ## Run it
 
@@ -53,12 +56,19 @@ pnpm formal          # two transactions, then each rule turned off; seconds
 pnpm formal --deep   # adds a third transaction; about a minute more, and what CI runs
 export DIVEDAY_TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres
 pnpm test src/db/bookings/seat-races.postgres.test.ts src/db/boarding/offline-sync-races.postgres.test.ts
+pnpm test src/db/bookings/party-races.postgres.test.ts src/db/money/money-races.postgres.test.ts src/db/trips/crew-seat-races.postgres.test.ts
 pnpm test src/db/boarding/offline-sync.model.test.ts
 ```
 
 `pnpm formal` needs Java and downloads TLC once, checked against a pinned hash. The two Postgres
 suites skip without the variable: a skip is not a pass. In a cloud container, start a server with
 `pg_ctlcluster 16 main start`.
+
+## Money
+
+`formal/money/Refunds.tla` models one seat's card refund: taps, cash by hand, Stripe's echo and a failed refund.
+`pnpm formal` runs it with the seat model. Read a change to `refund-claim.ts`, `seat-refund.ts`, `external.ts`,
+`refund-failures.ts` or `owed-cancellation-refunds.ts` against it.
 
 ## Read a failure
 
@@ -78,15 +88,19 @@ Never weaken a promise to make a run pass, and never make the crew's count refus
 1. A new sale, undo, move or release that writes `bookings.status` or `bookings.trip_id` gets an operation in the model
    and a door in `DOORS` of `seat-races.postgres.test.ts`.
 2. A new lock or re-read the code relies on gets a constant in the model and a row in `RULES`
-   (`scripts/formal.mjs`) naming the promise that breaks without it.
+   (`scripts/formal.mjs`, under its model in `MODELS`) naming the promise that breaks without it.
 3. Read each function in the table against its steps, then put today's date in
    `last-read.txt` and commit it with the change; that moves the sync commit.
    `/maintain-formal-verification-skill` covers a longer drift.
+4. A writer that locks more than one seat locks them in id order (`lockPartySeats`, `lockSeatsInOrder`); one that
+   holds a seat never then locks its departure, or the diver `for update`.
+5. A new write to `trip_assignments`, `trips.capacity`, `trips.diver_capacity`, `trips.boat_id` or a boat's
+   certificate gets a door in `crew-seat-races.postgres.test.ts`.
 
 ## What a pass does not cover
 
 - The model holds two departures of one place, two divers, and two or three transactions at a time.
-  It leaves out divers' places, crew, course ratios, group holds, party bookings, waiting dock
-  sightings and money.
+  It leaves out divers' places, crew, course ratios, group holds, party bookings and waiting
+  dock sightings; the Postgres suites above walk some of them.
 - The Postgres suites interrupt one operation with one or a few others, one stop at a time.
 - Crew marks, erasure and a changed meeting time are outside the offline suites.

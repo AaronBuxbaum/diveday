@@ -13,7 +13,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { refundAtStripe } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   type CancellationRefundOutcome,
@@ -22,7 +21,7 @@ import {
   type ShopCancellationRefundOutcome,
 } from "@/db/money/refunds";
 import { staffRemovedSeat } from "@/db/platform/operations";
-import { bookings, paymentOperationIntents } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import type {
   AfterDeadline,
   CancelledBy,
@@ -207,24 +206,6 @@ export async function refundOwedCancellationByCard(
   return outcome;
 }
 
-async function seatRefundAtStripe(
-  db: DbExecutor,
-  seat: { shopId: string; bookingId: string },
-): Promise<boolean> {
-  const [intent] = await db
-    .select({ id: paymentOperationIntents.id })
-    .from(paymentOperationIntents)
-    .where(
-      and(
-        eq(paymentOperationIntents.shopId, seat.shopId),
-        eq(paymentOperationIntents.bookingId, seat.bookingId),
-        refundAtStripe(),
-      ),
-    )
-    .limit(1);
-  return intent !== undefined;
-}
-
 /**
  * Staff gave the money back by hand (cash, the shop's own terminal): the seat reads refunded and
  * holds nothing, with the staffer's note in their own language.
@@ -232,7 +213,7 @@ async function seatRefundAtStripe(
 export async function markOwedCancellationReturned(
   db: AppDb,
   input: { shopId: string; bookingId: string; personId: string; note: string },
-): Promise<"returned" | "nothing_held" | "in_progress"> {
+): Promise<"returned" | "nothing_held" | "refund_pending"> {
   return db.transaction(async (tx) => {
     await lockSeatsInOrder(tx, [input.bookingId]);
     if (!(await seatStillCancelled(tx, input))) return "nothing_held";
@@ -241,8 +222,7 @@ export async function markOwedCancellationReturned(
       await clearCancellationRefundOwed(tx, input);
       return "nothing_held";
     }
-    if (await seatRefundAtStripe(tx, input)) return "in_progress";
-    await setSeatSource(tx, {
+    const saved = await setSeatSource(tx, {
       source: { from: "decision" },
       shopId: input.shopId,
       bookingId: input.bookingId,
@@ -252,6 +232,7 @@ export async function markOwedCancellationReturned(
       recordedByPersonId: input.personId,
       operation: "manual_mark",
     });
+    if (!saved) return "refund_pending";
     await clearCancellationRefundOwed(tx, input);
     return "returned";
   });

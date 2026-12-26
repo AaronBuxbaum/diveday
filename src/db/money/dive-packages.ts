@@ -478,8 +478,8 @@ export async function consumeEntitlementsForBooking(
     0,
     Math.trunc(input.trip.plannedDives) - Number(already?.total ?? 0),
   );
-  for (let index = 0; index < countToConsume; index += 1) {
-    const held = await listSpendableEntitlements(tx, input.shopId, input.personId);
+  while (claimed.length < countToConsume) {
+    const held = await freshEachTurn(listSpendableEntitlements(tx, input.shopId, input.personId));
     const chosen = entitlementToSpend(held, input.trip, now);
     if (!chosen) break;
     const [row] = await tx

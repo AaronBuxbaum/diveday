@@ -7,7 +7,11 @@ import { paymentOperationIntents } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { markOwedCancellationReturned, refundCancelledSeat } from "./owed-cancellation-refunds";
+import {
+  markOwedCancellationReturned,
+  refundCancelledSeat,
+  refundOwedCancellationByCard,
+} from "./owed-cancellation-refunds";
 import { cancelledSeat, checkout } from "./owed-seat.test-support";
 
 const ctx = fileScopedShopContext();
@@ -64,6 +68,14 @@ describe("a refund whose server stopped mid-call", () => {
         personId: (await listStaff(db, shopId))[0]?.person.id ?? "",
         note: "Given back by hand",
       }),
-    ).toBe("returned");
+    ).toBe("refund_pending");
+    expect(
+      await refundOwedCancellationByCard(
+        db,
+        { shopId, bookingId },
+        checkout({ status: "refunded", refundId: "re_again" }),
+      ),
+    ).toMatchObject({ status: "refunded" });
+    expect(await owed(shopId)).toEqual([]);
   });
 });
