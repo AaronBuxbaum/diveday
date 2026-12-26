@@ -8,12 +8,13 @@ import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/reports/weekly-digest";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 import { sampleNotification } from "@/test/notification-samples";
+import { DAY_MS, HOUR_MS } from "./clock";
 import {
   DAILY_TICK_CRONTAB,
-  DAILY_TICK_INTERVAL_MS,
-  dailyPassesWithin,
-  nextDailyTickAtOrAfter,
+  nextShopTickAtOrAfter,
   SHOP_TICK_CRONTAB,
+  SHOP_TICK_INTERVAL_MS,
+  shopTicksWithin,
 } from "./cron-schedule";
 
 /**
@@ -26,6 +27,14 @@ function vercelCrons(): Array<{ path: string; schedule: string }> {
   const raw = readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8");
   return JSON.parse(raw).crons;
 }
+
+const hoursOf = (field: string): number[] => {
+  if (field === "*") return Array.from({ length: 24 }, (_, hour) => hour);
+  const step = /^\*\/(\d+)$/.exec(field);
+  if (step) return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
+  if (!/^\d+(,\d+)*$/.test(field)) throw new Error(`cannot read the hour field "${field}"`);
+  return field.split(",").map(Number);
+};
 
 const singleWakeCrons = (crons = vercelCrons()) => crons;
 
@@ -91,15 +100,6 @@ describe("the daily tick", () => {
    * bounded number of times. Raising a cadence back is a product and cost
    * call, so it starts here.
    */
-  const hoursOf = (field: string): number[] => {
-    if (field === "*") return Array.from({ length: 24 }, (_, hour) => hour);
-    const step = /^\*\/(\d+)$/.exec(field);
-    if (step)
-      return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
-    if (!/^\d+(,\d+)*$/.test(field)) throw new Error(`cannot read the hour field "${field}"`);
-    return field.split(",").map(Number);
-  };
-
   const minutesIn = (hour: number) =>
     singleWakeCrons()
       .filter((cron) => hoursOf(cron.schedule.split(" ")[1]).includes(hour))
@@ -133,19 +133,9 @@ describe("the daily tick", () => {
     expect(awake.size).toBeLessThanOrEqual(13);
   });
 
-  it("wakes no *queue-draining* pass more often than daily, so a day is the floor on retry latency", () => {
-    // `src/db/messages/notifications/` depends on nothing **draining the notification
-    // send queue** more often than daily, which is what makes "one attempt per
-    // pass" mean one attempt per day. A second daily cron is fine; the guard is
-    // an allowlist, and adding a route is a product and operations change. Each
-    // allowed route owns one user-visible promise that a daily UTC hour cannot
-    // keep and calls only a fresh-send function, never the queue:
-    // - minimum-seats: cancels at a moment printed on the booking page (ADR
-    //   20260813-minimum-head-count-departures).
-    // - recaps: never before four hours, normally within an hour after
-    //   (`sendDueRecaps`).
-    // - trip-reminders: a reminder lands inside the shop's own daytime, which
-    //   no fixed UTC hour does across zones (`sendDueReminders`).
+  it("wakes no pass more often than daily without a reason written here", () => {
+    // Adding a route is a product and operations change: each allowed one keeps a promise a daily
+    // UTC hour cannot.
     const SUB_DAILY_ALLOWED = new Set([
       // shop-tick: every shop cadence (src/features/platform/shop-tick), each a promise
       // a fixed UTC hour cannot keep across zones: the minimum-head-count
@@ -154,7 +144,7 @@ describe("the daily tick", () => {
       // own daytime; a recap never before four hours and normally
       // within an hour after; crew hearing about tomorrow's boat today (ADR
       // 20261009-crew-hear-about-their-boats); the desk's trailing catch-up
-      //. No scan drains the queue.
+      //. It is also the one drain of the notification queue.
       "/api/cron/shop-tick",
       "/api/cron/integrations",
       // weekly-digest: a Monday-morning email in the shop's own zone
@@ -173,80 +163,49 @@ describe("the daily tick", () => {
   });
 
   /**
-   * The shop tick never drains the queue, and the kinds it retries itself
-   * (every hourly pass re-sends a reminder or recap with no `sent` row) never
-   * write one: a queue row on top was sent again by the daily drain, after
-   * the boat left and outside the shop's hours (notifications-02). The
-   * behavior is driven end to end in `src/features/messages/reminders.test.ts`.
+   * The kinds the shop tick retries itself (every pass re-sends a reminder or recap with no `sent`
+   * row) never write a queue row: one on top was sent again after the boat left. Driven end to end
+   * in `src/features/messages/reminders.test.ts`.
    */
-  it("keeps the kinds the shop tick retries itself off the daily queue", () => {
+  it("keeps the kinds the shop tick retries itself off the queue", () => {
     for (const kind of ["trip_reminder_7d", "trip_reminder_24h", "trip_recap"] as const) {
       expect(notificationIsQueueable(sampleNotification(kind))).toBe(false);
     }
   });
 });
 
-describe("nextDailyTickAtOrAfter", () => {
-  it("returns today's tick when the instant is before it", () => {
-    expect(nextDailyTickAtOrAfter(new Date("2026-08-06T09:15:00.000Z")).toISOString()).toBe(
-      "2026-08-06T14:07:00.000Z",
-    );
+describe("nextShopTickAtOrAfter", () => {
+  it.each([
+    ["2026-08-06T15:00:05.000Z", "2026-08-06T18:00:00.000Z"],
+    ["2026-08-06T15:00:00.000Z", "2026-08-06T15:00:00.000Z"],
+    ["2026-08-06T15:00:00.001Z", "2026-08-06T18:00:00.000Z"],
+    ["2026-12-31T21:30:00.000Z", "2027-01-01T00:00:00.000Z"],
+  ])("answers %s with %s", (instant, tick) => {
+    expect(nextShopTickAtOrAfter(new Date(instant)).toISOString()).toBe(tick);
   });
 
-  it("returns the instant itself when it lands exactly on a tick", () => {
-    expect(nextDailyTickAtOrAfter(new Date("2026-08-06T14:07:00.000Z")).toISOString()).toBe(
-      "2026-08-06T14:07:00.000Z",
-    );
-  });
-
-  it("rolls to tomorrow's tick one millisecond after today's", () => {
-    expect(nextDailyTickAtOrAfter(new Date("2026-08-06T14:07:00.001Z")).toISOString()).toBe(
-      "2026-08-07T14:07:00.000Z",
-    );
-  });
-
-  it("never returns an instant in the past", () => {
-    const instants = [
-      "2026-01-01T00:00:00.000Z",
-      "2026-02-28T23:59:59.999Z",
-      "2026-06-15T13:59:59.999Z",
-      "2026-12-31T23:00:00.000Z",
-    ];
-    for (const iso of instants) {
-      const instant = new Date(iso);
-      expect(nextDailyTickAtOrAfter(instant).getTime()).toBeGreaterThanOrEqual(instant.getTime());
-    }
-  });
-
-  it("rolls across a month and a year boundary", () => {
-    expect(nextDailyTickAtOrAfter(new Date("2026-01-31T20:00:00.000Z")).toISOString()).toBe(
-      "2026-02-01T14:07:00.000Z",
-    );
-    expect(nextDailyTickAtOrAfter(new Date("2026-12-31T20:00:00.000Z")).toISOString()).toBe(
-      "2027-01-01T14:07:00.000Z",
-    );
-  });
-
-  it("lands within one interval of the instant, whatever the time of day", () => {
-    // The property that makes "one pass later" true: snapping forward can
-    // never cost more than a single day, so an N-attempt budget is N days.
+  it("lands on the deployed schedule, less than one interval away, whatever the time of day", () => {
+    const hours = hoursOf(SHOP_TICK_CRONTAB.split(" ")[1]);
+    expect(hours).toHaveLength(DAY_MS / SHOP_TICK_INTERVAL_MS);
     for (let minute = 0; minute < 24 * 60; minute += 7) {
       const instant = new Date(Date.UTC(2026, 7, 6) + minute * 60_000);
-      const delta = nextDailyTickAtOrAfter(instant).getTime() - instant.getTime();
-      expect(delta).toBeGreaterThanOrEqual(0);
-      expect(delta).toBeLessThan(DAILY_TICK_INTERVAL_MS);
+      const tick = nextShopTickAtOrAfter(instant);
+      expect(hours).toContain(tick.getUTCHours());
+      expect(tick.getUTCMinutes()).toBe(0);
+      expect(tick.getTime() - instant.getTime()).toBeGreaterThanOrEqual(0);
+      expect(tick.getTime() - instant.getTime()).toBeLessThan(SHOP_TICK_INTERVAL_MS);
     }
   });
 });
 
-describe("dailyPassesWithin", () => {
-  it("counts whole passes inside a wall-clock budget", () => {
-    expect(dailyPassesWithin(3 * DAILY_TICK_INTERVAL_MS)).toBe(3);
-    expect(dailyPassesWithin(7 * DAILY_TICK_INTERVAL_MS)).toBe(7);
+describe("shopTicksWithin", () => {
+  it("counts whole ticks inside a wall-clock budget", () => {
+    expect(shopTicksWithin(3 * DAY_MS)).toBe(24);
+    expect(shopTicksWithin(7 * HOUR_MS)).toBe(2);
   });
 
-  it("never reports zero passes, so a short budget still gets one try", () => {
-    expect(dailyPassesWithin(0)).toBe(1);
-    expect(dailyPassesWithin(60_000)).toBe(1);
+  it("never reports zero ticks, so a short budget still gets one try", () => {
+    expect(shopTicksWithin(0)).toBe(1);
+    expect(shopTicksWithin(60_000)).toBe(1);
   });
 });

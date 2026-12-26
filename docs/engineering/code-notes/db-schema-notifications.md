@@ -32,7 +32,7 @@ the row's binding no longer matches its payload; the drain refuses to
 infer identity, and nothing re-offers the code, so it is finished too.
 
 One `failed` path keeps them: `sealed_payload_unreadable` is parked for a
-restored key. The drain re-offers it on each daily pass until
+restored key. The drain re-offers it on each pass until
 `recovery_attempts` reaches `UNREADABLE_RETRY_MAX_ATTEMPTS`
 (`drainableStatus`). The final park clears everything.
 

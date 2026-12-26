@@ -35,24 +35,9 @@ it set the app runs, sends nothing, and records `not_configured` where a send wo
 
 The AWS SDK (`@aws-sdk/client-sesv2`) handles its own retry/backoff for SES throttling and 5xx
 responses, so the application needs no hand-rolled request loop. Exhausted retryable failures land in
-`notification_send_queue`; the daily `/api/cron/reminders` pass drains that queue before running
-reminders, recaps, and checkout recovery. A permanent 4xx is not retried.
+`notification_send_queue`; the shop tick (`/api/cron/shop-tick`) drains it every three hours. A permanent 4xx is not retried.
 
-**The retry cadence is one attempt per day, and that is the whole of it.** Nothing polls the send
-queue — the daily tick is the only thing that reads `next_attempt_at` — so a message SES refuses at
-09:00 is next attempted at 14:00 UTC the following day, not minutes later. Three daily passes is the
-whole budget (`RETRY_WINDOW_MS` in `src/db/messages/notifications/queue.ts`, derived from
-`DAILY_TICK_INTERVAL_MS`); after the third the row is written off as `failed` rather than retried a
-fourth time. No staff screen lists it (issue #1826): the drain logs `notification.send_abandoned`
-and the `diveday-notification-send-failures` alarm pages the operator — see
-[When a notification is given up](cloudwatch-observability-runbook.md#when-a-notification-is-given-up).
-
-This used to read as a 30s → 1h exponential ladder in the code, which described a system that does
-not exist: under a once-a-day drain every rung of it collapsed to "tomorrow", and the eight attempts
-sized for that ladder stretched to eight days (OPS-6). If you need faster than daily, the change is a
-hosting-plan one — a second, sub-daily `crons` entry in `vercel.json` — and both the schedule
-constant and the retry window move together, because `src/lib/time/cron-schedule.ts` is where the cadence
-lives and `src/lib/time/cron-schedule.test.ts` reads `vercel.json` and fails if they disagree.
+**The retry cadence is one attempt every three hours.** Only the shop tick reads `next_attempt_at`, so a message SES refuses at 15:10 UTC is tried again at 18:00, or at the first tick after a provider's `Retry-After`. It keeps trying for three days (`RETRY_WINDOW_MS` in `src/db/messages/notifications/queue.ts`), then the row is written off as `failed`. No staff screen lists it (issue #1826): the drain logs `notification.send_abandoned` and the `diveday-notification-send-failures` alarm pages the operator; see [When a notification is given up](cloudwatch-observability-runbook.md#when-a-notification-is-given-up). The schedule is `SHOP_TICK_CRONTAB` in `src/lib/time/cron-schedule.ts`, and its test fails if `config/crons.json` disagrees.
 
 SES has no request-level idempotency token — a client-side timeout racing a server-side success can
 double-send in a way a provider with one wouldn't. The queue-level dedup on

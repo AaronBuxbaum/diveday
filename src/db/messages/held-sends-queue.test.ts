@@ -62,7 +62,7 @@ describe("a held send leaves exactly once", () => {
     const claim = await claimHeldSend(db, shop.id, held.id, now, { early: true });
     expect(claim.status).toBe("claimed");
     // The drain arrives while the client's send is still running.
-    const sweep = await drainNotificationRetries(db, { now: afterHold, scope: "held" });
+    const sweep = await drainNotificationRetries(db, { now: afterHold });
     expect(sweep.held).toEqual({ sent: 0, failed: 0 });
     if (claim.status === "claimed") await executeHeldSend(db, claim.row);
     expect(await notesSent()).toBe(1);
@@ -70,7 +70,7 @@ describe("a held send leaves exactly once", () => {
 
   it("the drain's sweep first, then a late client release: still once", async () => {
     const { db, shop, held } = await hold();
-    const sweep = await drainNotificationRetries(db, { now: afterHold, scope: "held" });
+    const sweep = await drainNotificationRetries(db, { now: afterHold });
     expect(sweep.held).toEqual({ sent: 1, failed: 0 });
     expect(await claimHeldSend(db, shop.id, held.id, afterHold, { early: true })).toEqual({
       status: "gone",
@@ -80,7 +80,7 @@ describe("a held send leaves exactly once", () => {
 
   it("two sweeps of the same due row send it once", async () => {
     const { db } = await hold();
-    await drainNotificationRetries(db, { now: afterHold, scope: "held" });
+    await drainNotificationRetries(db, { now: afterHold });
     await drainNotificationRetries(db, { now: new Date(afterHold.getTime() + 3_600_000) });
     expect(await notesSent()).toBe(1);
   });
@@ -155,7 +155,7 @@ describe("a held send is never dropped", () => {
     await db.execute(
       sql`alter table ${departureNotes} add constraint outage check (false) not valid`,
     );
-    const pass = await drainNotificationRetries(db, { now: afterHold, scope: "held" });
+    const pass = await drainNotificationRetries(db, { now: afterHold });
     expect(pass.held).toEqual({ sent: 0, failed: 1 });
     expect(await queueRow(held.id)).toMatchObject({
       status: "failed",
@@ -170,7 +170,7 @@ describe("a held send is never dropped", () => {
 
   it("a sent row keeps no ids for the prune to wait on", async () => {
     const { db, held } = await hold();
-    await drainNotificationRetries(db, { now: afterHold, scope: "held" });
+    await drainNotificationRetries(db, { now: afterHold });
     expect(await queueRow(held.id)).toMatchObject({
       status: "sent",
       intent: null,

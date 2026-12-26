@@ -41,8 +41,8 @@ const failing: NotificationProvider = {
 
 afterEach(() => vi.unstubAllEnvs());
 
-/** A retry is due at the next daily tick, so a drain a day and an hour on reaches it. */
-const afterNextDailyTick = () => new Date(nowDate().getTime() + 25 * HOUR);
+/** A retry is due at the next shop tick, so a drain four hours on reaches it. */
+const afterNextTick = () => new Date(nowDate().getTime() + 4 * HOUR);
 
 /** One diver on a departure three days out, and the hold notice that would go to their seat. */
 async function heldSeat(db: AppDb, shop: { id: string; name: string; timezone: string }) {
@@ -152,7 +152,7 @@ describe("a failed conditions-hold notice", () => {
 
     const healthy = fakeEmail();
     const summary = await drainNotificationRetries(db, {
-      now: afterNextDailyTick(),
+      now: afterNextTick(),
       provider: healthy.provider,
     });
 
@@ -171,7 +171,7 @@ describe("a failed conditions-hold notice", () => {
     await sendNotification(db, seat.notification, failing);
 
     await drainNotificationRetries(db, {
-      now: afterNextDailyTick(),
+      now: afterNextTick(),
       provider: fakeEmail({ status: "failed", retryable: false, errorCode: "rejected" }).provider,
     });
 
@@ -208,7 +208,7 @@ describe("a failed conditions-hold notice", () => {
     const seat = await heldSeat(db, shop);
     await sendNotification(db, seat.notification, failing);
     await drainNotificationRetries(db, {
-      now: afterNextDailyTick(),
+      now: afterNextTick(),
       provider: fakeEmail().provider,
     });
     const [sentRow] = await holdRows(db, shop.id);
@@ -236,7 +236,7 @@ describe("a failed conditions-hold notice", () => {
     expect(cancelled.ok).toBe(true);
     const healthy = fakeEmail();
     await drainNotificationRetries(db, {
-      now: afterNextDailyTick(),
+      now: afterNextTick(),
       provider: healthy.provider,
     });
 
@@ -248,7 +248,7 @@ describe("a failed conditions-hold notice", () => {
 
   /**
    * Before the drain re-checked the trip, a hold queued on Friday evening was
-   * sent at the next daily tick even after the crew lifted it, moved the
+   * sent at the next tick even after the crew lifted it, moved the
    * departure, or the boat had sailed (dock-operator review). Each of these
    * ends the row without a send.
    */
@@ -261,7 +261,7 @@ describe("a failed conditions-hold notice", () => {
     await sendNotification(db, seat.notification, failing);
     await change(db, seat);
     const healthy = fakeEmail();
-    await drainNotificationRetries(db, { now: afterNextDailyTick(), provider: healthy.provider });
+    await drainNotificationRetries(db, { now: afterNextTick(), provider: healthy.provider });
     const [row] = await holdRows(db, shop.id);
     return { sent: healthy.sent.filter((sent) => sent.kind === "trip_conditions_hold"), row, seat };
   }
@@ -298,7 +298,7 @@ describe("a failed conditions-hold notice", () => {
     const { sent, row } = await drainedAfter(async (db, { trip }) => {
       // Moved under the drain's clock rather than the clock moved past it:
       // the departure left two hours before the retry comes due.
-      const startsAt = new Date(afterNextDailyTick().getTime() - 2 * HOUR);
+      const startsAt = new Date(afterNextTick().getTime() - 2 * HOUR);
       await db
         .update(tripsWithDeleted)
         .set({

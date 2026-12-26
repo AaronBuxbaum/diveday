@@ -173,7 +173,7 @@ describe("the shop's sender profile", () => {
       .where(eq(shops.id, shop.id));
     await drainNotificationRetries(db, {
       provider: capturingProvider(seen),
-      now: new Date(nowMs() + 60 * 60 * 1_000),
+      now: new Date(nowMs() + 3 * 60 * 60 * 1_000),
     });
 
     // The queued payload carried no sender, so the drain resolved one fresh.

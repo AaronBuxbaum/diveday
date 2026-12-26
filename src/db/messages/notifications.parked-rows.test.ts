@@ -2,17 +2,23 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { notificationSendQueue } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
+import { SHOP_TICK_INTERVAL_MS } from "@/lib/time/cron-schedule";
 import { fileScopedShopContext } from "@/test/db";
 import {
   drainNotificationRetries,
   sendNotification,
   UNREADABLE_RETRY_MAX_ATTEMPTS,
 } from "./notifications";
+import { RETRY_QUEUE_MAX_ATTEMPTS } from "./notifications/queue";
 import { failsRetryably, linkBearing } from "./notifications.test-support";
 
 const ctx = fileScopedShopContext();
 
 describe("what the retry queue is allowed to hold", () => {
+  it("tries a failed message for three days and an unreadable one for a fortnight", () => {
+    expect([RETRY_QUEUE_MAX_ATTEMPTS, UNREADABLE_RETRY_MAX_ATTEMPTS]).toEqual([24, 112]);
+  });
+
   it("parks a payload it cannot open instead of losing it quietly", async () => {
     const { db, shop } = ctx;
     await sendNotification(db, linkBearing(shop.id, "staff_invite"), failsRetryably);
@@ -47,7 +53,7 @@ describe("what the retry queue is allowed to hold", () => {
     expect(row?.errorCode).toBe("sealed_payload_unreadable");
     expect(row?.payloadSealed).toBe("v1.not.a.real.seal");
     expect(row?.recipientEmail).toBe("front-desk@example.invalid");
-    // Due again on the next daily pass, not permanently overdue: the row is
+    // Due again on the next pass, not permanently overdue: the row is
     // re-offered once a day, so two overlapping cron runs cannot spend two of
     // its attempts in one afternoon.
     expect(row?.nextAttemptAt?.getTime()).toBeGreaterThan(nowMs());
@@ -85,8 +91,8 @@ describe("what the retry queue is allowed to hold", () => {
           },
         },
         // The pass after the one that parked it: parking moves the row to the
-        // next daily tick, which is up to a day out.
-        now: new Date(nowMs() + 25 * 60 * 60_000),
+        // next shop tick, up to three hours out.
+        now: new Date(nowMs() + 4 * 60 * 60_000),
       }),
     ).resolves.toMatchObject({ sent: 1 });
 
@@ -127,16 +133,16 @@ describe("what the retry queue is allowed to hold", () => {
       .set({ nextAttemptAt: new Date(0), payloadSealed: "v1.not.a.real.seal" })
       .where(eq(notificationSendQueue.shopId, shop.id));
 
-    // Four days of a key nobody has put back yet — deliberately one more than
+    // A key nobody has put back yet, for one pass more than
     // `RETRY_QUEUE_MAX_ATTEMPTS`, because that is the whole point: if
-    // both bounds read `attempts`, by here the row's three provider retries
+    // both bounds read `attempts`, by here the row's provider retries
     // were spent by passes that never reached a provider at all, and the first
     // real failure below retired it on the spot.
-    const A_DAY = 25 * 60 * 60_000;
-    for (let pass = 0; pass < 4; pass += 1) {
+    const passes = RETRY_QUEUE_MAX_ATTEMPTS + 1;
+    for (let pass = 0; pass < passes; pass += 1) {
       await drainNotificationRetries(db, {
         provider: failsRetryably,
-        now: new Date(nowMs() + pass * A_DAY),
+        now: new Date(nowMs() + pass * SHOP_TICK_INTERVAL_MS),
       });
     }
     const [parked] = await db
@@ -145,8 +151,8 @@ describe("what the retry queue is allowed to hold", () => {
       .where(eq(notificationSendQueue.shopId, shop.id));
     expect(parked).toMatchObject({
       errorCode: "sealed_payload_unreadable",
-      recoveryAttempts: 4,
-      attempts: 4,
+      recoveryAttempts: passes,
+      attempts: passes,
     });
 
     // The key comes back, and the provider is having an ordinary bad day.
@@ -155,15 +161,13 @@ describe("what the retry queue is allowed to hold", () => {
       .set({ payloadSealed: sealed })
       .where(eq(notificationSendQueue.shopId, shop.id));
 
-    // Three passes that each reach the provider and are each turned away, and
-    // the row survives the first two of them — the same three a row that was
-    // never parked gets, counted from its first send rather than from its
-    // first claim.
-    for (const pass of [4, 5]) {
+    // The row still has the whole budget of a row that was never parked: every pass but the last
+    // reaches the provider, is turned away, and leaves it queued.
+    for (let pass = passes; pass < passes + RETRY_QUEUE_MAX_ATTEMPTS - 1; pass += 1) {
       await expect(
         drainNotificationRetries(db, {
           provider: failsRetryably,
-          now: new Date(nowMs() + pass * A_DAY),
+          now: new Date(nowMs() + pass * SHOP_TICK_INTERVAL_MS),
         }),
       ).resolves.toMatchObject({ queued: 1 });
     }
@@ -173,12 +177,11 @@ describe("what the retry queue is allowed to hold", () => {
       .where(eq(notificationSendQueue.shopId, shop.id));
     expect(retrying).toMatchObject({ status: "queued", errorCode: "temporary_failure" });
 
-    // And the budget is a budget: the third one retires it, so the separate
-    // counter buys a recovered row its three passes and not an endless supply.
+    // And the budget is a budget: the last one retires it.
     await expect(
       drainNotificationRetries(db, {
         provider: failsRetryably,
-        now: new Date(nowMs() + 6 * A_DAY),
+        now: new Date(nowMs() + (passes + RETRY_QUEUE_MAX_ATTEMPTS) * SHOP_TICK_INTERVAL_MS),
       }),
     ).resolves.toMatchObject({ failed: 1 });
     const [retired] = await db
@@ -280,7 +283,7 @@ describe("what the retry queue is allowed to hold", () => {
     await expect(
       drainNotificationRetries(db, {
         provider: failsRetryably,
-        now: new Date(nowMs() + 25 * 60 * 60_000),
+        now: new Date(nowMs() + 4 * 60 * 60_000),
       }),
     ).resolves.toMatchObject({ scanned: 0 });
   });

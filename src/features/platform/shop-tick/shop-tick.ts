@@ -32,7 +32,7 @@ export const SHOP_TICK_SCANS = [
   "minimum-seats",
   "trip-reminders",
   "checkout-recovery",
-  "held-sends",
+  "message-queue",
   "service-reminders",
   "recaps",
   "how-it-went",
@@ -61,9 +61,7 @@ const PASSES = {
   "trip-reminders": (db, now) => sendDueReminders(db, { now }),
   // ADR 20260726-abandoned-checkout-recovery.
   "checkout-recovery": (db, now) => sendDueCheckoutRecoveries(db, { now }),
-  // ADR 20260906-before-you-ask, decision 2: the held arm only; sealed retries stay on the daily drain.
-  "held-sends": async (db, now) =>
-    (await drainNotificationRetries(db, { now, scope: "held" })).held,
+  "message-queue": (db, now) => drainNotificationRetries(db, { now }),
   "service-reminders": (db, now) => sendDueServiceReminders(db, { now }),
   // Never before four hours.
   recaps: (db, now) => sendDueRecaps(db, { marineLifeNamesIn, now }),

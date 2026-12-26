@@ -195,8 +195,8 @@ describe("notification delivery status", () => {
       diverName: "Nora Quinn",
       shopName: shop.name,
       tripTitle: trip.title,
-      startsAt: new Date("2026-08-01T12:00:00.000Z"),
-      endsAt: new Date("2026-08-01T15:00:00.000Z"),
+      startsAt: trip.startsAt,
+      endsAt: trip.endsAt,
       timezone: shop.timezone,
     };
     let attempts = 0;
@@ -246,8 +246,8 @@ describe("notification delivery status", () => {
       diverName: "Nora Quinn",
       shopName: shop.name,
       tripTitle: trip.title,
-      startsAt: new Date("2026-08-01T12:00:00.000Z"),
-      endsAt: new Date("2026-08-01T15:00:00.000Z"),
+      startsAt: trip.startsAt,
+      endsAt: trip.endsAt,
       timezone: shop.timezone,
     };
     let attempts = 0;
@@ -511,12 +511,13 @@ describe("a courtesy message waiting in the retry queue", () => {
 
   it("still retries service mail to a person who opted out of courtesy email", async () => {
     const context = await seededBooking();
-    const { db, shop, booking } = context;
+    const { db, shop, trip, booking } = context;
     const { provider, sent } = flakyProvider();
     await queueThenOptOut(
       context,
       {
         ...SCHEDULE,
+        startsAt: trip.startsAt,
         kind: "booking_confirmation",
         bookingId: booking.bookingId,
         shopId: shop.id,
@@ -631,7 +632,7 @@ describe("what the retry queue is allowed to hold", () => {
           return { status: "sent", providerMessageId: "m1" };
         },
       },
-      now: new Date(nowMs() + 60 * 60_000),
+      now: new Date(nowMs() + 3 * 60 * 60_000),
     });
     const [drained] = await db
       .select()

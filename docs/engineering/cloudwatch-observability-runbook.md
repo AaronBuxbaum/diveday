@@ -91,8 +91,8 @@ Tuesday is how an alert channel gets muted.
 
 ### When a notification is given up
 
-A retryable send failure goes onto `notification_send_queue` and is retried once a day by the
-reminders cron for three days. No staff screen lists what the queue gives up — a password reset, a
+A retryable send failure goes onto `notification_send_queue` and is retried every three hours by
+the shop tick for three days. No staff screen lists what the queue gives up — a password reset, a
 staff invite or an email verification has no booking for the Today panel to hang it on, and a
 staffer could not act on it anyway (issue #1826). This alarm is the only place that loss is
 reported, through two codes in `src/db/messages/notifications/`. Neither carries an address or a payload:
@@ -100,8 +100,8 @@ the line names the shop, the notification `kind` where the payload could still b
 provider's error code.
 
 `notification.queue_payload_unreadable` means `SECRET_ENCRYPTION_KEY` is set but is not the key the
-queued rows were sealed under — a rotated or mis-set key. It fires on every daily pass, per row,
-with `recoveryAttemptsLeft`. Nothing is lost yet: each row is re-offered daily for a fortnight. Put
+queued rows were sealed under — a rotated or mis-set key. It fires on every shop tick, per row,
+with `recoveryAttemptsLeft`. Nothing is lost yet: each row is re-offered for a fortnight. Put
 the original key back and the next pass sends them. Its sibling `notification.queue_seal_unavailable`
 is the same fault with no usable key at all.
 

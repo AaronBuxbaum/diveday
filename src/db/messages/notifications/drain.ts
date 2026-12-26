@@ -10,6 +10,7 @@ import type {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { nextShopTickAtOrAfter } from "@/lib/time/cron-schedule";
 import { recordIndependentWaiverDelivery } from "./delivery";
 import {
   dispatchQueuedRetry,
@@ -20,6 +21,7 @@ import {
   courtesyRecipientOptedOut,
   dueNotificationRetries,
   type NotificationRetrySummary,
+  outsideShopDaytime,
   rearmLostFlySafePayload,
   requeueExpiredNotificationClaims,
   switchedOffSinceQueued,
@@ -49,12 +51,6 @@ export async function drainNotificationRetries(
     now?: Date;
     limit?: number;
     provider?: NotificationProvider;
-    /**
-     * `held` releases the held sends and stops there: the hourly tick's
-     * sweep for a closed tab (`/api/cron/trip-reminders`), which must not move
-     * the retries' daily cadence (OPS-6). Default `all`.
-     */
-    scope?: "all" | "held";
   } = {},
 ): Promise<NotificationRetrySummary> {
   const now = options.now ?? nowDate();
@@ -63,7 +59,6 @@ export async function drainNotificationRetries(
   // Imported at call time: the held executor sends through this module.
   const { drainHeldQueueRows } = await import("@/db/messages/held-sends");
   const held = await drainHeldQueueRows(db, now);
-  if (options.scope === "held") return { scanned: 0, sent: 0, queued: 0, failed: 0, held };
   // Resolved before anything is claimed, and a `null` ends the pass having
   // touched nothing.
   //
@@ -102,6 +97,20 @@ export async function drainNotificationRetries(
     if (outcome) summary[outcome] += 1;
   }
   return summary;
+}
+
+function bindingLost(claimed: ClaimedRetry, notification: Notification): boolean {
+  const payloadBookingId = queuedSeatId(notification);
+  if (payloadBookingId) {
+    return (
+      claimed.bookingId !== payloadBookingId ||
+      !claimed.recipientPersonId ||
+      !claimed.recipientTripId
+    );
+  }
+  const toPerson =
+    notification.kind === "waiver_request" || notification.kind === "guardian_release_copy";
+  return Boolean(claimed.bookingId) || (toPerson && !claimed.recipientPersonId);
 }
 
 type RetryOutcome = "sent" | "queued" | "failed";
@@ -188,7 +197,7 @@ async function drainRetry(
   // **While the bound still has passes left, it keeps its payload and its
   // handles, and that is the one write here that does.** The value is left in
   // place so a restored key can still drain it: `drainableStatus()` re-offers this exact
-  // code on the next daily pass, bounded by attempts, so putting the right
+  // code on the next pass, bounded by attempts, so putting the right
   // key back is the whole of the recovery. Keeping the handles is what keeps
   // the row findable meanwhile; erasure's own delete carries no status
   // filter, so it still reaches this one.
@@ -204,25 +213,15 @@ async function drainRetry(
   // promise refuses it here too (`security-reviewer`).
   //
   // `next_attempt_at` moves forward with the park. Left in the past the row
-  // would be due on every invocation rather than once a day, and two
-  // overlapping cron runs could burn two of the fourteen passes the bound
-  // above counts in wall-clock days.
+  // would be due on every invocation rather than once a tick, and two
+  // overlapping cron runs could burn two of the passes the bound
+  // above counts.
   const notification = openQueuedPayload(candidate.payloadSealed, key);
   if (!notification) {
     return (await parkUnreadableQueuedPayload(db, claimed)) ? "failed" : null;
   }
 
-  const payloadBookingId = queuedSeatId(notification);
-  if (
-    (payloadBookingId &&
-      (claimed.bookingId !== payloadBookingId ||
-        !claimed.recipientPersonId ||
-        !claimed.recipientTripId)) ||
-    (claimed.bookingId && !payloadBookingId) ||
-    (((notification.kind === "waiver_request" && !notification.bookingId) ||
-      notification.kind === "guardian_release_copy") &&
-      !claimed.recipientPersonId)
-  ) {
+  if (bindingLost(claimed, notification)) {
     // The row's binding no longer matches the person/trip that owned its
     // sealed content. Do not infer that identity from today's booking or
     // contact: a seat may have been repointed while this payload waited. No
@@ -279,6 +278,13 @@ async function drainRetry(
       },
     );
     return "failed";
+  }
+  if (await outsideShopDaytime(db, claimed.shopId, notification, now)) {
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "queued",
+      nextAttemptAt: nextShopTickAtOrAfter(nowDate()),
+    });
+    return settled ? "queued" : null;
   }
   const dispatch = await dispatchQueuedRetry(db, {
     claimed,
