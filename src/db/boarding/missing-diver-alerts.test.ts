@@ -29,7 +29,6 @@ import {
   crashedAlarmPass,
 } from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
 import {
-  MISSING_DIVER_ALERT_LOOKBACK_MS,
   MISSING_DIVER_LEASE_MS,
   MISSING_DIVER_OVERDUE_MS,
   sendMissingDiverAlerts,
@@ -424,15 +423,22 @@ describe("filing a report of a missing diver", () => {
     });
   });
 
-  it("leaves a report older than the look-back to a human", async () => {
+  it("tells the owners of a filed report nobody was told of, seven hours on, by email alone", async () => {
     const { db, target } = await draft(missing);
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
-    const later = new Date(nowDate().getTime() + MISSING_DIVER_ALERT_LOOKBACK_MS + 60_000);
+    const pushed = push.sent.length;
+    const later = new Date(nowDate().getTime() + 7 * 60 * 60 * 1000);
+    const failing = recorder("failed").provider;
+    expect(await sendMissingDiverAlerts(db, { now: later, provider: failing })).toMatchObject({
+      overdue: 1,
+    });
     const { sent, provider } = recorder();
     expect(await sendMissingDiverAlerts(db, { now: later, provider })).toMatchObject({
-      checked: 0,
+      alerted: 1,
+      overdue: 0,
     });
-    expect(sent).toHaveLength(0);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(push.sent).toHaveLength(pushed);
   });
 
   it("re-reads the owners at send time: a demoted owner hears nothing, the new owner does", async () => {

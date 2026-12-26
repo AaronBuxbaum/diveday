@@ -2,7 +2,7 @@ import { and, asc, countDistinct, eq, gte, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, tripsWithDeleted } from "@/db/schema";
 import {
-  liveBookingJoin,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -41,7 +41,7 @@ export async function getScheduleMonth(
       booked: countDistinct(bookings.id),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, input.now))
     .where(
       and(
         and(

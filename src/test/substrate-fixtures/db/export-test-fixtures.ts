@@ -74,6 +74,7 @@ export const EXPECTED_FILES = [
   "boat_snags.csv",
   "course_elearning_codes.csv",
   "departure_boat_safety_snapshots.csv",
+  "prior_gear_assignments.csv",
   "prior_visits.csv",
   "trip_credit_entries.csv",
   "course_session_progress.csv",

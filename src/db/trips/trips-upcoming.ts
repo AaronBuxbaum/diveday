@@ -29,8 +29,8 @@ import {
   boardCourseColumns,
   boardDiveSiteColumns,
   bookedDiversCount,
-  liveBookingJoin,
   type TripWithBookedCount,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -244,7 +244,7 @@ export async function pagedUpcomingTripsWithCounts(
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -317,7 +317,7 @@ export async function openPublicFunDives(
       booked: count(bookings.id),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, nowDate()))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -430,7 +430,7 @@ export async function offsetUpcomingTripsWithCounts(
       const matching = db
         .select({ id: tripsWithDeleted.id })
         .from(tripsWithDeleted)
-        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
         .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
         .groupBy(tripsWithDeleted.id)
         .having(having)
@@ -453,7 +453,7 @@ export async function offsetUpcomingTripsWithCounts(
         .from(tripsWithDeleted)
         .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
         .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
         .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
         .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
         .having(having)

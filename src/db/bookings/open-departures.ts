@@ -4,7 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, courses, trips } from "@/db/schema";
 import {
-  heldSeatCountsFor,
+  takenSeatCountsFor,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -87,7 +87,7 @@ export async function departuresOpenToDivers(
             notInArray(bookings.status, ["cancelled", "no_show"]),
           ),
         ),
-    () => heldSeatCountsFor(db, shopId, tripIds),
+    () => takenSeatCountsFor(db, shopId, tripIds, now),
     () => tripCourseCrewCountsFor(db, shopId, sessionIds),
     () => readCertificationEvidenceFor(db, shopId, asksForACard ? personIds : []),
   ]);

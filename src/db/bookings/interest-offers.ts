@@ -39,10 +39,10 @@ import {
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import {
-  heldSeatCounts,
-  seatHeld,
   seatNotCancelled,
+  seatTaken,
   sellableCapacity,
+  takenSeatCounts,
 } from "@/db/trips/trips-queries";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { offerMailClass } from "@/lib/bookings/interests";
@@ -747,8 +747,9 @@ export async function invitableSeats(
   db: AppDb,
   trip: typeof tripsWithDeleted.$inferSelect,
 ): Promise<number> {
-  const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
-  const held = await heldSeatCounts(db, trip.shopId, trip.id);
+  const now = nowDate();
+  const anonymousOfferCutoff = new Date(now.getTime() - 48 * HOUR_MS);
+  const held = await takenSeatCounts(db, trip.shopId, trip.id, now);
   let room = (await sellableCapacity(db, trip.id, trip)) - held.aboard;
   const diverLimit = diverSeatLimit(trip);
   if (diverLimit !== null) room = Math.min(room, diverLimit - held.divers);
@@ -757,7 +758,7 @@ export async function invitableSeats(
   if (ratioCap !== null) room = Math.min(room, ratioCap - held.divers);
   const [outstanding] = await db
     .select({
-      offered: unclaimedOfferSeats(db),
+      offered: unclaimedOfferSeats(db, now),
     })
     .from(interests)
     .where(
@@ -790,7 +791,7 @@ export async function invitableSeats(
                 and(
                   eq(bookings.tripId, trip.id),
                   eq(bookings.personId, interests.personId),
-                  seatHeld,
+                  seatTaken(now),
                 ),
               ),
           ),

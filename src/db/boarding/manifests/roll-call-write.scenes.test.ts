@@ -421,8 +421,7 @@ describe("what each roll call write does, for a diver and for crew", () => {
       == another shop: crew
       {"ok":false,"reason":"staff_not_found"}
       == a deleted trip: diver
-      {"ok":true,"eventId":"#1"}
-      {"who":"SEAT","by":"OWNER","at":"departure","said":"boarded","stands":"boarded","source":"live","day":0,"readiness":"ready","has":["meeting generation","seat generation","diver cards"]}
+      {"ok":false,"reason":"booking_unavailable"}
       == a deleted trip: crew
       {"ok":false,"reason":"trip_unavailable"}
       == a cancelled trip nobody counted: diver

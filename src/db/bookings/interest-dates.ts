@@ -27,7 +27,7 @@ import {
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
-  liveBookingJoin,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -45,6 +45,7 @@ import {
   calendarDateInTimezone,
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 
@@ -390,7 +391,7 @@ export async function listDeparturesOnDates(
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, nowDate()))
     .where(
       and(
         and(

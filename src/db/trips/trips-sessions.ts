@@ -8,7 +8,7 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import { notRehearsal } from "./trips-live";
 import {
-  liveBookingJoin,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -39,7 +39,7 @@ export async function listUpcomingSessionsForCourse(
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .leftJoin(
       diveSites,
       and(
@@ -149,7 +149,7 @@ async function nextSellableSessionByCourse(
   const rows = await db
     .select({ courseId: tripsWithDeleted.courseId, startsAt: tripsWithDeleted.startsAt })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -190,7 +190,7 @@ export async function upcomingSessionsByCourse(
       ),
     })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),

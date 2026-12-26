@@ -13,7 +13,7 @@ import { createBooking } from "./bookings";
 /**
  * **A booking's shop is its trip's shop, in the database**.
  *
- * `liveBookingJoin` joins a seat to its departure by `trip_id` alone, and about
+ * `takenSeatJoin` joins a seat to its departure by `trip_id` alone, and about
  * fifteen readers (the schedule, the week board, capacity counts) trust it to
  * stay inside one shop. No writer creates a mismatched row today — each books a
  * trip it loaded for the booking's own shop — so the key

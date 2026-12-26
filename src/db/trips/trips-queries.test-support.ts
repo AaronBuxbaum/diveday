@@ -8,8 +8,8 @@ import {
   boardCourseColumns,
   boardDiveSiteColumns,
   bookedDiversCount,
-  liveBookingJoin,
   type TripWithBookedCount,
+  takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -42,7 +42,7 @@ export async function upcomingTripsWithCounts(
     .from(tripsWithDeleted)
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
     .where(
       and(
         and(

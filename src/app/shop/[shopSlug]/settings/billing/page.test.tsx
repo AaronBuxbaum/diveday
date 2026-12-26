@@ -169,7 +169,6 @@ describe("the Billing page's plan (ADR 20261108-configured-pricing)", () => {
       shopId,
       pricingPlan: "percent_of_volume",
       pricingPlanSource: "assigned",
-      assignedPricingPlan: "percent_of_volume",
     });
   };
   /** The percent plan with a card on file, added before this month. */

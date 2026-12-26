@@ -20,6 +20,21 @@ the buddy builder still reach for every booking that is not cancelled, and
 must: a diver marked absent stays on the manifest, which is what the crew
 needs to see.
 
+**A group hold past its deadline is two answers.** `seatHeld` still says the
+person is on the departure, so rosters, manifests, reminders and money keep
+them until the sweep (`expireGroupHolds`) writes the cancel. `seatTaken` says
+the seat is back on sale from the deadline, and every screen that counts seats
+reads it, through `takenSeatJoin` or `takenSeatCounts`. It keeps the seat taken
+wherever the sweep would (`groupHoldKeepsSeat`, `./group-hold-lapse.ts`): the
+seat is settled, or its checkout is opening. It also keeps one the crew have
+marked, and everyone once the departure has started.
+
+A writer that seats somebody never trusts that read. It lapses the due holds
+under the departure's lock (`expireGroupHoldsOnTrip`) and then counts
+`heldSeatCounts`, so a payment landing late finds a cancelled seat, never a
+seat sold twice. The capacity and diver-limit edits, a change of participant
+type and the dock's own gates do not lapse holds, so they count `seatHeld`.
+
 **The counts that deliberately stay looser**, each counting a released seat
 as still held. None can oversell — every one of them counts *more* seats
 than `createBookingRecord` will — and each is conservative in the direction
@@ -45,7 +60,7 @@ seat's boat was full):
 **Every seat held on a departure, and the divers among them** — the two
 numbers the two limits are measured against (ADR 20261007-participant-types).
 
-`seatHeld`, the same predicate the schedule counts with, so a seat released
+`seatHeld`, which every sale counts after lapsing due holds, so a seat released
 at the counter is free under both limits at once. One query, one snapshot:
 reading the two counts separately would let a concurrent write land between
 them on a reader that is not holding the trip-row lock. Every seat-granting

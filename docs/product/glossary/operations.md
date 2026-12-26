@@ -390,7 +390,8 @@
   then netted per departure and sent as one email per person. A call-off, a reinstatement, or a change on a departure
   leaving within a day, goes at once. Anything else waits until their crew has been still for two
   minutes, on the shop tick. On then off before it settles is no news, and every row is settled
-  with an outcome, never in silence (ADR
+  with an outcome, never in silence. An email that did not go is tried again each tick until the
+  departure starts, unless it was refused for good (ADR
   [20261009-crew-hear-about-their-boats](../../architecture/decisions/20261009-crew-hear-about-their-boats.md)).
 - **Crew clash** — one person on two departures whose windows **overlap**. It is a time overlap and
   never a shared day: a divemaster on the 08:00 and the 14:00 is how a shop runs a Saturday, and

@@ -100,6 +100,7 @@ const ONE_TABLE_FILES = {
   "boat_snags.csv": "boatSnags",
   "course_elearning_codes.csv": "courseElearningCodes",
   "departure_boat_safety_snapshots.csv": "departureBoatSafetySnapshots",
+  "prior_gear_assignments.csv": "priorGearAssignments",
   "prior_visits.csv": "priorVisits",
   "course_session_progress.csv": "courseSessionProgress",
   "computer_import_batches.csv": "computerImportBatches",

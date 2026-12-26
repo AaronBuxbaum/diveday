@@ -31,7 +31,7 @@ import { lockTripRevisionNotificationFences } from "./trip-revision-notification
 import { replaceTripDives } from "./trips-create";
 import { setTripCrew } from "./trips-crew";
 import { getTripCrewAssignments, getTripCrewAssignmentsByTrip } from "./trips-crew-reads";
-import { liveBookingJoin } from "./trips-queries";
+import { seatHeld } from "./trips-queries";
 import { listOffCadenceSeriesTrips } from "./trips-series-reads";
 import { rollSeriesForward, type SeriesRollResult } from "./trips-series-roll";
 
@@ -363,7 +363,7 @@ async function lockFutureSiblings(
       )
       // The seats somebody is holding, as everywhere else: a no-show has
       // released theirs (`seatHeld`).
-      .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+      .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
       .where(and(isNull(tripsWithDeleted.deletedAt), isCandidate))
       .groupBy(tripsWithDeleted.id, boats.id)
       .orderBy(asc(tripsWithDeleted.id))
