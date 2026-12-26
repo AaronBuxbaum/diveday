@@ -26,8 +26,6 @@ describePostgres("the owed mark, second pass", () => {
       failed = true;
       expect(await fails(webhookDb, seat)).toEqual({ status: "reversed" });
     };
-    // Stripe's failure commits after the refund is recorded and before the mark is cleared,
-    // whether the clear is a bare update or a transaction.
     const button = new Proxy(pg.db, {
       get(target, key) {
         const value = Reflect.get(target, key, target);

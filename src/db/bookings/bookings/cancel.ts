@@ -230,12 +230,12 @@ async function listMoneyStillHeld(
   const payment = await getBookingPayment(tx, seat.shopId, seat.bookingId);
   if (!payment || !isCapturedPaymentStatus(payment.status)) return;
   const ofSeat = and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId));
-  const [row] = await tx
+  const rows = await tx
     .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(ofSeat);
-  if (!row) return;
+  const row = firstRow(rows, "the seat just canceled");
   const window = cancellationWindowOutcome(row.trip, seat.now);
   const held: Record<typeof window, OwedAfterCancelReason | null> = {
     refund: goesBackToCard(payment) ? "refund_failed" : "counter_payment",

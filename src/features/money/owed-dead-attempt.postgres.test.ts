@@ -8,7 +8,6 @@ import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { refundCancelledSeat, refundOwedCancellationByCard } from "./owed-cancellation-refunds";
 import { listed, paidSeat, provider } from "./owed-seat.postgres.test-support";
 
-/** The process is killed while Stripe is being asked: nothing after the call ever runs. */
 async function killedMidCall(
   db: AppDb,
   seat: { shopId: string; bookingId: string },
@@ -21,7 +20,6 @@ async function killedMidCall(
   });
   void press(checkout);
   await asked.promise;
-  // An hour passes; `started_at` is the database's own clock.
   const moved = await db
     .update(paymentOperationIntents)
     .set({ startedAt: new Date(nowMs() - HOUR_MS) })
@@ -54,7 +52,6 @@ describePostgres("an owed seat whose refund attempt died an hour ago", () => {
     expect(
       await refundOwedCancellationByCard(pg.db, { shopId, bookingId }, yes.checkout),
     ).toMatchObject({ status: "refunded" });
-    // The dead attempt's row is still `started`; the refunded seat must not come back.
     expect(await listed(pg.db, shopId)).toEqual([]);
   });
 

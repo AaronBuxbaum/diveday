@@ -18,7 +18,6 @@ import { removeBookingAction } from "./roster-seating-actions";
 const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;
 
-/** A $120 counter-paid seat on a boat leaving in 5 hours, past its 48-hour deadline. */
 async function lateSeat() {
   const { db, shop } = ctx;
   const [seat] = await db

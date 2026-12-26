@@ -8,7 +8,6 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { refundCancelledSeat, refundOwedCancellationByCard } from "./owed-cancellation-refunds";
 import { fails, listed, paidSeat, provider } from "./owed-seat.postgres.test-support";
 
-/** `db` whose first transaction for which `when` holds waits for `before`. */
 function hooked(db: AppDb, when: () => Promise<boolean>, before: () => Promise<void>) {
   let fired = false;
   const proxy = new Proxy(db, {

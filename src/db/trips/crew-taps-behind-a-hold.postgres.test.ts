@@ -44,7 +44,6 @@ async function boatLeavingSoon(db: AppDb) {
   };
 }
 
-/** While a confirm waits for its one seat, which of the crew's other taps get an answer within 3 seconds? */
 describePostgres("a confirm that waits for its seat, and the rest of the crew's taps", () => {
   const taps = {
     "we are underway": (db: AppDb, b: Boat) =>
@@ -92,7 +91,6 @@ describePostgres("a confirm that waits for its seat, and the rest of the crew's 
     let confirming: Promise<unknown> | undefined;
     let answer: unknown;
     await pg.connect().transaction(async (tx) => {
-      // What a message being sent to this diver does to their seat.
       await tx.execute(sql`select id from bookings where id = ${b.bookingId} for share`);
       confirming = confirmBookingIdentity(pg.connect(), b);
       confirming.catch(() => undefined);
@@ -102,7 +100,6 @@ describePostgres("a confirm that waits for its seat, and the rest of the crew's 
       answer = await Promise.race([tapped, late]);
     });
     expect(await confirming).toBe(true);
-    // Any answer will do, a refusal included: what fails is silence.
     expect(answer).not.toBe("still waiting");
     expect(String(answer)).not.toContain("threw");
   });

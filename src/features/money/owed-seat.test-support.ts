@@ -34,7 +34,6 @@ export function checkout(refund: RefundCheckoutResult): CheckoutProvider {
   };
 }
 
-/** One diver on a reef trip with a 48-hour window (or none), paid by card or at the counter, then canceled. */
 export async function cancelledSeat(
   { db, shop }: Pick<Awaited<ReturnType<typeof seededShopContext>>, "db" | "shop">,
   paidBy: "card" | "counter",

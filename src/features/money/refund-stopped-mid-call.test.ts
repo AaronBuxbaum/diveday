@@ -20,7 +20,6 @@ async function owed(shopId: string) {
   return listUnfinished(ctx.db, shopId, "owed_cancellation_refund");
 }
 
-/** The server stopped during the Stripe call of the first cancel, an hour ago; Stripe never made the refund. */
 async function stoppedMidRefund() {
   const seat = await cancelledSeat(ctx, "card");
   const { db, shopId, bookingId } = seat;
@@ -51,7 +50,6 @@ describe("a refund whose server stopped mid-call", () => {
 
   it("does not hide what a later cancel of the same seat owes", async () => {
     const { db, shopId, bookingId, insideWindow } = await stoppedMidRefund();
-    // The removal was a slip: the diver is put back, still paid, and cancels again in time.
     expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
     await selfCancelBooking(db, { shopId, bookingId, now: insideWindow });
     const outcome = await refundCancelledSeat(
