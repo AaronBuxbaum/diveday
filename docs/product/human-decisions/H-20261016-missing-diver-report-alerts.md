@@ -51,7 +51,7 @@ What the build took from the answer, each a one-line change if Aaron wants anoth
 
 - **The owners are texted too**, by H-20261220-text-owners-missing-diver: each owner with a textable phone gets the alarm by SMS once per report, and the all-clear by SMS if they were texted, not held by quiet hours. Email stays what "told" means. The shore contact is still not included: it has no consented phone.
 
-## Amendment 2026-12-26 (built on the recommended answer, Aaron asked)
+## Amendment 2026-12-26 (Aaron: "Yes, until told or found")
 
 - **The retry has no end of its own.** A report no owner has been told of is tried on every shop tick, and keeps the tick's health check failing, until one owner's email is sent, the diver is marked found, or the departure is called off or deleted. A raised or filed report cannot be deleted. This replaces the six-hour limit above, which stopped trying and turned the check healthy with nobody told.
 - **Once one owner is told**, the owners it missed are tried for six hours from the raise or the filing, as before. Nobody already emailed or texted hears it again.
