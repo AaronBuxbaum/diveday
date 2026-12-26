@@ -371,7 +371,7 @@ async function isFirstWordOfReceipt(tx: AppTransaction, input: SeatReceiptInput)
   return (
     input.provider === "stripe" &&
     !(await receiptReachedTheSeat(tx, input)) &&
-    !(await everWaitedForTheDesk(tx, input.shopId, input.receiptSource))
+    !(await everWaitedForTheDesk(tx, input, input.receiptSource))
   );
 }
 

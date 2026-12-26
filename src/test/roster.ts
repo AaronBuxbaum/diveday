@@ -26,6 +26,7 @@ export function aBooking(overrides: Partial<Booking> = {}): Booking {
     status: "booked",
     arrivalTrailAfterSeq: null,
     seatReopenedAt: null,
+    rebookedAt: null,
     turnedAwayReason: null,
     turnedAwayAt: null,
     runningLateAt: null,

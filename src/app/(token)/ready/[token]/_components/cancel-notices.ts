@@ -1,5 +1,15 @@
+import type { PaymentStatus } from "@/db/schema";
 import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import type { DiverMessageKey } from "@/i18n/messages";
+
+const CANCEL_NOTICE: Record<PaymentStatus, DiverMessageKey | null> = {
+  unpaid: null,
+  deposit_paid: "ready.refundManual",
+  paid: "ready.refundManual",
+  partly_refunded: "ready.refundManual",
+  waived: null,
+  refunded: "ready.refundIssued",
+};
 
 /**
  * What to tell a diver whose seat is gone about money they had already paid —
@@ -8,19 +18,14 @@ import type { DiverMessageKey } from "@/i18n/messages";
  * page to look, so a hand-edited URL can neither claim a refund that did not
  * happen nor hide one that did.
  *
- * This collapses several distinct non-refund outcomes (past the free-
- * cancellation window, no stated window, a failed/manual Stripe reversal) into
- * one honest "still paid, shop handles it" message, since none of those
- * specific reasons survive as durable state to verify against — only whether
- * the payment row currently reads `refunded` or still `paid`/`deposit_paid`
- * does.
+ * Several distinct outcomes (past the free-cancellation window, no stated
+ * window, a failed or part refund) read as one honest "the shop handles it"
+ * message, since only the payment row's status survives to verify against.
  */
 export function verifiedCancelNotice(
-  paymentStatus: string | null | undefined,
+  paymentStatus: PaymentStatus | null | undefined,
 ): DiverMessageKey | null {
-  if (paymentStatus === "refunded") return "ready.refundIssued";
-  if (paymentStatus === "paid" || paymentStatus === "deposit_paid") return "ready.refundManual";
-  return null;
+  return paymentStatus ? CANCEL_NOTICE[paymentStatus] : null;
 }
 
 /**

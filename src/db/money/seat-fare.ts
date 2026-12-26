@@ -1,4 +1,4 @@
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   checkoutHoldsMoneyForSeat,
@@ -22,6 +22,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatListPriceCents } from "@/lib/money/deposits";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
 
 const FARE_LINE_KINDS: SQL = sql.raw("('trip_fee', 'course_fee', 'e_learning_fee')");
 
@@ -36,7 +37,9 @@ export const fareInvoiceOpen =
 
 const fareLinesOfOrder = sql`(select coalesce(sum(${orderLineItems.quantity} * ${orderLineItems.unitAmountCents}), 0) from ${orderLineItems} where ${orderLineItems.shopId} = ${orders.shopId} and ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${FARE_OR_DEPOSIT_LINE_KINDS})`;
 
-const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${orders.refundedCents})) from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and not ${handedBackSince(sql`${orders.id}`)} and not exists (select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${orders.shopId} and ${paymentOperationIntents.orderId} = ${orders.id} and ${undrawnSettlementHold()}))`;
+const orderHoldsMoney = inArray(orders.status, orderStatusesHoldingMoney);
+
+const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${orders.refundedCents})) from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orderHoldsMoney} and not ${handedBackSince(sql`${orders.id}`)} and not exists (select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${orders.shopId} and ${paymentOperationIntents.orderId} = ${orders.id} and ${undrawnSettlementHold()}))`;
 
 const fareFromReceiptsCents = (landingSessionId?: string | null) => {
   const checkouts = fareTakenByCheckouts(landingSessionId);
@@ -56,13 +59,13 @@ export const paidTowardFareCents = sql`coalesce(${fareHeldCents}, ${bookingPayme
 
 const TOWARD_FARE_LINE_KINDS: SQL = sql.raw("('trip_fee', 'course_fee', 'deposit')");
 
-const invoiceHoldsMoney = sql`${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and ${orders.amountPaidCents} > 0`;
+const invoiceHoldsMoney = sql`${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orderHoldsMoney} and ${orders.amountPaidCents} > 0`;
 
 const hasLineTowardFare = sql`exists (select 1 from ${orderLineItems} where ${orderLineItems.shopId} = ${orders.shopId} and ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${TOWARD_FARE_LINE_KINDS} and ${orderLineItems.quantity} * ${orderLineItems.unitAmountCents} > 0)`;
 
 const extrasInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and not ${hasLineTowardFare})`;
 
-const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare})`;
+const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare} and not ${handedBackSince(sql`${orders.id}`)})`;
 
 const packageDiveCoversSeat = sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`;
 
@@ -98,6 +101,17 @@ export async function heldForExtrasAlone(
     )
     .where(and(eq(bookingPayments.shopId, shopId), eq(bookingPayments.bookingId, bookingId)));
   return seat?.extrasAlone ?? false;
+}
+
+export async function receiptsPayOnlyExtras(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [seat] = await db
+    .select({ receiptsHoldOnlyExtras })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  return seat?.receiptsHoldOnlyExtras ?? false;
 }
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "handHeldCents">;
