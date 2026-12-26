@@ -16,8 +16,9 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 - Isolation: a scan that throws is reported under its own `cron_scan` tag, logged as
   `cron_shop_tick.scan_failed` with its name and sanitized error class/code, and answered as `null`.
   Error messages and query parameters never enter that log line.
-- Whether the tick did its work (`shopTickIsHealthy`): every scan answered and no filed
-  missing-diver report is still untold.
+- Whether the tick did its work (`shopTickIsHealthy`): every scan answered and no
+  missing-diver report is still untold, however old: it stays unhealthy until an owner is told or
+  the diver is found.
 - The minimum-seats sweep's refund and mail loop (`sweepMinimumSeats`).
 
 ## Does not own

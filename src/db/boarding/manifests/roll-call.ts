@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { boardingCertificationSnapshot } from "@/db/boarding/boarding-certification-snapshot";
 import { refuseReviewConfirmation } from "@/db/boarding/offline-review-refusals";
 import { validateOfflineRollCallCapture } from "@/db/boarding/offline-roll-call-capture";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
 import { isTurnedAwaySeat, standingResultMeansSailed } from "@/lib/boarding/manifests";
@@ -127,6 +128,11 @@ async function lockSeatForMark(
           diverCapacity: tripsWithDeleted.diverCapacity,
           offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
           offlineAssignmentGeneration: bookings.offlineAssignmentGeneration,
+          takesMarks: sql`${scheduledOrCountingHeads(
+            tripsWithDeleted,
+            input.tripId,
+            source === "offline" ? occurredAt : null,
+          )} is true`.mapWith(asBoolean),
         })
         .from(bookings)
         .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
@@ -136,11 +142,6 @@ async function lockSeatForMark(
             eq(bookings.shopId, input.shopId),
             eq(bookings.tripId, input.tripId),
             seatNotCancelled,
-            scheduledOrCountingHeads(
-              tripsWithDeleted,
-              input.tripId,
-              source === "offline" ? occurredAt : null,
-            ),
           ),
         )
         .limit(1),
@@ -153,6 +154,7 @@ async function lockSeatForMark(
         stored.offlineAssignmentGeneration === booking.offlineAssignmentGeneration,
     );
     if (replayed) return replayed;
+    if (!booking.takesMarks) return { ok: false, reason: "booking_unavailable" };
     const capture = await validateOfflineRollCallCapture(tx, input, checkpoint, booking);
     if (!capture.ok) return { ok: false, reason: "review_required" };
     // Released seats have their own durable boarding-observation workflow. This

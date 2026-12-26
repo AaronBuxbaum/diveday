@@ -16,7 +16,12 @@ import {
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
-import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import {
+  inHandOrRefusedForGood,
+  notificationProviderForDb,
+  sendNotification,
+  sendUnderClaim,
+} from "@/db/messages/notifications";
 import { type TextDoors, textDoors, textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -86,12 +91,9 @@ export type FollowUpProviders = {
   whatsAppProviders?: Map<string, CourtesyProvider>;
 };
 
-type Delivered = {
-  status: Extract<CustomerGearNoticeStatusValue, NotificationDeliveryStatus>;
-  channel: CustomerGearNoticeChannelValue;
-};
-
-function noticeStatusOf(delivery: NotificationDelivery): Delivered["status"] {
+function noticeStatusOf(
+  delivery: NotificationDelivery,
+): Extract<CustomerGearNoticeStatusValue, NotificationDeliveryStatus> {
   return deliveryAsStored(delivery).status;
 }
 
@@ -519,7 +521,7 @@ async function deliverServiceNotice(
   db: AppDb,
   { row: { person, shop }, date, reach, locale, named, noticeId }: ServiceNotice,
   channels: ServiceChannels,
-): Promise<Delivered> {
+): Promise<{ delivery: NotificationDelivery; channel: CustomerGearNoticeChannelValue }> {
   if (reach.by === "email") {
     const token = await issuePersonCourtesyEmailUnsubscribeToken(db, {
       shopId: shop.id,
@@ -542,7 +544,7 @@ async function deliverServiceNotice(
       },
       channels.email,
     );
-    return { status: noticeStatusOf(delivery), channel: "email" };
+    return { delivery, channel: "email" };
   } else {
     const whatsAppProviders = await channels.whatsApp();
     const { channel, delivery } = await sendCourtesyMessage(
@@ -559,7 +561,7 @@ async function deliverServiceNotice(
       },
       { sms: channels.texts(db, shop.id), whatsapp: whatsAppProviders.get(shop.id) ?? null },
     );
-    return { status: noticeStatusOf(delivery), channel };
+    return { delivery, channel };
   }
 }
 
@@ -571,7 +573,7 @@ async function deliverServiceNotice(
  * Once per piece per clock per date, held by the database: the notice row is
  * claimed on that triple, which is unique, before any provider is called, so a
  * rerun, an overlapping pass or a crash between claim and send cannot repeat
- * one. A new date (the work was done and the clock moved) is a new reminder.
+ * one. A send that may yet go gives the claim back. A new date is a new reminder.
  *
  * Skipped, with nothing written so a later fix still gets a reminder through:
  * a piece whose reminders are off, a deleted piece or person, a piece that is
@@ -618,6 +620,7 @@ export async function sendDueServiceReminders(
     },
   };
 
+  let failure: unknown;
   for (const row of rows) {
     const { piece, person, shop } = row;
     const clock = shopClock(shop, now);
@@ -674,16 +677,32 @@ export async function sendDueServiceReminders(
         continue;
       }
 
-      const outcome = await deliverServiceNotice(
-        db,
-        { row, date, reach, locale, named, noticeId: claimed.id },
-        channels,
-      );
-      await settleNotice(db, claimed.id, outcome);
-      if (outcome.status === "sent") summary.sent += 1;
-      else summary.failed += 1;
+      const release = () =>
+        db.delete(customerGearNotices).where(eq(customerGearNotices.id, claimed.id));
+      try {
+        const status = await sendUnderClaim(
+          release,
+          async (noteDelivery) => {
+            const { delivery, channel } = await deliverServiceNotice(
+              db,
+              { row, date, reach, locale, named, noticeId: claimed.id },
+              channels,
+            );
+            noteDelivery(delivery);
+            const outcome = { status: noticeStatusOf(delivery), channel };
+            await settleNotice(db, claimed.id, outcome);
+            return outcome.status;
+          },
+          inHandOrRefusedForGood,
+        );
+        if (status === "sent") summary.sent += 1;
+        else summary.failed += 1;
+      } catch (error) {
+        failure ??= error;
+      }
     }
   }
+  if (failure !== undefined) throw failure;
   return summary;
 }
 

@@ -493,20 +493,20 @@ describe("a departure that moves (#2283)", () => {
   it("tells them at once when a departure leaving within the day is moved away from it", async () => {
     const { db, shop, owner, crew, trip } = await crewed(3);
     // Six hours before it was due to leave, it is moved a week out: the new
-    // time is not urgent, the time the crew knew is — so the move's own flush
-    // claims the news then and there instead of leaving it for the hour.
+    // time is not urgent, the time the crew knew is, so the move's own flush
+    // tries the news then and there. No provider is set up, so it stays pending.
     const now = new Date(trip.startsAt.getTime() - 6 * HOUR_MS);
     const nextWeek = new Date(trip.startsAt.getTime() + 7 * DAY_MS);
     expect(
       (await moveTrip(db, shop.id, trip.id, nextWeek, { actorPersonId: owner.id, now })).ok,
     ).toBe(true);
-    expect(await countPendingCrewNotices(db, shop.id, crew.id)).toBe(0);
     const [row] = await db
       .select()
       .from(crewNotices)
       .where(and(eq(crewNotices.personId, crew.id), eq(crewNotices.change, "time_moved")));
-    expect(row?.settledAt).toEqual(now);
+    expect(row?.outcome).toBe("failed");
     expect(row?.previousStartsAt).toEqual(trip.startsAt);
+    expect(await countPendingCrewNotices(db, shop.id, crew.id)).toBe(1);
   });
 
   it("tells the crew at once when a called-off departure goes back on", async () => {

@@ -85,6 +85,7 @@ export const EXPORT_PURPOSE_KEYS = {
   "computer_import_batches.csv": "settings.export.filePurposes.computer_import_batches",
   "computer_dives.csv": "settings.export.filePurposes.computer_dives",
   "computer_dive_profiles.csv": "settings.export.filePurposes.computer_dive_profiles",
+  "prior_gear_assignments.csv": "settings.export.filePurposes.prior_gear_assignments",
   "prior_visits.csv": "settings.export.filePurposes.prior_visits",
   "imported_payment_history.csv": "settings.export.filePurposes.imported_payment_history",
   "internal_notes.csv": "settings.export.filePurposes.internal_notes",

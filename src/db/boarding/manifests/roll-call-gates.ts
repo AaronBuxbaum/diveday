@@ -1,10 +1,11 @@
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { keepingSeatGeneration } from "@/db/boarding/offline-generation";
 import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { allOf } from "@/db/platform/conditions";
 import {
   activityEvents,
   bookings,
@@ -412,18 +413,21 @@ export async function pauseRecapOnMissingAfterDive(
  * An offline tap made before the cancel (`offlineOccurredAt` earlier than
  * `cancelled_at`) is taken too: the crew counted with no signal while the
  * departure was still on, and its sync must not lose that count (records
- * review 8). A live write, or an offline one made after the cancel, is not.
+ * review 8). A live write, one made after the cancel, or any on a deleted trip, is not.
  */
 export function scheduledOrCountingHeads(
   trip: TripRows,
   tripId: string,
   offlineOccurredAt: Date | null = null,
 ) {
-  return or(
-    eq(trip.status, "scheduled"),
-    offlineOccurredAt
-      ? sql`${trip.cancelledAt} > ${offlineOccurredAt.toISOString()}::timestamptz`
-      : undefined,
-    sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`,
+  return allOf(
+    isNull(trip.deletedAt),
+    or(
+      eq(trip.status, "scheduled"),
+      offlineOccurredAt
+        ? sql`${trip.cancelledAt} > ${offlineOccurredAt.toISOString()}::timestamptz`
+        : undefined,
+      sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`,
+    ),
   );
 }

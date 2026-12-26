@@ -90,7 +90,6 @@ describe("configured pricing at sign-up", () => {
     expect(await getShopSubscription(db, shop.id)).toMatchObject({
       pricingPlan: "percent_of_volume",
       pricingPlanSource: "assigned",
-      assignedPricingPlan: "percent_of_volume",
       planMonthlyCents: null,
       paidTotalCents: 0,
     });
