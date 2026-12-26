@@ -403,8 +403,10 @@ export function counterPaymentNotRecordedActivity(
 /**
  * Write one of {@link ShopActivityWrite}'s lines. Returns whether it was
  * written: an id that is not this shop's — or an actor who is not — writes
- * nothing, and the act it describes has already happened either way, so a
- * caller never fails the act over its line.
+ * nothing, and a failed line is logged (codes and ids only), never surfaced as a failed act.
+ *
+ * It goes in its own savepoint, so a refused insert rolls back only the line: on Postgres a
+ * failed statement otherwise poisons the whole transaction it was in.
  *
  * Every line naming a diver carries that diver's `booking_id`, which is the
  * handle `anonymizeDiver` redacts it by.
@@ -414,33 +416,7 @@ export async function recordShopActivity(
   input: { shopId: string; actorPersonId: string; write: ShopActivityWrite },
 ): Promise<boolean> {
   try {
-    return await writeShopActivity(db, input);
-  } catch (error) {
-    // The act already happened (a refund may have moved money): a failed
-    // line is logged, never surfaced as a failed act. Codes and ids only.
-    log("shop_activity.write_failed", "error", {
-      shopId: input.shopId,
-      code: input.write.code,
-      error: error instanceof Error ? error.name : "unknown",
-    });
-    return false;
-  }
-}
-
-/**
- * {@link recordShopActivity} from inside the transaction of the act it
- * describes: the line goes in its own savepoint, so a refused insert
- * rolls back only the line and never aborts the act. A plain try/catch is not
- * enough inside a transaction — on Postgres a failed statement poisons the
- * whole block until it is rolled back (the same reason `findOrCreatePerson`
- * inserts in a savepoint).
- */
-export async function recordShopActivityWithin(
-  tx: DbExecutor,
-  input: { shopId: string; actorPersonId: string; write: ShopActivityWrite },
-): Promise<boolean> {
-  try {
-    return await tx.transaction((savepoint) => writeShopActivity(savepoint, input));
+    return await db.transaction((savepoint) => writeShopActivity(savepoint, input));
   } catch (error) {
     log("shop_activity.write_failed", "error", {
       shopId: input.shopId,

@@ -16,12 +16,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  listShopActivityPeople,
-  pagedShopActivity,
-  recordShopActivity,
-  recordShopActivityWithin,
-} from "./shop-activity";
+import { listShopActivityPeople, pagedShopActivity, recordShopActivity } from "./shop-activity";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`): every test here writes rows and
@@ -199,7 +194,7 @@ describe("recordShopActivity", () => {
       await tx.update(shops).set({ name }).where(eq(shops.id, shop.id));
       // An actor who is no one: the line's insert is refused inside its own
       // savepoint, and the transaction around it must carry on.
-      const written = await recordShopActivityWithin(tx, {
+      const written = await recordShopActivity(tx, {
         shopId: shop.id,
         actorPersonId: "00000000-0000-4000-8000-000000000000",
         write: { code: "order_refunded", orderId: owner.id },

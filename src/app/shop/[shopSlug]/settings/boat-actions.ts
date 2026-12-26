@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   getShopById,
@@ -95,7 +95,7 @@ export const saveEmergencyReferenceAction = defineAction({
       const saved = await setShopEmergencyReference(tx, shopId, reference);
       if (shore.change === "unchanged") return saved;
       await setShopShoreAlertContact(tx, shopId, shore.value);
-      await recordShopActivityWithin(tx, {
+      await recordShopActivity(tx, {
         shopId,
         actorPersonId: personId,
         write: { code: `shore_alert_contact_${shore.change}` },

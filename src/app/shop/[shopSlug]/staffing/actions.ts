@@ -1,9 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import {
-  decideCrewAssignmentRequest,
   decideCrewAvailabilityBlock,
   deleteCrewAvailabilityBlock,
   recordCrewAvailabilityBlock,
@@ -11,7 +9,7 @@ import {
   tripRatioGapNeedsInstructor,
 } from "@/db/crew-and-boats/crew-requests";
 import { getShopById } from "@/db/shop-setup/shops";
-import { changeTripCrew, swapTripCrew } from "@/db/trips/trips";
+import { answerCrewRequest } from "@/features/crew-and-boats/crew-request-answer";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";
 import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
@@ -246,52 +244,19 @@ export const decideCrewRequestAction = defineAction({
       return land(path, reasonNotice("invalid"), { extra: at });
     }
     const db = ctx.db;
-    const outcome = await decideCrewAssignmentRequest(db, {
+    const outcome = await answerCrewRequest(db, {
       shopId: session.user.shopId,
       requestId,
       decision,
       decidedByPersonId: session.user.personId,
       canManageRoster: true,
+      coverPersonId: coverPersonId || null,
     });
-    if (!outcome.ok) {
-      return land(path, reasonNotice(outcome.reason), { extra: at });
-    }
-    if (decision === "declined") {
-      await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
+    if (!outcome.ok) return land(path, reasonNotice(outcome.reason), { extra: at });
+    if (outcome.answer === "declined") {
       return land(path, reasonNotice("request-declined"), { extra: at });
     }
-    const options = { actorPersonId: session.user.personId, requireScheduledShift: true };
-    const { tripId, personId } = outcome;
-    const swap = coverPersonId
-      ? await swapTripCrew(
-          db,
-          session.user.shopId,
-          { tripId, onPersonId: personId, offPersonId: coverPersonId },
-          options,
-        )
-      : null;
-    const assigned = swap
-      ? swap.ok
-      : await changeTripCrew(
-          db,
-          session.user.shopId,
-          tripId,
-          { operation: "assign", personId },
-          options,
-        );
-    if (!assigned) {
-      // The asker was approved and is still not aboard: they hear that, not the
-      // approval (ADR 20261009-crew-hear-about-their-boats).
-      await recordCrewNotices(db, [
-        {
-          shopId: session.user.shopId,
-          tripId: outcome.tripId,
-          personId: outcome.personId,
-          change: "request_refused",
-          actorPersonId: session.user.personId,
-        },
-      ]);
-      await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
+    if (outcome.answer === "not_assigned") {
       return land(path, reasonNotice("request-approved-not-assigned"), { extra: at });
     }
     // **An approval that changed nothing says so**. A real assignment can move a session's capacity
@@ -307,7 +272,7 @@ export const decideCrewRequestAction = defineAction({
       reasonNotice(
         stillNeedsInstructor
           ? "request-approved-ratio-open"
-          : swap?.ok && swap.tookPlace
+          : outcome.answer === "swapped"
             ? "request-swapped"
             : "request-approved",
       ),

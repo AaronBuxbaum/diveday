@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { recordShopActivity } from "@/db/day/shop-activity";
 import type { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { deleteTrip, moveTrip } from "@/db/trips/trips";
@@ -480,11 +479,6 @@ export const moveDepartureAction = defineAction({
     await trackEvent({ name: "schedule_builder_action", action: "move", outcome: "ok" }); // a second tap moved nothing: log and tell nobody
     if (outcome.previousStartsAt.getTime() === outcome.trip.startsAt.getTime())
       return land(`${back}?builder=moved`, undefined, { also: [back] });
-    await recordShopActivity(db, {
-      shopId: shop.id,
-      actorPersonId: session.user.personId,
-      write: { code: "departure_moved", tripId: parsed.data.tripId },
-    });
     // **Tell the divers**: every booked seat hears the new time after the eight-second hold every
     // staff send takes. Nothing is held for a departure with nobody on it.
     const notice = await holdRescheduleNotice(db, {
@@ -561,7 +555,9 @@ export const removeDepartureAction = defineAction({
       return land(`${back}?builder=invalid`);
     }
 
-    const outcome = await deleteTrip(db, shop.id, tripId.data.tripId);
+    const outcome = await deleteTrip(db, shop.id, tripId.data.tripId, {
+      actorPersonId: session.user.personId,
+    });
     if (!outcome.ok) {
       await trackEvent({
         name: "schedule_builder_action",
@@ -571,11 +567,6 @@ export const removeDepartureAction = defineAction({
       return land(`${back}?builder=${outcome.reason.replace(/_/g, "-")}`);
     }
     await trackEvent({ name: "schedule_builder_action", action: "remove", outcome: "ok" });
-    await recordShopActivity(db, {
-      shopId: shop.id,
-      actorPersonId: session.user.personId,
-      write: { code: "departure_deleted", tripId: tripId.data.tripId },
-    });
     return land(`${back}?builder=removed`, undefined, { also: [back] });
   },
 });
