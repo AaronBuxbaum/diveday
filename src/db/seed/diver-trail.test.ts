@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { pagedDiverActivity } from "@/db/platform/operations";
-import { bookings, peopleWithRemoved } from "@/db/schema";
+import { activityEvents, bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { isActivityCode } from "@/lib/records/activity";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -31,12 +31,7 @@ describe("seeded diver trail", () => {
     const priya = await diverId(db, shop.id);
 
     const page = await pagedDiverActivity(db, shop.id, priya);
-    expect(page.rows.map((row) => row.code)).toEqual([
-      "waiver_link_copied",
-      "waiver_counter_code_shown",
-      "waiver_link_copied",
-      "record_exported",
-    ]);
+    expect(page.rows.map((row) => row.code)).toEqual(Array(4).fill("waiver_link_copied"));
     for (const row of page.rows) {
       // Every line names the staffer who did the work and the diver it was
       // about — the shape `recordTripActivity` writes, so the trail reads the
@@ -48,6 +43,19 @@ describe("seeded diver trail", () => {
       // opens the demo before the boat leaves.
       expect(row.occurredAt.getTime()).toBeLessThan(nowMs());
     }
+  });
+
+  it.each([false, true])("copies no link after a diver signed (history: %s)", async (history) => {
+    const { db, shop } = await seededShopContext({ history });
+    const copies = await db
+      .select({ copied: activityEvents.occurredAt, signed: waiverRecords.signedAt })
+      .from(activityEvents)
+      .leftJoin(waiverRecords, eq(waiverRecords.personId, activityEvents.subjectPersonId))
+      .where(
+        and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "waiver_link_copied")),
+      );
+    expect(copies.some((row) => row.signed !== null)).toBe(true);
+    expect(copies.filter((row) => row.signed !== null && row.copied >= row.signed)).toEqual([]);
   });
 
   it("annotates without moving a single diver's readiness", async () => {

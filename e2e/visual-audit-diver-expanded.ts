@@ -3,7 +3,7 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { openIfClosed } from "./dom-helpers";
 import { signedInAsOwner, test } from "./fixtures";
-import { openCantFillASize, openDiverFileGroup } from "./helpers";
+import { fillDiverActivityPage, openCantFillASize, openDiverFileGroup } from "./helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 
 const diver = diverTranslator("en-US");
@@ -24,6 +24,7 @@ export function registerDiverExpandedAuditCaptures(capture: AuditCapture) {
 
     test("the diver's activity opens its real trail and pager", async ({ page }) => {
       await openRecord(page);
+      await fillDiverActivityPage(page);
       const activity = await openDiverFileGroup(page, copy("divers.activity.heading"));
       await activity.getByRole("listitem").first().waitFor();
       await activity.getByRole("link", { name: "Next", exact: true }).waitFor();
@@ -32,6 +33,7 @@ export function registerDiverExpandedAuditCaptures(capture: AuditCapture) {
 
     test("the diver's second activity page keeps its trail open", async ({ page }) => {
       await openRecord(page);
+      await fillDiverActivityPage(page);
       const activity = await openDiverFileGroup(page, copy("divers.activity.heading"));
       await activity.getByRole("link", { name: "Next", exact: true }).click();
       await page.waitForURL(/activity=2/);

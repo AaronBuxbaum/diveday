@@ -5,7 +5,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { manifestRow, openManifestPerson, personPanel } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { daysFromNow, e2eNow, openDiverFileGroup } from "./helpers";
+import { daysFromNow, e2eNow, fillDiverActivityPage, openDiverFileGroup } from "./helpers";
 import { guestAction, guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   createTrip,
@@ -503,10 +503,7 @@ test("a diver's record carries the shop's activity about them, paged", async ({ 
   await page.goto(`/shop/${SHOP}/divers?q=Priya`);
   await page.getByRole("link", { name: "Priya Sharma", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Priya Sharma" })).toBeVisible();
-  for (let copy = 0; copy < PAGE_SIZE.section; copy += 1) {
-    expect((await page.request.get(`${page.url()}/export`)).ok()).toBe(true);
-  }
-  await page.reload();
+  await fillDiverActivityPage(page);
 
   // Folded, a native `<details>`: reference a staffer scrolls to.
   const activity = page

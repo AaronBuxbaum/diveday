@@ -509,6 +509,10 @@ describe("a diver's own activity trail", () => {
         (row) => row.code === "note_added" && row.params.actor === actor.person.fullName,
       ),
     ).toBe(true);
+
+    const seated = await pagedDiverActivity(db, shop.id, rosterEntry.person.id);
+    const line = seated.rows.find((row) => row.bookingId === rosterEntry.booking.id);
+    expect(line).toMatchObject({ code: "note_added", subjectPersonId: null });
   });
 
   it("never reaches another shop's trail through the same person id", async () => {
