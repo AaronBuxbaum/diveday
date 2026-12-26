@@ -66,10 +66,12 @@ export const saveDockDayAction = defineAction({
     const desk = deskPayment.safeParse(form.deskPayment ?? "");
     if (!desk.success) return land(page, "desk-payment-invalid");
 
-    await setShopDockDayRhythm(db, shopId, rhythm);
-    await setShopCrewLead(db, shopId, crewLead.minutes);
-    await setShopMinTurnaround(db, shopId, turnaround);
-    await setShopDeskPayment(db, shopId, desk.data || null);
+    await db.transaction(async (tx) => {
+      await setShopDockDayRhythm(tx, shopId, rhythm);
+      await setShopCrewLead(tx, shopId, crewLead.minutes);
+      await setShopMinTurnaround(tx, shopId, turnaround);
+      await setShopDeskPayment(tx, shopId, desk.data || null);
+    });
     return land(page, "dock-day-saved");
   },
 });

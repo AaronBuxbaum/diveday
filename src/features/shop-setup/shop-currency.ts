@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { asBoolean } from "@/db/platform/sql-values";
 import { shops } from "@/db/schema";
 import type { ShopCurrency } from "@/lib/money/money";
@@ -23,7 +23,7 @@ const shopHoldsMoney = (shopId: string) =>
  * says out loud.
  */
 export async function setShopCurrency(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   currency: ShopCurrency,
 ): Promise<ShopCurrencyChange> {

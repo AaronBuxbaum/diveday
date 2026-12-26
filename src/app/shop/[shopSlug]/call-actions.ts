@@ -93,32 +93,34 @@ export const tookACallAction = defineAction({
       return refuse(ctx, "call-waitlist-off", "date-request");
     }
 
-    // The call was taken: whatever half-typed copy of it was being kept is finished with.
-    await discardFormDraft(db, shop.id, session.user.personId, "took_a_call");
-
     const { fullName, email, phone, tripId, interest, preferredDate, divers, message } =
       parsed.data;
 
     if (outcome === "date-request") {
-      await askForDate(db, {
-        shopId: shop.id,
-        // Always an interest, never a course: the desk is writing down what somebody said on the
-        // phone, and picking a course row for them would be the staffer's guess recorded as the
-        // caller's words.
-        interest,
-        name: fullName,
-        email,
-        phone,
-        preferredDate,
-        partySize: divers,
-        message,
-        // The staffer who took the call; a diver's own form leaves this null.
-        createdByPersonId: session.user.personId,
+      // The request and the half-typed copy it replaces: one goes only when the other is down.
+      await db.transaction(async (tx) => {
+        await askForDate(tx, {
+          shopId: shop.id,
+          // Always an interest, never a course: the desk is writing down what somebody said on the
+          // phone, and picking a course row for them would be the staffer's guess recorded as the
+          // caller's words.
+          interest,
+          name: fullName,
+          email,
+          phone,
+          preferredDate,
+          partySize: divers,
+          message,
+          // The staffer who took the call; a diver's own form leaves this null.
+          createdByPersonId: session.user.personId,
+        });
+        await discardFormDraft(tx, shop.id, session.user.personId, "took_a_call");
       });
       return land(ctx.path("requests"), "call-logged");
     }
 
     // The wait list hands off to the trip page's own writer, which redirects.
+    await discardFormDraft(db, shop.id, session.user.personId, "took_a_call");
     const handoff = new FormData();
     handoff.set("fullName", fullName);
     if (email) handoff.set("email", email);

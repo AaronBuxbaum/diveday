@@ -120,24 +120,24 @@ export const saveUnitsAction = defineAction({
       }
       currency = submittedCurrency;
     }
-    if (currency !== null && (await setShopCurrency(db, shopId, currency)) === "money-exists") {
-      return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
-    }
-
     // One transaction: the unit and the prose it carries land together or not at all, so a failed
     // conversion leaves the shop on its old unit and a retry still has a switch to make.
     const sites = await db.transaction(async (tx) => {
+      if (currency !== null && (await setShopCurrency(tx, shopId, currency)) === "money-exists") {
+        return null;
+      }
       const before = await lockShopDepthUnit(tx, shopId);
       await setShopDepthUnit(tx, shopId, depthUnit.data);
       const from = before ?? depthUnit.data;
       const result = await convertImportedSiteProseToUnit(tx, shopId, from, depthUnit.data);
+      await setShopTemperatureUnit(tx, shopId, temperatureUnit.data);
+      // Saving this form *is* the confirmation the setup checklist asks for, even
+      // when nothing changed — the step is "look at these", and a shop that opened
+      // the row and agreed with the derived values has looked.
+      await markShopUnitsConfirmed(tx, shopId);
       return { ...result, from };
     });
-    await setShopTemperatureUnit(db, shopId, temperatureUnit.data);
-    // Saving this form *is* the confirmation the setup checklist asks for, even
-    // when nothing changed — the step is "look at these", and a shop that opened
-    // the row and agreed with the derived values has looked.
-    await markShopUnitsConfirmed(db, shopId);
+    if (!sites) return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
     if (sites.leftAlone > 0) {
       return land(settings, "units-saved-sites-left", {
         extra: {

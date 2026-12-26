@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   courseFormRequirements,
@@ -114,7 +114,7 @@ export async function courseFormListRefusal(
  * (`canPerson(…, "manageWaiverTemplates")`); asking more stays open.
  */
 export async function setCourseFormRequirements(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     courseId: string;
