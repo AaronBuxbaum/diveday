@@ -471,6 +471,8 @@ async function readGearRows(tx: AppTransaction, scope: ShopExportScope) {
 
   const gearReservationRows = await readScoped(tx, "gearReservations", scope);
 
+  const priorGearAssignmentRows = await readScoped(tx, "priorGearAssignments", scope);
+
   // The bench (ADR 20261008-gear-work-orders): a diver's own pieces, the
   // tickets about them, and what each ticket cost.
   const customerGearItemRows = await readScoped(tx, "customerGearItems", scope);
@@ -490,6 +492,7 @@ async function readGearRows(tx: AppTransaction, scope: ShopExportScope) {
     gearItemLabel,
     gearServiceEventRows,
     gearReservationRows,
+    priorGearAssignmentRows,
     customerGearItemRows,
     workOrderRows,
     workOrderItemRows,

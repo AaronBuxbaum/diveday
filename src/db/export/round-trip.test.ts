@@ -91,6 +91,7 @@ const NOT_READ_BACK: Record<string, string> = {
   "internal_notes.csv": PER_PERSON,
   "gear_items.csv": GEAR,
   "gear_service_events.csv": GEAR,
+  "prior_gear_assignments.csv": PER_PERSON,
   "trips.csv": SCHEDULE,
   "trip_series.csv": SCHEDULE,
   "trip_series_crew.csv": SCHEDULE,
