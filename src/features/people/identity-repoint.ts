@@ -3,7 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
+import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { flySafeCorrectionLease, leaseCleared } from "@/db/platform/lease";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
@@ -361,6 +361,10 @@ async function repointInTransaction(
 ): Promise<RepointOutcome> {
   const now = nowDate();
   await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
+  await holdDeparturesOfSeats(tx, {
+    shopId: input.shopId,
+    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
+  });
   // Only a seat on a departure still to come (security review Y4): one that
   // is deleted, cancelled or back has nobody left to re-point.
   const [booking] = await tx

@@ -378,6 +378,7 @@ type OtherTripActivityEntry =
       code:
         | "blowout_called"
         | "series_cancelled"
+        | "series_date_dropped"
         | "booking_link_requested"
         | "seat_claimed"
         // A held seat's own cancel names nobody but "the diver on

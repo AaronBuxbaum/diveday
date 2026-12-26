@@ -358,16 +358,18 @@ export async function sendDepartureNote(
   );
   delivered += texted.filter(Boolean).length;
 
-  await db.transaction(async (tx) => {
-    await tx.update(departureNotes).set({ delivered }).where(eq(departureNotes.id, note.id));
-    if (!input.actorPersonId) return;
-    await recordTripActivity(tx, {
-      shopId: shop.id,
-      tripId: trip.id,
-      actorPersonId: input.actorPersonId,
-      entry: { code: "departure_note_sent" },
-    });
-  });
+  await db.update(departureNotes).set({ delivered }).where(eq(departureNotes.id, note.id));
+  const { actorPersonId } = input;
+  if (actorPersonId) {
+    await db.transaction((tx) =>
+      recordTripActivity(tx, {
+        shopId: shop.id,
+        tripId: trip.id,
+        actorPersonId,
+        entry: { code: "departure_note_sent" },
+      }),
+    );
+  }
   return { ok: true, noteId: note.id, recipients: seats.length, delivered };
 }
 

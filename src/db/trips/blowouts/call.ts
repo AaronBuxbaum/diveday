@@ -86,6 +86,8 @@ export type CallBlowoutOutcome =
       reason: "not_found" | "trip_departed" | "failed" | "invalid_alternatives";
     };
 
+type CallOffTrailCode = "blowout_called" | "series_cancelled" | "series_date_dropped";
+
 export type CallBlowoutInput = {
   shopId: string;
   tripId: string;
@@ -99,6 +101,7 @@ export type CallBlowoutInput = {
    * cancelled keeps the cause the call was made with.
    */
   cause?: BlowoutCause;
+  trailCode?: CallOffTrailCode;
   /** Whether the refunds go back now or wait for a refund holder. Release unless said. */
   preferredAlternativeTripIds?: readonly string[];
   refunds?: BlowoutRefundMode;
@@ -278,7 +281,7 @@ async function setUpTripBlowout(
         shopId: input.shopId,
         tripId: input.tripId,
         actorPersonId: input.calledByPersonId,
-        entry: { code: cause === "run_ended" ? "series_cancelled" : "blowout_called" },
+        entry: { code: input.trailCode ?? "blowout_called" },
       });
     }
 

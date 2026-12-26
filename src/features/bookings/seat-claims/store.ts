@@ -7,8 +7,8 @@ import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-life
 import { staleClaimSeat } from "@/db/bookings/booking-capability-stale";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { depositBalancesFor } from "@/db/money/checkouts";
 import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
@@ -253,7 +253,10 @@ async function holdsCourseCard(
  * - Revoke every capability on the booking: claims are one-shot, and older links must not reach the claimant's data.
  * Identity follows the public booking form (H-20260724-one-person-per-email): another name on a known address gets its own record with no address, so typing an email never inherits verified evidence.
  */
-async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<ClaimSeatResult> {
+async function claimSeatRecord(
+  tx: AppTransaction,
+  input: ClaimSeatInput,
+): Promise<ClaimSeatResult> {
   const now = input.now ?? nowDate();
   const capability = await verifyBookingCapability(tx, {
     token: input.token,
@@ -262,6 +265,10 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   });
   if (!capability) return { ok: false, reason: "invalid" };
 
+  await holdDeparturesOfSeats(tx, {
+    shopId: capability.shopId,
+    bookingIds: [capability.bookingId],
+  });
   // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses.
   const [booking] = await lockSeatRows(
     tx

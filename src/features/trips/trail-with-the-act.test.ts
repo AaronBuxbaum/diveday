@@ -8,11 +8,14 @@ import {
 } from "@/db/bookings/bookings";
 import { activityEvents, bookings, tripAssignments, trips } from "@/db/schema/index";
 import { callDayBlowout, callTripBlowout } from "@/db/trips/blowouts";
+import { listDepartureNotes, sendDepartureNote } from "@/db/trips/departure-notes";
 import {
   cancelFutureSeriesTrips,
+  cancelOffCadenceSeriesTrips,
   changeTripCrewOutcome,
   createTrip,
   createTripSeries,
+  editSeriesCadence,
   listStaff,
   moveTripCrewMember,
 } from "@/db/trips/trips";
@@ -20,7 +23,7 @@ import { swapTripCrew } from "@/db/trips/trips-crew-swap";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { mustExist } from "@/lib/platform/must-exist";
-import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
+import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
@@ -212,6 +215,55 @@ describe("a departure's trail line and the act it tells of", () => {
     });
     expect(run.trips.length).toBeGreaterThan(0);
     for (const date of run.trips) expect(await linesOf(date.id)).toEqual(["series_cancelled"]);
+  });
+
+  it("says a dropped weekday is only that date, not the whole run", async () => {
+    const series = await createTripSeries(ctx.db, {
+      shopId,
+      title: "Daily reef",
+      capacity: 8,
+      plannedDives: 2,
+      frequency: "weekly",
+      intervalWeeks: 1,
+      weekdays: EVERY_WEEKDAY,
+      anchorDate: "2030-09-14",
+      endsOn: "2030-09-20",
+      timeZone: ctx.shop.timezone,
+      template: { startsAt: at(12), endsAt: at(15) },
+    });
+    const { id: seriesId } = mustExist(series, "the run just added").series;
+    await editSeriesCadence(ctx.db, shopId, seriesId, {
+      intervalWeeks: 1,
+      weekdays: weekdaySetFrom([0, 1, 3, 4, 5, 6]),
+      endsOn: "2030-09-20",
+    });
+    const off = await cancelOffCadenceSeriesTrips(ctx.db, {
+      shopId,
+      seriesId,
+      calledByPersonId: actorPersonId,
+      provider: fakeEmail().provider,
+    });
+    expect(off.cancelled).toBe(1);
+    expect(await linesOf(mustExist(off.tripIds[0], "the dropped date"))).toEqual([
+      "series_date_dropped",
+    ]);
+  });
+
+  it("remembers whom a note reached when its line cannot be written", async () => {
+    const trip = await boat();
+    const ada = { fullName: "Ada Storm", email: "ada.storm@example.com" };
+    await createBooking(ctx.db, { actor: "staff", shopId, tripId: trip, ...ada });
+    await refuseLines();
+    const { provider, sent } = fakeEmail();
+    await expect(
+      sendDepartureNote(
+        ctx.db,
+        { shopId, tripId: trip, body: "Meet at the fuel dock", actorPersonId },
+        { emailProvider: provider },
+      ),
+    ).rejects.toThrow();
+    expect(sent).toHaveLength(1);
+    expect(await listDepartureNotes(ctx.db, shopId, trip)).toMatchObject([{ delivered: 1 }]);
   });
 
   it("seats nobody when the line cannot be written", async () => {

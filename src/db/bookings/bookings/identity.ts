@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
+import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
@@ -57,6 +57,7 @@ export async function confirmBookingIdentity(
   notices: SendRescheduleNoticesOptions = {},
 ): Promise<boolean | "contact_differs"> {
   const booking = await db.transaction(async (tx) => {
+    await holdDeparturesOfSeats(tx, { shopId: input.shopId, bookingIds: [input.bookingId] });
     // The held seat's contact is never dropped silently (dive-domain review H3).
     const [held] = await lockSeatRows(
       tx
@@ -495,6 +496,10 @@ async function splitHeldSeat(
 ): Promise<Split> {
   const { fullName, dateOfBirth, email } = typed;
   const now = nowDate();
+  await holdDeparturesOfSeats(tx, {
+    shopId: input.shopId,
+    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
+  });
   const booking = await lockHeldSeat(tx, input);
   if (!booking) return { refused: "not_held" };
   // Only a seat on a departure still to come (security review Y4).
