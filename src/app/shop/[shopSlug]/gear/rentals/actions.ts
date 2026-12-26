@@ -295,7 +295,7 @@ const cardSeenSchema = z.object({
   personId: z.uuid(),
   from: dateSchema,
   until: dateSchema,
-  card: z.union([
+  certification: z.union([
     z.literal("specialty:drysuit").transform(() => ({ card: "drysuit" as const })),
     z
       .string()
@@ -327,7 +327,7 @@ export const recordCounterRentalCardAction = defineAction({
         : counterRentalFormPath(slug);
       return land(back, "card-invalid");
     }
-    const { personId, from, until, card, agency, identifier } = parsed.data;
+    const { personId, from, until, certification, agency, identifier } = parsed.data;
     const form = counterRentalFormPath(slug, { personId, from, until });
     const outcome = await recordCounterRentalCardSighting(ctx.db, {
       shopId: session.user.shopId,
@@ -335,7 +335,7 @@ export const recordCounterRentalCardAction = defineAction({
       seenByPersonId: session.user.personId,
       agency,
       identifier,
-      sighting: card,
+      sighting: certification,
     });
     return land(
       form,

@@ -547,6 +547,11 @@
       "notSaved": "Aún no está en este teléfono"
     }
   },
+  "pullToRefresh": {
+    "pulling": "Desliza hacia abajo para sincronizar…",
+    "release": "Suelta para sincronizar",
+    "refreshing": "Sincronizando…"
+  },
   "haptics": {
     "toggleLabel": "Vibrar en cada toque"
   },

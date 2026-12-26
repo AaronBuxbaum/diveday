@@ -76,7 +76,7 @@ export function registerDiverExpandedAuditCaptures(capture: AuditCapture) {
       const add = page.locator("#card-add");
       await openIfClosed(add);
       await add.locator('select[name="agency"]').selectOption("padi");
-      await add.locator('select[name="card"]').selectOption("level:advanced_open_water");
+      await add.locator('select[name="certification"]').selectOption("level:advanced_open_water");
       await add
         .getByLabel(copy("divers.certifications.cardNumber"), { exact: true })
         .fill("DEMO-AOW-4471");

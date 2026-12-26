@@ -643,3 +643,23 @@ it("marks the crew member who asked to be covered, and nobody else", () => {
   const warning = screen.getByText(t("trips.crew.coverWarning"));
   expect(warning.closest("li")).toHaveTextContent("Ana Cruz");
 });
+
+it("says beside the person that the email about this trip never went out", () => {
+  renderStaff(
+    <CrewSection
+      tripId="trip"
+      shopSlug="blue-mantis"
+      staff={[staffMember("untold", "Ana Cruz"), staffMember("told", "Sal Moretti")]}
+      crewIds={["untold", "told"]}
+      crewRoles={{}}
+      onShiftIds={null}
+      emailFailedPersonIds={["untold"]}
+      crewGapCode="none"
+      updateCrewAction={vi.fn(async () => ({ ok: true }))}
+      crewSchedule
+      notes={NO_NOTES}
+    />,
+  );
+  const warning = screen.getByText(t("trips.crew.emailFailed"));
+  expect(warning.closest("li")).toHaveTextContent("Ana Cruz");
+});

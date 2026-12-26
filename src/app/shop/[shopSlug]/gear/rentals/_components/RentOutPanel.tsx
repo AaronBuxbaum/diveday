@@ -167,6 +167,10 @@ async function RentOutPanel({
       search.notice === "not-certified" ||
       search.notice === "no-drysuit-card");
 
+  const cardRefused = Boolean(
+    person && notice?.tone !== "success" && search.notice?.startsWith("card-"),
+  );
+
   const days = counterRentalDays(from, until);
   const cardSummary = cards ? counterRentalCardSummary(cards) : null;
   return (
@@ -192,6 +196,8 @@ async function RentOutPanel({
                   until={until}
                   summary={cardSummary}
                   minor={Boolean(person.dateOfBirth && isMinorOnDate(person.dateOfBirth, from))}
+                  refused={cardRefused}
+                  keptScope={keptScope}
                   drysuitOnOffer={units.some((unit) => unit.kind === "drysuit")}
                 />
               ) : null}

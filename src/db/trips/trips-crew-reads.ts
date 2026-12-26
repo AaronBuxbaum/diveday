@@ -1,5 +1,6 @@
 import { and, asc, countDistinct, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -90,7 +91,12 @@ export async function listCrewableStaff(db: AppDb, shopId: string) {
 const tripCrewRoleRank = (column: typeof tripAssignments.tripRole) =>
   sql`CASE ${column} WHEN 'captain' THEN 0 WHEN 'divemaster' THEN 1 WHEN 'instructor' THEN 2 WHEN 'crew' THEN 3 ELSE 4 END`;
 
-type RosteredCrew = { personId: string; tripRole: TripCrewRole | null; coverAsked?: true };
+type RosteredCrew = {
+  personId: string;
+  tripRole: TripCrewRole | null;
+  coverAsked?: true;
+  emailFailed?: true;
+};
 
 /**
  * A trip's crew with the job each is rostered to do on it (null = not
@@ -106,6 +112,11 @@ export async function getTripCrewAssignments(
   const byTrip = await getTripCrewAssignmentsByTrip(db, shopId, [tripId]);
   return byTrip.get(tripId) ?? [];
 }
+
+const latestEmailFailed =
+  sql`coalesce((select told.outcome = 'failed' from crew_notices told where told.shop_id = ${trips.shopId} and told.trip_id = ${tripAssignments.tripId} and told.person_id = ${tripAssignments.personId} and told.outcome in ('sent', 'failed') order by told.seq desc limit 1), false)`.mapWith(
+    asBoolean,
+  );
 
 /**
  * {@link getTripCrewAssignments} for many departures in one statement, keyed by
@@ -125,6 +136,7 @@ export async function getTripCrewAssignmentsByTrip(
       personId: tripAssignments.personId,
       tripRole: tripAssignments.tripRole,
       coverAskedAt: tripAssignments.coverAskedAt,
+      emailFailed: latestEmailFailed,
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
@@ -141,9 +153,14 @@ export async function getTripCrewAssignmentsByTrip(
       asc(peopleWithRemoved.fullName),
       asc(peopleWithRemoved.id),
     );
-  for (const { tripId, personId, tripRole, coverAskedAt } of rows) {
+  for (const { tripId, personId, tripRole, coverAskedAt, emailFailed } of rows) {
     const crew = byTrip.get(tripId) ?? [];
-    crew.push({ personId, tripRole, ...(coverAskedAt ? { coverAsked: true as const } : {}) });
+    crew.push({
+      personId,
+      tripRole,
+      ...(coverAskedAt ? { coverAsked: true as const } : {}),
+      ...(emailFailed ? { emailFailed: true as const } : {}),
+    });
     byTrip.set(tripId, crew);
   }
   return byTrip;

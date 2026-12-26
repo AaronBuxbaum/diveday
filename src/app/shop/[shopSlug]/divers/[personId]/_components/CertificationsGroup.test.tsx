@@ -51,6 +51,7 @@ function renderGroup(
       locale="en-US"
       t={t}
       gap={gap}
+      keptScope="blue-mantis.desk.person-1"
     />,
   );
 }

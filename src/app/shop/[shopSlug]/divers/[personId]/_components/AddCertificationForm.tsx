@@ -1,5 +1,6 @@
 import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { AssistPhotoButton } from "@/components/assists/AssistPhotoButton";
+import { KeepTypedOnRefusal } from "@/components/KeepTypedOnRefusal";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
@@ -22,6 +23,7 @@ export function AddCertificationForm({
   personId,
   groupStatus,
   canAssist,
+  keptScope,
 }: {
   t: StaffTranslator;
   personId: string;
@@ -29,7 +31,9 @@ export function AddCertificationForm({
   groupStatus: DiverNotice | undefined;
   /** Claude can read a card photo into the form (`certscan`); off while assists are dark. */
   canAssist: boolean;
+  keptScope: string;
 }) {
+  const refused = groupStatus?.field === "certification-add";
   return (
     <>
       {/* `<li>`, not `<div>`: the shell above is a `<ul>`, and a list that
@@ -38,7 +42,12 @@ export function AddCertificationForm({
             before it starts reading is exactly what stops being true. Every
             non-row block in this group is one for the same reason. */}
       <li className="px-5 py-3 sm:px-6">
-        <AutoOpenDetails id={ADD_ANCHOR} openOnHash={ADD_ANCHOR} className="group scroll-mt-8">
+        <AutoOpenDetails
+          id={ADD_ANCHOR}
+          openOnHash={ADD_ANCHOR}
+          open={refused}
+          className="group scroll-mt-8"
+        >
           <summary
             className={buttonClass({
               variant: "link",
@@ -61,6 +70,7 @@ export function AddCertificationForm({
             // and a bordered card in a bordered card read as a second page.
             className="mt-4 gap-y-3"
           >
+            <KeepTypedOnRefusal form="certification-add" scope={keptScope} restore={refused} />
             <Field label={t("divers.certifications.agency")}>
               <Select name="agency" className={controlClass}>
                 {Object.entries(AGENCY_KEYS).map(([value, key]) => (
@@ -71,7 +81,7 @@ export function AddCertificationForm({
               </Select>
             </Field>
             <Field label={t("divers.certifications.cardLabel")}>
-              <Select name="card" className={controlClass} defaultValue="level:open_water">
+              <Select name="certification" className={controlClass} defaultValue="level:open_water">
                 <optgroup label={t("divers.certifications.cardKindLevel")}>
                   {CERTIFICATION_LEVELS.map((value) => (
                     <option key={value} value={`level:${value}`}>

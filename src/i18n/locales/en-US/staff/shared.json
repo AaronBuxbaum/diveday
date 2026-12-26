@@ -547,6 +547,11 @@
       "notSaved": "Not on this phone yet"
     }
   },
+  "pullToRefresh": {
+    "pulling": "Pull down to sync…",
+    "release": "Release to sync",
+    "refreshing": "Syncing…"
+  },
   "haptics": {
     "toggleLabel": "Buzz on each tap"
   },

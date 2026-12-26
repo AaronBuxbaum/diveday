@@ -29,6 +29,7 @@ function TripCrewSection({
   onShiftIds,
   awayPersonIds = [],
   coverPersonIds = [],
+  emailFailedPersonIds = [],
   clashes = [],
   crewGapCode,
   bookingInstructorPresent = false,
@@ -49,6 +50,7 @@ function TripCrewSection({
   onShiftIds: string[] | null;
   awayPersonIds?: readonly string[];
   coverPersonIds?: readonly string[];
+  emailFailedPersonIds?: readonly string[];
   /**
    * Assigned people also scheduled on another overlapping departure (`crewClashes`,
    * `src/db/trips/trips-crew.ts`).
@@ -147,6 +149,7 @@ function TripCrewSection({
                   standing={{
                     away: away.has(entry.id),
                     needsCover: coverPersonIds.includes(entry.id),
+                    emailFailed: emailFailedPersonIds.includes(entry.id),
                     onShift: onShift === null ? null : onShift.has(entry.id),
                     clashes: clashes.filter((clash) => clash.personId === entry.id),
                   }}

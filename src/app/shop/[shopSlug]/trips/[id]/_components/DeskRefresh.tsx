@@ -19,9 +19,9 @@ export function DeskRefresh({
   return (
     <CheckInQueueRefresh
       copy={{
-        pulling: t("checkIn.pullToRefresh.pulling"),
-        release: t("checkIn.pullToRefresh.release"),
-        refreshing: t("checkIn.pullToRefresh.refreshing"),
+        pulling: t("shared.pullToRefresh.pulling"),
+        release: t("shared.pullToRefresh.release"),
+        refreshing: t("shared.pullToRefresh.refreshing"),
       }}
     >
       <div className="space-y-10">{children}</div>

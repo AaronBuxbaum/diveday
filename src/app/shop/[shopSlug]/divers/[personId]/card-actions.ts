@@ -73,10 +73,11 @@ export const addCardAction = defineAction({
   run: async (ctx, fields, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff, personId } = context;
-    const card = fields.card;
+    const card = fields.certification;
     const identifier = cardNumberSchema.safeParse(fields.identifier);
     const agency = agencySchema.safeParse(fields.agency);
-    if (!identifier.success || !agency.success) return land(backTo(base, "invalid", "cards"));
+    if (!identifier.success || !agency.success)
+      return land(backTo(base, "card-not-added", "cards"));
     const common = {
       shopId: staff.user.shopId,
       personId,
@@ -91,20 +92,20 @@ export const addCardAction = defineAction({
       saved = await createCard(db, { ...common, kind: "nitrox" });
     } else if (card.startsWith("level:")) {
       const level = levelSchema.safeParse(card.slice("level:".length));
-      if (!level.success) return land(backTo(base, "invalid", "cards"));
+      if (!level.success) return land(backTo(base, "card-not-added", "cards"));
       saved = await createCard(db, { ...common, kind: "level", level: level.data });
     } else if (card.startsWith("specialty:")) {
       const specialty = specialtyOnlySchema.safeParse(card.slice("specialty:".length));
-      if (!specialty.success) return land(backTo(base, "invalid", "cards"));
+      if (!specialty.success) return land(backTo(base, "card-not-added", "cards"));
       saved = await createCard(db, {
         ...common,
         kind: "specialty",
         specialty: specialty.data,
       });
     } else {
-      return land(backTo(base, "invalid", "cards"));
+      return land(backTo(base, "card-not-added", "cards"));
     }
-    return land(backTo(base, saved ? "captured" : "invalid", "cards"));
+    return land(backTo(base, saved ? "captured" : "card-not-added", "cards"));
   },
 });
 

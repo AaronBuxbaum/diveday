@@ -60,11 +60,6 @@
   "sendFailed": "That didn’t send. Tap the row again.",
   "sendFailedButton": "That didn’t send. Tap it again.",
   "offlineLabel": "Offline — this board may be out of date",
-  "pullToRefresh": {
-    "pulling": "Pull down to sync…",
-    "release": "Release to sync",
-    "refreshing": "Syncing…"
-  },
   "undoAriaLabel": "Undo check-in for {name}",
   "notice": {
     "offerUnavailable": "Nothing was sent: that departure is gone or full, or they can’t book it.",

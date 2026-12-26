@@ -50,7 +50,7 @@ test.describe("staff", () => {
       }),
     });
     await captureForm
-      .locator('select[name="card"]')
+      .locator('select[name="certification"]')
       .filter({ visible: true })
       .selectOption("nitrox");
     await captureForm.locator('input[name="identifier"]').filter({ visible: true }).fill(cardNo);

@@ -108,7 +108,7 @@ async function seatNewcomerWithPendingCard(page: Page, departure: RegExp, prefix
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${prefix}-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
@@ -238,7 +238,7 @@ async function newDiverWithPendingCard(page: Page) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
