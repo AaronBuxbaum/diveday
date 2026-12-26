@@ -9,7 +9,6 @@ import { nowDate } from "@/lib/time/clock";
 import { countQueries } from "@/test/query-count";
 import { partyOn, seatLocks, twoBoats } from "./party-lock-order.test-support";
 
-
 describe("a claim beside its party", () => {
   it("a claim locks the lead with the seat, in id order", async () => {
     const { db, shopId, reef } = await twoBoats();
