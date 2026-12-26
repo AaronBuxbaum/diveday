@@ -344,6 +344,12 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
       agreed: true,
       medicalAnswers: emptyMedicalAnswers(RSTC_QUESTIONNAIRE),
     });
+    const seatEvents = () =>
+      pg.db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
+    const seeded = new Set((await seatEvents()).map((event) => event.id));
     const gate = await holdRowLock(
       pg,
       sql`select id from bookings where id = ${seat.booking.id} for update`,
@@ -376,10 +382,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     }
     const [boardResult, eraseResult] = await Promise.all([board, erase]);
     if (!boardResult || !eraseResult) throw new Error("contender missing");
-    const events = await pg.db
-      .select()
-      .from(rollCallEventsBothSubjects)
-      .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
+    const events = (await seatEvents()).filter((event) => !seeded.has(event.id));
     return { boardResult, eraseResult, events, personId: seat.person.id };
   }
 

@@ -30,6 +30,7 @@ import {
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -565,9 +566,17 @@ async function bringBoatHome(
       !countedBack(crew.filter((row) => row.personId === personId)),
   );
   if (stillDown.length > 0) {
+    const readiness = new Map(
+      (await listTripReadiness(db, trip.shopId, trip.id)).map((seat) => [
+        seat.booking.id,
+        readinessSnapshotOf(seat.readiness),
+      ]),
+    );
     await seedRollCallEvidence(
       db,
       stillDown.map((bookingId, index) => ({
+        readinessStatus: readiness.get(bookingId)?.status,
+        readinessBlockers: readiness.get(bookingId)?.blockers,
         shopId: trip.shopId,
         tripId: trip.id,
         bookingId,

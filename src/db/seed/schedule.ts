@@ -66,6 +66,7 @@ import { seedRentalFit } from "./rental-fit";
 import { seedRentalFleet } from "./rental-fleet";
 import { seedRentalHistory } from "./rental-history";
 import { seedReturningDivers } from "./returning-divers";
+import { seedBoardingEvidence } from "./roll-call-evidence";
 import { seedSafeCrew } from "./safe-crew";
 import { seedSafetyDrills } from "./safety-drills";
 import { seedSailedRecords } from "./sailed-records";
@@ -590,6 +591,7 @@ const THE_DAY: readonly SeedStep[] = [
   // Updates-only, last: the shop features its first-timer course, found by title now that the
   // catalog exists and re-found on every reset, which gives each course a new id.
   demo((db, c) => seedShopPick(db, c.shopId)),
+  demo((db, c) => seedBoardingEvidence(db, c.shopId)),
 ];
 
 /** The resettable half: the board, then each {@link THE_DAY} entry whose set the shape holds, in order. */
