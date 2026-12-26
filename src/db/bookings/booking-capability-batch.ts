@@ -98,7 +98,7 @@ export async function mintBookingCapabilities(
         ),
       )
       .orderBy(peopleWithRemoved.id)
-      .for("update", { of: peopleWithRemoved });
+      .for("no key update", { of: peopleWithRemoved });
     const lockedBookings = await lockSeatRows(
       tx
         .select({
@@ -122,6 +122,7 @@ export async function mintBookingCapabilities(
           ),
         )
         .orderBy(bookings.id),
+      { of: bookings },
     );
     const current = new Map(lockedBookings.map((row) => [row.bookingId, row]));
     const seats = requested.flatMap((seat) => {
