@@ -620,6 +620,22 @@ record. A virus verdict is refused; a spam verdict is kept, because a diver's re
 Wi-Fi trips it too often. Attachments are counted, never fetched. A failed S3 read answers 500 so
 SNS retries; everything else verified answers 200.
 
+### Messages the app never took
+
+Bounces and complaints, divers' email replies, and texts reach the app over SNS. Each subscription retries a 5xx or 429 answer for about 48 minutes, then moves the message to a queue that keeps it for 14 days and raises an alarm. Any other answer is final and goes straight to the queue. The app refuses a message older than an hour, so nothing here can be sent to it again: a person reads it and acts.
+
+| Queue | Region | What to do with a message |
+| --- | --- | --- |
+| `diveday-undelivered-texts` | main stack | A STOP first: opt the number out. Then a cancel or late reply: tell the shop. A receipt needs nothing |
+| `diveday-undelivered-inbound-email` | email stack | Forward the reply to its shop; the raw mail is in the bucket below |
+| `diveday-undelivered-email-events` | email stack | Suppress a hard-bounced or complaining address; a delivery event needs nothing |
+
+```bash
+aws sqs receive-message --max-number-of-messages 10 --region <region> --queue-url "$(aws sqs get-queue-url --region <region> --queue-name <queue> --query QueueUrl --output text)"
+```
+
+Purge the queue once every message is handled; the alarm clears by itself.
+
 **Reading a raw message by hand** — the bucket keeps SES's copy for 30 days:
 
 ```bash

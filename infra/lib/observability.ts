@@ -682,6 +682,42 @@ export function sesReputationAlarmNameFor(signal: SesReputationSignal): string {
   return `DiveDay / ${signal.title}`;
 }
 
+/** Where a message for one of the app's webhooks lands once SNS has stopped retrying it. */
+export interface UndeliveredQueue {
+  readonly constructId: string;
+  readonly queueName: string;
+  readonly title: string;
+  readonly response: string;
+}
+
+const READ_THE_QUEUE =
+  "Read the queue in the SQS console within 14 days; the app will not take a message this old again (docs/engineering/ses-email-runbook.md, 'Messages the app never took').";
+
+export const UNDELIVERED = {
+  emailEvents: {
+    constructId: "SesEventsUndelivered",
+    queueName: "diveday-undelivered-email-events",
+    title: "Email bounces or complaints never reached the app",
+    response: `Suppress each bounced or complaining address by hand. ${READ_THE_QUEUE}`,
+  },
+  inboundEmail: {
+    constructId: "SesInboundUndelivered",
+    queueName: "diveday-undelivered-inbound-email",
+    title: "A diver's email reply never reached the app",
+    response: `Forward each reply to its shop. ${READ_THE_QUEUE}`,
+  },
+  texts: {
+    constructId: "SmsUndelivered",
+    queueName: "diveday-undelivered-texts",
+    title: "A diver's text or a text receipt never reached the app",
+    response: `Act on every STOP first, then on cancel and late replies. ${READ_THE_QUEUE}`,
+  },
+} as const satisfies Record<string, UndeliveredQueue>;
+
+export function undeliveredAlarmNameFor(queue: UndeliveredQueue): string {
+  return `DiveDay / ${queue.title}`;
+}
+
 /**
  * The one check that runs **outside** the thing it is checking.
  *

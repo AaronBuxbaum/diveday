@@ -20,6 +20,7 @@ import {
   RENDER_DB_QUERIES_SIGNAL,
   renderDbQueriesFilterPatternFor,
   SAVED_LOG_QUERIES,
+  UNDELIVERED,
   WEB_VITAL_SIGNALS,
   webVitalAlarmNameFor,
   webVitalFilterPatternFor,
@@ -32,6 +33,7 @@ import type { addRegSuit } from "./reg-suit";
 import type { addSesCredential } from "./ses-credential";
 import { APP_LOG_GROUP_NAME, LOG_SHIPPER_USER_NAME } from "./shared";
 import type { addSms } from "./sms";
+import { alarmOnUndelivered } from "./webhook-topic";
 
 export function addObservability(
   this: InfraStack,
@@ -43,7 +45,14 @@ export function addObservability(
     ReturnType<typeof addSms> &
     ReturnType<typeof addBackups>,
 ) {
-  const { alertEmail, envValues, mintAccessKey, smsMonthlySpendLimitUsd, webhookHost } = ctx;
+  const {
+    alertEmail,
+    envValues,
+    mintAccessKey,
+    smsMonthlySpendLimitUsd,
+    textsUndelivered,
+    webhookHost,
+  } = ctx;
   // 13. Observability: where the app's own log lines go, what is counted, and
   // what wakes somebody up. See ADR 20260806-cloudwatch-log-shipping and
   // docs/engineering/cloudwatch-observability-runbook.md.
@@ -132,6 +141,11 @@ export function addObservability(
     // No texts sent means no datapoint, and no spend.
     treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
+
+  alarmOnUndelivered(this, textsUndelivered, {
+    undelivered: UNDELIVERED.texts,
+    action: alarmAction,
+  });
 
   // One registry row becomes a filter and a dashboard series, and optionally
   // an alarm. See

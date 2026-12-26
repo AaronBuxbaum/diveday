@@ -7,7 +7,8 @@ import * as sesActions from "aws-cdk-lib/aws-ses-actions";
 import * as sns from "aws-cdk-lib/aws-sns";
 import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import type { Construct } from "constructs";
-import { SES_REPUTATION_SIGNALS, sesReputationAlarmNameFor } from "./observability";
+import { SES_REPUTATION_SIGNALS, sesReputationAlarmNameFor, UNDELIVERED } from "./observability";
+import { alarmOnUndelivered, subscribeWebhook } from "./stack/webhook-topic";
 import {
   alertEmailFrom,
   INBOUND_MAIL_RETENTION_DAYS,
@@ -67,9 +68,10 @@ export class EmailStack extends cdk.Stack {
     const sesEventNotifications = new sns.Topic(this, "SesEmailEventNotifications", {
       topicName: SES_EVENT_TOPIC_NAME,
     });
-    sesEventNotifications.addSubscription(
-      new subscriptions.UrlSubscription(`${webhookHost}/api/webhooks/ses`),
-    );
+    const eventsUndelivered = subscribeWebhook(this, sesEventNotifications, {
+      url: `${webhookHost}/api/webhooks/ses`,
+      undelivered: UNDELIVERED.emailEvents,
+    });
 
     const sesConfigurationSet = new ses.ConfigurationSet(this, "SesConfigurationSet", {
       configurationSetName: SES_CONFIGURATION_SET_NAME,
@@ -215,9 +217,18 @@ export class EmailStack extends cdk.Stack {
     const sesInboundNotifications = new sns.Topic(this, "SesInboundMailNotifications", {
       topicName: SES_INBOUND_TOPIC_NAME,
     });
-    sesInboundNotifications.addSubscription(
-      new subscriptions.UrlSubscription(`${webhookHost}/api/webhooks/email-inbound`),
-    );
+    const inboundUndelivered = subscribeWebhook(this, sesInboundNotifications, {
+      url: `${webhookHost}/api/webhooks/email-inbound`,
+      undelivered: UNDELIVERED.inboundEmail,
+    });
+    alarmOnUndelivered(this, eventsUndelivered, {
+      undelivered: UNDELIVERED.emailEvents,
+      action: alarmAction,
+    });
+    alarmOnUndelivered(this, inboundUndelivered, {
+      undelivered: UNDELIVERED.inboundEmail,
+      action: alarmAction,
+    });
 
     new ses.ReceiptRuleSet(this, "SesInboundRuleSet", {
       receiptRuleSetName: SES_INBOUND_RULE_SET_NAME,
