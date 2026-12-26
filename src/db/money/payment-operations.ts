@@ -54,6 +54,21 @@ export function stopsHandMarks(): SQL {
   );
 }
 
+export function refundAtStripe(): SQL {
+  return allOf(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    isNull(paymentOperationIntents.errorMessage),
+    anyOf(
+      isNotNull(paymentOperationIntents.stripeObjectId),
+      gt(
+        paymentOperationIntents.startedAt,
+        new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS),
+      ),
+    ),
+  );
+}
+
 export function cameBackToNoSeatYet(): SQL {
   return allOf(
     eq(paymentOperationIntents.kind, "refund"),

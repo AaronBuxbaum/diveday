@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   capturedPaymentStatuses,
+  goesBackToCard,
   isCapturedPaymentStatus,
   paymentSourceLine,
 } from "./payment-source";
@@ -72,4 +73,16 @@ it("distinguishes promotional credit and its current return from counter money",
   expect(paymentSourceLine("paid", "trip_credit", false)).toBe("credit");
   expect(paymentSourceLine("unpaid", "trip_credit_returned", false)).toBe("credit_returned");
   expect(paymentSourceLine("refunded", "trip_credit_returned", false)).toBeNull();
+});
+
+describe("goesBackToCard", () => {
+  const card = { provider: "stripe", alsoByHand: false, providerRef: "cs_1" };
+
+  it("is true only for a Stripe charge with nothing taken by hand and a charge to name", () => {
+    expect(goesBackToCard(card)).toBe(true);
+    expect(goesBackToCard({ ...card, provider: null })).toBe(false);
+    expect(goesBackToCard({ ...card, provider: "trip_credit" })).toBe(false);
+    expect(goesBackToCard({ ...card, alsoByHand: true })).toBe(false);
+    expect(goesBackToCard({ ...card, providerRef: null })).toBe(false);
+  });
 });

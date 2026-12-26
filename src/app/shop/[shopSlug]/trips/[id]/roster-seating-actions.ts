@@ -268,7 +268,7 @@ export const removeBookingAction = defineAction({
     // (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await ctx.allowed())) {
       const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
-      if (owed) {
+      if (owed && removedNow) {
         await markCancellationRefundOwed(dbi, {
           shopId: s.user.shopId,
           bookingId,
