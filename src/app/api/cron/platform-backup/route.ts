@@ -58,7 +58,6 @@ const SOFT_DEADLINE_MS = 240_000;
 export const GET = cronRoute({
   id: "platform-backup",
   // A weekly backup running hours late is not an incident; `maxRuntime` sits above `maxDuration`.
-  crontab: "7 5 * * 1",
   checkinMargin: 240,
   maxRuntime: 10,
   signals: {

@@ -2,7 +2,6 @@ import { getDb } from "@/db/client";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import {
-  DIETARY_RETENTION_CRONTAB,
   drainExpiredClaudeCallContent,
   drainExpiredDietaryNotes,
 } from "@/features/records/retention";
@@ -18,7 +17,6 @@ export const maxDuration = 60;
  */
 export const GET = cronRoute({
   id: "dietary-retention",
-  crontab: DIETARY_RETENTION_CRONTAB,
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

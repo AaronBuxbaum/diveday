@@ -1,64 +1,19 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/reminders",
-      "schedule": "7 14 * * *"
-    },
-    {
-      "path": "/api/cron/shop-tick",
-      "schedule": "0 */3 * * *"
-    },
-    {
-      "path": "/api/cron/usage",
-      "schedule": "6 9 * * *"
-    },
-    {
-      "path": "/api/cron/retention",
-      "schedule": "8 3 * * 0"
-    },
-    {
-      "path": "/api/cron/dietary-retention",
-      "schedule": "9 3 * * *"
-    },
-    {
-      "path": "/api/cron/waiver-seals",
-      "schedule": "10 3 * * *"
-    },
-    {
-      "path": "/api/cron/backup-export",
-      "schedule": "7 4 * * 1"
-    },
-    {
-      "path": "/api/cron/platform-backup",
-      "schedule": "7 5 * * 1"
-    },
-    {
-      "path": "/api/cron/trip-series",
-      "schedule": "6 3 * * *"
-    },
-    {
-      "path": "/api/cron/demo-refresh",
-      "schedule": "8 9 * * *"
-    },
-    {
-      "path": "/api/cron/integrations",
-      "schedule": "3 */6 * * *"
-    },
-    {
-      "path": "/api/cron/platform-health",
-      "schedule": "4 11 * * 1"
-    },
-    {
-      "path": "/api/cron/founder-metrics",
-      "schedule": "7 11 * * *"
-    },
-    {
-      "path": "/api/cron/pricing-volume",
-      "schedule": "8 14 2-31 * *"
-    },
-    {
-      "path": "/api/cron/wallet-passes",
-      "schedule": "2 */3 * * *"
-    }
-  ]
+  "crons": {
+    "reminders": "7 14 * * *",
+    "shop-tick": "0 */3 * * *",
+    "usage": "6 9 * * *",
+    "retention": "8 3 * * 0",
+    "dietary-retention": "9 3 * * *",
+    "waiver-seals": "10 3 * * *",
+    "backup-export": "7 4 * * 1",
+    "platform-backup": "7 5 * * 1",
+    "trip-series": "6 3 * * *",
+    "demo-refresh": "8 9 * * *",
+    "integrations": "3 */6 * * *",
+    "platform-health": "4 11 * * 1",
+    "founder-metrics": "7 11 * * *",
+    "pricing-volume": "8 14 2-31 * *",
+    "wallet-passes": "2 */3 * * *"
+  }
 }

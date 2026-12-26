@@ -8,7 +8,6 @@ import {
 } from "@/features/platform/shop-tick";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /** A whole boat's reminders or recaps can come due at once; keep the provider-bound pass bounded. */
 export const maxDuration = 300;
@@ -31,7 +30,6 @@ async function rerunNamedScans(request: Request): Promise<Response | undefined> 
  */
 export const GET = cronRoute({
   id: "shop-tick",
-  crontab: SHOP_TICK_CRONTAB,
   prepare: rerunNamedScans,
   run: async () => runShopTick(await getDb(), nowDate(), SHOP_TICK_SCANS),
   healthy: shopTickIsHealthy,

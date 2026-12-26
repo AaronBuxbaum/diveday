@@ -138,9 +138,9 @@ async function cronRouteFailureCodes(): Promise<string[]> {
 describe("the log-signal registry", () => {
   it("reads one failure code for every deployed cron", async () => {
     const { crons } = z
-      .looseObject({ crons: z.array(z.unknown()) })
+      .looseObject({ crons: z.record(z.string(), z.unknown()) })
       .parse(JSON.parse(await readFile(path.join(process.cwd(), "config/crons.json"), "utf8")));
-    expect(await cronRouteFailureCodes()).toHaveLength(crons.length);
+    expect(await cronRouteFailureCodes()).toHaveLength(Object.keys(crons).length);
   });
 
   it.each(["null", "undefined", "FAILED", '"cron_usage.scan_failed"'])(

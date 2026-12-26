@@ -43,7 +43,6 @@ async function isolated<T>(step: string, failed: string[], fallback: T, run: () 
 export const GET = cronRoute({
   id: "trip-series",
   monitorSlug: "diveday-trip-series-roll",
-  crontab: "6 3 * * *",
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

@@ -9,7 +9,6 @@ export const maxDuration = 60;
 
 export const GET = cronRoute({
   id: "wallet-passes",
-  crontab: "2 */3 * * *",
   checkinMargin: 10,
   // Sentry timeout grace only; the execution ceiling above remains sixty seconds.
   maxRuntime: 2,

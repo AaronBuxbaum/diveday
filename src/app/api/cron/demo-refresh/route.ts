@@ -20,7 +20,6 @@ export const GET = cronRoute({
   // boat onto `demoTodayDepartureStart(now)`, and run in the shop's evening that boat would sail at
   // 11:46 PM. The minute is the one after the usage pass, so the 09:xx dailies wake the database
   // once (`src/lib/time/cron-schedule.test.ts`).
-  crontab: "8 9 * * *",
   checkinMargin: 240,
   maxRuntime: 10,
   run: async () => {

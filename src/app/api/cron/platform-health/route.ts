@@ -8,7 +8,6 @@ export const maxDuration = 60;
 /** The weekly read behind `/platform`, minutes before the founder digest so one database wake serves both. */
 export const GET = cronRoute({
   id: "platform-health",
-  crontab: "4 11 * * 1",
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

@@ -521,7 +521,7 @@ exports.handler = async () => {
   // to the observability topic. Cost: the first 14 million scheduler
   // invocations and a million Lambda requests a month are free; this is
   // about 1,200 a month.
-  const { crons: cronEntries }: { crons: { path: string; schedule: string }[] } = JSON.parse(
+  const { crons }: { crons: Record<string, string> } = JSON.parse(
     readFileSync(path.join(__dirname, "..", "..", "..", "config", "crons.json"), "utf8"),
   );
   const cronDispatcher = new lambda.Function(this, "CronDispatcher", {
@@ -557,20 +557,20 @@ exports.handler = async () => {
   });
   cronDispatcher.grantInvoke(cronSchedulerRole);
 
-  for (const entry of cronEntries) {
-    const routeName = entry.path.replace("/api/cron/", "");
+  for (const [routeName, schedule] of Object.entries(crons)) {
+    const routePath = `/api/cron/${routeName}`;
     new scheduler.CfnSchedule(this, `CronSchedule-${routeName}`, {
       name: `diveday-cron-${routeName}`,
-      description: `Calls ${entry.path} (${entry.schedule} UTC).`,
+      description: `Calls ${routePath} (${schedule} UTC).`,
       flexibleTimeWindow: { mode: "OFF" },
       // Vercel's five-field crontab, as EventBridge's six fields: year added,
       // and day-of-month or day-of-week becomes "?".
-      scheduleExpression: eventBridgeCron(entry.schedule),
+      scheduleExpression: eventBridgeCron(schedule),
       scheduleExpressionTimezone: "Etc/UTC",
       target: {
         arn: cronDispatcher.functionArn,
         roleArn: cronSchedulerRole.roleArn,
-        input: JSON.stringify({ path: entry.path }),
+        input: JSON.stringify({ path: routePath }),
         retryPolicy: { maximumRetryAttempts: 0 },
       },
     });

@@ -45,7 +45,6 @@ export const GET = cronRoute({
   id: "backup-export",
   // `checkinMargin` is generous because a weekly backup being hours late is not
   // an incident; `maxRuntime` sits above `maxDuration`.
-  crontab: "7 4 * * 1",
   checkinMargin: 240,
   maxRuntime: 10,
   run: async () => {

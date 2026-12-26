@@ -275,18 +275,3 @@ describe("GET /api/cron/trip-series — reporting", () => {
     );
   });
 });
-
-describe("the deployed schedule", () => {
-  it("matches the Sentry monitor's own crontab", async () => {
-    // The monitor's `schedule` is what decides when a check-in counts as
-    // *missing*, so a schedule changed in config/crons.json and not here would turn
-    // the dead-man's switch into a nightly false alarm (or, worse, silence it).
-    const { readFileSync } = await import("node:fs");
-    const path = await import("node:path");
-    const crons: Array<{ path: string; schedule: string }> = JSON.parse(
-      readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8"),
-    ).crons;
-    const entry = crons.find((cron) => cron.path === "/api/cron/trip-series");
-    expect(entry?.schedule).toBe("6 3 * * *");
-  });
-});

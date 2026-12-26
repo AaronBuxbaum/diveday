@@ -1,7 +1,4 @@
-export {
-  DIETARY_RETENTION_CRONTAB,
-  retentionCutoff,
-} from "./rules";
+export { retentionCutoff } from "./rules";
 
 export {
   drainExpiredClaudeCallContent,

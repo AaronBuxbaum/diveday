@@ -71,7 +71,7 @@ import {
 import { grantBuddyCredits } from "@/features/money/trip-credit";
 import { sendDueWeeklyDigests } from "@/features/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
-import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
+import { cronSchedule } from "@/lib/time/cron-schedule";
 import { GET } from "./route";
 
 const secret = "cron-test-secret";
@@ -236,12 +236,12 @@ describe("GET /api/cron/shop-tick", () => {
     expect(Sentry.captureCheckIn).not.toHaveBeenCalled();
   });
 
-  it("checks in to one monitor on the deployed hourly schedule", async () => {
+  it("checks in to one monitor on the deployed schedule", async () => {
     const response = await GET(cronRequest());
     expect(response.status).toBe(200);
     expect(Sentry.captureCheckIn).toHaveBeenCalledWith(
       { monitorSlug: "diveday-shop-tick", status: "in_progress" },
-      expect.objectContaining({ schedule: { type: "crontab", value: SHOP_TICK_CRONTAB } }),
+      expect.objectContaining({ schedule: { type: "crontab", value: cronSchedule("shop-tick") } }),
     );
     expect(lastCheckInStatus()).toBe("ok");
   });

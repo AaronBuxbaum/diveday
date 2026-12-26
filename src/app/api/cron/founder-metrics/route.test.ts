@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { getDb } from "@/db/client";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 import "@/test/harness";
-import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 
@@ -222,16 +220,5 @@ describe("Monday's digest", () => {
     expect(response.status).toBe(503);
     expect(metrics.releaseFounderDigest).toHaveBeenCalledWith(expect.anything(), "2026-10-05");
     expect(Sentry.captureException).toHaveBeenCalled();
-  });
-});
-
-describe("the deployed schedule", () => {
-  it("runs nightly at the time the Sentry monitor expects", () => {
-    const crons: Array<{ path: string; schedule: string }> = JSON.parse(
-      readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8"),
-    ).crons;
-    expect(crons.find((cron) => cron.path === "/api/cron/founder-metrics")?.schedule).toBe(
-      "7 11 * * *",
-    );
   });
 });

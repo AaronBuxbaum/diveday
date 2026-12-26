@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { SCHEDULED_JOBS } from "@/lib/platform/deployment-config";
 
 vi.mock("@/features/platform/log-shipping", () => ({ flushLogs: vi.fn() }));
 vi.mock("@/features/platform/platform-health", () => ({ noteCronOk: vi.fn() }));
@@ -22,7 +23,7 @@ function request(authorization?: string): Request {
 }
 
 function route(run = vi.fn().mockResolvedValue({ swept: 2 })) {
-  return { run, GET: cronRoute({ id: "daily-sweeps", crontab: "9 * * * *", run }) };
+  return { run, GET: cronRoute({ id: "usage", run }) };
 }
 
 beforeEach(() => {
@@ -85,9 +86,9 @@ describe("cronRoute pass", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(sentry.captureCheckIn).toHaveBeenNthCalledWith(
       1,
-      { monitorSlug: "diveday-daily-sweeps", status: "in_progress" },
+      { monitorSlug: "diveday-usage", status: "in_progress" },
       {
-        schedule: { type: "crontab", value: "9 * * * *" },
+        schedule: { type: "crontab", value: "6 9 * * *" },
         checkinMargin: 20,
         maxRuntime: 10,
         timezone: "Etc/UTC",
@@ -95,11 +96,11 @@ describe("cronRoute pass", () => {
     );
     expect(sentry.captureCheckIn).toHaveBeenNthCalledWith(2, {
       checkInId: "check-in-id",
-      monitorSlug: "diveday-daily-sweeps",
+      monitorSlug: "diveday-usage",
       status: "ok",
     });
-    expect(log).toHaveBeenCalledWith("cron_daily_sweeps.scan_complete", "info", { swept: 2 });
-    expect(noteCronOk).toHaveBeenCalledExactlyOnceWith("daily-sweeps", expect.any(Date));
+    expect(log).toHaveBeenCalledWith("cron_usage.scan_complete", "info", { swept: 2 });
+    expect(noteCronOk).toHaveBeenCalledExactlyOnceWith("usage", expect.any(Date));
     expect(flushLogs).toHaveBeenCalledTimes(1);
   });
 
@@ -128,17 +129,17 @@ describe("cronRoute pass", () => {
     expect(await response.json()).toEqual({ error: "scan_unavailable" });
     // Sentry gets the real error, tagged with the pass's name.
     expect(sentry.captureException).toHaveBeenCalledWith(failure, {
-      tags: { cron_scan: "daily-sweeps" },
+      tags: { cron_scan: "usage" },
     });
     // The log line names the scan, never the error's text (it can quote a diver).
-    expect(log).toHaveBeenCalledWith("cron_daily_sweeps.scan_failed", "error", {
-      scan: "daily-sweeps",
+    expect(log).toHaveBeenCalledWith("cron_usage.scan_failed", "error", {
+      scan: "usage",
       errorName: "Error",
       errorCode: undefined,
     });
     expect(sentry.captureCheckIn).toHaveBeenLastCalledWith({
       checkInId: "check-in-id",
-      monitorSlug: "diveday-daily-sweeps",
+      monitorSlug: "diveday-usage",
       status: "error",
     });
     expect(noteCronOk).not.toHaveBeenCalled();
@@ -146,14 +147,23 @@ describe("cronRoute pass", () => {
   });
 });
 
+describe("cronRoute id", () => {
+  it("is a name config/crons.json schedules, so a route with no entry does not compile", () => {
+    type Id = Parameters<typeof cronRoute>[0]["id"];
+    expectTypeOf<"usage">().toExtend<Id>();
+    expectTypeOf<"no-such-cron">().not.toExtend<Id>();
+    expect(SCHEDULED_JOBS.map(({ name }) => name)).toContain("usage");
+  });
+});
+
 describe("cronRoute monitor slug", () => {
   it("reads SENTRY_<ID>_CRON_MONITOR_SLUG, with the id upper-cased and kebab turned to snake", async () => {
-    vi.stubEnv("SENTRY_DAILY_SWEEPS_CRON_MONITOR_SLUG", "staging-sweeps");
+    vi.stubEnv("SENTRY_USAGE_CRON_MONITOR_SLUG", "staging-usage");
     const { GET } = route();
     await GET(request(`Bearer ${SECRET}`));
     expect(sentry.captureCheckIn).toHaveBeenNthCalledWith(
       1,
-      { monitorSlug: "staging-sweeps", status: "in_progress" },
+      { monitorSlug: "staging-usage", status: "in_progress" },
       expect.anything(),
     );
   });
@@ -161,8 +171,7 @@ describe("cronRoute monitor slug", () => {
   it("reads the variable named by slugEnv instead when a route's predates the pattern", async () => {
     vi.stubEnv("SENTRY_RECAP_CRON_MONITOR_SLUG", "staging-recaps");
     const GET = cronRoute({
-      id: "recaps",
-      crontab: "2 * * * *",
+      id: "reminders",
       slugEnv: "SENTRY_RECAP_CRON_MONITOR_SLUG",
       run: async () => ({}),
     });
@@ -176,8 +185,7 @@ describe("cronRoute monitor slug", () => {
 
   it("passes a route's own margin and runtime to the monitor", async () => {
     const GET = cronRoute({
-      id: "daily-sweeps",
-      crontab: "0 4 * * 1",
+      id: "usage",
       checkinMargin: 60,
       maxRuntime: 30,
       run: async () => ({}),
@@ -194,7 +202,7 @@ describe("cronRoute monitor slug", () => {
 describe("cronRoute prepare", () => {
   function prepared(prepare: (request: Request) => string | Response | Promise<string | Response>) {
     const run = vi.fn(async (_request: Request, ready: string) => ({ ready }));
-    const GET = cronRoute({ id: "daily-sweeps", crontab: "9 * * * *", prepare, run });
+    const GET = cronRoute({ id: "usage", prepare, run });
     return { run, GET };
   }
 
@@ -244,8 +252,8 @@ describe("cronRoute outcome", () => {
     "answers an unhealthy pass with unhealthyStatus %s as %i, checked in as error",
     async (unhealthyStatus, status) => {
       const GET = cronRoute({
-        id: "daily-sweeps",
-        crontab: "9 * * * *",
+        id: "usage",
+
         run: async () => ({ failed: 1 }),
         healthy: (summary) => summary.failed === 0,
         unhealthyStatus,
@@ -263,11 +271,10 @@ describe("cronRoute outcome", () => {
     const failure = new Error("provider down");
     const run = vi.fn().mockResolvedValueOnce({}).mockRejectedValue(failure);
     const GET = cronRoute({
-      id: "daily-sweeps",
-      crontab: "9 * * * *",
+      id: "usage",
       signals: {
         complete: null,
-        failed: "cron_daily_sweeps.pass_failed",
+        failed: "cron_usage.pass_failed",
         sentryScan: "sweeps_bootstrap",
         unavailable: "sweeps_unavailable",
       },
@@ -279,9 +286,9 @@ describe("cronRoute outcome", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "sweeps_unavailable" });
     expect(log).toHaveBeenCalledExactlyOnceWith(
-      "cron_daily_sweeps.pass_failed",
+      "cron_usage.pass_failed",
       "error",
-      expect.objectContaining({ scan: "daily-sweeps", errorName: "Error" }),
+      expect.objectContaining({ scan: "usage", errorName: "Error" }),
     );
     expect(sentry.captureException).toHaveBeenCalledWith(failure, {
       tags: { cron_scan: "sweeps_bootstrap" },

@@ -177,8 +177,8 @@ concurrent departure moves. Bookings, statuses and other booking data survive. A
 leaves earlier completed batches counted and resumable.
 
 The fail-closed bearer gate precedes the daily Sentry check-in. Its compiled monitor identity is
-`diveday-dietary-retention`; the monitor schedule shares `DIETARY_RETENTION_CRONTAB` with a test
-against deployment. Failed or capped outcomes close the monitor with `error`; statement failures
+`diveday-dietary-retention`; the monitor schedule is read from
+`config/crons.json`. Failed or capped outcomes close the monitor with `error`; statement failures
 answer 500, bootstrap failures 503, and caps retain the weekly route's explicit 200 convention.
 `cron_dietary_retention.clear_failed` (including bootstrap) and `.clear_capped` join the existing
 `CronPassFailures` alarm. Reporting contains only counts and outcome codes, never notes,

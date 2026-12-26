@@ -31,7 +31,6 @@ function readings(reading: SignalReading): Parameters<typeof recordPlatformSigna
 async function pass(healthy: boolean, run = async () => ({})) {
   const GET = cronRoute({
     id: "founder-metrics",
-    crontab: "7 11 * * *",
     healthy: () => healthy,
     run,
   });

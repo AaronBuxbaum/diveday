@@ -30,13 +30,13 @@ const ROUTES = readdirSync(ROOT, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-const cronsFile = z.looseObject({
-  crons: z.array(z.looseObject({ path: z.string(), schedule: z.string() })),
-});
+const cronsFile = z.looseObject({ crons: z.record(z.string(), z.string()) });
 const DEPLOYED = new Map(
-  cronsFile
-    .parse(JSON.parse(readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8")))
-    .crons.map((cron) => [cron.path, cron.schedule]),
+  Object.entries(
+    cronsFile.parse(
+      JSON.parse(readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8")),
+    ).crons,
+  ).map(([id, schedule]) => [`/api/cron/${id}`, schedule]),
 );
 
 type RouteModule = { GET: (request: Request) => Promise<Response>; maxDuration?: number };

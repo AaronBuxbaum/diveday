@@ -424,6 +424,3 @@ export function waiverIntegrityVerdict(
   if (state === "unsealed") return { integrityValid: null, integrityCheckedAt: null };
   return { integrityValid: state === "valid", integrityCheckedAt: checkedAt };
 }
-
-/** When `/api/cron/waiver-seals` re-checks every seal: nightly, in the 03:00 UTC wake. */
-export const WAIVER_SEAL_CHECK_CRONTAB = "10 3 * * *";

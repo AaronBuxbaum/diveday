@@ -1,3 +1,4 @@
+import deployed from "../../../config/crons.json";
 import { HOUR_MS } from "./clock";
 
 /**
@@ -6,32 +7,20 @@ import { HOUR_MS } from "./clock";
  * soon a failed message is tried again; consumers derive their bounds from here.
  */
 
-/**
- * The daily tick as a crontab expression, for the places that must hand the
- * schedule to something else verbatim — Sentry's Cron Monitor, which uses it
- * to decide when a check-in is *missing* and is therefore the dead-man's
- * switch on this whole cadence.
- *
- * `src/lib/time/cron-schedule.test.ts` asserts this equals config/crons.json's entry, so
- * the "must stay in lockstep with config/crons.json" instruction that was previously
- * only a comment is now a failing test if the two drift.
- */
-export const DAILY_TICK_CRONTAB = "7 14 * * *";
+export type CronId = keyof typeof deployed.crons;
 
-/**
- * **The shop tick: every three hours, at `:00`** (`/api/cron/shop-tick`).
- * Every shop cadence is one of its scans (`src/features/platform/shop-tick`), so this
- * is the one schedule a shop's day is served on: platform cadences are UTC
- * routes of their own, shop cadences are this tick. `:00` because the
- * minimum-head-count decision is printed on the booking page, and the tick
- * lands on it to within three hours (ADR
- * 20260813-minimum-head-count-departures). Mirrors config/crons.json;
- * `cron-schedule.test.ts` fails if the two drift.
- */
-export const SHOP_TICK_CRONTAB = "0 */3 * * *";
+export function cronSchedule(id: CronId): string {
+  return deployed.crons[id];
+}
+
+function hoursBetweenRuns(id: CronId): number {
+  const step = /^\*\/(\d+)$/.exec(cronSchedule(id).split(" ")[1] ?? "");
+  if (!step) throw new Error(`the ${id} hour field is not */N`);
+  return Number(step[1]);
+}
 
 /** Milliseconds between two consecutive shop ticks. */
-export const SHOP_TICK_INTERVAL_MS = 3 * HOUR_MS;
+export const SHOP_TICK_INTERVAL_MS = hoursBetweenRuns("shop-tick") * HOUR_MS;
 
 /** The first shop tick at or after `instant`; the ticks divide the UTC day evenly, so they divide the epoch. */
 export function nextShopTickAtOrAfter(instant: Date): Date {

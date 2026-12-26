@@ -1,30 +1,18 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { notificationIsQueueable } from "@/lib/messages/notifications/kind-policy";
-import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
-import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 import { sampleNotification } from "@/test/notification-samples";
+import deployed from "../../../config/crons.json";
 import { DAY_MS, HOUR_MS } from "./clock";
 import {
-  DAILY_TICK_CRONTAB,
+  type CronId,
+  cronSchedule,
   nextShopTickAtOrAfter,
-  SHOP_TICK_CRONTAB,
   SHOP_TICK_INTERVAL_MS,
   shopTicksWithin,
 } from "./cron-schedule";
 
-/**
- * config/crons.json is the deployed schedule. Everything else that names a cadence
- * (this module, the Sentry Cron Monitor config, the retry bounds in
- * `src/db/messages/notifications/`) restates it and can drift; reading the real file
- * is what catches a change made in one place only.
- */
-function vercelCrons(): Array<{ path: string; schedule: string }> {
-  const raw = readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8");
-  return JSON.parse(raw).crons;
-}
+const deployedCrons = () =>
+  Object.entries(deployed.crons).map(([id, schedule]) => ({ path: `/api/cron/${id}`, schedule }));
 
 const hoursOf = (field: string): number[] => {
   if (field === "*") return Array.from({ length: 24 }, (_, hour) => hour);
@@ -34,30 +22,9 @@ const hoursOf = (field: string): number[] => {
   return field.split(",").map(Number);
 };
 
-const singleWakeCrons = (crons = vercelCrons()) => crons;
-
 describe("the daily tick", () => {
-  it("matches the daily dietary sweep and preserves weekly table retention", () => {
-    expect(
-      vercelCrons().find((cron) => cron.path === "/api/cron/dietary-retention")?.schedule,
-    ).toBe(DIETARY_RETENTION_CRONTAB);
-    expect(vercelCrons().find((cron) => cron.path === "/api/cron/retention")?.schedule).toBe(
-      "8 3 * * 0",
-    );
-  });
-  it("matches the deployed schedule for /api/cron/waiver-seals", () => {
-    const pass = vercelCrons().find((cron) => cron.path === "/api/cron/waiver-seals");
-    expect(pass?.schedule).toBe(WAIVER_SEAL_CHECK_CRONTAB);
-  });
-
-  it("matches the deployed config/crons.json schedule for /api/cron/reminders", () => {
-    const reminders = vercelCrons().find((cron) => cron.path === "/api/cron/reminders");
-    expect(reminders?.schedule).toBe(DAILY_TICK_CRONTAB);
-  });
-
-  it("matches the deployed schedule for /api/cron/shop-tick", () => {
-    const tick = vercelCrons().find((cron) => cron.path === "/api/cron/shop-tick");
-    expect(tick?.schedule).toBe(SHOP_TICK_CRONTAB);
+  it("preserves weekly table retention", () => {
+    expect(cronSchedule("retention")).toBe("8 3 * * 0");
   });
 
   it("serves every shop cadence from the one tick, not a route of its own", () => {
@@ -72,13 +39,8 @@ describe("the daily tick", () => {
       "weekly-digest",
       "bookkeeper",
     ]) {
-      expect(vercelCrons().some((cron) => cron.path === `/api/cron/${retired}`)).toBe(false);
+      expect(deployedCrons().some((cron) => cron.path === `/api/cron/${retired}`)).toBe(false);
     }
-  });
-
-  it("matches the deployed schedule for /api/cron/pricing-volume", () => {
-    const pass = vercelCrons().find((cron) => cron.path === "/api/cron/pricing-volume");
-    expect(pass?.schedule).toBe(PRICING_CLOSE_CRONTAB);
   });
 
   /**
@@ -91,7 +53,7 @@ describe("the daily tick", () => {
    * call, so it starts here.
    */
   const minutesIn = (hour: number) =>
-    singleWakeCrons()
+    deployedCrons()
       .filter((cron) => hoursOf(cron.schedule.split(" ")[1]).includes(hour))
       .flatMap((cron) => cron.schedule.split(" ")[0].split(","))
       .map(Number)
@@ -117,9 +79,7 @@ describe("the daily tick", () => {
   });
 
   it("wakes the database in at most thirteen hours of the day", () => {
-    const awake = new Set(
-      singleWakeCrons().flatMap((cron) => hoursOf(cron.schedule.split(" ")[1])),
-    );
+    const awake = new Set(deployedCrons().flatMap((cron) => hoursOf(cron.schedule.split(" ")[1])));
     expect(awake.size).toBeLessThanOrEqual(13);
   });
 
@@ -141,7 +101,7 @@ describe("the daily tick", () => {
       // APNs/object updates never drain the generic notification retry queue.
       "/api/cron/wallet-passes",
     ]);
-    const subDaily = vercelCrons().filter((cron) => {
+    const subDaily = deployedCrons().filter((cron) => {
       const [minute, hour] = cron.schedule.split(" ");
       return minute.includes("/") || minute === "*" || hour.includes("/") || hour === "*";
     });
@@ -160,6 +120,14 @@ describe("the daily tick", () => {
   });
 });
 
+describe("cronSchedule", () => {
+  it("takes only an id that config/crons.json schedules", () => {
+    expectTypeOf<"shop-tick">().toExtend<CronId>();
+    expectTypeOf<"no-such-cron">().not.toExtend<CronId>();
+    expect(cronSchedule("shop-tick")).toBe(deployed.crons["shop-tick"]);
+  });
+});
+
 describe("nextShopTickAtOrAfter", () => {
   it.each([
     ["2026-08-06T15:00:05.000Z", "2026-08-06T18:00:00.000Z"],
@@ -171,7 +139,7 @@ describe("nextShopTickAtOrAfter", () => {
   });
 
   it("lands on the deployed schedule, less than one interval away, whatever the time of day", () => {
-    const hours = hoursOf(SHOP_TICK_CRONTAB.split(" ")[1]);
+    const hours = hoursOf(cronSchedule("shop-tick").split(" ")[1]);
     expect(hours).toHaveLength(DAY_MS / SHOP_TICK_INTERVAL_MS);
     for (let minute = 0; minute < 24 * 60; minute += 7) {
       const instant = new Date(Date.UTC(2026, 7, 6) + minute * 60_000);
