@@ -330,6 +330,7 @@ function DiverMedicalFormLine({
       </a>
       <form action={rejectDiverMedicalFormAction.bind(null, personId)}>
         <input type="hidden" name="recordId" value={form.recordId} />
+        <input type="hidden" name="sentAt" value={form.sentAt.toISOString()} />
         <SubmitButton
           pendingLabel={t("words.busy.deleting")}
           className={buttonClass({ variant: "link", size: "sm", flush: true })}

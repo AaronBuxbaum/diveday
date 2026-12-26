@@ -14,9 +14,11 @@ import { useStaffTranslations } from "@/i18n/use-staff-translations";
  */
 export function PullForServiceButton({
   gearItemId,
+  seenAt,
   action,
 }: {
   gearItemId: string;
+  seenAt: string;
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const t = useStaffTranslations();
@@ -30,6 +32,7 @@ export function PullForServiceButton({
         <form action={action} className="grid gap-4">
           <input type="hidden" name="gearItemId" value={gearItemId} />
           <input type="hidden" name="status" value="needs_service" />
+          <input type="hidden" name="seenAt" value={seenAt} />
           <Field label={t("gear.unit.status.pullNote")} hint={t("gear.form.optionalHint")}>
             <textarea
               name="serviceNote"

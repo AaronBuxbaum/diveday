@@ -129,6 +129,7 @@
     "restored": "Unit restored",
     "updated": "Saved",
     "deleted": "Unit deleted",
+    "unitChanged": "This unit changed since you opened it. Read what it says now, then decide.",
     "unitHeld": "That unit is still spoken for. Release or return it first.",
     "serviceLogged": "Logged",
     "returned": "Marked returned. The unit is home.",

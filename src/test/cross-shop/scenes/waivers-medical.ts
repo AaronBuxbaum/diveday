@@ -106,6 +106,7 @@ const answeredScene = scene(
       shopId,
       personId: waiting.person.id,
       recordId: waiting.record.id,
+      sentAt: nowDate(),
       actorPersonId: staffId,
     }),
   ],

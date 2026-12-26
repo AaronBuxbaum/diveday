@@ -2,7 +2,7 @@
  * Gear: the units themselves — create, edit, status, soft delete, restore and
  * count. Imported through the `./gear` barrel.
  */
-import { and, count, eq, gte, isNotNull, isNull, or } from "drizzle-orm";
+import { and, count, eq, gt, gte, isNotNull, isNull, lte, notExists, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { boats, type GearItem, gearItems, gearReservations } from "@/db/schema";
@@ -180,17 +180,29 @@ export async function editGearItem(
 
 export type SetGearItemStatusOutcome =
   | { ok: true; item: GearItem }
-  | { ok: false; reason: "not_found" };
+  | { ok: false; reason: "not_found" | "changed" };
 
 /**
- * Move a unit between in service and needs service. The service note travels
- * with `needs_service` ("inflator sticks") and is cleared on the way back in —
- * a stale complaint on a fixed unit reads as an open one.
+ * The service note travels with `needs_service` ("inflator sticks") and is cleared on the way back
+ * in: a stale complaint on a fixed unit reads as an open one. With `seenAt`, a unit edited or
+ * returned with a concern since then stays as it is: `changed`.
  */
 export async function setGearItemStatus(
   db: DbExecutor,
-  input: { shopId: string; gearItemId: string; status: GearItemStatus; serviceNote?: string },
+  input: {
+    shopId: string;
+    gearItemId: string;
+    status: GearItemStatus;
+    serviceNote?: string;
+    seenAt?: Date;
+  },
 ): Promise<SetGearItemStatusOutcome> {
+  const { seenAt } = input;
+  const unit = and(
+    eq(gearItems.id, input.gearItemId),
+    eq(gearItems.shopId, input.shopId),
+    liveGearItem(),
+  );
   const [item] = await db
     .update(gearItems)
     .set({
@@ -199,10 +211,32 @@ export async function setGearItemStatus(
       updatedAt: nowDate(),
     })
     .where(
-      and(eq(gearItems.id, input.gearItemId), eq(gearItems.shopId, input.shopId), liveGearItem()),
+      seenAt
+        ? and(
+            unit,
+            lte(gearItems.updatedAt, seenAt),
+            notExists(
+              db
+                .select({ id: gearReservations.id })
+                .from(gearReservations)
+                .where(
+                  and(
+                    eq(gearReservations.gearItemId, gearItems.id),
+                    eq(gearReservations.shopId, input.shopId),
+                    eq(gearReservations.returnOutcome, "service_concern"),
+                    gt(gearReservations.returnedAt, seenAt),
+                  ),
+                ),
+            ),
+          )
+        : unit,
     )
     .returning();
-  return item ? { ok: true, item } : { ok: false, reason: "not_found" };
+  if (item) return { ok: true, item };
+  const [live] = seenAt
+    ? await db.select({ id: gearItems.id }).from(gearItems).where(unit).limit(1)
+    : [];
+  return { ok: false, reason: live ? "changed" : "not_found" };
 }
 
 export type DeleteGearItemOutcome =

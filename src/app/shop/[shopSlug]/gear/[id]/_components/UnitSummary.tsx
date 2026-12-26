@@ -23,6 +23,7 @@ import { StatusControls, UnitStatusLine } from "./UnitStatus";
  */
 export function UnitSummary({
   detail,
+  seenAt,
   hull,
   editing,
   unitPath,
@@ -31,6 +32,7 @@ export function UnitSummary({
   zone,
 }: {
   detail: GearItemDetail;
+  seenAt: Date;
   hull: GearUnitHull;
   editing: boolean;
   /** The unit's own page, which Cancel returns to. */
@@ -150,7 +152,7 @@ export function UnitSummary({
             </SubmitButton>
           </form>
         ) : (
-          <StatusControls item={item} t={t} />
+          <StatusControls item={item} seenAt={seenAt.toISOString()} t={t} />
         )}
       </div>
     </SectionCard>

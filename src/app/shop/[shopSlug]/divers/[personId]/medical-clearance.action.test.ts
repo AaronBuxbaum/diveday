@@ -180,6 +180,11 @@ describe("recording with the form the diver sent", () => {
     const formData = new FormData();
     formData.set("recordId", record.id);
     expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
+      "notice=diver-form-gone",
+    );
+    const [sent] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
+    formData.set("sentAt", sent?.diverMedicalFormSentAt?.toISOString() ?? "");
+    expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
       "notice=diver-form-not-used",
     );
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
