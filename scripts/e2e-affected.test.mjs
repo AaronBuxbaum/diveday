@@ -309,7 +309,7 @@ describe("ranking the reach tier by what the diff says", () => {
 });
 
 describe("what every push runs, and what only its tool's change runs", () => {
-  it("names five smoke tests the specs still have, as file:line", () => {
+  it("names smoke tests the specs still have, as file:line", () => {
     const { found, missing } = smokeTests(readSpecs());
     expect(missing).toEqual([]);
     expect(found).toHaveLength(SMOKE.length);

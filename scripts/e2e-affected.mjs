@@ -51,7 +51,7 @@ export const PATH_GATED = new Map([
   ["e2e/pixel-probe.spec.ts", /^(?:scripts\/pixel-probe\/|src\/app\/globals\.css$)/],
 ]);
 
-/** The critical journeys a push always proves, one test each, picked by title and run as `file:line`: booking loop, waiver, check-in, offline roll call, staff sign-in. */
+/** The critical journeys a push always proves, one or two tests each, picked by title and run as `file:line`: booking loop, waiver, check-in, offline roll call, staff sign-in. */
 export const SMOKE = [
   {
     spec: "e2e/booking.spec.ts",
@@ -68,8 +68,11 @@ export const SMOKE = [
   },
   {
     spec: "e2e/manifest.spec.ts",
-    title:
-      "captain saves the full checkpoint manifest, reloads it offline, and reconciles roll call",
+    title: "captain saves the full checkpoint manifest, reloads it offline, and records roll call",
+  },
+  {
+    spec: "e2e/manifest.spec.ts",
+    title: "roll call marked offline warns until the phone is back, then reconciles",
   },
   {
     spec: "e2e/auth.spec.ts",

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { CAPTAIN_NAME } from "../src/db/seed/cast";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
@@ -45,6 +45,24 @@ async function savedPersonDetails(page: Page, name: string) {
   return page
     .locator("li[id^='offline-roll-call-'], #offline-crew-roll-call > li")
     .filter({ has: page.getByRole("heading", { name, exact: true }) });
+}
+
+async function markNotBackAboard(page: Page, row: Locator) {
+  await row
+    .getByText(staff("shared.offlineManifest.single.exceptionSummaryAfterDive"), { exact: true })
+    .click();
+  await row
+    .getByRole("button", {
+      name: staff("shared.offlineManifest.single.markNotBackAboard"),
+      exact: true,
+    })
+    .click();
+  await expect(page.locator("[data-deck-receipt]")).toContainText(
+    staff("manifest.deck.savedMissing"),
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "when you’re back in service" }),
+  ).toBeVisible();
 }
 
 async function deckPeople(page: Page, role: "guest" | "crew") {
@@ -182,7 +200,7 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
 });
 
 // story: ROLL-02
-test("captain saves the full checkpoint manifest, reloads it offline, and reconciles roll call", async ({
+test("captain saves the full checkpoint manifest, reloads it offline, and records roll call", async ({
   page,
   context,
 }) => {
@@ -239,21 +257,21 @@ test("captain saves the full checkpoint manifest, reloads it offline, and reconc
   await expect(
     diverRow.getByRole("button", { name: staff("shared.offlineManifest.single.markNotBoarded") }),
   ).toHaveCount(0);
-  await diverRow
-    .getByText(staff("shared.offlineManifest.single.exceptionSummaryAfterDive"), { exact: true })
-    .click();
-  await diverRow
-    .getByRole("button", {
-      name: staff("shared.offlineManifest.single.markNotBackAboard"),
-      exact: true,
-    })
-    .click();
-  await expect(page.locator("[data-deck-receipt]")).toContainText(
-    staff("manifest.deck.savedMissing"),
-  );
-  await expect(
-    page.getByRole("status").filter({ hasText: "when you’re back in service" }),
-  ).toBeVisible();
+  await markNotBackAboard(page, diverRow);
+});
+
+// story: ROLL-02
+test("roll call marked offline warns until the phone is back, then reconciles", async ({
+  page,
+  context,
+}) => {
+  await page.goto(`/shop/blue-mantis/trips/${DEMO_TODAY_TRIP_ID}/manifest`);
+  await offlineCopySaved(page);
+  await waitForShellPrimed(page);
+  await context.setOffline(true);
+  await page.goto(`/offline-manifest?trip=${DEMO_TODAY_TRIP_ID}&checkpoint=after_dive_1`);
+  await openDeckDetails(page);
+  await markNotBackAboard(page, await savedPersonDetails(page, "Diego Alvarez"));
 
   // Crew use their own named record; a diver result never counts a captain.
   await recordDeckPerson(page, CAPTAIN_NAME);
@@ -266,7 +284,6 @@ test("captain saves the full checkpoint manifest, reloads it offline, and reconc
   await expect(tripWarning).toBeVisible();
   await expect(tripWarning).toHaveAttribute("aria-live", "polite");
 
-  // The same pending evidence is actionable from the saved-trip list.
   await page.goto("/offline-manifest");
   await expect(
     page.getByRole("heading", { name: staff("shared.offlineManifest.list.headingWithTrips") }),
