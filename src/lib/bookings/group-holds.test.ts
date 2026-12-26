@@ -19,9 +19,9 @@ describe("group hold rules", () => {
     expect(groupHoldDeadline(now, tomorrow, new Date(0))).toBeNull();
   });
   it("requires captured money or an explicit waiver to keep the seat", () => {
-    for (const status of ["paid", "deposit_paid", "partly_refunded", "waived"])
+    for (const status of ["paid", "deposit_paid", "partly_refunded", "waived"] as const)
       expect(groupSeatSettled(status)).toBe(true);
-    for (const status of [null, "pending", "unpaid", "refunded"])
+    for (const status of [null, "extras_paid", "unpaid", "refunded"] as const)
       expect(groupSeatSettled(status)).toBe(false);
   });
 });

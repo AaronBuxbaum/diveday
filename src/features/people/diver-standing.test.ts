@@ -167,7 +167,30 @@ describe("diverStanding", () => {
       }),
       base,
     );
-    expect(standing.spent).toEqual({ cents: 20_000 + 4_000 + 5_000, currency: "usd" });
+    expect(standing.spent).toEqual({ cents: 20_000 + 4_000 + 5_000 + 8_000, currency: "usd" });
+  });
+
+  it.each([
+    ["unpaid", 8_000, null],
+    ["deposit_paid", 5_000, 5_000],
+    ["paid", 20_000, 20_000],
+    ["partly_refunded", 7_500, 7_500],
+    ["partly_refunded", null, null],
+    ["waived", null, null],
+    ["refunded", 0, null],
+  ] as const)("counts a seat with no invoice, %s at %s, as %s", (status, amountCents, cents) => {
+    const standing = diverStanding(
+      diver({
+        bookingPayments: [
+          aProfileBookingPayment({
+            booking: { id: "seat" },
+            payment: { status, currency: "usd", amountCents },
+          }),
+        ],
+      }),
+      base,
+    );
+    expect(standing.spent).toEqual(cents === null ? null : { cents, currency: "usd" });
   });
 
   it("counts what a partly refunded order still holds, not that less the refund again", () => {

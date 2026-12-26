@@ -12,6 +12,7 @@ import {
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, PaymentOperationIntent } from "@/db/schema";
 import { orders, paymentOperationIntents } from "@/db/schema";
+import { orderHoldsMoney } from "@/lib/money/order-status";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
@@ -148,7 +149,7 @@ async function claimOrderRefund(
     const invoice = stripeInvoiceOf(order);
     if (!invoice) return { status: "not_invoiced" };
     // A part-refunded order still holds money, so it is still refundable.
-    if (order.status !== "paid" && order.status !== "partly_refunded") {
+    if (!orderHoldsMoney(order.status)) {
       return { status: "not_paid" };
     }
     if (order.amountPaidCents <= 0) return { status: "not_paid" };

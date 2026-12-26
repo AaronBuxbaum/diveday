@@ -46,7 +46,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/money/deposits";
-import { paymentStanding } from "@/lib/money/payment-status";
+import { type PaymentStanding, paymentStanding } from "@/lib/money/payment-status";
 import { toEmail } from "@/lib/people/email";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
@@ -462,7 +462,7 @@ export async function claimPartySeat(db: AppDb, input: ClaimSeatInput): Promise<
 }
 
 export type PartySeatClaim = {
-  paymentStatus: string | null;
+  paymentStatus: PaymentStanding | null;
   seatPriceCents: number | null;
   groupHoldUntil: Date | null;
   groupHoldExpired: boolean;

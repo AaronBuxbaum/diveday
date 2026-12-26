@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries, setSeatSource } from "@/db/money/payments";
@@ -15,6 +16,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { anOrder } from "@/test/diver-money";
 import { insertBooking, insertPerson, insertTrip, insertWaiverRecord } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
@@ -545,6 +547,48 @@ describe("getMonthlyReport", () => {
     expect(report.revenueCents - before.revenueCents).toBe(4_500);
     expect(report.taxCents).toBe(before.taxCents);
   });
+
+  it.each([
+    ["paid", 9_500, 9_500],
+    ["partly_refunded", 6_000, 6_000],
+    ["refunded", 0, 0],
+    ["void", 9_500, 0],
+    ["open", 9_500, 0],
+    ["uncollectible", 9_500, 0],
+  ] as const)(
+    "counts a %s order holding %s as %s, on a seat or off one",
+    async (status, held, counted) => {
+      const { db, shop } = ctx;
+      const diver = await makePerson(db, shop.id, "Order Otto");
+      const paidAt = new Date("2026-06-12T15:00:00Z");
+      const trip = await insertTrip(db, shop.id, { title: "Order boat", startsAt: paidAt });
+      const seat = await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: diver },
+        { status: "booked" },
+      );
+      const before = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
+      const orderFor = (bookingId: string | null) => {
+        const id = randomUUID();
+        return anOrder({
+          id,
+          shopId: shop.id,
+          personId: diver,
+          createdByPersonId: diver,
+          bookingId,
+          status,
+          amountPaidCents: held,
+          paidAt,
+          stripeInvoiceId: `in_${id}`,
+          stripePaymentIntentId: `pi_${id}`,
+        });
+      };
+      await db.insert(orders).values([orderFor(seat.id), orderFor(null)]);
+
+      const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
+      expect(report.revenueCents - before.revenueCents).toBe(2 * counted);
+    },
+  );
 
   it("is scoped to the shop and reports zeroes for a month with no trips", async () => {
     const { db, shop } = ctx;

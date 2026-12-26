@@ -43,7 +43,7 @@ export const markPaymentAction = defineAction({
     // at the dock is exactly front-desk work, so `paid` and `deposit_paid` stay
     // open to every staff member. `waived` is a free seat and `refunded` marks a
     // booking refunded *without moving any money* — taking it out of
-    // `COLLECTED_PAYMENT_STATUSES` and silently reducing the shop's reported
+    // `capturedPaymentStatuses` and silently reducing the shop's reported
     // revenue for the month. Both are the write-off that `can(…, "refund")` gates
     // everywhere else, and this action accepted the whole enum from the form
     //

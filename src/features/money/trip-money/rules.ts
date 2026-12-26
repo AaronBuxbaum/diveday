@@ -5,18 +5,14 @@
  * numbers only; the page says them.
  */
 
-/** Payment states whose amount is money the shop holds (as Reports counts it). */
-const COLLECTED_STATUSES: ReadonlySet<string> = new Set([
-  "paid",
-  "deposit_paid",
-  "partly_refunded",
-]);
+import type { PaymentStatus } from "@/db/schema";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 
 export type TripMoneySeat = {
   /** The seat is not cancelled (a no-show still owes what it owed). */
   live: boolean;
   /** Its current payment state, or null when nothing was ever recorded. */
-  paymentStatus: string | null;
+  paymentStatus: PaymentStatus | null;
   /** What the shop holds for it now, in the payment's currency. */
   amountCents: number | null;
   /** What it still owes (`seatBalanceOwedCents`), or null for nothing or no price. */
@@ -46,7 +42,7 @@ export function tallyTripMoney(seats: readonly TripMoneySeat[], currency: string
     owedCents: 0,
   };
   for (const seat of seats) {
-    if (seat.paymentStatus && COLLECTED_STATUSES.has(seat.paymentStatus)) {
+    if (isCapturedPaymentStatus(seat.paymentStatus)) {
       money.collectedCents += Math.max(0, seat.amountCents ?? 0);
     }
     if (seat.live && seat.rentalCents > 0) {

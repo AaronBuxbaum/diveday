@@ -22,7 +22,7 @@ import type { RosterEntry } from "./types";
 
 function paymentMarkForSeat(
   markFacts: PaymentMarkFacts | null,
-  paymentStatus: string | null | undefined,
+  paymentStatus: PaymentStatusValue | null | undefined,
   paymentSourceCode: ReturnType<typeof paymentSourceLine>,
   bookingId: string,
   markCurrency: string,
