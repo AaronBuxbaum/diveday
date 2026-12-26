@@ -1,7 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, cards as cardsTable, seatMarks, shops, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  cards as cardsTable,
+  crewMarks,
+  seatMarks,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { bringDemoBoatsAtSeaHome, createDemoShop } from "@/db/seed";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext, unseededTestDb } from "@/test/db";
@@ -76,5 +83,22 @@ describe("a seeded boarding keeps what the app would have kept", () => {
     const home = await words();
     expect(home.length).toBeGreaterThan(atSea.length);
     expect(new Set(home.map(({ word }) => word))).toEqual(new Set(["ready"]));
+  });
+
+  it.each([
+    ["before the dawn boat sails", "2026-12-22T09:10:00.000Z"],
+    ["while the dawn boat is out", "2026-12-22T12:00:00.000Z"],
+  ])("writes no count ahead of its time in a demo built %s", async (_when, clock) => {
+    vi.stubEnv("DIVEDAY_CLOCK", clock);
+    const db = await unseededTestDb();
+    await createDemoShop(db, { shape: "history", slug: "early-shop" });
+    const seats = await db.select().from(seatMarks);
+    expect(seats.length).toBeGreaterThan(0);
+    expect(await db.select().from(seatMarks).where(gt(seatMarks.occurredAt, nowDate()))).toEqual(
+      [],
+    );
+    expect(await db.select().from(crewMarks).where(gt(crewMarks.occurredAt, nowDate()))).toEqual(
+      [],
+    );
   });
 });

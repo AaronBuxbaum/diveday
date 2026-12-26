@@ -12,7 +12,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
-import { at, DEMO_DAWN_BOAT } from "./clock";
+import { at } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /**
@@ -152,7 +152,7 @@ export async function seedDawnBuddyTeams(
   recorder: { personId: string; fullName: string },
 ): Promise<void> {
   const [dawn] = await db
-    .select({ id: tripsWithDeleted.id })
+    .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
     .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
@@ -196,10 +196,8 @@ export async function seedDawnBuddyTeams(
 
   for (const [index, members] of teams.entries()) {
     // Two minutes apart, the last at twenty past five, ten before the 5:30 sail.
-    const formedAt = at(
-      0,
-      DEMO_DAWN_BOAT.sails.hour,
-      DEMO_DAWN_BOAT.sails.minute - 10 - (teams.length - 1 - index) * 2,
+    const formedAt = new Date(
+      dawn.startsAt.getTime() - (10 + (teams.length - 1 - index) * 2) * 60_000,
     );
     const pairId = crypto.randomUUID();
     await db.insert(buddyTeamMembers).values(
