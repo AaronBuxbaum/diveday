@@ -5,9 +5,14 @@
 language js
 
 or {
-  `function withoutComments($_) { $_ }`,
-  `function blankComments($_) { $_ }`,
-  `function stripComments($_) { $_ }`
+  `function $name($_) { $_ }`,
+  `const $name = $made` where {
+    $made <: or {
+      JsArrowFunctionExpression(),
+      JsFunctionExpression()
+    }
+  }
 } as $copy where {
+  $name <: r"(?:withoutComments|blankComments|stripComments)",
   register_diagnostic(span=$copy, message="sourceKit: import withoutComments or blankComments from scripts/source-tree.mjs instead of writing another comment stripper.", severity="error")
 }

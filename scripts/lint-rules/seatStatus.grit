@@ -5,6 +5,17 @@
 // @rule db
 language js
 
-`ne(bookings.status, "cancelled")` as $clause where {
+pattern seat_status() {
+  or {
+    `bookings.status`,
+    `$_.bookings.status`
+  }
+}
+
+or {
+  `ne($status, "cancelled")`,
+  `not(eq($status, "cancelled"))`
+} as $clause where {
+  $status <: seat_status(),
   register_diagnostic(span=$clause, message="seatStatus: use seatHeld (seats still held) or seatNotCancelled (everyone not cancelled, a no_show included) from @/db/trips/trips instead of hand-typing ne() on bookings.status.", severity="error")
 }
