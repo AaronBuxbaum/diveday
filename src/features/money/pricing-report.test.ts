@@ -51,10 +51,12 @@ describe("pricingByPlan", () => {
     const flat = {
       pricingPlan: "flat_monthly",
       pricingPlanSource: "assigned",
+      assignedPricingPlan: "flat_monthly",
     } as const;
     const percent = {
       pricingPlan: "percent_of_volume",
       pricingPlanSource: "assigned",
+      assignedPricingPlan: "percent_of_volume",
     } as const;
     await shopOn(db, {
       ...flat,
@@ -179,6 +181,7 @@ describe("pricingByPlan", () => {
     await shopOn(db, {
       pricingPlan: "flat_monthly",
       pricingPlanSource: "assigned",
+      assignedPricingPlan: "flat_monthly",
       stripeSubscriptionId: "sub_cent",
       stripeStatus: "active",
       subscriptionCurrency: "usd",

@@ -75,6 +75,10 @@ export const shopSubscriptions = pgTable(
     pricingPlanSource: pricingPlanSource("pricing_plan_source"),
     pricingPlanSetAt: timestamp("pricing_plan_set_at", { withTimezone: true }),
     /**
+     * The assigned arm, kept so an override can be undone.
+     */
+    assignedPricingPlan: pricingPlan("assigned_pricing_plan"),
+    /**
      * **The numbers this shop was sold**, snapshotted, whatever `PRICING_*` says later.
      */
     planMonthlyCents: integer("plan_monthly_cents"),
