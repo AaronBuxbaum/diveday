@@ -22,7 +22,8 @@ const NOTHING_DONE: ReadonlySet<ReplyKeywordOutcome> = new Set([
 
 /**
  * **The one door for a diver's message**: file it, then do what its keyword asks. The filing stands
- * alone so a keyword that keeps failing still reaches the inbox, and a retry within the hour finishes it.
+ * alone so a keyword that keeps failing still reaches the inbox. A retry within the hour finishes it,
+ * unless the diver has written again or been checked in since.
  */
 export async function receiveInboundMessage(
   db: AppDb,

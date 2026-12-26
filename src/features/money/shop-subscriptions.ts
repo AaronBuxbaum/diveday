@@ -250,8 +250,7 @@ export async function applyBillingEffect(
           const [current] = await db
             .select({ subscriptionId: shopSubscriptions.stripeSubscriptionId })
             .from(shopSubscriptions)
-            .where(sameCustomer)
-            .limit(1);
+            .where(sameCustomer);
           return current?.subscriptionId === change.subscriptionId
             ? "stale_event"
             : "foreign_subscription";

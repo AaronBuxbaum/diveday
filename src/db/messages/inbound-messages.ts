@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   isNull,
   ne,
@@ -13,12 +14,14 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
+  bookingArrivalEvents,
   bookings,
   inboundMessages,
   includingRemoved,
@@ -606,12 +609,40 @@ export async function findUnansweredDelivery(
   db: DbExecutor,
   input: { shopId: string; channel: InboundChannel; providerMessageId: string; since: Date },
 ): Promise<string | null> {
+  const later = alias(inboundMessages, "later_message");
   const [row] = await db
     .select({ id: inboundMessages.id })
     .from(inboundMessages)
     .where(
       and(
         liveMessage(input.shopId),
+        notExists(
+          db
+            .select({ id: later.id })
+            .from(later)
+            .where(
+              and(
+                eq(later.shopId, input.shopId),
+                eq(later.channel, input.channel),
+                eq(later.fromAddress, inboundMessages.fromAddress),
+                gt(later.threadSeq, inboundMessages.threadSeq),
+                isNull(later.deletedAt),
+              ),
+            ),
+        ),
+        notExists(
+          db
+            .select({ id: bookingArrivalEvents.id })
+            .from(bookingArrivalEvents)
+            .innerJoin(bookings, eq(bookings.id, bookingArrivalEvents.bookingId))
+            .where(
+              and(
+                eq(bookingArrivalEvents.shopId, input.shopId),
+                eq(bookings.personId, inboundMessages.personId),
+                gt(bookingArrivalEvents.occurredAt, inboundMessages.receivedAt),
+              ),
+            ),
+        ),
         eq(inboundMessages.channel, input.channel),
         eq(inboundMessages.providerMessageId, input.providerMessageId),
         gte(inboundMessages.receivedAt, input.since),

@@ -449,6 +449,7 @@ async function actOnReplyKeyword(
       personId,
       messageId: message.id,
       now,
+      saidAt: message.receivedAt,
       answer,
       afterCommit,
     });
@@ -508,6 +509,7 @@ async function handleLate(
     personId: string;
     messageId: string;
     now: Date;
+    saidAt: Date;
     answer: KeywordAnswerer;
     afterCommit: AfterCommit[];
   },
@@ -518,6 +520,7 @@ async function handleLate(
     shopId,
     personId: input.personId,
     now: input.now,
+    saidAt: input.saidAt,
   });
   if (marked.status === "closed") {
     answer({ code: "lateNothing" }, false);
