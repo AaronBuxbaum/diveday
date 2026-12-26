@@ -366,7 +366,7 @@ export type WeatherCalls = {
   days: number;
   /** Divers who held a seat on them when the call was made. */
   divers: number;
-  /** What went back to those divers' cards, in minor units. */
+  /** What went back to those divers, by card or by hand, in minor units. */
   refundedCents: number;
   /** Of those divers, how many booked another departure after the call. */
   moved: number;

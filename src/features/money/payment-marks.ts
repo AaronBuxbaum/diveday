@@ -44,6 +44,7 @@ export type PaymentMarkFacts = {
   paymentEntryId?: string | null;
   paymentCurrency?: string | null;
   onlineHeldCents?: number | null;
+  everPaidOnline?: boolean;
   handHeldCents?: number;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
@@ -86,6 +87,10 @@ const markColumns = {
   paymentMethod: bookingPayments.method,
   recordedByName: markRecorder.fullName,
   shopCurrency: shops.currency,
+  everPaidOnline:
+    sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.provider} = 'stripe')`.mapWith(
+      asBoolean,
+    ),
   depositCameFirst:
     sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.status} = 'deposit_paid')`.mapWith(
       asBoolean,
@@ -115,11 +120,13 @@ type MarkRow = {
   recordedByName: string | null;
   shopCurrency: string;
   depositCameFirst?: boolean;
+  everPaidOnline?: boolean;
 };
 
 function markFacts(row: MarkRow): PaymentMarkFacts {
   return {
     paidOnlyExtras: row.paidOnlyExtras,
+    everPaidOnline: row.everPaidOnline === true,
     balancePaid: row.paymentStatus === "paid" && row.depositCameFirst === true,
     shopCurrency: row.shopCurrency,
     paymentEntryId: row.paymentEntryId ?? null,

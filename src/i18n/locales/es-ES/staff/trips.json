@@ -862,6 +862,7 @@
     "contactHeading": "Contacto",
     "preparationHeading": "Preparación y referencia",
     "paymentSourceMixed": "Pagado en línea y por otro medio · Reembolsa cada parte por su medio original",
+    "paymentSourceMixedOffline": "Pagado por más de un medio · Reembolsa cada parte por su medio original",
     "paymentRefundAmountLabel": "Importe externo devuelto ahora",
     "paymentRefundHint": "Registra dinero ya devuelto por su método de pago original. Esto no envía ningún pago.",
     "paymentSourceCredit": "Pagado con crédito promocional para salidas",
