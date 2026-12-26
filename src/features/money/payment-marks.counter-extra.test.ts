@@ -72,6 +72,7 @@ it("still takes a party's payment when one of them already paid cash for a renta
   expect((await paymentMarkFactsForTrip(db, shop.id, trip.id)).get(lead.bookingId)).toMatchObject({
     onlineHeldCents: 0,
     handHeldCents: 0,
+    everPaidOnline: false,
   });
   const preview = await previewPartyPayment(db, {
     shopId: shop.id,
@@ -96,6 +97,20 @@ it("still takes a party's payment when one of them already paid cash for a renta
     amountCents: FARE + 1_500,
     handHeldCents: FARE,
   });
+  const facts = async () =>
+    (await paymentMarkFactsForTrip(db, shop.id, trip.id)).get(lead.bookingId);
+  expect(await facts()).toMatchObject({ handHeldCents: FARE, everPaidOnline: false });
+  advanceClock();
+  await setBookingPayment(db, {
+    shopId: shop.id,
+    bookingId: lead.bookingId,
+    status: "paid",
+    amountCents: FARE,
+    currency: "usd",
+    provider: "stripe",
+    providerRef: "cs_paid_online",
+  });
+  expect(await facts()).toMatchObject({ everPaidOnline: true });
 });
 
 it.each([

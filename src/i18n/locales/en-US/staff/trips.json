@@ -862,6 +862,7 @@
     "contactHeading": "Contact",
     "preparationHeading": "Preparation and reference",
     "paymentSourceMixed": "Paid online and externally · Refund each part by its original method",
+    "paymentSourceMixedOffline": "Paid in more than one way · Refund each part by its original method",
     "paymentRefundAmountLabel": "External amount returned now",
     "paymentRefundHint": "Record money already returned by its original payment method. This does not send a payment.",
     "paymentSourceCredit": "Paid with promotional trip credit",

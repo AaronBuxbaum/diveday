@@ -269,7 +269,10 @@ function paymentStandingOf(
           preview: partyPreview?.leadBookingId === booking.id ? partyPreview : null,
         }
       : null;
-  const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
+  const paymentSource =
+    paymentSourceCode === "mixed" && markFacts?.everPaidOnline === false
+      ? offlineSourceText(seatRow, markFacts, locale, t)
+      : paymentSourceText(paymentSourceCode, markFacts, locale, t);
   return { paymentStatus, paymentSource, paymentMark, partyPay, markFacts, partySeats };
 }
 
@@ -479,6 +482,17 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
 }
 
 export type RosterSeat = ReturnType<typeof rosterSeat>;
+
+function offlineSourceText(
+  seatRow: SeatRow,
+  markFacts: PaymentMarkFacts,
+  locale: string,
+  t: RosterRowContext["t"],
+) {
+  if (markFacts.handHeldCents) return t("trips.roster.paymentSourceMixedOffline");
+  const oneWay = paymentSourceLine(seatRow?.paymentStatus, seatRow?.paymentProvider, false);
+  return paymentSourceText(oneWay, markFacts, locale, t);
+}
 
 function paymentSourceText(
   paymentSourceCode: ReturnType<typeof paymentSourceLine>,
