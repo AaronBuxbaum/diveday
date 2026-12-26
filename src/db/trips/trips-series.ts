@@ -89,21 +89,6 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
       }) ?? [];
     if (!seedDate) return null;
 
-    const [series] = await tx
-      .insert(tripSeries)
-      .values({
-        shopId: input.shopId,
-        title: input.title,
-        frequency: input.frequency,
-        intervalWeeks: input.intervalWeeks,
-        weekdayMask: input.weekdays,
-        anchorDate: input.anchorDate,
-        endsOn: input.endsOn,
-        occurrenceCount: 0,
-      })
-      .returning();
-    if (!series) throw new Error("createTripSeries: insert returned no row");
-
     const templateDays = input.template.scheduleDays?.length
       ? input.template.scheduleDays
       : [{ startsAt: input.template.startsAt, endsAt: input.template.endsAt }];
@@ -136,6 +121,20 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
     const seedFirst = seedDays[0];
     const seedLast = seedDays.at(-1);
     if (!seedFirst || !seedLast) return null;
+    const [series] = await tx
+      .insert(tripSeries)
+      .values({
+        shopId: input.shopId,
+        title: input.title,
+        frequency: input.frequency,
+        intervalWeeks: input.intervalWeeks,
+        weekdayMask: input.weekdays,
+        anchorDate: input.anchorDate,
+        endsOn: input.endsOn,
+        occurrenceCount: 0,
+      })
+      .returning();
+    if (!series) throw new Error("createTripSeries: insert returned no row");
     const seed = await insertTripInstance(tx, {
       shopId: input.shopId,
       seriesId: series.id,

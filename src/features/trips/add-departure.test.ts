@@ -1,7 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { activityEvents, staffShifts, tripAssignments, tripSeries, trips } from "@/db/schema/index";
-import { createTrip, listStaff } from "@/db/trips/trips";
+import {
+  activityEvents,
+  boats,
+  staffShifts,
+  tripAssignments,
+  tripSeries,
+  trips,
+} from "@/db/schema/index";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { mustExist } from "@/lib/platform/must-exist";
 import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
@@ -79,23 +86,15 @@ async function linesOf(tripId: string) {
 }
 
 describe("a departure is added whole or not at all", () => {
-  it("leaves nothing up when the crew can't be saved, and a second try adds one", async () => {
-    const add = () =>
-      addDeparture(ctx.db, author, {
-        departure: plan("Dawn reef"),
-        also: { ...plan("Dusk reef", 20), crew: [] },
-        asked: nobodyAsked,
-      });
-    const mend = await breakWritesTo("trip_assignments");
-    await expect(add()).rejects.toThrow();
-    expect(await titled("Dawn reef")).toEqual([]);
-    expect(await titled("Dusk reef")).toEqual([]);
-
-    await mend();
-    expect(await add()).toMatchObject({ ok: true, count: 2, crewIncomplete: false });
-    const [dawn, ...more] = await titled("Dawn reef");
-    expect(more).toEqual([]);
-    const { id } = mustExist(dawn, "the departure added on the second try");
+  it("puts up both of the day's boats, their crew and a line each", async () => {
+    const added = await addDeparture(ctx.db, author, {
+      departure: plan("Dawn reef"),
+      also: { ...plan("Dusk reef", 20), crew: [] },
+      asked: nobodyAsked,
+    });
+    expect(added).toMatchObject({ ok: true, count: 2, crewIncomplete: false });
+    const [dawn] = await titled("Dawn reef");
+    const { id } = mustExist(dawn, "the morning boat");
     expect(await crewOf(id)).toEqual([crewId]);
     expect(await linesOf(id)).toEqual(["departure_added"]);
     expect(await titled("Dusk reef")).toHaveLength(1);
@@ -117,27 +116,27 @@ describe("a departure is added whole or not at all", () => {
     const add = () =>
       addDeparture(ctx.db, author, {
         departure: plan("Second boat"),
-        also: null,
+        also: plan("Third boat", 20),
         asked: { interestIds: [], carryFromTripId: full.id },
       });
     const mend = await breakWritesTo("interests");
     await expect(add()).rejects.toThrow();
     expect(await titled("Second boat")).toEqual([]);
+    expect(await titled("Third boat")).toEqual([]);
 
     await mend();
     expect(await add()).toMatchObject({ ok: true, carried: { ok: true, carried: 1 } });
     expect(await titled("Second boat")).toHaveLength(1);
+    expect(await titled("Third boat")).toHaveLength(1);
   });
 
-  it("puts up every date of a run with its crew, or none", async () => {
-    const add = () =>
-      addRun(ctx.db, author, { run: run("Daily reef"), crew: [crewId], asked: nobodyAsked });
-    const mend = await breakWritesTo("trip_assignments");
-    await expect(add()).rejects.toThrow();
-    expect(await titled("Daily reef")).toEqual([]);
-
-    await mend();
-    expect(await add()).toMatchObject({ ok: true, count: 3, crewIncomplete: false });
+  it("puts up every date of a run with its crew", async () => {
+    const added = await addRun(ctx.db, author, {
+      run: run("Daily reef"),
+      crew: [crewId],
+      asked: nobodyAsked,
+    });
+    expect(added).toMatchObject({ ok: true, count: 3, crewIncomplete: false });
     const dates = await titled("Daily reef");
     expect(dates).toHaveLength(3);
     for (const { id } of dates) expect(await crewOf(id)).toEqual([crewId]);
@@ -155,23 +154,47 @@ describe("a departure is added whole or not at all", () => {
     ).toEqual([]);
   });
 
-  it("copies a departure with its crew, or not at all", async () => {
-    await addDeparture(ctx.db, author, {
-      departure: plan("Wreck run"),
-      also: null,
+  it("keeps no run behind when its boat is in the yard on one of its dates", async () => {
+    const yard = { outOfServiceFrom: "2030-09-15", outOfServiceUntil: "2030-09-15" };
+    const [boat] = await ctx.db
+      .insert(boats)
+      .values({
+        shopId: ctx.shop.id,
+        name: "Yard",
+        capacity: 10,
+        outOfServiceReason: "haul-out",
+        ...yard,
+      })
+      .returning();
+    const { id: boatId } = mustExist(boat, "the boat in the yard");
+    const outcome = await addRun(ctx.db, author, {
+      run: { ...run("Hauled out"), boatId },
+      crew: [],
       asked: nobodyAsked,
     });
-    const [source] = await titled("Wreck run");
-    const { id: tripId } = mustExist(source, "the departure to copy");
-    const copy = () =>
-      copyDeparture(ctx.db, author, { tripId, startsAt: at(12, 20), sameCrew: true });
+    expect(outcome).toEqual({ ok: false, inTheYardOn: "2030-09-15" });
+    expect(
+      await ctx.db.select().from(tripSeries).where(eq(tripSeries.title, "Hauled out")),
+    ).toEqual([]);
+  });
+
+  it("says the crew are not on, rather than fail, when they can't be saved", async () => {
     const mend = await breakWritesTo("trip_assignments");
-    await expect(copy()).rejects.toThrow();
-    expect(await titled("Wreck run")).toHaveLength(1);
+    const departure = plan("Wreck run");
+    expect(
+      await addDeparture(ctx.db, author, { departure, also: null, asked: nobodyAsked }),
+    ).toMatchObject({ ok: true, crewIncomplete: true });
+    const [source, ...more] = await titled("Wreck run");
+    expect(more).toEqual([]);
+    const { id: tripId } = mustExist(source, "the departure without its crew");
+    expect(await crewOf(tripId)).toEqual([]);
 
     await mend();
-    expect(await copy()).toEqual({ ok: true, crewCame: true });
-    expect(await titled("Wreck run")).toHaveLength(2);
+    await setTripCrew(ctx.db, ctx.shop.id, tripId, [crewId]);
+    const again = { tripId, startsAt: at(12, 20), sameCrew: true };
+    expect(await copyDeparture(ctx.db, author, again)).toEqual({ ok: true, crewCame: true });
+    const copy = (await titled("Wreck run")).find((trip) => trip.id !== tripId);
+    expect(await crewOf(mustExist(copy, "the copy").id)).toEqual([crewId]);
   });
 
   it("leaves the departure up when the shop's own rules refuse the crew", async () => {

@@ -56,7 +56,6 @@ export {
   changeTripCrewOutcome,
   listCrewMoveTargets,
   moveTripCrewMember,
-  rewriteTripCrew,
   setTripCrew,
   type TripCrewChange,
   type TripCrewMemberInput,

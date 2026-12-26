@@ -1,7 +1,5 @@
-import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { attachDateInterestsToDeparture } from "@/db/bookings/interests";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import {
   createTripOrRefusal,
@@ -11,11 +9,12 @@ import {
   isSeriesBoatOutOfService,
   type NewTrip,
   type NewTripSeries,
-  rewriteTripCrew,
+  setTripCrew,
   type TripCrewMemberInput,
 } from "@/db/trips/trips";
 import { type CarryInterestsOutcome, carryInterests } from "@/features/bookings/interest-roll";
 import { discardFormDraft } from "@/features/platform/form-drafts";
+import { log } from "@/lib/platform/log";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 type Author = { shopId: string; actorPersonId: string };
@@ -36,37 +35,26 @@ type Added = {
 
 export type AddOutcome = Added | { ok: false; inTheYardOn: CalendarDate | null };
 
+type Wanted = { tripId: string; crew: readonly TripCrewMemberInput[] };
+
 /**
- * The departure, its crew and everything about it are saved together or not at all. The crew go on last, since that
- * takes the shop's one crew lock, and hear of it only once it is saved. A crew the shop's rules refuse leaves the
- * departure up without them.
+ * Crew go on once the departure is saved, one departure at a time: each takes the shop's one crew lock, and a run
+ * holding it for a season of dates would keep every other crew change waiting. A crew that can't go on leaves the
+ * departure up without them, and says so rather than ask for the departure again. True when everyone is on.
  */
-async function saveWhole<T>(
-  db: AppDb,
-  { shopId, actorPersonId }: Author,
-  save: (
-    tx: AppTransaction,
-    crewFor: (tripId: string, crew: readonly TripCrewMemberInput[]) => void,
-  ) => Promise<T>,
-): Promise<{ saved: T; crewIncomplete: boolean }> {
-  const outcome = await db.transaction(async (tx) => {
-    const wanted: { tripId: string; crew: readonly TripCrewMemberInput[] }[] = [];
-    const saved = await save(tx, (tripId, crew) => {
-      if (crew.length > 0) wanted.push({ tripId, crew });
+async function putCrewOn(db: AppDb, author: Author, wanted: Wanted[]): Promise<boolean> {
+  let everyoneOn = true;
+  for (const { tripId, crew } of wanted) {
+    if (crew.length === 0) continue;
+    const options = { actorPersonId: author.actorPersonId, requireScheduledShift: true };
+    const on = await setTripCrew(db, author.shopId, tripId, crew, options).catch((error) => {
+      const errorCode = error instanceof Error ? error.name : "unknown_error";
+      log("departure.crew_not_added", "error", { shopId: author.shopId, tripId, errorCode });
+      return false;
     });
-    const crewed: string[] = [];
-    const options = { actorPersonId, requireScheduledShift: true };
-    for (const { tripId, crew } of wanted) {
-      if (await rewriteTripCrew(tx, shopId, tripId, crew, options)) crewed.push(tripId);
-    }
-    return { saved, wanted, crewed };
-  });
-  for (const tripId of outcome.crewed) await publishManifestEvent(db, shopId, tripId);
-  await flushUrgentCrewNotices(db, { shopId, tripIds: outcome.crewed });
-  return {
-    saved: outcome.saved,
-    crewIncomplete: outcome.crewed.length < outcome.wanted.length,
-  };
+    everyoneOn &&= on;
+  }
+  return everyoneOn;
 }
 
 async function answerAsks(
@@ -93,7 +81,7 @@ export async function addDeparture(
   author: Author,
   input: { departure: PlannedDeparture; also: PlannedDeparture | null; asked: AskedFor },
 ): Promise<AddOutcome> {
-  const { saved, crewIncomplete } = await saveWhole(db, author, async (tx, crewFor) => {
+  const saved = await db.transaction(async (tx) => {
     const add = async ({ trip, crew }: PlannedDeparture) => {
       const created = await createTripOrRefusal(tx, trip);
       if (!created || "refusal" in created) {
@@ -101,16 +89,18 @@ export async function addDeparture(
       }
       const write = { code: "departure_added" as const, tripId: created.id };
       await recordShopActivityWithin(tx, { ...author, write });
-      crewFor(created.id, crew);
-      return { ok: true as const, tripId: created.id };
+      return { ok: true as const, tripId: created.id, crew };
     };
     const first = await add(input.departure);
     if (!first.ok) return first;
     const second = input.also ? await add(input.also) : null;
     const carried = await answerAsks(tx, author, first.tripId, input.asked);
-    return { ...first, count: second?.ok ? 2 : 1, carried };
+    return { ok: true as const, added: second?.ok ? [first, second] : [first], carried };
   });
-  return saved.ok ? { ...saved, crewIncomplete } : saved;
+  if (!saved.ok) return saved;
+  const { added, carried } = saved;
+  const crewIncomplete = !(await putCrewOn(db, author, added));
+  return { ok: true, tripId: added[0].tripId, count: added.length, crewIncomplete, carried };
 }
 
 /** A repeating departure: every date, its crew, and one line on the first. */
@@ -119,20 +109,23 @@ export async function addRun(
   author: Author,
   input: { run: NewTripSeries; crew: readonly TripCrewMemberInput[]; asked: AskedFor },
 ): Promise<AddOutcome> {
-  const { saved, crewIncomplete } = await saveWhole(db, author, async (tx, crewFor) => {
+  const saved = await db.transaction(async (tx) => {
     const series = await createTripSeriesOrRefusal(tx, input.run);
     if (isSeriesBoatOutOfService(series)) {
       return { ok: false as const, inTheYardOn: series.firstDay };
     }
     const [first] = series?.trips ?? [];
     if (!series || !first) return { ok: false as const, inTheYardOn: null };
-    for (const date of series.trips) crewFor(date.id, input.crew);
     const write = { code: "series_added" as const, tripId: first.id };
     await recordShopActivityWithin(tx, { ...author, write });
     const carried = await answerAsks(tx, author, first.id, input.asked);
-    return { ok: true as const, tripId: first.id, count: series.trips.length, carried };
+    return { ok: true as const, tripId: first.id, dates: series.trips, carried };
   });
-  return saved.ok ? { ...saved, crewIncomplete } : saved;
+  if (!saved.ok) return saved;
+  const { tripId, dates, carried } = saved;
+  const wanted = dates.map((date) => ({ tripId: date.id, crew: input.crew }));
+  const crewIncomplete = !(await putCrewOn(db, author, wanted));
+  return { ok: true, tripId, count: dates.length, crewIncomplete, carried };
 }
 
 /** "Copy", with the source's crew, roles and all, when "Same crew" is ticked. */
@@ -142,13 +135,14 @@ export async function copyDeparture(
   input: { tripId: string; startsAt: Date; sameCrew: boolean },
 ): Promise<{ ok: true; crewCame: boolean } | { ok: false; inTheYard: boolean }> {
   const { shopId } = author;
-  const { saved, crewIncomplete } = await saveWhole(db, author, async (tx, crewFor) => {
+  const saved = await db.transaction(async (tx) => {
     const copy = await duplicateTripOrRefusal(tx, shopId, input.tripId, input.startsAt);
     if (!copy || copy === "boat_out_of_service") return { ok: false as const, inTheYard: !!copy };
-    if (input.sameCrew) crewFor(copy.id, await getTripCrewAssignments(tx, shopId, input.tripId));
+    const crew = input.sameCrew ? await getTripCrewAssignments(tx, shopId, input.tripId) : [];
     const write = { code: "departure_copied" as const, tripId: copy.id };
     await recordShopActivityWithin(tx, { ...author, write });
-    return { ok: true as const };
+    return { ok: true as const, tripId: copy.id, crew };
   });
-  return saved.ok ? { ok: true, crewCame: !crewIncomplete } : saved;
+  if (!saved.ok) return saved;
+  return { ok: true, crewCame: await putCrewOn(db, author, [saved]) };
 }
