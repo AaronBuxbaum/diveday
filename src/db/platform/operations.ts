@@ -15,6 +15,7 @@ import { startReadMark } from "@/db/trips/trip-read-marks";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   catchUpKind,
@@ -457,7 +458,7 @@ export async function recordSeatChange(
     turnedAway?: boolean;
   },
 ) {
-  const [seat] = await db
+  const seats = await db
     .select({
       personId: bookings.personId,
       fullName: peopleWithRemoved.fullName,
@@ -468,7 +469,7 @@ export async function recordSeatChange(
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
-  if (!seat) return null;
+  const seat = firstRow(seats, "the seat this line tells of");
   const { code, turnedAway } = input;
   const diver = seatName(seat.fullName, seat);
   const movedOut = code === "seat_moved_away" && turnedAway;

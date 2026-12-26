@@ -361,7 +361,7 @@ async function repointInTransaction(
 ): Promise<RepointOutcome> {
   const now = nowDate();
   await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
-  await holdDeparturesOfSeats(tx, {
+  const seatRows = await holdDeparturesOfSeats(tx, {
     shopId: input.shopId,
     bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
   });
@@ -404,7 +404,7 @@ async function repointInTransaction(
     )
     .orderBy(asc(peopleWithRemoved.id))
     .for("no key update");
-  const [lockedBooking] = await lockSeatRows(
+  const [lockedBooking] = await seatRows(
     tx
       .select({ personId: bookings.personId, tripId: bookings.tripId })
       .from(bookings)

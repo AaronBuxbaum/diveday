@@ -39,8 +39,10 @@ export async function createBooking(db: AppDb, req: BookingRequest): Promise<Boo
 }
 
 async function recordSeating(tx: AppTransaction, req: BookingRequest, bookingId: string) {
-  if (!req.trail) return;
-  await recordSeatChange(tx, { shopId: req.shopId, tripId: req.tripId, bookingId, ...req.trail });
+  const { shopId, tripId, trail } = req;
+  if (!trail) return;
+  const { actorPersonId, code } = trail;
+  await recordSeatChange(tx, { shopId, tripId, actorPersonId, bookingId, code });
 }
 
 /** Books every named diver as one all-or-nothing party reservation. */
