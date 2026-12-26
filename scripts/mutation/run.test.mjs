@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   baselineBatches,
+  breakLimit,
   describe as describeReport,
   firstFailingFile,
   runDrills,
@@ -91,6 +92,24 @@ describe("runDrills", { timeout: 180_000 }, () => {
     expect(describeReport(report).blocking).toBe(true);
   });
 
+  it("lets a break survive slow tests that never notice it, instead of calling the wait a catch", async () => {
+    const dir = scratch("slow", {
+      "adult.ts": BOUNDARY,
+      "adult.test.ts":
+        'import { expect, it } from "vitest";\nimport { adult } from "./adult";\nit("waits and checks little", async () => {\n  await new Promise((resolve) => setTimeout(resolve, 2000));\n  expect(adult(40)).toBe(true);\n});\n',
+    });
+    const { outcomes } = await runDrills({
+      root: ROOT,
+      mode: "file",
+      files: [`${dir}/adult.ts`],
+      head: "slow",
+      parallel: 3,
+      policy: POLICY,
+      limits: { mutantRun: 1000, mutantRunDb: 1000, mutationBaseline: 60_000 },
+    });
+    expect(flip(outcomes, `${dir}/adult.ts`).outcome).toBe("survived");
+  });
+
   it("counts every mutant of a file no test imports as a survivor, and says why", async () => {
     const dir = scratch("untested", { "alone.ts": BOUNDARY });
     const { report } = await runDrills({
@@ -131,6 +150,17 @@ describe("runDrills", { timeout: 180_000 }, () => {
     });
     expect(report).toMatchObject({ capped: true, eligible: 3, tried: 1 });
     expect(report.totals.notTried).toBe(2);
+  });
+});
+
+describe("breakLimit", () => {
+  it("gives a break twice the unbroken runs that hold its tests, and never less than the floor", () => {
+    const runs = [
+      { files: ["a", "b"], ms: 50_000 },
+      { files: ["c"], ms: 30_000 },
+    ];
+    expect(breakLimit(["a", "b", "c"], runs, 90_000)).toBe(160_000);
+    expect(breakLimit(["c"], runs, 90_000)).toBe(90_000);
   });
 });
 

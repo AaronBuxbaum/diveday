@@ -73,7 +73,7 @@ export const SUBPROCESS_TIMEOUTS = {
   dumpDownload: 600_000,
   /** One `pg_restore` into a scratch Neon branch; with the drill's other ceilings (`worstCaseMs`) it stays under the step timeout so the branch is still deleted. */
   pgRestore: 1_200_000,
-  /** One breakage-drill run (`mutation/run.mjs`); a mutant that hits the ceiling counts as caught (an infinite loop). The Db ceiling pays a PGlite hydration per file. */
+  /** One breakage-drill run (`mutation/run.mjs`); a mutant that hits the ceiling counts as caught (an infinite loop), so these are floors: `breakLimit` allows twice the unbroken time when that is longer. */
   mutantRun: 30_000,
   mutantRunDb: 90_000,
   /** One Vitest run of one regression test (`review-proof.mjs`), at HEAD or at a reviewed commit. */

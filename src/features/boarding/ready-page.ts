@@ -114,6 +114,7 @@ export type ThreadFacts = SeatFacts & {
   paymentsAtShop: boolean;
   depositBalanceCents: number | null;
   groupHoldUntil: Date | null;
+  payByDeadline: Date | null;
   /** Mirrors `selfCancelBooking`'s pre-checks exactly, so the page never draws a control that is refused. */
   canCancelBooking: boolean;
   /** A preview mirroring `refundBookingOnCancellation`. Never trust it for the refund: cancel re-derives it. */

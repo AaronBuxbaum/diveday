@@ -7,8 +7,9 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 type PartySeat = {
   booking: Pick<
     typeof bookings.$inferSelect,
-    "id" | "status" | "groupHoldUntil" | "claimedAt" | "tripId" | "participantType"
+    "id" | "status" | "claimedAt" | "tripId" | "participantType"
   >;
+  payByDeadline: Date | null;
   leadTripId: string | null;
   paymentStatus: PaymentStatus | null;
   trip: { priceCents: number | null } & ParticipantPricing;
@@ -16,13 +17,13 @@ type PartySeat = {
 };
 
 export function seatPayableByLead(
-  { booking, leadTripId, paymentStatus, trip, course }: PartySeat,
+  { booking, payByDeadline, leadTripId, paymentStatus, trip, course }: PartySeat,
   balance: DepositBalance | undefined,
   now: Date,
 ): { payable: boolean; payableBalance: boolean } {
   const leadMayPay =
     booking.status === "booked" &&
-    (!booking.groupHoldUntil || booking.groupHoldUntil > now) &&
+    (!payByDeadline || payByDeadline > now) &&
     booking.claimedAt === null &&
     booking.tripId === leadTripId;
   if (!leadMayPay || paymentStatus === "waived") return { payable: false, payableBalance: false };
