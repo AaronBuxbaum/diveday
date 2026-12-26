@@ -50,6 +50,7 @@ export type DepartureSummary = {
   startsAt: Date;
   endsAt: Date;
   booked: number;
+  rosterSize: number;
   capacity: number;
   /** `capacity` capped at the boat's certificate (H-20261009-certificate-caps-seats, `sellableSeats`), as the booking transaction counts. */
   sellableCapacity: number;
@@ -512,6 +513,7 @@ export function summarizeDepartures(
       startsAt: trip.startsAt,
       endsAt: trip.endsAt,
       booked: trip.booked,
+      rosterSize: trip.rosterSize,
       capacity: trip.capacity,
       sellableCapacity: trip.sellableCapacity,
       rehearsal: trip.isRehearsal,

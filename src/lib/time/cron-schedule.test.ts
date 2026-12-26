@@ -23,9 +23,51 @@ const hoursOf = (field: string): number[] => {
 };
 
 describe("the daily tick", () => {
-  it("prunes every night, so a list promised deleted 30 days after its trip is", () => {
-    expect(cronSchedule("retention")).toBe("8 3 * * *");
-  });
+  const LONGEST_WAIT_DAYS = {
+    reminders: 1,
+    "shop-tick": 1,
+    usage: 1,
+    retention: 1,
+    "dietary-retention": 1,
+    "waiver-seals": 1,
+    "backup-export": 7,
+    "platform-backup": 7,
+    "trip-series": 1,
+    "demo-refresh": 1,
+    integrations: 1,
+    "platform-health": 7,
+    "founder-metrics": 1,
+    "pricing-volume": 2,
+    "wallet-passes": 1,
+  } satisfies Record<CronId, number>;
+
+  const runsOn = (day: Date, schedule: string): boolean => {
+    const [, , dayOfMonth, month, weekday] = schedule.split(" ");
+    const covers = (field: string, value: number) =>
+      field === "*" ||
+      field.split(",").some((part) => {
+        const [from, to = from] = part.split("-").map(Number);
+        return value >= from && value <= to;
+      });
+    return (
+      covers(dayOfMonth, day.getUTCDate()) &&
+      covers(month, day.getUTCMonth() + 1) &&
+      covers(weekday, day.getUTCDay())
+    );
+  };
+
+  it.each(Object.entries(LONGEST_WAIT_DAYS))(
+    "never leaves %s longer than %i days between runs",
+    (id, longest) => {
+      const schedule = deployedCrons().find((cron) => cron.path === `/api/cron/${id}`)?.schedule;
+      const start = Date.UTC(2026, 0, 1);
+      const ran = Array.from({ length: 400 }, (_, day) => day).filter((day) =>
+        runsOn(new Date(start + day * DAY_MS), schedule ?? "0 0 31 2 *"),
+      );
+      expect(ran.length).toBeGreaterThan(1);
+      expect(Math.max(...ran.slice(1).map((day, at) => day - ran[at]))).toBe(longest);
+    },
+  );
 
   it("serves every shop cadence from the one tick, not a route of its own", () => {
     // Folded into the shop tick; a route coming back would be a

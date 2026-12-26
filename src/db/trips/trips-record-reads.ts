@@ -38,13 +38,14 @@ import { nowDate } from "@/lib/time/clock";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import { notRehearsal } from "./trips-live";
 import {
-  bookedDiversCount,
-  bookedSnorkelersCount,
   takenSeatJoin,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
   tripBoatCertifiedTotalPersons,
+  tripRosterDivers,
+  tripRosterSize,
+  tripRosterSnorkelers,
 } from "./trips-queries";
 
 /**
@@ -118,8 +119,9 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
       course: courses,
       diveSite: diveSites,
       booked: count(bookings.id),
-      bookedDivers: bookedDiversCount(),
-      bookedSnorkelers: bookedSnorkelersCount(),
+      rosterSize: tripRosterSize(tripsWithDeleted),
+      rosterDivers: tripRosterDivers(tripsWithDeleted),
+      rosterSnorkelers: tripRosterSnorkelers(tripsWithDeleted),
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       certifiedTotalPersons: tripBoatCertifiedTotalPersons(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
@@ -166,9 +168,10 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
         course: row.course,
         diveSite: row.diveSite,
         booked: row.booked,
-        bookedDivers: row.bookedDivers,
-        /** Snorkelers holding a seat, for the snorkel-site line (domain review F8). */
-        bookedSnorkelers: row.bookedSnorkelers,
+        rosterSize: row.rosterSize,
+        rosterDivers: row.rosterDivers,
+        /** Snorkelers on the roster, for the snorkel-site line (domain review F8). */
+        rosterSnorkelers: row.rosterSnorkelers,
       }
     : null;
 }

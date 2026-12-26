@@ -130,9 +130,9 @@ describe("getTripOverview", () => {
       }
       const after = await overviewFor(ctx);
       expect(after.trip.booked).toBe(before.trip.booked + 2);
-      expect(after.trip.bookedDivers).toBe(before.trip.bookedDivers);
+      expect(after.trip.rosterDivers).toBe(before.trip.rosterDivers);
       if (after.crew.ratioGap.code === "none") throw new Error("expected an unmet target");
-      expect(after.crew.ratioGap.divers).toBe(before.trip.bookedDivers);
+      expect(after.crew.ratioGap.divers).toBe(before.trip.rosterDivers);
     });
 
     it("never counts a rider as a rental-size gap", async () => {

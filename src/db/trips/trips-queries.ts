@@ -104,8 +104,9 @@ export type TripWithBookedCount = typeof tripsWithDeleted.$inferSelect & {
   assignedCrewCount: number;
   /** Seats this departure may sell (H-20261009-certificate-caps-seats): `capacity` capped by the boat (`sellableSeats`). */
   sellableCapacity: number;
-  /** Divers among `booked` (ADR 20261007-participant-types): what the ratio supervises. */
-  bookedDivers: number;
+  /** Everyone on the roster, a lapsed group hold included. Crew is sized on this, never on `booked`. */
+  rosterSize: number;
+  rosterDivers: number;
   course: BoardCourse | null;
   diveSite: BoardDiveSite | null;
 };
@@ -125,7 +126,7 @@ export async function shopDayTripsWithCounts(
   return db
     .select({ id: tripsWithDeleted.id, booked: count(bookings.id) })
     .from(tripsWithDeleted)
-    .leftJoin(bookings, takenSeatJoin(tripsWithDeleted, now))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
     .where(
       and(
         isNull(tripsWithDeleted.deletedAt),
@@ -287,11 +288,19 @@ export const seatTaken = (now: Date) => and(seatHeld, groupHoldKeepsSeat(now));
 export const takenSeatJoin = (trip: TripRows, now: Date) =>
   and(eq(bookings.tripId, trip.id), seatTaken(now));
 
+const rosterCount = (trip: TripRows, who?: SQL) =>
+  sql`(select count(*)::int from ${bookings} where ${and(eq(bookings.tripId, trip.id), seatHeld, who)})`.mapWith(
+    asInteger,
+  );
+
+export const tripRosterSize = (trip: TripRows) => rosterCount(trip);
+export const tripRosterDivers = (trip: TripRows) =>
+  rosterCount(trip, eq(bookings.participantType, "diver"));
+export const tripRosterSnorkelers = (trip: TripRows) =>
+  rosterCount(trip, eq(bookings.participantType, "snorkeler"));
+
 /** Divers among held seats; `count(bookings.id)` so the left join counts zero. */
 export const bookedDiversCount = () => countWhere(eq(bookings.participantType, "diver"));
-
-/** The snorkelers among the held seats, the same count shape as `bookedDiversCount`. */
-export const bookedSnorkelersCount = () => countWhere(eq(bookings.participantType, "snorkeler"));
 
 /** Held seats and the divers among them (ADR 20261007-participant-types; `docs/engineering/code-notes/db-trips-trips-queries.md`). */
 export async function heldSeatCounts(

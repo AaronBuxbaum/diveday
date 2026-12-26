@@ -33,6 +33,7 @@ function departure(overrides: Partial<SpineDeparture> = {}): SpineDeparture {
     capacity: 12,
     sellableCapacity: 12,
     booked: 10,
+    rosterSize: 10,
     boarded: 0,
     blocked: 0,
     crew: [{ fullName: "Keiko Tanaka" }],

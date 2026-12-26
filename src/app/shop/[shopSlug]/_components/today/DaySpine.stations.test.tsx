@@ -49,6 +49,15 @@ afterEach(() => {
  * title on every queue row that hung off it.
  */
 describe("a station owns its departure's facts", () => {
+  it("counts a lapsed group's divers as people to ready while their seats read open", () => {
+    renderSpine({
+      actions: [],
+      departures: [departure({ booked: 0, rosterSize: 4, sellableCapacity: 12 })],
+    });
+    expect(screen.getByText(/4 of 4 ready/)).toBeInTheDocument();
+    expect(screen.getByText(/12 seats open/)).toBeInTheDocument();
+  });
+
   it("names the boat once over its rows, linked to the departure (fifth loop, item 11)", () => {
     renderSpine({
       actions: [

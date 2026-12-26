@@ -381,6 +381,7 @@ async function reseatBooking(
       status: "booked",
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: now,
+      groupHoldUntil: null,
       turnedAwayReason: null,
       turnedAwayAt: null,
     })
@@ -481,7 +482,7 @@ async function moveBookingIn(
   if (blocked) return blocked;
 
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
-  if (!input.keepParty) await expireGroupHoldsOnTrip(tx, shopId, toTripId, now);
+  await expireGroupHoldsOnTrip(tx, shopId, toTripId, now);
   const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);
   if (admissionRefusal) return admissionRefusal;
 
@@ -640,7 +641,6 @@ export async function moveParty(
         await lock(fromTripId, "no key update");
       }
       await lockPartySeats(tx, shopId, leadBookingId);
-      await expireGroupHoldsOnTrip(tx, shopId, toTripId, nowDate());
       const [lead] = await lockSeatRows(
         tx
           .select({ id: bookings.id })

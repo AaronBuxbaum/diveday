@@ -34,7 +34,7 @@ export type UpcomingTripOverrides = Omit<Partial<UpcomingTrip>, "course" | "dive
 export function anUpcomingTrip(overrides: UpcomingTripOverrides = {}): UpcomingTrip {
   const { course = null, diveSite = null, ...rest } = overrides;
   const {
-    bookedSnorkelers: _bookedSnorkelers,
+    rosterSnorkelers: _rosterSnorkelers,
     certifiedPassengers: _certifiedPassengers,
     certifiedTotalPersons: _certifiedTotalPersons,
     course: _course,
