@@ -38,7 +38,6 @@ import { fakeInvoicing } from "./orders.test-support";
 import { discountCapReached } from "./promo-caps";
 import { refundBookingOnShopCancellation } from "./refunds";
 
-
 const pageFor = (w: { shopId: string; tripId: string; bookingId: string }) => ({
   shopId: w.shopId,
   tripId: w.tripId,
