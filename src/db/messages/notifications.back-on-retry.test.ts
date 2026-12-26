@@ -79,5 +79,5 @@ it.each([
 ])("drops it once the departure is %s", async (_why, change) => {
   const { sent, row } = await drainedAfter(change);
   expect(sent).toEqual([]);
-  expect(row?.errorCode).toBe("stale_back_on");
+  expect(row?.errorCode).toBe("stale_departure");
 });

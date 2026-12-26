@@ -10,6 +10,7 @@ import type {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { nextShopTickAtOrAfter } from "@/lib/time/cron-schedule";
 import { recordIndependentWaiverDelivery } from "./delivery";
 import {
   dispatchQueuedRetry,
@@ -20,6 +21,7 @@ import {
   courtesyRecipientOptedOut,
   dueNotificationRetries,
   type NotificationRetrySummary,
+  outsideShopDaytime,
   rearmLostFlySafePayload,
   requeueExpiredNotificationClaims,
   switchedOffSinceQueued,
@@ -95,6 +97,20 @@ export async function drainNotificationRetries(
     if (outcome) summary[outcome] += 1;
   }
   return summary;
+}
+
+function bindingLost(claimed: ClaimedRetry, notification: Notification): boolean {
+  const payloadBookingId = queuedSeatId(notification);
+  if (payloadBookingId) {
+    return (
+      claimed.bookingId !== payloadBookingId ||
+      !claimed.recipientPersonId ||
+      !claimed.recipientTripId
+    );
+  }
+  const toPerson =
+    notification.kind === "waiver_request" || notification.kind === "guardian_release_copy";
+  return Boolean(claimed.bookingId) || (toPerson && !claimed.recipientPersonId);
 }
 
 type RetryOutcome = "sent" | "queued" | "failed";
@@ -205,17 +221,7 @@ async function drainRetry(
     return (await parkUnreadableQueuedPayload(db, claimed)) ? "failed" : null;
   }
 
-  const payloadBookingId = queuedSeatId(notification);
-  if (
-    (payloadBookingId &&
-      (claimed.bookingId !== payloadBookingId ||
-        !claimed.recipientPersonId ||
-        !claimed.recipientTripId)) ||
-    (claimed.bookingId && !payloadBookingId) ||
-    (((notification.kind === "waiver_request" && !notification.bookingId) ||
-      notification.kind === "guardian_release_copy") &&
-      !claimed.recipientPersonId)
-  ) {
+  if (bindingLost(claimed, notification)) {
     // The row's binding no longer matches the person/trip that owned its
     // sealed content. Do not infer that identity from today's booking or
     // contact: a seat may have been repointed while this payload waited. No
@@ -272,6 +278,13 @@ async function drainRetry(
       },
     );
     return "failed";
+  }
+  if (await outsideShopDaytime(db, claimed.shopId, notification, now)) {
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "queued",
+      nextAttemptAt: nextShopTickAtOrAfter(nowDate()),
+    });
+    return settled ? "queued" : null;
   }
   const dispatch = await dispatchQueuedRetry(db, {
     claimed,

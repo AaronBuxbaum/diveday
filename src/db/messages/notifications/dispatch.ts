@@ -113,13 +113,11 @@ async function staleSeatMessage(
     if (current && hasSailed(current.startsAt, now)) {
       return { status: "failed", retryable: false, errorCode: "departed" };
     }
-    if (
-      notification.kind === "trip_back_on" &&
-      (current?.status !== "scheduled" ||
-        current.conditionsHold ||
-        current.startsAt.getTime() !== notification.startsAt.getTime())
-    ) {
-      return { status: "failed", retryable: false, errorCode: "stale_back_on" };
+    const saysItSails = notification.kind === "trip_back_on" || notification.kind === "trip_going";
+    const moved =
+      "startsAt" in notification && current?.startsAt.getTime() !== notification.startsAt.getTime();
+    if (current?.status !== "scheduled" || moved || (saysItSails && current.conditionsHold)) {
+      return { status: "failed", retryable: false, errorCode: "stale_departure" };
     }
   }
   if (
@@ -290,7 +288,9 @@ export async function dispatchQueuedRetry(
       );
     } else {
       delivery = deliveryAsStored(
-        await notify(await withShopSender(db, notification, senders), provider),
+        await notify(await withShopSender(db, notification, senders), provider, {
+          signal: notificationProviderSignal(),
+        }),
       );
     }
   } catch (error) {

@@ -11,9 +11,12 @@ import {
   interests,
   notificationSendQueue,
   peopleWithRemoved,
+  shops,
 } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { type Notification, notificationKindPolicy } from "@/lib/messages/notifications";
+import { isWithinSendWindow } from "@/lib/messages/send-window";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { drainableStatus } from "./drainable";
 import { type ClaimedRetry, HANDLES_DROPPED, LOCK_GRACE_MS, settleClaimedRetry } from "./queue";
@@ -133,6 +136,20 @@ export async function switchedOffSinceQueued(
     .limit(1);
   if (checkout?.status !== "pending") return "checkout_closed";
   return (await shopHasFeatureOn(db, recheck.shopId, "checkoutRecovery")) ? null : "switched_off";
+}
+
+export async function outsideShopDaytime(
+  db: AppDb,
+  shopId: string,
+  notification: Notification,
+  now: Date,
+): Promise<boolean> {
+  if (!notificationKindPolicy(notification).daytimeOnly) return false;
+  const rows = await db
+    .select({ timezone: shops.timezone })
+    .from(shops)
+    .where(eq(shops.id, shopId));
+  return !isWithinSendWindow(now, firstRow(rows, "the shop of a queued message").timezone);
 }
 
 /** Drain durable transient failures; safe for overlapping cron invocations. */

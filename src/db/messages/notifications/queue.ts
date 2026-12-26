@@ -31,7 +31,8 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { nextShopTickAtOrAfter, shopTicksWithin } from "@/lib/time/cron-schedule";
 import { drainableStatus } from "./drainable";
 
-export const RETRY_QUEUE_LIMIT = 100;
+/** At four seconds a send, a pass of failures still ends inside the shop tick's 300 seconds. */
+export const RETRY_QUEUE_LIMIT = 50;
 
 export type NotificationRetryPolicy = "queue" | "disabled";
 
@@ -79,8 +80,7 @@ export async function settleClaimedRetry(
 }
 
 /**
- * How long a transient failure is retried before giving up. The shop tick drains this queue every three
- * hours. No staff surface by decision: giving up logs
+ * How long a transient failure is retried before giving up. No staff surface by decision: giving up logs
  * `notification.send_abandoned` and pages via `NotificationSendFailures` (`infra/lib/observability.ts`).
  */
 const RETRY_WINDOW_MS = 3 * DAY_MS;

@@ -15,6 +15,10 @@ import { failsRetryably, linkBearing } from "./notifications.test-support";
 const ctx = fileScopedShopContext();
 
 describe("what the retry queue is allowed to hold", () => {
+  it("tries a failed message for three days and an unreadable one for a fortnight", () => {
+    expect([RETRY_QUEUE_MAX_ATTEMPTS, UNREADABLE_RETRY_MAX_ATTEMPTS]).toEqual([24, 112]);
+  });
+
   it("parks a payload it cannot open instead of losing it quietly", async () => {
     const { db, shop } = ctx;
     await sendNotification(db, linkBearing(shop.id, "staff_invite"), failsRetryably);

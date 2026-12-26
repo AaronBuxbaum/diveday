@@ -11,13 +11,14 @@ export type KindPolicy = {
   /** The subject's phone for a number-only date request; a shared number can drop a partner's retry, never disclose. */
   subjectPhone: string | null;
   /**
-   * Whether a retryable failure earns a queue row. Not for kinds whose own pass is the retry,
-   * courtesies holding a live link or an unerasable third-party address, or claimed staff alerts.
+   * Not for kinds whose own pass is the retry, claimed staff alerts, or courtesies holding a live
+   * link or an unerasable third-party address.
    */
   queued: boolean;
-  /** A booking's message that a retry drops once the departure has sailed. */
+  /** A booking's message that a retry drops once the departure sails, moves or is called off. */
   onlyBeforeDeparture: boolean;
-  /** Whose courtesy opt-out a retry asks again; service mail has none. */
+  daytimeOnly: boolean;
+  /** Whose courtesy opt-out a retry asks again. */
   optOut: ({ shopId: string } & ({ interestId: string } | { email: string })) | null;
   /** What a retry asks again before it goes: a Features switch, or a checkout still open. */
   recheck:
@@ -33,6 +34,7 @@ const PLAIN = {
   subjectPhone: null,
   queued: true,
   onlyBeforeDeparture: false,
+  daytimeOnly: false,
   optOut: null,
   recheck: null,
 } satisfies KindPolicy;
@@ -57,11 +59,12 @@ export function notificationKindPolicy(notification: Notification): KindPolicy {
     case "fly_safe_correction":
     case "interest_received_ack":
     case "party_payment_receipt":
-    case "package_gift":
-    case "weekly_digest":
     case "stripe_payments_restricted":
     case "shore_alert_stopped":
       return PLAIN;
+    case "package_gift":
+    case "weekly_digest":
+      return { ...PLAIN, daytimeOnly: true };
     case "trip_reminder_7d":
     case "trip_reminder_24h":
     case "trip_recap":
@@ -131,6 +134,7 @@ export function notificationKindPolicy(notification: Notification): KindPolicy {
     case "checkout_recovery":
       return {
         ...PLAIN,
+        daytimeOnly: true,
         optOut: { shopId: notification.shopId, email: notification.to },
         recheck: { shopId: notification.shopId, checkoutId: notification.checkoutId },
       };
