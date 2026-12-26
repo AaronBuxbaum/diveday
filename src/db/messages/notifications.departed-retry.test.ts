@@ -57,7 +57,7 @@ async function queuedWaiverLink() {
 const mine = (email: ReturnType<typeof fakeEmail>) =>
   email.sent.filter((n) => "to" in n && n.to === "departed-retry@example.com");
 
-describe("the daily drain and a departure that has sailed (notifications-02)", () => {
+describe("the retry drain and a departure that has sailed (notifications-02)", () => {
   it("drops a queued run-up message once the boat has left", async () => {
     const { db, reef } = await queuedWaiverLink();
     const drained = fakeEmail();

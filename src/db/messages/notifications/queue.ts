@@ -27,12 +27,8 @@ import {
   sealSecret,
   secretKeyFromEnvironment,
 } from "@/lib/platform/secret-box";
-import { nowDate } from "@/lib/time/clock";
-import {
-  DAILY_TICK_INTERVAL_MS,
-  dailyPassesWithin,
-  nextDailyTickAtOrAfter,
-} from "@/lib/time/cron-schedule";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { nextShopTickAtOrAfter, shopTicksWithin } from "@/lib/time/cron-schedule";
 import { drainableStatus } from "./drainable";
 
 export const RETRY_QUEUE_LIMIT = 100;
@@ -83,14 +79,14 @@ export async function settleClaimedRetry(
 }
 
 /**
- * How long a transient failure is retried before giving up: three daily passes (OPS-6), in days because only the
- * daily `/api/cron/reminders` drains this queue. No staff surface by decision: giving up logs
+ * How long a transient failure is retried before giving up. The shop tick drains this queue every three
+ * hours. No staff surface by decision: giving up logs
  * `notification.send_abandoned` and pages via `NotificationSendFailures` (`infra/lib/observability.ts`).
  */
-const RETRY_WINDOW_MS = 3 * DAILY_TICK_INTERVAL_MS;
+const RETRY_WINDOW_MS = 3 * DAY_MS;
 
 /** One attempt per drain pass inside the window; bounds `sendAttemptsOf()`, not raw `attempts`. */
-export const RETRY_QUEUE_MAX_ATTEMPTS = dailyPassesWithin(RETRY_WINDOW_MS);
+export const RETRY_QUEUE_MAX_ATTEMPTS = shopTicksWithin(RETRY_WINDOW_MS);
 
 /** Passes that reached or tried a provider: `attempts` less `recovery_attempts`; a pass that died after its claim counts. */
 export function sendAttemptsOf(row: { attempts: number; recoveryAttempts: number }) {
@@ -102,10 +98,10 @@ export function notificationProviderForDb(provider?: NotificationProvider): Noti
   return provider ?? notificationProviderFromEnvironment();
 }
 
-/** The next daily pass, or the first pass after a provider's `Retry-After` (OPS-6); no backoff ladder. */
+/** The next shop tick, or the first after a provider's `Retry-After`; no backoff ladder. */
 export function retryDueAt(delivery: Extract<NotificationDelivery, { status: "failed" }>) {
   const providerDelay = Math.max(0, delivery.retryAfterMs ?? 0);
-  return nextDailyTickAtOrAfter(new Date(nowDate().getTime() + providerDelay));
+  return nextShopTickAtOrAfter(new Date(nowDate().getTime() + providerDelay));
 }
 
 /** The queue's sealing key, or null (only on an unconfigured machine); logged, never thrown, so the cron survives. */
@@ -158,7 +154,7 @@ export function openQueuedPayload(sealed: string, key: SecretKey): Notification 
 }
 
 /**
- * Persist a retryable failure for the next daily pass.
+ * Persist a retryable failure for the next shop tick.
  *
  * `notification_send_queue.shop_id` is a non-null FK, so this queue is
  * structurally tenant-scoped and a notification with no shop cannot be stored

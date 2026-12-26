@@ -26,7 +26,7 @@ async function rerunNamedScans(request: Request): Promise<Response | undefined> 
 }
 
 /**
- * **Every shop cadence, hourly**: one route, one monitor, the scans in
+ * **Every shop cadence, every three hours**: one route, one monitor, the scans in
  * `src/features/platform/shop-tick`.
  */
 export const GET = cronRoute({

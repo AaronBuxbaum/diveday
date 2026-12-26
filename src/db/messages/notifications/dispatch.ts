@@ -21,7 +21,7 @@ import {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { nextDailyTickAtOrAfter } from "@/lib/time/cron-schedule";
+import { nextShopTickAtOrAfter } from "@/lib/time/cron-schedule";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { hasSailed } from "@/lib/trips/trips";
 import { recordIndependentWaiverDelivery, recordNotificationDelivery } from "./delivery";
@@ -410,7 +410,7 @@ export async function parkUnreadableQueuedPayload(
   if (parkIsFinal) await rearmLostFlySafePayload(db, claimed.shopId, claimed.idempotencyKey);
   const settled = await settleClaimedRetry(db, claimed, {
     status: "failed",
-    nextAttemptAt: nextDailyTickAtOrAfter(nowDate()),
+    nextAttemptAt: nextShopTickAtOrAfter(nowDate()),
     errorCode: "sealed_payload_unreadable",
     lastError: null,
     recoveryAttempts,

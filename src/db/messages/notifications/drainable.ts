@@ -1,12 +1,13 @@
 import { and, eq, lt, or } from "drizzle-orm";
 import { notificationSendQueue } from "@/db/schema";
-import { DAILY_TICK_INTERVAL_MS, dailyPassesWithin } from "@/lib/time/cron-schedule";
+import { DAY_MS } from "@/lib/time/clock";
+import { shopTicksWithin } from "@/lib/time/cron-schedule";
 
 /**
- * Passes a `sealed_payload_unreadable` row is re-offered for: a fortnight, so someone can restore a rotated
+ * Passes a `sealed_payload_unreadable` row is re-offered for: a fortnight of them, so someone can restore a rotated
  * `SECRET_ENCRYPTION_KEY`. Counted in `recovery_attempts`; the last pass writes the row off.
  */
-export const UNREADABLE_RETRY_MAX_ATTEMPTS = dailyPassesWithin(14 * DAILY_TICK_INTERVAL_MS);
+export const UNREADABLE_RETRY_MAX_ATTEMPTS = shopTicksWithin(14 * DAY_MS);
 
 /**
  * The rows a pass is allowed to claim.

@@ -6,7 +6,7 @@ minimum-head-count decision, pre-trip reminders, held sends, gear service remind
 notices, the stale roll-call alert, the missing-diver alert's retry, the desk's trailing ping, the seat-sold email, a gifted package's email and a diver's credit for a buddy who dived.
 The demo shops' boats at sea come home first, so no alert reads a demo boat as overdue. The minimum-head-count decision runs next, so no reminder goes out for a departure the same tick cancels. The other scans then run side by side.
 
-A `?scan=<name>` rerun runs only those scans and never checks in to the hourly monitor. An unknown name is a 400 before anything runs.
+A `?scan=<name>` rerun runs only those scans and never checks in to the shop tick's monitor. An unknown name is a 400 before anything runs.
 
 Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/decisions/20260730-feature-module-contracts.md).
 
@@ -28,8 +28,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
   `src/features/gear/work-order-follow-up/store.ts`, `src/db/boarding/boarding-observations.ts`, `src/db/money/package-gifts.ts`, `src/features/money/trip-credit/buddy-credit.ts`, `src/db/trips/trips-minimum.ts` and `src/db/seed/boat-at-sea.ts`.
 - The cron frame (the bearer gate, the Sentry monitor, the 503), which is `cronRoute`
   (`src/features/platform/cron-route.ts`), and the schedule, `SHOP_TICK_CRONTAB` (`src/lib/time/cron-schedule.ts`).
-- Platform cadences that are not about a shop's day: retention, backups, integrations, the daily
-  retry drain.
+- Platform cadences that are not about a shop's day: retention, backups, integrations.
 
 ## Public surface
 

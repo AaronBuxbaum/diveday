@@ -11,6 +11,7 @@ import {
   sendNotificationBatch,
   UNREADABLE_RETRY_MAX_ATTEMPTS,
 } from "./notifications";
+import { RETRY_QUEUE_MAX_ATTEMPTS } from "./notifications/queue";
 import { failsRetryably, linkBearing, TOKEN } from "./notifications.test-support";
 
 const ctx = fileScopedShopContext();
@@ -141,11 +142,10 @@ describe("what the retry queue is allowed to hold", () => {
       async (kind) => {
         const { db, shop } = ctx;
         await sendNotification(db, linkBearing(shop.id, kind), failsRetryably);
-        // Two passes already spent, so the next claim is the window's third
-        // and last.
+        // The next claim is the window's last.
         await db
           .update(notificationSendQueue)
-          .set({ nextAttemptAt: new Date(0), attempts: 2 })
+          .set({ nextAttemptAt: new Date(0), attempts: RETRY_QUEUE_MAX_ATTEMPTS - 1 })
           .where(eq(notificationSendQueue.shopId, shop.id));
 
         // Unchanged for whoever drives the drain: the same summary, the same
@@ -178,7 +178,7 @@ describe("what the retry queue is allowed to hold", () => {
             kind: kind === "email_verification" ? "address_confirmation" : kind,
             shopId: shop.id,
             errorCode: "temporary_failure",
-            attempts: 3,
+            attempts: RETRY_QUEUE_MAX_ATTEMPTS,
           }),
         ]);
         expectNothingPersonal();

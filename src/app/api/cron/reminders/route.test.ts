@@ -5,7 +5,6 @@ import "@/test/harness";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/platform/media-deletions", () => ({ retryPendingMediaDeletions: vi.fn() }));
-vi.mock("@/db/messages/notifications", () => ({ drainNotificationRetries: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ cleanupPrivatePersonPhotos: vi.fn() }));
 vi.mock("@/features/records/processor-erasure", () => ({
   retryPendingProcessorErasures: vi.fn(),
@@ -13,7 +12,6 @@ vi.mock("@/features/records/processor-erasure", () => ({
 vi.mock("@/db/seed", () => ({ reapExpiredDemoShops: vi.fn() }));
 
 import * as Sentry from "@sentry/nextjs";
-import { drainNotificationRetries } from "@/db/messages/notifications";
 import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
 import { reapExpiredDemoShops } from "@/db/seed";
 import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
@@ -42,15 +40,6 @@ beforeEach(() => {
   vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
-  vi.mocked(drainNotificationRetries)
-    .mockReset()
-    .mockResolvedValue({
-      scanned: 1,
-      sent: 1,
-      queued: 0,
-      failed: 0,
-      held: { sent: 0, failed: 0 },
-    });
   vi.mocked(retryPendingMediaDeletions)
     .mockReset()
     .mockResolvedValue({ attempted: 5, succeeded: 5 });
@@ -66,19 +55,19 @@ describe("GET /api/cron/reminders — auth gate", () => {
     vi.stubEnv("CRON_SECRET", "");
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(503);
-    expect(drainNotificationRetries).not.toHaveBeenCalled();
+    expect(retryPendingMediaDeletions).not.toHaveBeenCalled();
   });
 
   it("rejects a request without the bearer token", async () => {
     const response = await GET(cronRequest());
     expect(response.status).toBe(401);
-    expect(drainNotificationRetries).not.toHaveBeenCalled();
+    expect(retryPendingMediaDeletions).not.toHaveBeenCalled();
   });
 
   it("rejects a request with the wrong bearer token", async () => {
     const response = await GET(cronRequest("Bearer wrong"));
     expect(response.status).toBe(401);
-    expect(drainNotificationRetries).not.toHaveBeenCalled();
+    expect(retryPendingMediaDeletions).not.toHaveBeenCalled();
   });
 
   it("never checks in for an unauthorized probe — the monitor must not be told a tick happened", async () => {
@@ -110,8 +99,6 @@ describe("GET /api/cron/reminders — structured logging", () => {
         event: "cron_reminders.scan_complete",
         level: "info",
         scansFailed: 0,
-        notificationRetriesScanned: 1,
-        notificationRetriesSent: 1,
         mediaDeletionsAttempted: 5,
         mediaDeletionsSucceeded: 5,
         processorErasuresAttempted: 7,
@@ -134,12 +121,12 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
   });
 
   it("runs every later scan even when the very first one throws", async () => {
-    vi.mocked(drainNotificationRetries).mockRejectedValue(new Error("boom"));
+    vi.mocked(retryPendingMediaDeletions).mockRejectedValue(new Error("boom"));
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
 
     expect(response).toBeDefined();
-    expect(retryPendingMediaDeletions).toHaveBeenCalledTimes(1);
+    expect(retryPendingProcessorErasures).toHaveBeenCalledTimes(1);
     expect(reapExpiredDemoShops).toHaveBeenCalledTimes(1);
   });
 
@@ -172,7 +159,7 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
     expect(response.status).toBe(200);
     expect(body.failedScans).toBe("mediaDeletions");
     expect(body.mediaDeletionsAttempted).toBeUndefined();
-    expect(body.notificationRetriesScanned).toBe(1);
+    expect(body.demoShopsDeleted).toBe(6);
   });
 
   it("answers 200 when every scan ran", async () => {
@@ -183,13 +170,13 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
 
   it("reports each failed scan to Sentry tagged with its name", async () => {
     const failure = new Error("insert failed for diver@example.com");
-    vi.mocked(drainNotificationRetries).mockRejectedValue(failure);
+    vi.mocked(retryPendingMediaDeletions).mockRejectedValue(failure);
 
     await GET(cronRequest(`Bearer ${secret}`));
 
     // The real error, message and stack, so the report can be read.
     expect(Sentry.captureException).toHaveBeenCalledWith(failure, {
-      tags: { cron_scan: "notificationRetries" },
+      tags: { cron_scan: "mediaDeletions" },
     });
   });
 
@@ -210,7 +197,7 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
   });
 
   it("logs a failed scan on console.error, leaving the single summary line intact", async () => {
-    vi.mocked(drainNotificationRetries).mockRejectedValue(new Error("boom"));
+    vi.mocked(retryPendingMediaDeletions).mockRejectedValue(new Error("boom"));
 
     await GET(cronRequest(`Bearer ${secret}`));
 
@@ -220,20 +207,20 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
       expect.objectContaining({
         event: "cron_reminders.scan_failed",
         level: "error",
-        scan: "notificationRetries",
+        scan: "mediaDeletions",
       }),
     );
   });
 
   it("keeps going when several scans throw", async () => {
-    vi.mocked(drainNotificationRetries).mockRejectedValue(new Error("boom"));
+    vi.mocked(retryPendingMediaDeletions).mockRejectedValue(new Error("boom"));
     vi.mocked(reapExpiredDemoShops).mockRejectedValue(new Error("boom"));
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
 
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(
-      expect.objectContaining({ scansFailed: 2, failedScans: "notificationRetries,demoShops" }),
+      expect.objectContaining({ scansFailed: 2, failedScans: "mediaDeletions,demoShops" }),
     );
   });
 });
@@ -308,6 +295,6 @@ describe("GET /api/cron/reminders — dead-man's switch", () => {
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       tags: { cron_scan: "reminders" },
     });
-    expect(drainNotificationRetries).not.toHaveBeenCalled();
+    expect(retryPendingMediaDeletions).not.toHaveBeenCalled();
   });
 });

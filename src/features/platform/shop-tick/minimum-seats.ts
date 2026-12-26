@@ -125,7 +125,7 @@ async function settleCallOff(
       else summary.unreachable += 1;
       continue;
     }
-    // The one send door: bounced and rehearsal sends are held; a throttled one queues for the daily drain, as a cancellation is exempt from quiet hours.
+    // The one send door: bounced and rehearsal sends are held; a throttled one queues for the next tick, as a cancellation is exempt from quiet hours.
     const delivery = await sendAndRecordNotification(
       db,
       {

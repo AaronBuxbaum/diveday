@@ -631,7 +631,7 @@ describe("what the retry queue is allowed to hold", () => {
           return { status: "sent", providerMessageId: "m1" };
         },
       },
-      now: new Date(nowMs() + 60 * 60_000),
+      now: new Date(nowMs() + 3 * 60 * 60_000),
     });
     const [drained] = await db
       .select()

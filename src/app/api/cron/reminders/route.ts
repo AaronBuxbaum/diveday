@@ -1,5 +1,4 @@
 import { getDb } from "@/db/client";
-import { drainNotificationRetries } from "@/db/messages/notifications";
 import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
 import { reapExpiredDemoShops } from "@/db/seed";
 import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
@@ -11,10 +10,7 @@ import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
 import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
-/**
- * Six scans run one after another, several of which can send email/SMS through a third-party
- * provider one recipient at a time.
- */
+/** Four scans run one after another, some asking a third party one row at a time. */
 export const maxDuration = 300;
 
 /**
@@ -95,11 +91,6 @@ export const GET = cronRoute({
     const db = await getDb();
 
     // Each scan is isolated: a throw in one is captured and the rest still run.
-    const notificationRetries = await runScan("notificationRetries", () =>
-      drainNotificationRetries(db),
-    );
-    // Pre-trip reminders are not here: they run hourly in `/api/cron/shop-tick`, because a fixed
-    // daily UTC hour is 10am in Florida and 03:00 in Fiji.
     const mediaDeletions = await runScan("mediaDeletions", () => retryPendingMediaDeletions(db));
     const privatePhotos = await runScan("privatePhotos", () => cleanupPrivatePersonPhotos(db));
     // The same bounded-retry shape one processor over: a Stripe customer delete that erasure could
@@ -116,7 +107,6 @@ export const GET = cronRoute({
     );
 
     const scans = {
-      notificationRetries,
       mediaDeletions,
       privatePhotos,
       processorErasures,
@@ -126,7 +116,6 @@ export const GET = cronRoute({
       .filter(([, outcome]) => outcome.status === "error")
       .map(([name]) => name);
 
-    const notificationRetriesCounts = resultOf(notificationRetries);
     const mediaDeletionsCounts = resultOf(mediaDeletions);
     const processorErasuresCounts = resultOf(processorErasures);
     const demoShopsCounts = resultOf(demoShops);
@@ -136,9 +125,6 @@ export const GET = cronRoute({
     return {
       scansFailed: failedScans.length,
       failedScans: failedScans.length > 0 ? failedScans.join(",") : undefined,
-      notificationRetriesScanned: notificationRetriesCounts?.scanned,
-      notificationRetriesSent: notificationRetriesCounts?.sent,
-      notificationRetriesFailed: notificationRetriesCounts?.failed,
       mediaDeletionsAttempted: mediaDeletionsCounts?.attempted,
       mediaDeletionsSucceeded: mediaDeletionsCounts?.succeeded,
       processorErasuresAttempted: processorErasuresCounts?.attempted,

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
+import { RETRY_QUEUE_MAX_ATTEMPTS } from "@/db/messages/notifications/queue";
 import {
   bookings,
   notificationSendQueue,
@@ -166,7 +167,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
     });
     await db
       .update(notificationSendQueue)
-      .set({ nextAttemptAt: new Date(0), attempts: 2 })
+      .set({ nextAttemptAt: new Date(0), attempts: RETRY_QUEUE_MAX_ATTEMPTS - 1 })
       .where(eq(notificationSendQueue.shopId, shop.id));
     await drainNotificationRetries(db, {
       now,

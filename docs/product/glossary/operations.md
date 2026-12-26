@@ -88,11 +88,11 @@
   message may go out now. `requireShopSurface` mints one beside the shop row, and a domain function takes a clock
   rather than a loose `now` and time zone (Today's reads in `src/features/day/today/today-reader.ts` first).
   "Today's departures" is `startsAt` inside `clock.day`, exactly, with no looser scan beside it.
-- **Shop tick** — the one hourly pass (`/api/cron/shop-tick`, `0 * * * *`) that serves every shop
-  cadence: the minimum-head-count decision, pre-trip reminders, held sends, gear service reminders,
+- **Shop tick** — the one three-hourly pass (`/api/cron/shop-tick`, `0 */3 * * *`) that serves every shop
+  cadence: the minimum-head-count decision, pre-trip reminders, held sends and failed emails waiting for another try, gear service reminders,
   recaps, crew notices, the stale roll-call and missing-diver alerts and the desk's trailing ping,
   each a scan of `src/features/platform/shop-tick` decided in the shop's own day. Platform cadences
-  (retention, backups, integrations, the daily retry drain) stay UTC routes of their own. A scan
+  (retention, backups, integrations) stay UTC routes of their own. A scan
   that fails is isolated, logged as `cron_shop_tick.scan_failed` with its name, and turns the
   `diveday-shop-tick` monitor to error.
 - **Walk-in** — a person who turns up at the desk. DiveDay has no separate walk-in seat, door or
