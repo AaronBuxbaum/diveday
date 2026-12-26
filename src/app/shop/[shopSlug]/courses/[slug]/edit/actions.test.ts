@@ -19,7 +19,7 @@ import {
 import { storeCourseImage } from "@/lib/platform/storage";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { NotFound, Redirected, redirectedTo } from "@/test/harness";
-import { TRANSACTING_DB } from "@/test/sentinel-db";
+import { EMPTY_DB, TRANSACTING_DB } from "@/test/sentinel-db";
 import { aCourse } from "@/test/trip";
 
 vi.mock("@/features/training/courses/store", () => ({
@@ -67,7 +67,7 @@ async function pulledTo(mode: "preserve-shop-edits" | "replace-template-copy") {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(getCourseBySlug).mockResolvedValue(
     aCourse({ id: COURSE_ID, slug: "open-water-diver" }),
@@ -100,6 +100,7 @@ function coursePage(fields: [string, string][] = []): FormData {
 
 /** Where the editor's one Save sent the browser. */
 async function savedTo(formData: FormData) {
+  vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
   try {
     await saveCourseContentAction("open-water-diver", formData);
   } catch (error) {
@@ -124,7 +125,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
       "/shop/blue-mantis/courses/open-water-diver/edit?notice=template-updated",
     );
     expect(pullCourseTemplateUpdates).toHaveBeenCalledWith(
-      TRANSACTING_DB,
+      {},
       SHOP_ID,
       COURSE_ID,
       "preserve-shop-edits",
@@ -411,6 +412,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
     vi.mocked(queueAndAttemptMediaDeletion).mock.calls.map(([, input]) => input.url);
 
   beforeEach(() => {
+    vi.mocked(getDb).mockResolvedValue(TRANSACTING_DB);
     vi.mocked(storeCourseImage).mockResolvedValue({ status: "stored", url: UPLOADED });
   });
 
@@ -504,8 +506,8 @@ describe("setCourseVisibilityAction", () => {
   it("flips the course in the session's shop and revalidates the editor and the roster", async () => {
     await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
-    expect(getCourseBySlug).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, "open-water-diver");
-    expect(setCourseVisibility).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, COURSE_ID, false);
+    expect(getCourseBySlug).toHaveBeenCalledWith({}, SHOP_ID, "open-water-diver");
+    expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, false);
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/courses/open-water-diver/edit");
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/courses");
   });
@@ -530,7 +532,7 @@ describe("setCourseVisibilityAction", () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, isActive: false });
     await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
-    expect(setCourseVisibility).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, COURSE_ID, true);
+    expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, true);
   });
 
   /**
