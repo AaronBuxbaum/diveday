@@ -125,7 +125,11 @@ export async function startBalanceCheckout(
     return { ok: true, checkout: existing, reused: true };
   }
 
-  const claim = await claimCheckoutAttempt(db, { shopId, tripId, bookingIds: [bookingId] });
+  const claim = await claimCheckoutAttempt(
+    db,
+    { shopId, tripId, bookingIds: [bookingId] },
+    async () => (await depositBalanceOf(db, shopId, bookingId))?.balanceCents === balanceCents,
+  );
   if (!claim.ok) return claim;
   return openCheckoutPage(db, checkout, {
     intentId: claim.intentId,

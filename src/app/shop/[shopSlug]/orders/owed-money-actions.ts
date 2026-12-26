@@ -68,7 +68,13 @@ export const markOwedCancellationReturnedAction = defineAction({
       personId,
       note: t("orders.index.owedCancellationRefunds.returnedNote"),
     });
-    return land(back, outcome === "returned" ? "owed-refund-marked" : "owed-money-gone");
+    const notice =
+      outcome === "returned"
+        ? "owed-refund-marked"
+        : outcome === "refund_pending"
+          ? "paid-after-close-in-progress"
+          : "owed-money-gone";
+    return land(back, notice);
   },
 });
 

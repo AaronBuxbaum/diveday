@@ -1,25 +1,35 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { promising, RULES, readResult, verdict, withoutRule, withThreeWorkers } from "./formal.mjs";
+import {
+  MODELS,
+  promising,
+  readResult,
+  verdict,
+  withoutRule,
+  withThreeWorkers,
+} from "./formal.mjs";
 
-const config = readFileSync("formal/seat-sales/SeatSales.cfg", "utf8");
+const configOf = ({ dir, name }) => readFileSync(`${dir}/${name}.cfg`, "utf8");
+const config = configOf(MODELS[0]);
 const passed =
   "Model checking completed. No error has been found.\n9 states generated, 5 distinct states found, 0 states left on queue.";
 
 describe("pnpm formal", () => {
-  it("turns off one named rule at a time, for every rule the model has", () => {
-    const inModel = [...config.matchAll(/(\w+) = TRUE/g)].map(([, rule]) => rule);
-    expect(Object.keys(RULES).sort()).toEqual(inModel.sort());
+  it.each(MODELS)("turns off one named rule at a time, for every rule $name has", (model) => {
+    const text = configOf(model);
+    const inModel = [...text.matchAll(/(\w+) = TRUE/g)].map(([, rule]) => rule);
+    expect(Object.keys(model.rules).sort()).toEqual(inModel.sort());
     for (const rule of inModel) {
-      const broken = withoutRule(config, rule);
+      const broken = withoutRule(text, rule);
       expect(broken).toContain(`${rule} = FALSE`);
       expect(broken.match(/= FALSE/g)).toHaveLength(1);
     }
+    expect(withThreeWorkers(text)).toContain("{w1, w2, w3}");
   });
 
-  it("expects only promises the model checks", () => {
-    for (const promise of Object.values(RULES).flat())
-      expect(config).toMatch(new RegExp(`^  ${promise}$`, "m"));
+  it.each(MODELS)("expects only promises $name checks", (model) => {
+    for (const promise of Object.values(model.rules).flat())
+      expect(configOf(model)).toMatch(new RegExp(`^  ${promise}$`, "m"));
   });
 
   it("asks for one promise at a time", () => {
@@ -31,7 +41,6 @@ describe("pnpm formal", () => {
 
   it("refuses to run a config it could not change", () => {
     expect(() => withoutRule(config, "NoSuchRule")).toThrow("no single");
-    expect(withThreeWorkers(config)).toContain("{w1, w2, w3}");
   });
 
   it("passes the real model only when TLC finished and broke nothing", () => {
