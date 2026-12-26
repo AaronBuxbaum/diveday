@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/platform/operations";
+import { pagedDiverActivity } from "@/db/platform/operations";
 import { bookings, peopleWithRemoved } from "@/db/schema";
 import { isActivityCode } from "@/lib/records/activity";
 import { nowMs } from "@/lib/time/clock";
@@ -31,11 +31,12 @@ describe("seeded diver trail", () => {
     const priya = await diverId(db, shop.id);
 
     const page = await pagedDiverActivity(db, shop.id, priya);
-    expect(page.rows.length).toBe(DIVER_ACTIVITY_PAGE_SIZE);
-    // Past one page on purpose: this is the record every visual baseline
-    // photographs, so the section's pager has to be a rendered thing rather
-    // than a claim.
-    expect(page.pageCount).toBeGreaterThan(1);
+    expect(page.rows.map((row) => row.code)).toEqual([
+      "waiver_link_copied",
+      "waiver_counter_code_shown",
+      "waiver_link_copied",
+      "record_exported",
+    ]);
     for (const row of page.rows) {
       // Every line names the staffer who did the work and the diver it was
       // about — the shape `recordTripActivity` writes, so the trail reads the

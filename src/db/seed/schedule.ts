@@ -440,6 +440,7 @@ const THE_DAY: readonly SeedStep[] = [
       trip: reefTrip(c),
       roster: c.bookings.bookingRows,
       divers: c.customers,
+      ownerId: c.staff.owner.id,
       actorPersonId: c.staff.instructor.id,
     }),
   ),
@@ -520,16 +521,16 @@ const THE_DAY: readonly SeedStep[] = [
       recordedById: c.staff.instructor.id,
     }),
   ),
-  // The desk's per-diver trail (src/db/seed/diver-trail.ts); last of the adds-only group, as it reads every sold seat.
+  // The desk's per-diver trail (src/db/seed/diver-trail.ts).
   demo((db, c) =>
     seedDiverTrail(db, c.shopId, {
-      roster: c.bookings.bookingRows,
       divers: c.customers,
-      // Instructor, then the divemaster and captain when the crew seed found
-      // them — the trail rotates through the crew in that order.
-      actorPersonIds: [c.staff.instructor.id, c.staff.divemasterId, c.staff.captainId].filter(
-        (id): id is string => typeof id === "string",
-      ),
+      staffIds: {
+        owner: c.staff.owner.id,
+        instructor: c.staff.instructor.id,
+        divemaster: c.staff.divemasterId,
+        captain: c.staff.captainId,
+      },
     }),
   ),
   // The boat at sea mid roll call (src/db/seed/boat-at-sea.ts): after every seating, before the stage taps.

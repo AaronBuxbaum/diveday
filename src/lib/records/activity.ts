@@ -282,25 +282,6 @@ type ActivityParamShapes = {
   bookkeeper_email_stopped: Record<string, never>;
   /** An erasure ran over this line: one word, nothing about the person (`src/features/records/anonymize/`). */
   redacted: Record<string, never>;
-  /** The demo's own history: desk work the seeded shop shows; never written by `src/app`. */
-  demo_charter_confirmed: { actor: string };
-  demo_second_dive_moved: { actor: string };
-  demo_tanks_counted: { actor: string };
-  demo_crew_briefed: { actor: string };
-  demo_deposit_taken: { actor: string; diver: string };
-  demo_release_sent: { actor: string; diver: string };
-  demo_release_returned: { actor: string; diver: string };
-  demo_card_checked: { actor: string; diver: string };
-  demo_kit_reserved: { actor: string; diver: string };
-  demo_called_about_time: { actor: string; diver: string };
-  demo_moved_to_second_boat: { actor: string; diver: string };
-  demo_briefing_walked: { actor: string; diver: string };
-  demo_balance_taken: { actor: string; diver: string };
-  demo_driving_noted: { actor: string; diver: string };
-  demo_bcd_swapped: { actor: string; diver: string };
-  demo_nitrox_logged: { actor: string; diver: string };
-  demo_own_computer_confirmed: { actor: string; diver: string };
-  demo_paper_card_reminded: { actor: string; diver: string };
 };
 
 export type ActivityCode = keyof ActivityParamShapes;
@@ -433,24 +414,6 @@ export const ACTIVITY_CODES = [
   "bookkeeper_email_vouched",
   "bookkeeper_email_stopped",
   "redacted",
-  "demo_charter_confirmed",
-  "demo_second_dive_moved",
-  "demo_tanks_counted",
-  "demo_crew_briefed",
-  "demo_deposit_taken",
-  "demo_release_sent",
-  "demo_release_returned",
-  "demo_card_checked",
-  "demo_kit_reserved",
-  "demo_called_about_time",
-  "demo_moved_to_second_boat",
-  "demo_briefing_walked",
-  "demo_balance_taken",
-  "demo_driving_noted",
-  "demo_bcd_swapped",
-  "demo_nitrox_logged",
-  "demo_own_computer_confirmed",
-  "demo_paper_card_reminded",
 ] as const satisfies readonly ActivityCode[];
 
 /** What an erased line becomes. One statement in the erasure transaction sets both. */
