@@ -238,3 +238,7 @@ The existing admission budget, checkpoint commit boundary and retention windows 
 
 The table is dropped; `notification_deliveries` holds one row per send and keeps the same 400-day
 window, measured on `attempted_at`, for the reason its row above gives.
+
+## Amendment 2026-12-26 — the table prune runs nightly
+
+`GET /api/cron/retention` runs every night at 03:08 UTC (`8 3 * * *` in `config/crons.json`), replacing the Sunday run the sections above describe. Screens promise a group list is deleted 30 days after its trip, and a weekly run could keep one for up to six days longer. The minute is unchanged and the database is already awake then, so it adds no wake. A capped or missed run now waits one day.

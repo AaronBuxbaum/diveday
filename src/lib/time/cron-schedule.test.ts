@@ -23,8 +23,8 @@ const hoursOf = (field: string): number[] => {
 };
 
 describe("the daily tick", () => {
-  it("preserves weekly table retention", () => {
-    expect(cronSchedule("retention")).toBe("8 3 * * 0");
+  it("prunes every night, so a list promised deleted 30 days after its trip is", () => {
+    expect(cronSchedule("retention")).toBe("8 3 * * *");
   });
 
   it("serves every shop cadence from the one tick, not a route of its own", () => {

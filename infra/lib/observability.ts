@@ -202,10 +202,8 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "cron_retention.scan_failed",
       // A table still over its window after the run's whole 45-second budget
       // (fourth review, row 18): the pass ran and did not do its work, which is
-      // this alarm's meaning. One run rather than two running: the run is
-      // weekly and CloudWatch's period ceiling is one day, so no alarm here can
-      // span two; and after 45 seconds of batches one capped run is already a
-      // backlog growing faster than the prune.
+      // this alarm's meaning. One run is enough: after 45 seconds of batches a
+      // capped run is already a backlog growing faster than the prune.
       "cron_retention.prune_capped",
       "cron_dietary_retention.clear_failed",
       "cron_dietary_retention.scan_failed",

@@ -12,7 +12,7 @@ import { log } from "@/lib/platform/log";
 export const maxDuration = 60;
 
 /**
- * Daily privacy sweep, independent of the weekly table prune's budget and backlog: food notes past
+ * Daily privacy sweep, independent of the nightly table prune's budget and backlog: food notes past
  * their window, and Claude call content past its 30 days (ADR 20261023-claude-call-content).
  */
 export const GET = cronRoute({

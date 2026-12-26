@@ -17,7 +17,7 @@ Every call `runAssist` (`src/features/ai/assists/store.ts`) sends writes two row
   `[image: image/jpeg, 812 KB, not kept]` (`src/lib/ai/claude/transcript.ts`). What the model read
   off one is kept in `answer_text`: a card's agency, level and number, or a waiver PDF's text.
 - **The 30 days are real.** The daily privacy cron (`/api/cron/dietary-retention`, 03:09 UTC)
-  deletes rows past 30 days (`drainExpiredClaudeCallContent`); the weekly prune reaches the table
+  deletes rows past 30 days (`drainExpiredClaudeCallContent`); the nightly prune reaches the table
   too. Its log lines are `cron_claude_content_retention.prune_failed` and `…prune_capped`.
 - **Fetched pages are never kept.** `fetched_urls` lists the pages `web_fetch` read, one per line;
   open the URL to see the page.

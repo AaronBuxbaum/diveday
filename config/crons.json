@@ -3,7 +3,7 @@
     "reminders": "7 14 * * *",
     "shop-tick": "0 */3 * * *",
     "usage": "6 9 * * *",
-    "retention": "8 3 * * 0",
+    "retention": "8 3 * * *",
     "dietary-retention": "9 3 * * *",
     "waiver-seals": "10 3 * * *",
     "backup-export": "7 4 * * 1",

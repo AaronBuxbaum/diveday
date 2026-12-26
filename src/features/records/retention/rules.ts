@@ -149,7 +149,7 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
 };
 
 /**
- * A bound per statement pair, not per run: the weekly run keeps taking batches until a table is inside
+ * A bound per statement pair, not per run: the nightly run keeps taking batches until a table is inside
  * its window or `PRUNE_TIME_BUDGET_MS` is spent. Still `capped` then logs `cron_retention.prune_capped`, which alarms.
  */
 export const PRUNE_BATCH_LIMIT = 5_000;
