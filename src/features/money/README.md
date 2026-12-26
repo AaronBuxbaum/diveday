@@ -31,7 +31,8 @@ and the seat a payment is for (`bookings`).
   never `paid`, for the extras money the cancelled seat still holds (ADR 20260723-payment-operation-intents).
 - A failed refund clears a seat only for what it covers: on a seat fully refunded first, the bounced
   part alone never counts as payment at boarding, and on a seat paid by package dives that have since
-  gone back, a bounced extras refund leaves `deposit_paid`, never `paid`.
+  gone back, a bounced extras refund leaves `deposit_paid`, never `paid`. Package dives pay a fare only
+  when they cover every planned dive.
 - A zero-decimal currency is never divided by 100 and a settled order keeps its currency; a refund
   automates only inside the stated window for a real Stripe payment, and anything else routes to
   staff; a replayed webhook repairs a partial write but never regresses a refund; a full refund
