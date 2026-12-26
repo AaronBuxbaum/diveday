@@ -11,6 +11,7 @@
  */
 
 import { and, eq, sql } from "drizzle-orm";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
@@ -98,16 +99,15 @@ export async function clearCancellationRefundOwed(
   return cleared.length > 0;
 }
 
-async function dropMark(
+async function clearMarkIfNothingHeld(
   db: AppDb,
   seat: { shopId: string; bookingId: string },
-  { status }: CancellationRefundOutcome,
 ): Promise<void> {
   try {
     await db.transaction(async (tx) => {
+      await lockSeatsInOrder(tx, [seat.bookingId]);
       const payment = await getBookingPayment(tx, seat.shopId, seat.bookingId);
-      const failedSince = status === "refunded" && isCapturedPaymentStatus(payment?.status);
-      if (!failedSince) await clearCancellationRefundOwed(tx, seat);
+      if (!isCapturedPaymentStatus(payment?.status)) await clearCancellationRefundOwed(tx, seat);
     });
   } catch (error) {
     log("booking.owed_mark_not_cleared", "warn", {
@@ -152,7 +152,7 @@ export async function refundCancelledSeat(
   }
   const reason = owedAfterCancelReasonOf(outcome);
   if (reason) await markCancellationRefundOwed(db, { ...seat, reason });
-  else if (outcome.status !== "in_progress") await dropMark(db, input, outcome);
+  else await clearMarkIfNothingHeld(db, input);
   return outcome;
 }
 

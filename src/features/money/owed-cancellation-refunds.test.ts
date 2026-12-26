@@ -230,6 +230,8 @@ describe("money a diver's own cancel left owed", () => {
 
   it("does not list a seat forfeited past the window", async () => {
     const { db, shopId, bookingId, pastDeadline } = await cancelledSeat("counter");
+    await restoreBooking(db, shopId, bookingId);
+    await cancelBooking(db, shopId, bookingId, { now: pastDeadline });
     expect(
       await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
     ).toEqual({
@@ -245,7 +247,7 @@ describe("money a diver's own cancel left owed", () => {
 
     // The removal was a slip: the seat goes back, and nothing is owed on a seat that sails.
     expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
-    await cancelBooking(db, shopId, bookingId);
+    await cancelBooking(db, shopId, bookingId, { now: pastDeadline });
     expect(
       await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
     ).toEqual({ status: "forfeit" });
@@ -260,7 +262,7 @@ describe("money a diver's own cancel left owed", () => {
       { actor: "staff", shopId, tripId, fullName: "Ana Owed", email: "ana@example.com" },
     ]);
     expect(again.ok && again.bookings[0].bookingId).toBe(bookingId);
-    await cancelBooking(db, shopId, bookingId);
+    await cancelBooking(db, shopId, bookingId, { now: pastDeadline });
     expect(
       await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
     ).toEqual({ status: "forfeit" });
