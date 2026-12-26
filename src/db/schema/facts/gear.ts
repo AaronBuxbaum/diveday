@@ -48,9 +48,10 @@ export const gearFacts = {
       outside:
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
-    export: {
-      excluded:
-        "source evidence attached to the gear-history import, not a live reservation or booking record",
+    export: "file",
+    exportWithout: {
+      dedupeKey: "re-import machinery, worked out from the exported columns",
+      createdAt: "when the import ran, which `imported_at` carries",
     },
     erasure: "swept",
     people: {
@@ -59,9 +60,7 @@ export const gearFacts = {
         merge: "move",
         erase: "scrub",
         eraseIn: "scrubImportedHistory",
-        export: "withheld",
-        exportWhy:
-          "the gear-history import's source evidence; neither bundle has a file for it yet",
+        export: "own",
       },
     },
   },

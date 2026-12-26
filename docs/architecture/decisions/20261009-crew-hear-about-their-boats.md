@@ -71,8 +71,11 @@ Crew changes reach the database through three functions, and every surface calls
   to their login address, or their person address when they have no login.
 - **Only to current staff.** The recipient must still hold a staff role at the shop, and a login,
   when they have one, must be active. A person dismissed or disabled since the change hears nothing.
-- **Never queued for retry** (`notificationIsQueueable`). A day-late retry could tell somebody they are
-  on a boat they have since come off; the staffing week and the calendar feed carry the truth meanwhile.
+- **Retried by the next tick, never queued** (`notificationIsQueueable`; amended 2026-12-26). When
+  nothing went out, the rows go back to pending and the next tick nets them again, so a retry says
+  what is true by then and stops when the departure starts. They keep the outcome `failed`
+  meanwhile, which is what tells the departure's Crew panel to call the person. A refusal for good
+  (no address, a bounced address, a demo shop, any failure the provider calls not retryable) settles.
 - **Demo shops settle without sending**, as the Monday email decides for the same reason.
 - Rows are pruned after 30 days (`RETENTION_DAYS.crew_notices`) and cascade with their shop, person
   and departure.

@@ -54,7 +54,6 @@ export async function seedCollectionBilling(
       set: {
         pricingPlan: "percent_of_volume",
         pricingPlanSource: "override",
-        assignedPricingPlan: "percent_of_volume",
         planMonthlyCents: 0,
         planBasisPoints: 300,
         freeTermEndsOn: null,

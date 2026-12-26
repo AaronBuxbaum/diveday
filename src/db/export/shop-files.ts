@@ -24,6 +24,7 @@ import {
 import {
   CUSTOMER_GEAR_ITEMS_CSV,
   GEAR_RESERVATIONS_CSV,
+  PRIOR_GEAR_ASSIGNMENTS_CSV,
   RENTAL_FIT_CSV,
   WORK_ORDER_CARE_CSV,
   WORK_ORDER_LINES_CSV,
@@ -469,6 +470,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       ]),
     note: EXPORT_FILE_NOTES["departure_boat_safety_snapshots.csv"],
   },
+  shopFile(PRIOR_GEAR_ASSIGNMENTS_CSV),
   shopFile(PRIOR_VISITS_CSV),
   shopFile(TRIP_CREDIT_CSV),
   shopFile(COURSE_SESSION_PROGRESS_CSV),

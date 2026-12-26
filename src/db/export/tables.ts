@@ -58,6 +58,7 @@ import {
   peopleWithRemoved,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
+  priorGearAssignments,
   priorVisits,
   recapPhotos,
   recoveryActivities,
@@ -700,6 +701,11 @@ export const EXPORT_TABLES = {
     ...exported(computerDiveProfiles),
     order: [asc(computerDiveProfiles.id)],
     scope: { shopColumn: computerDiveProfiles.shopId, personColumn: computerDiveProfiles.personId },
+  },
+  priorGearAssignments: {
+    ...exported(priorGearAssignments),
+    order: [asc(priorGearAssignments.assignedFrom), asc(priorGearAssignments.id)],
+    scope: { shopColumn: priorGearAssignments.shopId, personColumn: priorGearAssignments.personId },
   },
   priorVisits: {
     ...exported(priorVisits),
