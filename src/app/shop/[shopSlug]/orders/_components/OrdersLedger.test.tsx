@@ -163,3 +163,14 @@ describe("a row is a diver, what they bought, and an amount", () => {
     expect(screen.queryByText("Paid")).toBeNull();
   });
 });
+
+describe("critical text on a phone", () => {
+  it("sets the name, the departure and the amount at 16px", () => {
+    render(<OrdersLedger days={[day()]} />);
+
+    for (const text of ["Bjorn Aasen", "Two-Tank Reef — Molasses & French", "$139.75"]) {
+      expect(screen.getByText(text)).toHaveClass("text-base");
+      expect(screen.getByText(text)).not.toHaveClass("text-sm");
+    }
+  });
+});

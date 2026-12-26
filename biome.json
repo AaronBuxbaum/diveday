@@ -994,7 +994,10 @@
         "!**/*.test.tsx",
         "!src/lib/platform/staff-notices.ts"
       ],
-      "plugins": ["./scripts/lint-rules/noticeLookup.grit"]
+      "plugins": [
+        "./scripts/lint-rules/noticeLookup.grit",
+        "./scripts/lint-rules/noticeSpelling.grit"
+      ]
     },
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
