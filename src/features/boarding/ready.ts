@@ -331,6 +331,7 @@ function threadFacts(
     paymentsAtShop: !standing.chargesOnline,
     depositBalanceCents: page.depositBalance?.balanceCents ?? page.deskBalanceCents,
     groupHoldUntil: row.groupHoldUntil,
+    payByDeadline: row.payByDeadline,
     canCancelBooking: standing.canCancelBooking,
     cancelPreview: standing.cancelPreview,
   };
