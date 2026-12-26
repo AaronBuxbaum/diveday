@@ -510,7 +510,7 @@ function crewedByReader(
           title: trip.title,
           courseTitle: trip.course?.title ?? null,
           startsAt: trip.startsAt,
-          booked: trip.booked,
+          booked: trip.rosterSize,
           ready: departureRows.filter((row) => row.readiness.status === "ready").length,
           blocked: departureRows.filter((row) => row.readiness.status === "blocked").length,
           away: crewAway.get(trip.id)?.find((entry) => entry.personId === personId)?.blocks ?? [],

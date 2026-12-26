@@ -26,7 +26,7 @@ export async function forecastsForDepartures(
     trips.map((trip) => trip.id),
   );
   const wanted = trips.flatMap((trip) => {
-    if (trip.booked <= 0 || !shouldShowAutomatedForecast(trip.startsAt, now)) return [];
+    if (trip.rosterSize <= 0 || !shouldShowAutomatedForecast(trip.startsAt, now)) return [];
     // A two-site morning is as windy as its windier site.
     return (plannedSites.get(trip.id) ?? []).flatMap((site) =>
       site.forecastLatitude === null || site.forecastLongitude === null

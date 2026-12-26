@@ -53,7 +53,7 @@ function heading({
     endsAt,
     capacity: 6,
     booked,
-    bookedDivers: booked,
+    rosterDivers: booked,
     priceCents: soldElsewhere ? null : 12_500,
     status: cancelled ? "cancelled" : "scheduled",
   });

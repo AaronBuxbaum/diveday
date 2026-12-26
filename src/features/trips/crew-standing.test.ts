@@ -8,7 +8,7 @@ const trip: Input["trip"] = {
   endsAt: new Date("2026-06-10T16:00:00Z"),
   course: null,
   diveMode: "boat",
-  bookedDivers: 9,
+  rosterDivers: 9,
   selfGuided: false,
 };
 const shop = { timezone: "America/New_York", diversPerDivemaster: 4, crewScheduleEnabled: true };
@@ -45,7 +45,7 @@ describe("crewStanding", () => {
     expect(standing({ trip: { ...trip, selfGuided: true } }).crew.ratioGap).toEqual({
       code: "none",
     });
-    expect(standing({ trip: { ...trip, bookedDivers: 4 } }).crew.ratioGap).toEqual({
+    expect(standing({ trip: { ...trip, rosterDivers: 4 } }).crew.ratioGap).toEqual({
       code: "none",
     });
   });

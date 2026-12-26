@@ -67,6 +67,7 @@ export type SpineDeparture = {
   sellableCapacity: number;
   rehearsal: boolean;
   booked: number;
+  rosterSize: number;
   boarded: number;
   blocked: number;
   crew: readonly { fullName: string; staffPhotoPath?: string | null }[];

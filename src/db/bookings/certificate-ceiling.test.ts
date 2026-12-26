@@ -680,6 +680,6 @@ describe("the certificate holds on the paths that hand back or split a seat", ()
 
     expect(await book(db, shop.id, trip.id)).toMatchObject({ ok: false, reason: "trip_full" });
     const counted = await getTripWithBooked(db, shop.id, trip.id);
-    expect(counted).toMatchObject({ booked: LIMIT, bookedDivers: 0, sellableCapacity: LIMIT });
+    expect(counted).toMatchObject({ booked: LIMIT, rosterDivers: 0, sellableCapacity: LIMIT });
   });
 });

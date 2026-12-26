@@ -35,6 +35,7 @@ export function aDayStation(overrides: Partial<DayStation> = {}): DayStation {
     sellableCapacity: 12,
     rehearsal: false,
     booked: 0,
+    rosterSize: overrides.booked ?? 0,
     boarded: 0,
     blocked: 0,
     crew: [],
