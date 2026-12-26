@@ -699,7 +699,9 @@ the guard nothing reaches. No comment excuses a line. Logging calls, types, impo
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
-Before any break, each selected test file runs once unbroken, however many changed files select it, a few files to a run; a red baseline stops the drills. Those runs
+Before any break, each selected test file runs once unbroken, however many changed files select it, a few files to a run; a red baseline stops the drills.
+A break gets twice the time its tests took unbroken (at least 30 seconds, or 90 with a database), so slow
+tests cannot pass for a catch. The unbroken runs
 take at most half the time, files with the fewest tests first, and a file not reached is not
 broken. A run tries at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in
