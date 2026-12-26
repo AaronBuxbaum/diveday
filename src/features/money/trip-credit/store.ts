@@ -16,6 +16,7 @@ import {
   tripCreditEntries,
   tripsWithDeleted,
 } from "@/db/schema";
+import { groupHoldAllowsPayment } from "@/db/trips/group-hold-lapse";
 import { can } from "@/lib/accounts/authz";
 import { centsOrZero } from "@/lib/money/cents";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
@@ -274,6 +275,19 @@ async function replayedRedeem(
     : refused("changed");
 }
 
+async function holdAllowsPayment(
+  tx: DbExecutor,
+  { id, shopId }: Pick<typeof bookings.$inferSelect, "id" | "shopId">,
+): Promise<boolean> {
+  const [payable] = await tx
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(eq(bookings.id, id), eq(bookings.shopId, shopId), groupHoldAllowsPayment(nowDate())),
+    );
+  return payable !== undefined;
+}
+
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },
@@ -337,7 +351,7 @@ async function redeemWithAuthority(
       if (fare !== input.expectedFareCents) return refused("changed");
       if (
         booking.status !== "booked" ||
-        (booking.groupHoldUntil !== null && booking.groupHoldUntil <= nowDate()) ||
+        !(await holdAllowsPayment(tx, booking)) ||
         booking.identityUnconfirmedAt ||
         trip.status !== "scheduled" ||
         trip.startsAt <= nowDate() ||
