@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { noticeRole } from "@/components/ui/tone";
 import {
-  NOTICE_CODE_PATTERN,
   type NoticeCodeOf,
   noticeCode,
   noticeCountParam,
@@ -46,6 +45,14 @@ describe("noticeFromParam", () => {
       // Spelled out because the point is not just "falsy" — it's that nothing
       // renderable ever comes back for a code the page did not define.
       expect(typeof noticeFromParam(hostile, NOTICES)).toBe("undefined");
+    },
+  );
+
+  it.each(["not-authorized", "not_authorized"])(
+    "answers ?notice=%s from a map keyed either way",
+    (spelled) => {
+      expect(noticeFromParam(spelled, { "not-authorized": "No." })).toBe("No.");
+      expect(noticeFromParam(spelled, { not_authorized: "No." })).toBe("No.");
     },
   );
 
@@ -172,7 +179,7 @@ describe("noticeCode", () => {
 
   it("agrees with the pattern the repo check enforces", () => {
     for (const reason of ["not_authorized", "trip_departed", "half_filled", "saved"]) {
-      expect(noticeCode(reason)).toMatch(NOTICE_CODE_PATTERN);
+      expect(noticeCode(reason)).toMatch(/^[a-z0-9-]+$/);
     }
   });
 

@@ -192,7 +192,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 
 ## noticeLookup
 
-`scripts/lint-rules/noticeLookup.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a computed read whose object's name holds `notice` (`NOTICES`, `noticeMessages(t)`) and whose key is `notice`, a name ending `Notice`, or a member `x.notice`. The code comes off the URL, so `?notice=constructor` walks a bare lookup onto `Object.prototype`; `noticeFromParam(code, map)` asks `Object.hasOwn` first. It reads names, so a map or a code under another name passes.
+`scripts/lint-rules/noticeLookup.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a computed read whose object's name holds `notice` (`NOTICES`, `noticeMessages(t)`) and whose key is `notice`, a name ending `Notice`, or a member `x.notice`. The code comes off the URL, so `?notice=constructor` walks a bare lookup onto `Object.prototype`; `noticeFromParam(code, map)` asks `Object.hasOwn` first. It reads names, so a map or a code under another name passes. `noticeSpelling.grit`, over the same files, refuses `===` or `!==` between such a code and a literal that is not lower-case kebab, which never matches.
 
 ## tokenNotFound
 
