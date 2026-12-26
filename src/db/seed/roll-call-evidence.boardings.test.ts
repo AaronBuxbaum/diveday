@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, seatMarks, tripsWithDeleted } from "@/db/schema";
+import { bookings, cards as cardsTable, seatMarks, shops, tripsWithDeleted } from "@/db/schema";
+import { bringDemoBoatsAtSeaHome, createDemoShop } from "@/db/seed";
 import { nowDate } from "@/lib/time/clock";
-import { seededShopContext } from "@/test/db";
+import { seededShopContext, unseededTestDb } from "@/test/db";
 
 async function boardedSeats() {
   const { db, shop } = await seededShopContext({ history: true });
@@ -11,6 +12,7 @@ async function boardedSeats() {
     .select({
       tripId: bookings.tripId,
       bookingId: bookings.id,
+      personId: bookings.personId,
       checkpoint: seatMarks.checkpoint,
       occurredAt: seatMarks.occurredAt,
       word: seatMarks.readinessStatus,
@@ -24,14 +26,22 @@ async function boardedSeats() {
   return { db, shop, marks, atDeparture: marks.filter((mark) => mark.checkpoint === "departure") };
 }
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("a seeded boarding keeps what the app would have kept", () => {
   it("holds the diver's cards as they stood at the rail", async () => {
-    const { atDeparture } = await boardedSeats();
+    const { db, atDeparture } = await boardedSeats();
+    const owned = await db
+      .select({ personId: cardsTable.personId, identifier: cardsTable.identifier })
+      .from(cardsTable);
+    const held = new Set(owned.map((card) => `${card.personId} ${card.identifier}`));
     expect(atDeparture.length).toBeGreaterThan(0);
-    for (const { cards, occurredAt } of atDeparture) {
+    for (const { personId, cards, occurredAt } of atDeparture) {
       expect(cards?.length).toBeGreaterThan(0);
-      for (const card of cards ?? [])
+      for (const card of cards ?? []) {
+        expect(held).toContain(`${personId} ${card.identifier}`);
         expect(Date.parse(card.reviewedAt ?? "")).toBeLessThanOrEqual(occurredAt.getTime());
+      }
     }
   });
 
@@ -49,5 +59,22 @@ describe("a seeded boarding keeps what the app would have kept", () => {
     const { marks } = await boardedSeats();
     expect(marks.length).toBeGreaterThan(0);
     expect(marks.filter((mark) => mark.startsAt > nowDate())).toEqual([]);
+  });
+
+  it("says ready of the last pair the later tick brings back aboard", async () => {
+    vi.stubEnv("DIVEDAY_CLOCK", "2026-12-22T17:10:00.000Z");
+    const db = await unseededTestDb();
+    const { slug } = await createDemoShop(db, { shape: "history", slug: "last-pair" });
+    const words = () =>
+      db
+        .select({ word: seatMarks.readinessStatus })
+        .from(seatMarks)
+        .innerJoin(shops, eq(shops.id, seatMarks.shopId))
+        .where(and(eq(shops.slug, slug), eq(seatMarks.statementStatus, "boarded")));
+    const atSea = await words();
+    expect(await bringDemoBoatsAtSeaHome(db, new Date("2026-12-22T23:10:00.000Z"))).toBe(1);
+    const home = await words();
+    expect(home.length).toBeGreaterThan(atSea.length);
+    expect(new Set(home.map(({ word }) => word))).toEqual(new Set(["ready"]));
   });
 });
