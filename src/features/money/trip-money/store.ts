@@ -8,8 +8,9 @@
  * every table.
  */
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, not, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { handedBackSince } from "@/db/money/checkout-shares";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
@@ -66,7 +67,16 @@ export async function getTripMoney(
             eq(fareCheckouts.status, "completed"),
           ),
         )
-        .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId)),
+        .innerJoin(
+          bookings,
+          and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), ofTrip),
+        )
+        .where(
+          and(
+            eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+            not(handedBackSince(sql`${fareCheckouts.id}`)),
+          ),
+        ),
     () =>
       db
         .select({
@@ -87,7 +97,13 @@ export async function getTripMoney(
           ),
         )
         .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), ofTrip))
-        .where(and(eq(orderLineItems.shopId, shopId), inArray(orderLineItems.kind, ["rental"])))
+        .where(
+          and(
+            eq(orderLineItems.shopId, shopId),
+            inArray(orderLineItems.kind, ["rental"]),
+            not(handedBackSince(sql`${orders.id}`)),
+          ),
+        )
         .groupBy(orders.id),
   ]);
   const rental = new Map<string, number>();
