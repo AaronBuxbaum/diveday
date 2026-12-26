@@ -20,13 +20,27 @@
  * rows name money and erasures in one shop's Stripe account.
  */
 
-import { and, asc, desc, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  not,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import {
   heldUnattributedRefund,
   immediatePaymentReconciliation,
   isReconciliationHold,
+  refundAtStripe,
   SETTLEMENT_ON_CANCELLED_SEAT,
 } from "@/db/money/payment-operations";
 import { paidOnlyExtras } from "@/db/money/seat-fare";
@@ -57,7 +71,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
-import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import { capturedPaymentStatuses, goesBackToCard } from "@/lib/money/payment-source";
 import {
   type LedgerKind,
   raisedOnTodayBefore,
@@ -532,6 +546,18 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
         eq(bookings.status, "cancelled"),
         not(isNull(bookings.cancellationRefundOwedAt)),
         inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+        notExists(
+          db
+            .select({ id: paymentOperationIntents.id })
+            .from(paymentOperationIntents)
+            .where(
+              and(
+                eq(paymentOperationIntents.shopId, shopId),
+                eq(paymentOperationIntents.bookingId, bookings.id),
+                refundAtStripe(),
+              ),
+            ),
+        ),
       ),
     )
     .orderBy(
@@ -555,7 +581,7 @@ function toOwedCancellationRefund({
 }: OwedSeatRefundRow): OwedCancellationRefund {
   return {
     ...row,
-    byCard: provider === "stripe" && !alsoByHand && providerRef !== null,
+    byCard: goesBackToCard({ provider, alsoByHand, providerRef }),
     // The mark is set whole (`bookings_owed_after_cancel_is_whole`), so a listed seat has both.
     reason: owedReason ?? "refund_failed",
     cancelledBy: owedBy ?? "diver",

@@ -54,7 +54,7 @@ export async function lockTripForCrewChange(tx: AppTransaction, shopId: string, 
       ),
     )
     .limit(1)
-    .for("update");
+    .for("no key update");
   return trip ?? null;
 }
 

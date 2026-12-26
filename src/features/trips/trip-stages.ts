@@ -94,7 +94,7 @@ export async function recordTripStage(
         ),
       )
       .limit(1)
-      .for("update");
+      .for("no key update");
     if (!trip) return { ok: false, reason: "trip_unavailable" } as const;
 
     // The site is snapshotted from the plan as it stands at the tap, never

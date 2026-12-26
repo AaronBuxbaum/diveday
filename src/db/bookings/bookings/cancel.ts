@@ -10,12 +10,21 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
-import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { cancellationWindowOutcome } from "@/lib/money/deposits";
+import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
+import { goesBackToCard, isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
@@ -178,10 +187,12 @@ export async function cancelBookingRow(
     await releaseUnclaimedGearReservations(tx, { shopId, bookingId });
     // And the prepaid dive this seat spent, if it spent one. Undoing a link,
     // never crediting an amount, so it cannot round, drift, or give back more
-    // than it took (ADR 20260822-a-package-is-entitlements-not-money). Inside
-    // this transaction for the same reason the revoke above is: a diver whose
-    // booking cancelled but whose dive stayed spent has silently lost it.
+    // than it took (ADR 20260822-a-package-is-entitlements-not-money). In this
+    // transaction, or a diver whose cancel stood alone would lose the dive.
     await releasePackageCoverageForBooking(tx, shopId, bookingId);
+    if (prior.status !== "cancelled") {
+      await listMoneyStillHeld(tx, { shopId, bookingId, by: "shop", now });
+    }
     // And the crew, who read "Hugo Marsh gave up a seat." on the manifest's
     // catch-up strip. A seat leaving the roster is the change
     // most likely to land while a captain is already walking to the boat —
@@ -209,6 +220,37 @@ export async function cancelBookingRow(
     }
     return { ok: true, booking };
   });
+}
+
+/** Marked with the cancel, in case the refund step never runs; `refundCancelledSeat` corrects or clears it. A forfeit is the shop's to keep, so it drops any older mark. */
+async function listMoneyStillHeld(
+  tx: DbExecutor,
+  seat: { shopId: string; bookingId: string; by: CancelledBy; now: Date },
+): Promise<void> {
+  const payment = await getBookingPayment(tx, seat.shopId, seat.bookingId);
+  if (!payment || !isCapturedPaymentStatus(payment.status)) return;
+  const ofSeat = and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId));
+  const rows = await tx
+    .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
+    .from(bookings)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(ofSeat);
+  const row = firstRow(rows, "the seat just canceled");
+  const window = cancellationWindowOutcome(row.trip, seat.now);
+  const held: Record<typeof window, OwedAfterCancelReason | null> = {
+    refund: goesBackToCard(payment) ? "refund_failed" : "counter_payment",
+    no_policy: "no_policy",
+    forfeit: null,
+  };
+  const reason = row.turnedAwayAt ? "turned_away" : held[window];
+  await tx
+    .update(bookings)
+    .set({
+      cancellationRefundOwedAt: reason && seat.now,
+      cancellationRefundOwedReason: reason,
+      cancellationRefundOwedBy: reason && seat.by,
+    })
+    .where(ofSeat);
 }
 
 /**
@@ -333,6 +375,7 @@ export async function selfCancelBooking(
       bookingId: input.bookingId,
       tripId: row.tripId,
       personId: row.personId,
+      now,
     });
     // Only a lead has party seats: a member's own cancel never reaches another seat.
     if (
@@ -358,7 +401,7 @@ export async function selfCancelBooking(
  */
 async function releaseSelfCancelledSeat(
   tx: DbExecutor,
-  seat: { shopId: string; bookingId: string; tripId: string; personId: string },
+  seat: { shopId: string; bookingId: string; tripId: string; personId: string; now: Date },
 ) {
   // Same belt-and-suspenders revoke `cancelBooking` does for the staff path.
   await revokeBookingCapabilities(tx, { shopId: seat.shopId, bookingId: seat.bookingId });
@@ -366,6 +409,7 @@ async function releaseSelfCancelledSeat(
   // with the seat (ADR 20260815-minimal-gear-register).
   await releaseUnclaimedGearReservations(tx, { shopId: seat.shopId, bookingId: seat.bookingId });
   await releasePackageCoverageForBooking(tx, seat.shopId, seat.bookingId);
+  await listMoneyStillHeld(tx, { ...seat, by: "diver" });
   // And the same handoff line the staff cancel writes: a seat the diver gave
   // back from their own link is exactly as much news to the crew.
   await recordDeskLine(tx, {
@@ -526,6 +570,7 @@ async function cancelUnclaimedPartySeats(
       bookingId: seat.bookingId,
       tripId: input.tripId,
       personId: seat.personId,
+      now: input.now,
     });
     const seatAddress = normalizeEmailAddress(seat.email);
     outcome.cancelled.push({
