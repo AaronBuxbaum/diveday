@@ -113,6 +113,13 @@ function transformFailed(log) {
   return /Transform failed|\[PARSE_ERROR\]|vite:oxc\]/.test(log);
 }
 
+export function baselineBatches(selections, size = 6) {
+  const files = [...new Set(selections.flat())];
+  return Array.from({ length: Math.ceil(files.length / size) }, (_, index) =>
+    files.slice(index * size, (index + 1) * size),
+  );
+}
+
 async function pool(items, size, work, { deadline }) {
   let next = 0;
   let stopped = false;
@@ -264,27 +271,26 @@ export async function runDrills({
       )
       .toSorted((a, b) => a.selected.files.length - b.selected.files.length);
     const unproved = new Set(baselines.map(({ entry }) => entry.path));
+    const batches = baselineBatches(baselines.map(({ selected }) => selected.files));
+    log(`baseline: ${batches.flat().length} test files over ${baselines.length} changed files`);
+    const passed = new Set();
     let red = null;
     const baselined = await pool(
-      baselines,
+      batches,
       parallel,
-      async ({ entry, selected }, index) => {
+      async (files, index) => {
         if (red) return;
-        log(
-          `baseline: ${entry.path} (${selected.files.length} test files` +
-            (selected.narrowedFrom
-              ? `, the ones named after it; ${selected.narrowedFrom} import it, too many to run per break)`
-              : ")"),
-        );
-        const run = await vitest(root, workDir, `baseline-${index}`, selected.files, {
+        const run = await vitest(root, workDir, `baseline-${index}`, files, {
           timeoutMs: SUBPROCESS_TIMEOUTS.mutationBaseline,
           workers,
         });
-        if (run.status === 0) unproved.delete(entry.path);
-        else red ??= { log: run.log, file: firstFailingFile(run.log) ?? entry.path };
+        if (run.status === 0) for (const file of files) passed.add(file);
+        else red ??= { log: run.log, file: firstFailingFile(run.log) ?? files.join(", ") };
       },
       { deadline: baselineDeadline },
     );
+    for (const { entry, selected } of baselines)
+      if (selected.files.every((file) => passed.has(file))) unproved.delete(entry.path);
     if (red) {
       report.notRun = `baseline red: ${red.file}`;
       report.files = [];
