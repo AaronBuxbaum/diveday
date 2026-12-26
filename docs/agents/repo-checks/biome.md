@@ -192,6 +192,10 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 
 `scripts/lint-rules/noticeLookup.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a computed read whose object's name holds `notice` (`NOTICES`, `noticeMessages(t)`) and whose key is `notice`, a name ending `Notice`, or a member `x.notice`. The code comes off the URL, so `?notice=constructor` walks a bare lookup onto `Object.prototype`; `noticeFromParam(code, map)` asks `Object.hasOwn` first. It reads names, so a map or a code under another name passes.
 
+## noticeSpelling
+
+`scripts/lint-rules/noticeSpelling.grit` refuses, over the same files as noticeLookup, `===` or `!==` between a name `notice` or ending `Notice` and a string literal that is not lower-case kebab. `noticeUrl` writes every code kebab, so such a comparison never matches.
+
 ## tokenNotFound
 
 Refuses `<anything>.notFound()` under `src/app/(token)` (tests excluded), which is the namespace-import way around the `noRestrictedImports` entry that refuses the named `notFound` import there. A capability page renders its own expired-link card.
