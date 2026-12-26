@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { bookingPaymentEvents, collectionEntries, orders } from "@/db/schema";
@@ -29,5 +29,21 @@ describe("seeded money reads as the product's own writers record it", () => {
       .where(eq(orders.shopId, shop.id));
     for (const order of seeded) await recordOrderCollection(db, shop.id, order.id);
     expect(await ledger()).toEqual(before);
+  });
+
+  it("names the state each payment entry changed", async () => {
+    const { db, shop } = await seededShopContext({ history: true });
+    const entries = await db
+      .select()
+      .from(bookingPaymentEvents)
+      .where(eq(bookingPaymentEvents.shopId, shop.id))
+      .orderBy(asc(bookingPaymentEvents.seq));
+    const reached = new Map<string, string>();
+    for (const { bookingId, status, previousStatus } of entries) {
+      expect(previousStatus).toBe(reached.get(bookingId) ?? null);
+      if (status === "refunded") expect(previousStatus).not.toBeNull();
+      reached.set(bookingId, status);
+    }
+    expect([...reached.values()]).toContain("refunded");
   });
 });

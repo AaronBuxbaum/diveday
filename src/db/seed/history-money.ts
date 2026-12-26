@@ -48,7 +48,7 @@ export function planHistoryInvoices(
 }
 
 // Payments: what actually came in. Unpaid leaves no row (an absent row reads
-// as unpaid, exactly as in production); a refund records the reversal.
+// as unpaid, exactly as in production).
 export function historyPayments(
   shopId: string,
   plans: readonly HistorySeatPlan[],
@@ -59,14 +59,8 @@ export function historyPayments(
     .map((plan, i) => {
       const booking = bookingRows[i];
       if (!booking || plan.payment === "unpaid") return null;
-      const net =
-        plan.payment === "refunded"
-          ? 0
-          : plan.payment === "deposit_paid"
-            ? depositCents(plan.price)
-            : plan.price;
-      // A refund leaves nothing held, so there is no tax on it either.
-      const invoice = net > 0 ? invoices.get(i) : undefined;
+      const net = plan.payment === "deposit_paid" ? depositCents(plan.price) : plan.price;
+      const invoice = invoices.get(i);
       return {
         shopId,
         bookingId: booking.id,

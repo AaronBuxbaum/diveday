@@ -183,19 +183,25 @@ describe("the seeded dawn boat's record", () => {
     if (!turnedAway || !undone) throw new Error("expected boarded divers on the dawn boat");
     // A boarded the crew took back: one turned away, one tap undone.
     const later = new Date(turnedAway.occurredAt.getTime() + 60_000);
+    const keepsNoCards = {
+      id: undefined,
+      seq: undefined,
+      readinessStatus: null,
+      certificationSnapshot: null,
+      certificationSnapshotStartedAt: null,
+      certificationSnapshotCapturedAt: null,
+    };
     await seedRollCallEvidence(db, [
       {
         ...turnedAway,
-        id: undefined,
-        seq: undefined,
+        ...keepsNoCards,
         status: "not_boarded",
         occurredAt: later,
         observedEvidenceIds: [canonicalRollCallEvidenceId(turnedAway)],
       },
       {
         ...undone,
-        id: undefined,
-        seq: undefined,
+        ...keepsNoCards,
         status: "cleared",
         occurredAt: later,
         observedEvidenceIds: [canonicalRollCallEvidenceId(undone)],
