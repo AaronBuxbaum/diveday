@@ -45,7 +45,8 @@ async function readySeatRow(db: AppDb, bookingId: string) {
   const [row] = await db
     .select({
       shopId: bookings.shopId,
-      groupHoldUntil: payByDeadline,
+      groupHoldUntil: bookings.groupHoldUntil,
+      payByDeadline,
       tripId: bookings.tripId,
       personId: bookings.personId,
       wantsNitrox: bookings.wantsNitrox,
