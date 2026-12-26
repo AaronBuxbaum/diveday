@@ -3,23 +3,30 @@ import {
   asc,
   count,
   eq,
+  exists,
   getViewSelectedFields,
+  gt,
+  gte,
   isNotNull,
   isNull,
   lte,
+  ne,
+  notExists,
   sql,
 } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { settleConfirmedPackageCoverage } from "@/db/bookings/bookings";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewRunningChange } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
-import { recordSystemTripActivity } from "@/db/platform/operations";
+import { calledOffBySystem, recordSystemTripActivity } from "@/db/platform/operations";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
+  notificationDeliveries,
   people,
   shops,
   type Trip,
@@ -70,6 +77,49 @@ export type SweptDeparture = {
   booked: number;
 };
 
+const SWEPT_COLUMNS = {
+  tripId: tripsWithDeleted.id,
+  shopId: tripsWithDeleted.shopId,
+  shopName: shops.name,
+  shopSlug: shops.slug,
+  shopTimezone: shops.timezone,
+  shopDefaultLocale: shops.defaultLocale,
+  title: tripsWithDeleted.title,
+  startsAt: tripsWithDeleted.startsAt,
+  capacity: tripSellableSeatsSql(tripsWithDeleted),
+  minimumBookings: tripsWithDeleted.minimumBookings,
+  minimumDecisionHours: tripsWithDeleted.minimumDecisionHours,
+  booked: count(bookings.id),
+};
+
+type SweptRow = Omit<SweptDeparture, "minimum"> &
+  Pick<Trip, "capacity" | "minimumBookings" | "minimumDecisionHours">;
+
+function sweptDeparture(row: SweptRow): SweptDeparture[] {
+  const minimum = effectiveMinimum(
+    {
+      minimumBookings: row.minimumBookings,
+      minimumDecisionHours: row.minimumDecisionHours,
+    },
+    row.capacity,
+  );
+  if (minimum === null) return [];
+  return [
+    {
+      tripId: row.tripId,
+      shopId: row.shopId,
+      shopName: row.shopName,
+      shopSlug: row.shopSlug,
+      shopTimezone: row.shopTimezone,
+      shopDefaultLocale: row.shopDefaultLocale,
+      title: row.title,
+      startsAt: row.startsAt,
+      minimum,
+      booked: row.booked,
+    },
+  ];
+}
+
 export type MinimumSeatsSweepResult = {
   /** Departures the pass considered — short, past their moment, still scheduled. */
   considered: number;
@@ -95,20 +145,7 @@ export async function listDeparturesAwaitingMinimumDecision(
   { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
 ): Promise<SweptDeparture[]> {
   const rows = await db
-    .select({
-      tripId: tripsWithDeleted.id,
-      shopId: tripsWithDeleted.shopId,
-      shopName: shops.name,
-      shopSlug: shops.slug,
-      shopTimezone: shops.timezone,
-      shopDefaultLocale: shops.defaultLocale,
-      title: tripsWithDeleted.title,
-      startsAt: tripsWithDeleted.startsAt,
-      capacity: tripSellableSeatsSql(tripsWithDeleted),
-      minimumBookings: tripsWithDeleted.minimumBookings,
-      minimumDecisionHours: tripsWithDeleted.minimumDecisionHours,
-      booked: count(bookings.id),
-    })
+    .select(SWEPT_COLUMNS)
     .from(tripsWithDeleted)
     .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
     .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
@@ -144,32 +181,7 @@ export async function listDeparturesAwaitingMinimumDecision(
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(limit + 1);
 
-  return rows.flatMap((row) => {
-    const minimum = effectiveMinimum(
-      {
-        minimumBookings: row.minimumBookings,
-        minimumDecisionHours: row.minimumDecisionHours,
-      },
-      row.capacity,
-    );
-    // Belt and braces: `having` above has already excluded these, so this is a
-    // type narrowing rather than a second opinion.
-    if (minimum === null || row.booked >= minimum) return [];
-    return [
-      {
-        tripId: row.tripId,
-        shopId: row.shopId,
-        shopName: row.shopName,
-        shopSlug: row.shopSlug,
-        shopTimezone: row.shopTimezone,
-        shopDefaultLocale: row.shopDefaultLocale,
-        title: row.title,
-        startsAt: row.startsAt,
-        minimum,
-        booked: row.booked,
-      },
-    ];
-  });
+  return rows.flatMap((row) => sweptDeparture(row).filter((due) => due.booked < due.minimum));
 }
 
 /**
@@ -264,6 +276,7 @@ export async function cancelDeparturesBelowMinimum(
           shopId: departure.shopId,
           tripId: updated.id,
           reason: "minimum_not_met",
+          now,
         });
       }
       return updated;
@@ -278,18 +291,70 @@ export async function cancelDeparturesBelowMinimum(
   return { considered, cancelled, deferred };
 }
 
+/** A try at telling this seat since the departure's current call-off; an earlier call-off's does not count. */
+function toldSinceCallOff(db: DbExecutor, channel: "email" | "text") {
+  return db
+    .select({ id: notificationDeliveries.id })
+    .from(notificationDeliveries)
+    .where(
+      and(
+        eq(notificationDeliveries.bookingId, bookings.id),
+        eq(notificationDeliveries.kind, "trip_minimum_not_met"),
+        channel === "email"
+          ? eq(notificationDeliveries.channel, "email")
+          : ne(notificationDeliveries.channel, "email"),
+        gte(notificationDeliveries.attemptedAt, tripsWithDeleted.cancelledAt),
+      ),
+    );
+}
+
 /**
- * Who to tell, for a departure the sweep just cancelled.
- *
- * Read *after* the cancellation, deliberately: flipping the trip's status
- * leaves the bookings alone (a cancelled departure still knows who was on it,
- * which is what makes reinstating one possible), so the recipient list is the
- * same either way — and reading it afterwards means a trip that failed to
- * cancel never gets mail saying it did.
+ * Departures the sweep called off with a seat still untold, read from the record so a pass that
+ * died part way is finished by the next. The system's own line, stamped with the call-off's
+ * time, tells them from a staff cancel.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
+export async function listUntoldMinimumCallOffs(
+  db: AppDb,
+  { now, limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now: Date; limit?: number },
+): Promise<SweptDeparture[]> {
+  const rows = await db
+    .select(SWEPT_COLUMNS)
+    .from(tripsWithDeleted)
+    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
+    .where(
+      and(
+        eq(tripsWithDeleted.status, "cancelled"),
+        isNull(tripsWithDeleted.deletedAt),
+        gt(tripsWithDeleted.startsAt, now),
+        calledOffBySystem(db, "minimum_not_met"),
+        exists(
+          db
+            .select({ id: bookings.id })
+            .from(bookings)
+            .innerJoin(people, eq(people.id, bookings.personId))
+            .where(
+              and(
+                eq(bookings.tripId, tripsWithDeleted.id),
+                seatNotCancelled,
+                notExists(toldSinceCallOff(db, "email")),
+              ),
+            ),
+        ),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id, shops.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
+    .limit(limit);
+  return rows.flatMap(sweptDeparture);
+}
+
+/** Who a called-off departure still has to tell, and whether their phone already heard. */
 export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tripId: string) {
   return db
     .select({
+      texted: sql`${exists(toldSinceCallOff(db, "text"))}`.mapWith(asBoolean),
       bookingId: bookings.id,
       email: bookingAddress(people),
       phone: people.phone,
@@ -298,7 +363,16 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
     })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.tripId, tripId),
+        isNull(tripsWithDeleted.deletedAt),
+        seatNotCancelled,
+        notExists(toldSinceCallOff(db, "email")),
+      ),
+    );
 }
 
 /**

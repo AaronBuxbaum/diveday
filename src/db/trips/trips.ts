@@ -94,7 +94,9 @@ export {
 export {
   cancelDeparturesBelowMinimum,
   listMinimumNotMetRecipients,
+  listUntoldMinimumCallOffs,
   reinstateTrip,
+  type SweptDeparture,
 } from "./trips-minimum";
 export {
   bookedDiversCount,
