@@ -7,7 +7,7 @@ import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-life
 import { staleClaimSeat } from "@/db/bookings/booking-capability-stale";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
-import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
+import { holdDeparturesOfSeats } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { depositBalancesFor } from "@/db/money/checkouts";
 import { paidOnlyExtras } from "@/db/money/seat-fare";
@@ -265,12 +265,12 @@ async function claimSeatRecord(
   });
   if (!capability) return { ok: false, reason: "invalid" };
 
-  await holdDeparturesOfSeats(tx, {
+  const seatRows = await holdDeparturesOfSeats(tx, {
     shopId: capability.shopId,
     bookingIds: [capability.bookingId],
   });
   // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses.
-  const [booking] = await lockSeatRows(
+  const [booking] = await seatRows(
     tx
       .select()
       .from(bookings)

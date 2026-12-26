@@ -74,7 +74,7 @@ export async function lockSeat(
 export async function holdDeparturesOfSeats(
   tx: AppTransaction,
   { shopId, bookingIds }: { shopId: string; bookingIds: string[] },
-): Promise<void> {
+): Promise<SeatRowsUnderDeparture> {
   const departures = tx
     .select({ tripId: bookings.tripId })
     .from(bookings)
@@ -85,6 +85,7 @@ export async function holdDeparturesOfSeats(
     .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, departures)))
     .orderBy(asc(tripsWithDeleted.id))
     .for("key share");
+  return seatRowsUnderDeparture;
 }
 
 // no-shop-ok: a lock or write wrapper that returns no row

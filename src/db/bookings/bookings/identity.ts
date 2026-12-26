@@ -57,9 +57,10 @@ export async function confirmBookingIdentity(
   notices: SendRescheduleNoticesOptions = {},
 ): Promise<boolean | "contact_differs"> {
   const booking = await db.transaction(async (tx) => {
-    await holdDeparturesOfSeats(tx, { shopId: input.shopId, bookingIds: [input.bookingId] });
+    const { shopId, bookingId } = input;
+    const seatRows = await holdDeparturesOfSeats(tx, { shopId, bookingIds: [bookingId] });
     // The held seat's contact is never dropped silently (dive-domain review H3).
-    const [held] = await lockSeatRows(
+    const [held] = await seatRows(
       tx
         .select({
           personId: bookings.personId,
@@ -291,8 +292,12 @@ type Split =
       seats: Array<{ bookingId: string; tripId: string }>;
     };
 
-async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
-  const [booking] = await lockSeatRows(
+async function lockHeldSeat(tx: AppTransaction, input: SplitBookingIdentityInput) {
+  const seatRows = await holdDeparturesOfSeats(tx, {
+    shopId: input.shopId,
+    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
+  });
+  const [booking] = await seatRows(
     tx
       .select({
         tripId: bookings.tripId,
@@ -317,7 +322,7 @@ async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
           seatNotCancelled,
         ),
       ),
-    { of: bookings },
+    bookings,
   );
   return booking;
 }
@@ -496,10 +501,6 @@ async function splitHeldSeat(
 ): Promise<Split> {
   const { fullName, dateOfBirth, email } = typed;
   const now = nowDate();
-  await holdDeparturesOfSeats(tx, {
-    shopId: input.shopId,
-    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
-  });
   const booking = await lockHeldSeat(tx, input);
   if (!booking) return { refused: "not_held" };
   // Only a seat on a departure still to come (security review Y4).

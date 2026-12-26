@@ -100,7 +100,7 @@ export async function requireScheduledTrip(
       ),
     )
     .limit(1)
-    .for("update");
+    .for("no key update");
   return Boolean(trip);
 }
 
@@ -110,7 +110,7 @@ async function lockTeamTrip(tx: Tx, shopId: string, tripId: string): Promise<boo
     .select({ id: tripsWithDeleted.id })
     .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
-    .for("update");
+    .for("no key update");
   return Boolean(trip);
 }
 
