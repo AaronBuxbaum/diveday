@@ -392,7 +392,7 @@ describe("a seat covered without money clears the check beside a part-refunded e
     expect(await paymentBlockers()).toEqual(["payment_due"]);
   });
 
-  it("by a package dive", async () => {
+  it("by package dives, once they cover the whole trip", async () => {
     const diverPackage = await createDivePackage(ctx.db, {
       shopId: ctx.shop.id,
       name: "Five dives",
@@ -402,14 +402,19 @@ describe("a seat covered without money clears the check beside a part-refunded e
       validUntil: null,
     });
     if (!diverPackage) throw new Error("no package");
-    await ctx.db.insert(divePackageEntitlements).values({
-      shopId: ctx.shop.id,
-      packageId: diverPackage.id,
-      personId: diver,
-      orderId: extra.id,
-      bookingId: seat,
-      consumedAt: nowDate(),
-    });
+    const spendOne = () =>
+      ctx.db.insert(divePackageEntitlements).values({
+        shopId: ctx.shop.id,
+        packageId: diverPackage.id,
+        personId: diver,
+        orderId: extra.id,
+        bookingId: seat,
+        consumedAt: nowDate(),
+      });
+    expect(ctx.reef.plannedDives).toBe(2);
+    await spendOne();
+    expect(await paymentBlockers()).toEqual(["payment_due"]);
+    await spendOne();
     expect(await paymentBlockers()).toEqual([]);
   });
 
