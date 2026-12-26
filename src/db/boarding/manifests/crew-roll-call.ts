@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   liveCrewCaptureValid,
   offlineCrewFrontierValid,
@@ -11,6 +11,7 @@ import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { crewCredentialSnapshot } from "@/db/crew-and-boats/crew-credential-snapshot";
 import {
   bookings,
+  includingDeleted,
   includingRemoved,
   peopleWithRemoved,
   personRoles,
@@ -159,10 +160,9 @@ async function lockTripForCrewMark(
         plannedDives: tripsWithDeleted.plannedDives,
         offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
       })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(
         and(
-          isNull(tripsWithDeleted.deletedAt),
           eq(tripsWithDeleted.id, input.tripId),
           eq(tripsWithDeleted.shopId, input.shopId),
           scheduledOrCountingHeads(

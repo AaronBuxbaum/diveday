@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
@@ -14,6 +14,7 @@ import {
 } from "@/db/platform/lease";
 import { asInstant } from "@/db/platform/sql-values";
 import {
+  incidentAlertRecipients,
   incidentReports,
   includingDeleted,
   people,
@@ -81,9 +82,9 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * owner has been reached. A failure gives
  * the lease back at once; a crash leaves it to run out
  * (`MISSING_DIVER_LEASE_MS`), so no failure loses the alert. Filing a report
- * calls this for that report; the shop tick's crew-notices scan calls it for every
- * filed report of the last few hours, which is the retry, and says so to the
- * cron monitor when one stays unalerted (`overdue`).
+ * calls this for that report; the shop tick calls it for every untold report, however
+ * old, until an owner is told or the diver is found, and says so to the
+ * cron monitor meanwhile (`overdue`).
  *
  * **Raised from the roll call, or filed**: "Missing diver, alert
  * owners now" stamps a draft `missing_alert_raised_at`, and it is told exactly
@@ -98,8 +99,8 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * report that is a draft, discarded, or any other kind.
  */
 
-/** How far back the shop tick looks for a filed report whose owners were never told. */
-export const MISSING_DIVER_ALERT_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+/** Once one owner is told, how long the shop tick keeps trying the owners it missed. */
+const MISSED_OWNERS_RETRY_MS = 6 * 60 * 60 * 1000;
 
 /** How long a pass holds a report before another may take it: past any send, short of the cron. */
 export const MISSING_DIVER_LEASE_MS = 10 * 60 * 1000;
@@ -146,8 +147,23 @@ type AlertPass = {
   failure: unknown;
 };
 
+function noOwnerReached(db: AppDb) {
+  return notExists(
+    db
+      .select({ personId: incidentAlertRecipients.personId })
+      .from(incidentAlertRecipients)
+      .where(
+        and(
+          eq(incidentAlertRecipients.shopId, incidentReports.shopId),
+          eq(incidentAlertRecipients.reportId, incidentReports.id),
+          isNotNull(incidentAlertRecipients.alarmReachedAt),
+        ),
+      ),
+  );
+}
+
 function alertsDue(db: AppDb, reportId: string | undefined, now: Date) {
-  const lookbackFrom = new Date(now.getTime() - MISSING_DIVER_ALERT_LOOKBACK_MS);
+  const missedOwnersFrom = new Date(now.getTime() - MISSED_OWNERS_RETRY_MS);
   return db
     .select({
       id: incidentReports.id,
@@ -182,8 +198,9 @@ function alertsDue(db: AppDb, reportId: string | undefined, now: Date) {
         isNull(incidentReports.missingAlertSentAt),
         leaseFree(missingAlertLease, now),
         or(
-          gte(incidentReports.filedAt, lookbackFrom),
-          gte(incidentReports.missingAlertRaisedAt, lookbackFrom),
+          noOwnerReached(db),
+          gte(incidentReports.filedAt, missedOwnersFrom),
+          gte(incidentReports.missingAlertRaisedAt, missedOwnersFrom),
         ),
         // A cancelled departure never pages (as the stale roll-call alert).
         eq(trips.status, "scheduled"),
@@ -403,7 +420,7 @@ async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
 export async function sendMissingDiverAlerts(
   db: AppDb,
   input: {
-    /** Only this report: the one just filed. Omitted, every filed report of the lookback. */
+    /** Only this report: the one just filed. Omitted, every untold report. */
     reportId?: string;
     now?: Date;
     origin?: string;
