@@ -72,7 +72,7 @@ export const markOwedCancellationReturnedAction = defineAction({
       outcome === "returned"
         ? "owed-refund-marked"
         : outcome === "refund_pending"
-          ? "paid-after-close-in-progress"
+          ? "owed-refund-unsettled"
           : "owed-money-gone";
     return land(back, notice);
   },
