@@ -183,6 +183,10 @@ function sinceLastDecision(newestFirst: readonly SeatEntry[]): SeatEntry[] {
   return since;
 }
 
+export function paidByDives(newestFirst: readonly SeatEntry[]): boolean {
+  return sinceLastDecision(newestFirst).some(({ sourceKind }) => sourceKind === "dive_package");
+}
+
 function heldFrom(held: ReadonlyMap<string, number>, source: string): number {
   return totalCents(new Map([...held].filter(([each]) => each === source)));
 }

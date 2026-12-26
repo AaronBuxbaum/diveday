@@ -78,8 +78,14 @@ const receiptsHoldOnlyExtras =
     asBoolean,
   );
 
+const BRINGS_NO_MONEY: SQL = sql.raw(
+  "('refund_failed', 'order_refunded', 'cancellation_refund', 'shop_cancellation_refund', 'stripe_dashboard_refund', 'package_released', 'trip_credit_released')",
+);
+
+const holdsOnlyBouncedRefunds = sql`(${bookingPayments.status} = 'partly_refunded' and exists (select 1 from booking_payment_events emptied where emptied.shop_id = ${bookings.shopId} and emptied.booking_id = ${bookings.id} and emptied.status = 'refunded' and not exists (select 1 from booking_payment_events later where later.shop_id = emptied.shop_id and later.booking_id = emptied.booking_id and (later.occurred_at, later.seq) > (emptied.occurred_at, emptied.seq) and later.operation not in ${BRINGS_NO_MONEY})))`;
+
 export const paidOnlyExtras =
-  sql`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.handHeldCents} = 0 then ${receiptsHoldOnlyExtras} else false end)`.mapWith(
+  sql`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.handHeldCents} = 0 then ${receiptsHoldOnlyExtras} or ${holdsOnlyBouncedRefunds} else false end)`.mapWith(
     asBoolean,
   );
 
