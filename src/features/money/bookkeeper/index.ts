@@ -1,7 +1,8 @@
 /** bookkeeper public contract. Internals are imported only within this module. */
 
+export { monthEndFiles } from "./month-end-files";
+export { type MonthEndPassSummary, sendDueMonthEndEmails } from "./month-end-pass";
 export {
-  BOOKKEEPER_CRON_CRONTAB,
   bookkeeperAddress,
   bookkeeperMonthDue,
 } from "./rules";

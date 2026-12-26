@@ -13,9 +13,11 @@ import { sendDueHowItWentEmails } from "@/features/day/how-it-went";
 import { sendDueServiceReminders } from "@/features/gear/work-order-follow-up";
 import { sendTrailingDeskPings } from "@/features/messages/desk-pings";
 import { sendDueReminders } from "@/features/messages/reminders";
+import { sendDueMonthEndEmails } from "@/features/money/bookkeeper";
 import { sendDueCheckoutRecoveries } from "@/features/money/checkout-recovery";
 import { grantBuddyCredits } from "@/features/money/trip-credit";
 import { sentry } from "@/features/platform/sentry-server";
+import { sendDueWeeklyDigests } from "@/features/reports/weekly-digest";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -44,6 +46,8 @@ export const SHOP_TICK_SCANS = [
   "dock-observations",
   "package-gifts",
   "buddy-credits",
+  "weekly-digest",
+  "bookkeeper-month-end",
 ] as const;
 
 export type ShopTickScan = (typeof SHOP_TICK_SCANS)[number];
@@ -76,6 +80,8 @@ const PASSES = {
   // On the chosen date, in the shop's zone and send window.
   "package-gifts": (db, now) => sendDuePackageGifts(db, { now }),
   "buddy-credits": (db, now) => grantBuddyCredits(db, { now }),
+  "weekly-digest": (db, now) => sendDueWeeklyDigests(db, { now }),
+  "bookkeeper-month-end": (db, now) => sendDueMonthEndEmails(db, { now }),
 } satisfies Record<ShopTickScan, (db: AppDb, now: Date) => Promise<unknown>>;
 
 type ScanResults = { [Scan in ShopTickScan]: Awaited<ReturnType<(typeof PASSES)[Scan]>> };
@@ -108,6 +114,8 @@ async function runScan<Scan extends ShopTickScan>(
 /** In order before the rest: demo boats come home before any alert reads them overdue, and a minimum-head-count cancel commits before reminders say "see you tomorrow". */
 const RUN_FIRST: readonly ShopTickScan[] = ["demo-boats-at-sea", "minimum-seats"];
 
+const RUN_LAST: readonly ShopTickScan[] = ["weekly-digest", "bookkeeper-month-end"];
+
 export async function runShopTick(
   db: AppDb,
   now: Date,
@@ -118,7 +126,9 @@ export async function runShopTick(
     summary[scan] = await runScan(scan, db, now);
   };
   for (const scan of RUN_FIRST) if (scans.includes(scan)) await record(scan);
-  await Promise.all(scans.filter((scan) => !RUN_FIRST.includes(scan)).map(record));
+  const between = scans.filter((scan) => !RUN_FIRST.includes(scan) && !RUN_LAST.includes(scan));
+  await Promise.all(between.map(record));
+  await Promise.all(scans.filter((scan) => RUN_LAST.includes(scan)).map(record));
   return summary;
 }
 

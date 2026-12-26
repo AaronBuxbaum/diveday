@@ -345,7 +345,7 @@ const SENDERS: Record<string, string> = {
   // the address's confirmation and the month's files, all to the shop's own
   // people about a month. The files are Reports' own downloads.
   "src/features/money/bookkeeper/store.ts": NOT_ABOUT_A_DEPARTURE,
-  "src/app/api/cron/bookkeeper/month-end-pass.ts": NOT_ABOUT_A_DEPARTURE,
+  "src/features/money/bookkeeper/month-end-pass.ts": NOT_ABOUT_A_DEPARTURE,
   "src/app/shop/[shopSlug]/reports/bookkeeper-actions.ts": NOT_ABOUT_A_DEPARTURE,
 };
 

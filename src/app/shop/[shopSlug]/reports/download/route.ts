@@ -1,4 +1,5 @@
 import { staffShopRoute } from "@/features/platform/staff-shop-route";
+import { monthReportFile } from "@/features/reports/month-report";
 import {
   formatReportMoney,
   getYearMonthInputs,
@@ -12,7 +13,6 @@ import { currentShopSeason, shopSeasonOf } from "@/lib/reports/season";
 import { type MonthRef, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
-import { monthReportFile } from "./month-report-file";
 import { yearReportCsv } from "./year-report-csv";
 
 /**

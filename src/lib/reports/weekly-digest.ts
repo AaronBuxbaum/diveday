@@ -1,6 +1,6 @@
 import { can, isAmong, type Role } from "@/lib/accounts/authz";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
-import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/messages/send-window";
+import { isWithinSendWindow } from "@/lib/messages/send-window";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -362,30 +362,3 @@ export const WEEKLY_DIGEST_SECTION_PATHS: Record<WeeklyDigestSectionKind, readon
   emergency_reads: ["divers"],
   gear_service: ["gear"],
 };
-
-/**
- * Sunday to Tuesday UTC at `:04`, so each shop's Monday 08:00 is reached
- * (`isWeeklyDigestDue`); the claim check stops repeats, and the route reads no
- * shop outside every zone's Monday (`weeklyDigestMayBeDueSomewhere`).
- */
-export const WEEKLY_DIGEST_CRON_CRONTAB = "4 */3 * * 0-2";
-
-/** How far ahead of UTC the earliest zone runs (Kiribati, +14:00), in minutes. */
-const EARLIEST_ZONE_AHEAD_MINUTES = 14 * 60;
-/** How far behind UTC the latest zone runs (Baker Island, −12:00), in minutes. */
-const LATEST_ZONE_BEHIND_MINUTES = 12 * 60;
-const MINUTES_PER_DAY = 24 * 60;
-const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
-
-/** Whether any zone could be in its Monday sending hours (Sunday 18:00 to Tuesday 08:00 UTC). */
-export function weeklyDigestMayBeDueSomewhere(now: Date): boolean {
-  const sinceMonday =
-    ((now.getUTCDay() + 6) % 7) * MINUTES_PER_DAY + now.getUTCHours() * 60 + now.getUTCMinutes();
-  const opens = DEFAULT_SEND_WINDOW.startHour * 60 - EARLIEST_ZONE_AHEAD_MINUTES;
-  const closes = DEFAULT_SEND_WINDOW.endHour * 60 + LATEST_ZONE_BEHIND_MINUTES;
-  // Sunday evening is the end of last week by the arithmetic above; it opens
-  // this week's span, so read it as minutes before Monday.
-  const position =
-    sinceMonday >= MINUTES_PER_WEEK + opens ? sinceMonday - MINUTES_PER_WEEK : sinceMonday;
-  return position >= opens && position < closes;
-}

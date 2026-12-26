@@ -227,7 +227,6 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       // Every other pass's failure code. Before these were listed, a daily
       // pass failing once reached at most AppErrors' three-in-fifteen-minutes,
       // which one failure never does; here one is enough.
-      "cron_bookkeeper.scan_failed",
       "cron_founder_metrics.scan_failed",
       "cron_integrations.scan_failed",
       "cron_platform_backup.census_failed",
@@ -235,7 +234,6 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       // Every shop cadence is a scan of the shop tick (issue #2715); the
       // line names the scan, and a failure of the whole tick is its scan_failed too.
       "cron_shop_tick.scan_failed",
-      "cron_weekly_digest.scan_failed",
       // The percent plan's monthly close: a failed one leaves a shop's fee
       // unreported to Stripe's meter.
       "cron_pricing_volume.scan_failed",

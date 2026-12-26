@@ -29,6 +29,16 @@ const REVENUE_LINES = [
 ] as const;
 export type RevenueLine = (typeof REVENUE_LINES)[number];
 
+export const BY_LINE_KEYS = {
+  courses: "reports.byLine.courses",
+  funDives: "reports.byLine.funDives",
+  rentals: "reports.byLine.rentals",
+  gearBench: "reports.byLine.gearBench",
+  packages: "reports.byLine.packages",
+  retail: "reports.byLine.retail",
+  imported: "reports.byLine.imported",
+} as const satisfies Record<RevenueLine, string>;
+
 /** An order line's kind, as `order_line_items.kind` stores it. */
 export type OrderLineKind = OrderLineItemKind;
 

@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
 import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { notificationIsQueueable } from "@/lib/messages/notifications/kind-policy";
 import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
-import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/reports/weekly-digest";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 import { sampleNotification } from "@/test/notification-samples";
 import { DAY_MS, HOUR_MS } from "./clock";
@@ -71,19 +69,11 @@ describe("the daily tick", () => {
       "minimum-seats",
       "crew-notices",
       "desk-pings",
+      "weekly-digest",
+      "bookkeeper",
     ]) {
       expect(vercelCrons().some((cron) => cron.path === `/api/cron/${retired}`)).toBe(false);
     }
-  });
-
-  it("matches the deployed schedule for /api/cron/weekly-digest", () => {
-    const digest = vercelCrons().find((cron) => cron.path === "/api/cron/weekly-digest");
-    expect(digest?.schedule).toBe(WEEKLY_DIGEST_CRON_CRONTAB);
-  });
-
-  it("matches the deployed schedule for /api/cron/bookkeeper", () => {
-    const pass = vercelCrons().find((cron) => cron.path === "/api/cron/bookkeeper");
-    expect(pass?.schedule).toBe(BOOKKEEPER_CRON_CRONTAB);
   });
 
   it("matches the deployed schedule for /api/cron/pricing-volume", () => {
@@ -94,8 +84,8 @@ describe("the daily tick", () => {
   /**
    * **Few database wakes, each one shared.** A serverless Postgres compute
    * sleeps after five idle minutes and bills for the time it is awake. The
-   * sub-daily passes (the shop tick, the integrations drain, the weekly
-   * digest, wallet passes) ride the same few hours, each at its own minute,
+   * sub-daily passes (the shop tick, the integrations drain,
+   * wallet passes) ride the same few hours, each at its own minute,
    * and the dailies take their own hours, so a day wakes the compute a
    * bounded number of times. Raising a cadence back is a product and cost
    * call, so it starts here.
@@ -147,10 +137,6 @@ describe("the daily tick", () => {
       //. It is also the one drain of the notification queue.
       "/api/cron/shop-tick",
       "/api/cron/integrations",
-      // weekly-digest: a Monday-morning email in the shop's own zone
-      // (`sendDueWeeklyDigests`); later passes stop at the per-person,
-      // per-week claim.
-      "/api/cron/weekly-digest",
       // Wallet: pushes changed passes on the shop tick's wake. Credential-gated
       // APNs/object updates never drain the generic notification retry queue.
       "/api/cron/wallet-passes",

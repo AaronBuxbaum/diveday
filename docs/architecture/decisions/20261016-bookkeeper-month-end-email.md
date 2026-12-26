@@ -5,7 +5,7 @@
 
 ## Context
 
-Fifth-loop item 35: send the month's report, orders and crew sheet to the shop's bookkeeper,
+Send the month's report, orders and crew sheet to the shop's bookkeeper,
 someone outside its staff, every month with nobody pressing Send.
 
 ## Decision
@@ -25,9 +25,10 @@ someone outside its staff, every month with nobody pressing Send.
 - **The bookkeeper can stop it.** Each email carries a stop link, also its one-click
   `List-Unsubscribe`, minted with the month's claim. It clears the address, logs with no actor
   and tells the owners.
-- **Sent once, on the 2nd.** A cron on the 2nd and 3rd claims the month in one statement and
-  releases it on failure. Demo shops are never sent.
-- **The files are never stored.** The kind cannot be queued. Logs name the shop and month only.
+- **Sent once, from the 2nd.** The shop tick sends in the shop's send window, claiming the month
+  in one statement and releasing it on failure, so later ticks retry until the next month falls
+  due. Demo shops are never sent.
+- **The files are never stored or queued.** Logs name the shop and month only.
 - **The address is personal data.** Erasing a diver whose address it is clears it and tells the
   owners, without the address; the shop export leaves it out.
 - **What leaves.** Each diver's name, departure, payments and refunds; each crew member's name,
@@ -43,9 +44,9 @@ someone outside its staff, every month with nobody pressing Send.
 
 ## Consequences
 
-- A stranger who confirms a typo starts the send, and every owner is told the address on each.
+- A stranger who confirms a typo starts the send; every owner is told the address each time.
 - A departed manager's address stops by itself until someone else vouches for it.
 - Only the newest delivered email's stop link works, once (#3721).
-- A send accepted but answered with an error is retried, so a month can arrive twice (N1).
-- A bounced address is told once to each owner, without a month, and warned on the field until
-  saved again or a send is delivered (N2, #2798). The pass keeps sending.
+- A send accepted but answered with an error is retried: a month can arrive twice (N1).
+- A bounce is told once to each owner, without a month, and warned on the field until saved
+  again or a send is delivered (N2, #2798). Sending continues.
