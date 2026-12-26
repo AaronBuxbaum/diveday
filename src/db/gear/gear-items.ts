@@ -185,7 +185,7 @@ export type SetGearItemStatusOutcome =
 /**
  * The service note travels with `needs_service` ("inflator sticks") and is cleared on the way back
  * in: a stale complaint on a fixed unit reads as an open one. With `seenAt`, a unit edited or
- * returned with a concern since then stays as it is: `changed`.
+ * returned with a concern since then stays as it is (`changed`), unless this pulls it off the wall.
  */
 export async function setGearItemStatus(
   db: DbExecutor,
@@ -203,6 +203,8 @@ export async function setGearItemStatus(
     eq(gearItems.shopId, input.shopId),
     liveGearItem(),
   );
+  const pullsOffTheWall =
+    input.status === "needs_service" ? eq(gearItems.status, "in_service") : undefined;
   const [item] = await db
     .update(gearItems)
     .set({
@@ -214,19 +216,24 @@ export async function setGearItemStatus(
       seenAt
         ? and(
             unit,
-            lte(gearItems.updatedAt, seenAt),
-            notExists(
-              db
-                .select({ id: gearReservations.id })
-                .from(gearReservations)
-                .where(
-                  and(
-                    eq(gearReservations.gearItemId, gearItems.id),
-                    eq(gearReservations.shopId, input.shopId),
-                    eq(gearReservations.returnOutcome, "service_concern"),
-                    gt(gearReservations.returnedAt, seenAt),
-                  ),
+            or(
+              pullsOffTheWall,
+              and(
+                lte(gearItems.updatedAt, seenAt),
+                notExists(
+                  db
+                    .select({ id: gearReservations.id })
+                    .from(gearReservations)
+                    .where(
+                      and(
+                        eq(gearReservations.gearItemId, gearItems.id),
+                        eq(gearReservations.shopId, input.shopId),
+                        eq(gearReservations.returnOutcome, "service_concern"),
+                        gt(gearReservations.returnedAt, seenAt),
+                      ),
+                    ),
                 ),
+              ),
             ),
           )
         : unit,
