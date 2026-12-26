@@ -1,6 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
+import {
+  cancelBooking,
+  createBookingParty,
+  restoreBooking,
+  selfCancelBooking,
+} from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -50,7 +55,11 @@ function checkout(refund: RefundCheckoutResult): CheckoutProvider {
 }
 
 /** One diver on a reef trip with a 48-hour window (or none), paid by card or at the counter, then canceled. */
-async function cancelledSeat(paidBy: "card" | "counter", windowHours: number | null = 48) {
+async function cancelledSeat(
+  paidBy: "card" | "counter",
+  windowHours: number | null = 48,
+  by: "diver" | "shop" = "diver",
+) {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const reef = trips.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
@@ -110,12 +119,14 @@ async function cancelledSeat(paidBy: "card" | "counter", windowHours: number | n
       note: "cash at counter",
     });
   }
-  await cancelBooking(db, shop.id, bookingId);
+  const insideWindow = new Date(reef.startsAt.getTime() - 72 * 60 * 60 * 1000);
+  if (by === "shop") await cancelBooking(db, shop.id, bookingId, { now: insideWindow });
+  else await selfCancelBooking(db, { shopId: shop.id, bookingId, now: insideWindow });
   return {
     db,
     shopId: shop.id,
     bookingId,
-    insideWindow: new Date(reef.startsAt.getTime() - 72 * 60 * 60 * 1000),
+    insideWindow,
     pastDeadline: new Date(reef.startsAt.getTime() - 60 * 60 * 1000),
   };
 }
@@ -157,6 +168,52 @@ describe("money a diver's own cancel left owed", () => {
       handHeldCents: 0,
     });
     expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("lists the seat from the cancel itself, before any refund is tried", async () => {
+    const { shopId, bookingId } = await cancelledSeat("card");
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, byCard: true, reason: "refund_failed", cancelledBy: "diver" },
+    ]);
+  });
+
+  it("lists a removal the refund step never followed as the shop's, and as a decision with no window", async () => {
+    const { shopId, bookingId } = await cancelledSeat("counter", null, "shop");
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, reason: "no_policy", cancelledBy: "shop" },
+    ]);
+  });
+
+  it("does not list a forfeit the refund step never followed", async () => {
+    const { db, shopId, bookingId, pastDeadline } = await cancelledSeat("counter");
+    await restoreBooking(db, shopId, bookingId);
+    await cancelBooking(db, shopId, bookingId, { now: pastDeadline });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("keeps who cancelled and when, and says the newest reason", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("counter");
+    const [{ since }] = await owed(shopId);
+    await refundCancelledSeat(db, { shopId, bookingId, by: "shop", now: insideWindow });
+    expect(await owed(shopId)).toMatchObject([
+      { bookingId, reason: "counter_payment", cancelledBy: "diver", since },
+    ]);
+  });
+
+  it("leaves no mark once the refund went through", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("card");
+    expect(
+      await refundCancelledSeat(
+        db,
+        { shopId, bookingId, by: "diver", now: insideWindow },
+        checkout({ status: "refunded", refundId: "re_done" }),
+      ),
+    ).toMatchObject({ status: "refunded" });
+    const [seat] = await db
+      .select({ at: bookings.cancellationRefundOwedAt })
+      .from(bookings)
+      .where(eq(bookings.id, bookingId));
+    expect(seat).toEqual({ at: null });
   });
 
   it("lists a paid cancel on a trip with no window as a decision, not money owed", async () => {

@@ -10,7 +10,7 @@
  * seat with nothing captured and a refund already at Stripe never mark the seat.
  */
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
@@ -28,6 +28,7 @@ import type {
 } from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /** Why a cancellation outcome leaves money with the shop and a person to settle it; null when nothing is held. */
@@ -53,7 +54,7 @@ export function owedAfterCancelReasonOf(
   }
 }
 
-/** Mark a cancelled seat as holding money a person must settle, keeping the first mark. */
+/** Mark a cancelled seat as holding money a person must settle: the newest reason, the first time and canceller. */
 export async function markCancellationRefundOwed(
   db: DbExecutor,
   input: { shopId: string; bookingId: string; reason: OwedAfterCancelReason; by: CancelledBy },
@@ -61,17 +62,11 @@ export async function markCancellationRefundOwed(
   await db
     .update(bookings)
     .set({
-      cancellationRefundOwedAt: nowDate(),
+      cancellationRefundOwedAt: sql`coalesce(${bookings.cancellationRefundOwedAt}, ${nowDate()})`,
       cancellationRefundOwedReason: input.reason,
-      cancellationRefundOwedBy: input.by,
+      cancellationRefundOwedBy: sql`coalesce(${bookings.cancellationRefundOwedBy}, ${input.by})`,
     })
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.id, input.bookingId),
-        isNull(bookings.cancellationRefundOwedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId)));
 }
 
 export async function markFailedRefundOwed(
@@ -101,6 +96,25 @@ export async function clearCancellationRefundOwed(
     .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId)))
     .returning({ id: bookings.id });
   return cleared.length > 0;
+}
+
+async function dropMark(
+  db: AppDb,
+  seat: { shopId: string; bookingId: string },
+  { status }: CancellationRefundOutcome,
+): Promise<void> {
+  try {
+    await db.transaction(async (tx) => {
+      const payment = await getBookingPayment(tx, seat.shopId, seat.bookingId);
+      const failedSince = status === "refunded" && isCapturedPaymentStatus(payment?.status);
+      if (!failedSince) await clearCancellationRefundOwed(tx, seat);
+    });
+  } catch (error) {
+    log("booking.owed_mark_not_cleared", "warn", {
+      bookingId: seat.bookingId,
+      errorCode: error instanceof Error ? error.name : "unknown_error",
+    });
+  }
 }
 
 /**
@@ -138,6 +152,7 @@ export async function refundCancelledSeat(
   }
   const reason = owedAfterCancelReasonOf(outcome);
   if (reason) await markCancellationRefundOwed(db, { ...seat, reason });
+  else if (outcome.status !== "in_progress") await dropMark(db, input, outcome);
   return outcome;
 }
 
