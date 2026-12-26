@@ -5,17 +5,8 @@ import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import type { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
-import {
-  createTripOrRefusal,
-  createTripSeriesOrRefusal,
-  deleteTrip,
-  duplicateTripOrRefusal,
-  isSeriesBoatOutOfService,
-  moveTrip,
-  setTripCrew,
-} from "@/db/trips/trips";
+import { deleteTrip, moveTrip } from "@/db/trips/trips";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
-import { discardFormDraft } from "@/features/platform/form-drafts";
 import { parseForm } from "@/features/platform/form-parse";
 import {
   type ActionContext,
@@ -23,6 +14,13 @@ import {
   defineAction,
   land,
 } from "@/features/platform/server-action";
+import {
+  type AddOutcome,
+  addDeparture,
+  addRun,
+  copyDeparture,
+  type PlannedDeparture,
+} from "@/features/trips/add-departure";
 import { signScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import {
@@ -45,9 +43,9 @@ import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/tr
 import { tripDetailsPatch } from "@/lib/trips/trip-details";
 import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
 import { boardAuthorGate } from "../schedule-gates";
-import { addRefusalLanding, landAfterAdd } from "./add-landing";
-import { attachRequestedInterests, requestsAskForCharter } from "./attach-interests";
-import { copyCrewIfAsked, duplicateSchema } from "./copy-departure";
+import { addRefusalLanding, carryFromTripId, landAfterAdd } from "./add-landing";
+import { requestedInterestIds, requestsAskForCharter } from "./attach-interests";
+import { duplicateSchema } from "./copy-departure";
 import { crewPersonIdsFrom, repeatWeekdaysFrom } from "./crew-form";
 import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults";
 
@@ -301,6 +299,27 @@ export const addDepartureAction = defineAction({
       lensId: selected.values.lensId,
     };
 
+    const author = { shopId: shop.id, actorPersonId: session.user.personId };
+    const asked = {
+      interestIds: requestedInterestIds(formData),
+      carryFromTripId: carryFromTripId(formData),
+    };
+    const landed = async (outcome: AddOutcome, inTheYard: string) => {
+      if (outcome.ok) {
+        await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
+        return landAfterAdd(db, {
+          shop,
+          shopSlug: ctx.shopSlug,
+          title,
+          added: outcome,
+          formData,
+        });
+      }
+      if (!outcome.inTheYardOn) return invalid();
+      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
+      return land(`${back}&builder=${inTheYard}&on=${outcome.inTheYardOn}${returnWeek}`);
+    };
+
     if (repeatIntervalWeeks > 0) {
       // No fallback set: the panel pre-checks the chosen date's own weekday the moment a cadence is
       // picked, so an empty set here is a malformed submission, not a shop that meant "Saturdays".
@@ -311,120 +330,51 @@ export const addDepartureAction = defineAction({
       // The query layer places that shape on every cadence date inside the
       // horizon and keeps doing so (ADR 20260810-open-ended-recurring-trips) —
       // `repeatEndsOn` left blank is a run with no end at all.
-      const series = await createTripSeriesOrRefusal(db, {
-        ...common,
-        frequency: "weekly",
-        intervalWeeks: repeatIntervalWeeks,
-        weekdays,
-        anchorDate: date,
-        endsOn: repeatEndsOn ?? null,
-        timeZone: shop.timezone,
-        template: { startsAt, endsAt, scheduleDays },
+      const added = await addRun(db, author, {
+        run: {
+          ...common,
+          frequency: "weekly",
+          intervalWeeks: repeatIntervalWeeks,
+          weekdays,
+          anchorDate: date,
+          endsOn: repeatEndsOn ?? null,
+          timeZone: shop.timezone,
+          template: { startsAt, endsAt, scheduleDays },
+        },
+        crew: crewPersonIds,
+        asked,
       });
       // A later week on a hull in the yard refuses the whole run; the notice names that week's first day.
-      if (isSeriesBoatOutOfService(series)) {
-        await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
-        return land(
-          `${back}&builder=series-boat-out-of-service&on=${series.firstDay}${returnWeek}`,
-        );
-      }
-      if (!series) return await invalid();
-      const firstTrip = series.trips[0];
-      if (!firstTrip) return await invalid();
-      let crewIncomplete = false;
-      for (const trip of series.trips) {
-        if (crewPersonIds.length > 0) {
-          const assigned = await setTripCrew(db, shop.id, trip.id, crewPersonIds, {
-            actorPersonId: session.user.personId,
-            requireScheduledShift: true,
-          });
-          crewIncomplete ||= !assigned;
-        }
-      }
-      // One line for the series, on its first instance, rather than one per week it repeats (D5).
-      await recordShopActivity(db, {
-        shopId: shop.id,
-        actorPersonId: session.user.personId,
-        write: { code: "series_added", tripId: firstTrip.id },
-      });
-      await attachRequestedInterests(db, {
-        shopId: shop.id,
-        tripId: firstTrip.id,
-        actorPersonId: session.user.personId,
-        formData,
-      });
-      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
-      await discardFormDraft(db, shop.id, session.user.personId, "add_departure");
-      return await landAfterAdd(db, {
-        shop,
-        shopSlug: ctx.shopSlug,
-        title,
-        createdCount: series.trips.length,
-        createdTripId: firstTrip.id,
-        formData,
-        crewIncomplete,
-      });
+      return await landed(added, "series-boat-out-of-service");
     }
 
-    // A hull in the yard is refused in the write, under the window's lock, naming its first yard day.
-    const created = await createTripOrRefusal(db, { ...common, startsAt, endsAt, scheduleDays });
-    if (!created) return await invalid();
-    if ("refusal" in created) {
-      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
-      return land(`${back}&builder=boat-out-of-service&on=${created.firstDay}${returnWeek}`);
-    }
-    await recordShopActivity(db, {
-      shopId: shop.id,
-      actorPersonId: session.user.personId,
-      write: { code: "departure_added", tripId: created.id },
-    });
-    let crewIncomplete = false;
-    if (crewPersonIds.length > 0) {
-      crewIncomplete = !(await setTripCrew(db, shop.id, created.id, crewPersonIds, {
-        actorPersonId: session.user.personId,
-        requireScheduledShift: true,
-      }));
-    }
-    // A rehearsal answers nobody's request, and the writer skips it.
-    await attachRequestedInterests(db, {
-      shopId: shop.id,
-      tripId: created.id,
-      actorPersonId: session.user.personId,
-      formData,
-    });
     // "Add it as well": the pattern's second departure, read back off the board here rather than
     // taken from the form, so what goes up is what the shop actually ran.
-    const also =
+    const usual =
       alsoUsualStart && !isRehearsal
         ? (await weekdayPatternFor(db, shop.id, date, shop.timezone))?.alsoUsual
         : null;
-    const addedAlso =
-      also && also.startTime === alsoUsualStart
-        ? await addPatternDeparture(db, shop, {
-            also,
+    const also =
+      usual && usual.startTime === alsoUsualStart
+        ? await planPatternDeparture(db, shop, {
+            also: usual,
             date,
             fallback: { title, endTime, capacity, plannedDives, crewPersonIds },
             boats: boatId ? await listBoats(db, shop.id) : null,
-            actorPersonId: session.user.personId,
           })
-        : { added: false, crewIncomplete: false };
-    crewIncomplete ||= addedAlso.crewIncomplete;
-    await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
-    await discardFormDraft(db, shop.id, session.user.personId, "add_departure");
-    return await landAfterAdd(db, {
-      shop,
-      shopSlug: ctx.shopSlug,
-      title,
-      createdCount: addedAlso.added ? 2 : 1,
-      createdTripId: created.id,
-      formData,
-      crewIncomplete,
+        : null;
+    // A hull in the yard is refused in the write, under the window's lock, naming its first yard day.
+    const added = await addDeparture(db, author, {
+      departure: { trip: { ...common, startsAt, endsAt, scheduleDays }, crew: crewPersonIds },
+      also,
+      asked,
     });
+    return await landed(added, "boat-out-of-service");
   },
 });
 
-/** The pattern's second departure on the same day. */
-async function addPatternDeparture(
+/** The pattern's second departure on the same day, or null when the shop no longer runs it as it did. */
+async function planPatternDeparture(
   db: AppDb,
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>,
   input: {
@@ -438,10 +388,8 @@ async function addPatternDeparture(
       crewPersonIds: string[];
     };
     boats: Awaited<ReturnType<typeof listBoats>> | null;
-    /** The staffer adding it, who is not told about their own crew choice. */
-    actorPersonId: string;
   },
-): Promise<{ added: boolean; crewIncomplete: boolean }> {
+): Promise<PlannedDeparture | null> {
   const { also, date, fallback } = input;
   const boatId = also.boatId ?? undefined;
   const boats = boatId ? (input.boats ?? (await listBoats(db, shop.id))) : null;
@@ -463,11 +411,9 @@ async function addPatternDeparture(
     },
     shop,
   );
-  if (!details.ok) return { added: false, crewIncomplete: false };
-  if (also.lensId && !(await getTripLens(db, shop.id, also.lensId)))
-    return { added: false, crewIncomplete: false };
-  // The second departure refuses a hull in the yard as the first does, in the write.
-  const created = await createTripOrRefusal(db, {
+  if (!details.ok) return null;
+  if (also.lensId && !(await getTripLens(db, shop.id, also.lensId))) return null;
+  const trip = {
     shopId: shop.id,
     title: also.title ?? fallback.title,
     capacity: also.capacity ?? fallback.capacity,
@@ -484,21 +430,11 @@ async function addPatternDeparture(
     startsAt: details.patch.startsAt,
     endsAt: details.patch.endsAt,
     scheduleDays: details.patch.scheduleDays,
-  });
-  if (!created || "refusal" in created) return { added: false, crewIncomplete: false };
-  await recordShopActivity(db, {
-    shopId: shop.id,
-    actorPersonId: input.actorPersonId,
-    write: { code: "departure_added", tripId: created.id },
-  });
-  const crew = also.crewPersonIds.length > 0 ? also.crewPersonIds : fallback.crewPersonIds;
-  const crewIncomplete =
-    crew.length > 0 &&
-    !(await setTripCrew(db, shop.id, created.id, crew, {
-      actorPersonId: input.actorPersonId,
-      requireScheduledShift: true,
-    }));
-  return { added: true, crewIncomplete };
+  };
+  return {
+    trip,
+    crew: also.crewPersonIds.length > 0 ? also.crewPersonIds : fallback.crewPersonIds,
+  };
 }
 
 const moveSchema = z.object({
@@ -590,32 +526,23 @@ export const duplicateDepartureAction = defineAction({
       await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
-    const copy = await duplicateTripOrRefusal(
+    const copy = await copyDeparture(
       db,
-      shop.id,
-      parsed.data.tripId,
-      wallTimeToUtc(wall, shop.timezone),
+      { shopId: shop.id, actorPersonId: session.user.personId },
+      {
+        tripId: parsed.data.tripId,
+        startsAt: wallTimeToUtc(wall, shop.timezone),
+        sameCrew: parsed.data.sameCrew === "on",
+      },
     );
     // A refused copy says why when its hull is in the yard that day.
-    if (!copy || copy === "boat_out_of_service") {
-      const outcome = copy ? "boat_out_of_service" : "invalid";
+    if (!copy.ok) {
+      const outcome = copy.inTheYard ? "boat_out_of_service" : "invalid";
       await trackEvent({ name: "schedule_builder_action", action: "copy", outcome });
-      return land(`${back}?builder=${copy ? "boat-out-of-service" : "invalid"}`);
+      return land(`${back}?builder=${copy.inTheYard ? "boat-out-of-service" : "invalid"}`);
     }
-    const crewCame = await copyCrewIfAsked(
-      db,
-      shop.id,
-      parsed.data,
-      copy.id,
-      session.user.personId,
-    );
     await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
-    await recordShopActivity(db, {
-      shopId: shop.id,
-      actorPersonId: session.user.personId,
-      write: { code: "departure_copied", tripId: copy.id },
-    });
-    return land(`${back}?builder=${crewCame ? "copied" : "copied-no-crew"}`, undefined, {
+    return land(`${back}?builder=${copy.crewCame ? "copied" : "copied-no-crew"}`, undefined, {
       also: [back],
     });
   },

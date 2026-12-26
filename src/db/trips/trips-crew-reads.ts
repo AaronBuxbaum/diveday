@@ -1,5 +1,5 @@
 import { and, asc, countDistinct, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { asBoolean } from "@/db/platform/sql-values";
 import {
   includingRemoved,
@@ -57,7 +57,7 @@ export type StaffPerson = {
 
 /** All people holding at least one staff role in the shop, with their roles. */
 export async function listStaff(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
 ): Promise<{ person: StaffPerson; roles: string[] }[]> {
   const rows = await db
@@ -83,7 +83,7 @@ export async function listStaff(
   return [...byId.values()];
 }
 
-export async function listCrewableStaff(db: AppDb, shopId: string) {
+export async function listCrewableStaff(db: DbExecutor, shopId: string) {
   return (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
 }
 

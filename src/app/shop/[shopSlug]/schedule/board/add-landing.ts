@@ -1,7 +1,7 @@
 import type { AppDb } from "@/db/client";
 import { countShopTrips } from "@/db/trips/trips";
-import { carryInterests } from "@/features/bookings/interest-roll";
 import { type Landing, land } from "@/features/platform/server-action";
+import type { AddOutcome } from "@/features/trips/add-departure";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
@@ -9,28 +9,10 @@ import type { TripDetailsResult } from "@/lib/trips/trip-details";
 
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 
-/**
- * **Carry the wait list on add**. The add panel opened from a full departure's demand banner
- * carries that departure's id (`carryFrom`); once the new departure exists, every interest still
- * waiting on the source is copied to it and the staffer lands on it with the `waitlist-carried`
- * notice, so adding the boat and walking away does not strand the divers waiting.
- */
-async function landCarryingWaitlist(
-  db: AppDb,
-  shopId: string,
-  shopSlug: string,
-  toTripId: string,
-  formData: FormData,
-  keepBoardNotice = false,
-): Promise<Landing<"waitlist-carried"> | undefined> {
+/** The full departure whose demand banner opened the panel: its wait list goes to the new one. */
+export function carryFromTripId(formData: FormData): string | undefined {
   const carryFrom = formData.get("carryFrom");
-  const fromTripId = typeof carryFrom === "string" ? uuidParam(carryFrom) : undefined;
-  if (!fromTripId) return undefined;
-  const carried = await carryInterests(db, { shopId, fromTripId, toTripId });
-  if (!carried.ok || keepBoardNotice) return undefined;
-  return land(shopPath(shopSlug, "trips", toTripId), "waitlist-carried", {
-    extra: { count: carried.carried },
-  });
+  return typeof carryFrom === "string" ? uuidParam(carryFrom) : undefined;
 }
 
 /**
@@ -43,29 +25,21 @@ export async function landAfterAdd(
     shop,
     shopSlug,
     title,
-    createdCount,
-    createdTripId,
+    added: { tripId, count: createdCount, crewIncomplete, carried },
     formData,
-    crewIncomplete = false,
   }: {
     shop: { id: string; isDemo: boolean };
     shopSlug: string;
     title: string;
-    createdCount: number;
-    createdTripId: string;
+    added: Extract<AddOutcome, { ok: true }>;
     formData: FormData;
-    crewIncomplete?: boolean;
   },
 ): Promise<Landing<"waitlist-carried">> {
-  const carried = await landCarryingWaitlist(
-    db,
-    shop.id,
-    shopSlug,
-    createdTripId,
-    formData,
-    crewIncomplete,
-  );
-  if (carried) return carried;
+  if (carried?.ok && !crewIncomplete) {
+    return land(shopPath(shopSlug, "trips", tripId), "waitlist-carried", {
+      extra: { count: carried.carried },
+    });
+  }
   const back = boardPath(shopSlug);
   const firstBookableMoment =
     !shop.isDemo && (await countShopTrips(db, shop.id)) === Math.max(createdCount, 1);

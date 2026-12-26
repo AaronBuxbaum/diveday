@@ -1,15 +1,12 @@
 import { z } from "zod";
-import {
-  attachDateInterestsToDeparture,
-  dateInterestsAskForCharter,
-} from "@/db/bookings/interests";
+import { dateInterestsAskForCharter } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 
 /**
  * The schedule builder's hand-off from Requests: the checked `interestId` boxes become departure
  * rows on the new departure (ADR 20261017-one-interest-with-a-scope).
  */
-function requestedInterestIds(formData: FormData): string[] {
+export function requestedInterestIds(formData: FormData): string[] {
   return formData
     .getAll("interestId")
     .filter((value): value is string => z.uuid().safeParse(value).success);
@@ -25,21 +22,4 @@ export async function requestsAskForCharter(
   formData: FormData,
 ): Promise<boolean> {
   return dateInterestsAskForCharter(db, shopId, requestedInterestIds(formData));
-}
-
-export async function attachRequestedInterests(
-  db: AppDb,
-  {
-    shopId,
-    tripId,
-    actorPersonId,
-    formData,
-  }: { shopId: string; tripId: string; actorPersonId: string; formData: FormData },
-): Promise<number> {
-  return attachDateInterestsToDeparture(db, {
-    shopId,
-    tripId,
-    interestIds: requestedInterestIds(formData),
-    createdByPersonId: actorPersonId,
-  });
 }

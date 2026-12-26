@@ -1,6 +1,4 @@
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
-import { getTripCrewAssignments, setTripCrew } from "@/db/trips/trips";
 
 /** The board's "Copy" form: which departure, the new day and time, and whether its crew comes. */
 export const duplicateSchema = z.object({
@@ -9,20 +7,3 @@ export const duplicateSchema = z.object({
   startTime: z.string(),
   sameCrew: z.literal("on").optional(),
 });
-
-/**
- * **"Same crew"**: the source's crew, roles and all, onto the copy through `setTripCrew`, so a
- * clash or a course's instructor rule refuses exactly as a hand assignment would.
- */
-export async function copyCrewIfAsked(
-  db: AppDb,
-  shopId: string,
-  form: { tripId: string; sameCrew?: "on" },
-  copyId: string,
-  actorPersonId: string,
-): Promise<boolean> {
-  if (!form.sameCrew) return true;
-  const crew = await getTripCrewAssignments(db, shopId, form.tripId);
-  if (crew.length === 0) return true;
-  return setTripCrew(db, shopId, copyId, crew, { actorPersonId, requireScheduledShift: true });
-}

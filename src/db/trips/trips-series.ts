@@ -78,6 +78,17 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
     // Another shop's hull is refused as a bad form before the yard is asked.
     if (!(await validateBoat(tx, input.shopId, input.boatId))) return null;
 
+    // The seed instance is written directly, on the first cadence date on or after the anchor.
+    const [seedDate] =
+      seriesOccurrenceDates({
+        anchorDate: input.anchorDate,
+        pattern: { intervalWeeks: input.intervalWeeks, weekdays: input.weekdays },
+        from: input.anchorDate,
+        through: shiftCalendarDate(input.anchorDate, SERIES_HORIZON_DAYS),
+        endsOn: input.endsOn,
+      }) ?? [];
+    if (!seedDate) return null;
+
     const [series] = await tx
       .insert(tripSeries)
       .values({
@@ -92,17 +103,6 @@ export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSe
       })
       .returning();
     if (!series) throw new Error("createTripSeries: insert returned no row");
-
-    // The seed instance is written directly, on the first cadence date on or after the anchor.
-    const [seedDate] =
-      seriesOccurrenceDates({
-        anchorDate: input.anchorDate,
-        pattern: { intervalWeeks: input.intervalWeeks, weekdays: input.weekdays },
-        from: input.anchorDate,
-        through: shiftCalendarDate(input.anchorDate, SERIES_HORIZON_DAYS),
-        endsOn: input.endsOn,
-      }) ?? [];
-    if (!seedDate) return null;
 
     const templateDays = input.template.scheduleDays?.length
       ? input.template.scheduleDays
