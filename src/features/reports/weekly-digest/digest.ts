@@ -695,6 +695,7 @@ export async function sendWeeklyDigestForShop(
     // Nothing this person may read happened: no email, and no claim, so a
     // later pass the same morning asks again rather than remembering a send.
     if (sections.length === 0) continue;
+    const read = await readFor(grade, recipientLocale(recipient.locale, shop.defaultLocale));
     // The claim and its opt-out link land together or not at all, so a
     // failed mint never leaves a week claimed with nothing sent (review D2).
     const claimedSend = await db.transaction(async (tx) => {
@@ -723,7 +724,7 @@ export async function sendWeeklyDigestForShop(
         weeks,
         preparedAt,
         sections,
-        read: await readFor(grade, recipientLocale(recipient.locale, shop.defaultLocale)),
+        read,
         origin: options.origin,
         turnOffUrl: `${options.origin}/unsubscribe/${token}`,
       }),

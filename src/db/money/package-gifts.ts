@@ -1,6 +1,10 @@
 import { aliasedTable, and, asc, eq, isNull, lte } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import {
+  notificationProviderForDb,
+  sendNotification,
+  sendUnderClaim,
+} from "@/db/messages/notifications";
 import { findOrCreatePerson } from "@/db/people/people";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import {
@@ -87,8 +91,8 @@ export type PackageGiftSweep = { sent: number; failed: number };
  *   sale (`divePackages.deletedAt`), and its name is what the mail says.
  *
  * Claimed before the send (`sent_at` stamped where it is still null), so two
- * ticks never mail one gift twice; a provider failure goes through the send
- * queue's own retry.
+ * ticks never mail one gift twice; a failure the send queue did not take gives
+ * the claim back to the next tick.
  */
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDuePackageGifts(
@@ -158,30 +162,37 @@ export async function sendDuePackageGifts(
     const { gift, shop, recipient } = row;
     if (gift.sendOn > calendarDateInTimezone(now, shop.timezone)) continue;
     if (!isWithinSendWindow(now, shop.timezone)) continue;
-    if (!recipient.email) continue;
+    const { email } = recipient;
+    if (!email) continue;
     const [claimed] = await db
       .update(packageGifts)
       .set({ sentAt: now })
       .where(and(eq(packageGifts.id, gift.id), isNull(packageGifts.sentAt)))
       .returning({ id: packageGifts.id });
     if (!claimed) continue;
-    const delivery = await sendNotification(
-      db,
-      {
-        kind: "package_gift",
-        giftId: gift.id,
-        shopId: shop.id,
-        to: recipient.email,
-        locale: recipientLocale(recipient.locale, shop.defaultLocale),
-        recipientName: recipient.fullName,
-        buyerName: row.buyerName,
-        shopName: shop.name,
-        packageName: row.packageName,
-        diveCount: row.diveCount,
-        bookUrl: new URL(publicSchedulePath(shop.slug), `${origin}/`).toString(),
-      },
-      provider,
-    );
+    const release = () =>
+      db.update(packageGifts).set({ sentAt: null }).where(eq(packageGifts.id, gift.id));
+    const delivery = await sendUnderClaim(release, async (noteDelivery) => {
+      const result = await sendNotification(
+        db,
+        {
+          kind: "package_gift",
+          giftId: gift.id,
+          shopId: shop.id,
+          to: email,
+          locale: recipientLocale(recipient.locale, shop.defaultLocale),
+          recipientName: recipient.fullName,
+          buyerName: row.buyerName,
+          shopName: shop.name,
+          packageName: row.packageName,
+          diveCount: row.diveCount,
+          bookUrl: new URL(publicSchedulePath(shop.slug), `${origin}/`).toString(),
+        },
+        provider,
+      );
+      noteDelivery(result);
+      return result;
+    });
     if (delivery.status === "sent") summary.sent += 1;
     else {
       summary.failed += 1;

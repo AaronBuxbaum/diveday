@@ -1,6 +1,6 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   activityEvents,
   bookings,
@@ -14,6 +14,7 @@ import { notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
 import { isAmong } from "@/lib/accounts/authz";
 import {
+  type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
@@ -179,40 +180,42 @@ export async function sendSeatSoldAlerts(
     const moreSeats = sold.slice(SHOWN_DEPARTURES).reduce((sum, row) => sum + Number(row.seats), 0);
     let sent = 0;
     let failed = 0;
-    for (const person of recipients) {
-      const delivery = await sendNotification(
-        db,
-        {
-          kind: "seat_sold_digest",
-          shopId: shop.id,
-          personId: person.personId,
-          to: person.email,
-          locale: recipientLocale(person.locale, shop.defaultLocale),
-          recipientName: person.fullName,
-          shopName: shop.name,
-          timezone: shop.timezone,
-          departures: shown.map((row) => ({
-            title: row.title,
-            startsAt: row.startsAt,
-            seats: Number(row.seats),
-          })),
-          moreSeats,
-          boardUrl: `${origin}${shopPath(shop.slug, "schedule")}`,
-          settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
-          throughAt: now,
-        },
-        input.provider,
-      );
-      if (delivery.status === "sent") sent += 1;
-      else failed += 1;
-    }
-    // Nobody got it: give the batch back.
-    if (sent === 0 && failed > 0) {
-      await db
+    const giveBack = () =>
+      db
         .update(shops)
         .set({ seatSoldAlertedThrough: shop.cursor })
         .where(and(eq(shops.id, shop.id), eq(shops.seatSoldAlertedThrough, now)));
-    }
+    const tellAll = async (noteDelivery: (delivery: NotificationDelivery) => void) => {
+      for (const person of recipients) {
+        const delivery = await sendNotification(
+          db,
+          {
+            kind: "seat_sold_digest",
+            shopId: shop.id,
+            personId: person.personId,
+            to: person.email,
+            locale: recipientLocale(person.locale, shop.defaultLocale),
+            recipientName: person.fullName,
+            shopName: shop.name,
+            timezone: shop.timezone,
+            departures: shown.map((row) => ({
+              title: row.title,
+              startsAt: row.startsAt,
+              seats: Number(row.seats),
+            })),
+            moreSeats,
+            boardUrl: `${origin}${shopPath(shop.slug, "schedule")}`,
+            settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
+            throughAt: now,
+          },
+          input.provider,
+        );
+        noteDelivery(delivery);
+        if (delivery.status === "sent") sent += 1;
+        else failed += 1;
+      }
+    };
+    if (recipients.length > 0) await sendUnderClaim(giveBack, tellAll);
     summary.shops += 1;
     summary.sent += sent;
     summary.failed += failed;

@@ -143,6 +143,27 @@ describe("a dive package bought as a gift (issue 4629)", () => {
     expect((await sweep(db, morning("2026-12-02"))).sent).toEqual([]);
   });
 
+  it("tries again on the next tick after a refusal the send queue does not keep", async () => {
+    const { db, order } = await giftOrder("2026-12-01");
+    await markOrderPaidByInvoiceId(db, invoiceIdOf(order), order.totalCents);
+    const refused = fakeEmail({ status: "failed", retryable: false, errorCode: "refused" });
+    const first = await sendDuePackageGifts(db, {
+      now: morning("2026-12-01"),
+      emailProvider: refused.provider,
+    });
+    expect(first).toEqual({ sent: 0, failed: 1 });
+    expect((await sweep(db, morning("2026-12-02"))).sent).toHaveLength(1);
+    expect((await sweep(db, morning("2026-12-03"))).sent).toEqual([]);
+  });
+
+  it("leaves a failure the send queue keeps to the queue", async () => {
+    const { db, order } = await giftOrder("2026-12-01");
+    await markOrderPaidByInvoiceId(db, invoiceIdOf(order), order.totalCents);
+    const down = fakeEmail({ status: "failed", retryable: true, errorCode: "provider_error" });
+    await sendDuePackageGifts(db, { now: morning("2026-12-01"), emailProvider: down.provider });
+    expect((await sweep(db, morning("2026-12-02"))).sent).toEqual([]);
+  });
+
   it("waits for an unpaid order, and mails on the first tick after it is paid", async () => {
     const { db, order } = await giftOrder("2026-12-01");
     expect((await sweep(db, morning("2026-12-01"))).sent).toEqual([]);

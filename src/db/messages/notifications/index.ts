@@ -4,7 +4,7 @@
  *
  * | Sibling | What lives there |
  * | --- | --- |
- * | `send.ts` | the one send chokepoint, single and batch, with the shop's sender |
+ * | `send.ts`, `claimed-send.ts` | the one send chokepoint, single and batch, with the shop's sender |
  * | `queue.ts` | the sealed retry queue a failed send lands in |
  * | `drain-checks.ts`, `drainable.ts` | what the drain asks of a queued row before it sends again |
  * | `dispatch.ts` | sending one queued retry |
@@ -13,6 +13,7 @@
  * | `confirmations.ts` | booking confirmations sent and resent |
  */
 
+export { sendUnderClaim } from "./claimed-send";
 export {
   retryBookingConfirmation,
   sendClaimedSeatConfirmation,

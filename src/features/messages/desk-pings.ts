@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   inboundMessages,
   includingRemoved,
@@ -251,30 +251,31 @@ async function pingRecipients(
       outcome.batched += 1;
       continue;
     }
-    const delivery = await sendNotification(
-      db,
-      {
-        kind: "desk_after_hours",
-        shopId: shop.id,
-        personId: person.personId,
-        to: person.email,
-        // Staff mail in the staffer's own recorded language, else the shop's.
-        locale: recipientLocale(person.locale, shop.defaultLocale),
-        recipientName: person.fullName,
-        shopName: shop.name,
-        waiting: input.waiting,
-        inboxUrl: `${origin}${shopPath(shop.slug, "inbox")}`,
-        settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
-        pingedAt: now,
-      },
-      input.provider,
-    );
-    if (delivery.status === "sent") {
-      outcome.sent += 1;
-    } else {
-      outcome.failed += 1;
-      await releasePing(db, person.accountId, now);
-    }
+    const release = () => releasePing(db, person.accountId, now);
+    const delivery = await sendUnderClaim(release, async (noteDelivery) => {
+      const result = await sendNotification(
+        db,
+        {
+          kind: "desk_after_hours",
+          shopId: shop.id,
+          personId: person.personId,
+          to: person.email,
+          // Staff mail in the staffer's own recorded language, else the shop's.
+          locale: recipientLocale(person.locale, shop.defaultLocale),
+          recipientName: person.fullName,
+          shopName: shop.name,
+          waiting: input.waiting,
+          inboxUrl: `${origin}${shopPath(shop.slug, "inbox")}`,
+          settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
+          pingedAt: now,
+        },
+        input.provider,
+      );
+      noteDelivery(result);
+      return result;
+    });
+    if (delivery.status === "sent") outcome.sent += 1;
+    else outcome.failed += 1;
   }
   return outcome;
 }
