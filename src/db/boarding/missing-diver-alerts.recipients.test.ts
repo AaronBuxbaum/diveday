@@ -4,9 +4,16 @@ import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
 import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
-import { incidentReports, peopleWithRemoved, userAccounts } from "@/db/schema";
+import {
+  incidentReports,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { insertRoles } from "@/test/rows";
@@ -113,6 +120,14 @@ function watching(
         ? { status: "failed", retryable: false, errorCode: "test" }
         : { status: "sent", providerMessageId: "msg" };
     },
+  };
+}
+
+function watched(failing: readonly string[]) {
+  const asked: Notification[] = [];
+  return {
+    asked,
+    provider: watching(async (notification) => void asked.push(notification), failing),
   };
 }
 
@@ -322,16 +337,110 @@ describe("one text per owner", () => {
 describe("how long the hourly pass keeps trying", () => {
   const HOUR = 60 * 60 * 1000;
 
-  it("tries an untold report again up to six hours after the raise", async () => {
-    const { db } = await untold();
-    const raisedAt = nowDate().getTime();
+  it.each([
+    ["seven hours", 7 * HOUR],
+    ["a month", 30 * 24 * HOUR],
+  ])(
+    "still tries, and still reads overdue, %s after a raise no owner was told of",
+    async (_, age) => {
+      const { db, reportId, ownerEmail, secondEmail } = await untold();
+      const now = new Date(nowDate().getTime() + age);
+      expect(
+        await sendMissingDiverAlerts(db, { now, provider: recorder("failed").provider }),
+      ).toMatchObject({ checked: 1, released: 1, overdue: 1 });
+      const mail = recorder();
+      const sms = fakeSms();
+      const senders = { now, provider: mail.provider, smsProvider: sms.provider };
+      expect(await sendMissingDiverAlerts(db, senders)).toMatchObject({ alerted: 1, overdue: 0 });
+      expect(to(mail.sent, ALARM)).toEqual([ownerEmail, secondEmail].sort());
+      expect(await sendMissingDiverAlerts(db, senders)).toMatchObject({ checked: 0, overdue: 0 });
+      expect(mail.sent).toHaveLength(2);
+      expect((await stateOf(db, reportId)).sentAt).toEqual(now);
+    },
+  );
+
+  it("tries the owner it missed for six hours when it reached another, and tells nobody twice", async () => {
+    const s = await twoOwners();
+    const mail = watched([s.secondEmail]);
+    const reportId = await raise(s.db, s.input, s.f.crew.id, mail.provider);
+    const raisedAt = (await stateOf(s.db, reportId)).raisedAt?.getTime() ?? Number.NaN;
     const pass = (ms: number) =>
-      sendMissingDiverAlerts(db, {
-        now: new Date(raisedAt + ms),
-        provider: recorder().provider,
+      sendMissingDiverAlerts(s.db, { now: new Date(raisedAt + ms), provider: mail.provider });
+    expect(await pass(6 * HOUR)).toMatchObject({ checked: 1, released: 1, overdue: 1 });
+    expect(await pass(6 * HOUR + 1)).toMatchObject({ checked: 0, overdue: 0 });
+    expect(to(mail.asked, ALARM)).toEqual([s.ownerEmail, s.secondEmail, s.secondEmail].sort());
+  });
+
+  it("asks about each report's own owners when another report reached one", async () => {
+    const { db, input, f, reportId } = await untold();
+    const subject = { kind: "diver" as const, bookingId: await secondSeat(db, f) };
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: subject.bookingId,
+      status: "not_boarded",
+      occurredAt: MARKED_AT,
+    });
+    const other = await raise(db, { ...input, subject }, f.crew.id, recorder("failed").provider);
+    await writeAlertFact(db, other, "reached", f.owner.id);
+    const now = new Date(nowDate().getTime() + 7 * HOUR);
+    expect(await sendMissingDiverAlerts(db, { now, provider: recorder().provider })).toMatchObject({
+      checked: 1,
+      alerted: 1,
+    });
+    expect((await stateOf(db, reportId)).sentAt).toEqual(now);
+    expect((await stateOf(db, other)).sentAt).toBeNull();
+  });
+
+  it("keeps the page red at a shop with no owner to reach, and sends nobody anything", async () => {
+    const { db } = await untold();
+    await db.delete(personRoles).where(eq(personRoles.role, "owner"));
+    const mail = recorder();
+    const sms = fakeSms();
+    for (const age of [7, 10, 13]) {
+      const now = new Date(nowDate().getTime() + age * HOUR);
+      expect(
+        await sendMissingDiverAlerts(db, {
+          now,
+          provider: mail.provider,
+          smsProvider: sms.provider,
+        }),
+      ).toMatchObject({ checked: 1, alerted: 0, overdue: 1 });
+    }
+    expect([mail.sent, sms.sent]).toEqual([[], []]);
+  });
+
+  it("texts an owner whose email never goes once, however long it keeps trying", async () => {
+    const { db } = await untold();
+    const sms = fakeSms();
+    for (const age of [7, 10, 13]) {
+      await sendMissingDiverAlerts(db, {
+        now: new Date(nowDate().getTime() + age * HOUR),
+        provider: recorder("failed").provider,
+        smsProvider: sms.provider,
       });
-    expect(await pass(6 * HOUR + 1)).toMatchObject({ checked: 0 });
-    expect(await pass(6 * HOUR)).toMatchObject({ checked: 1, alerted: 1 });
+    }
+    expect(sms.sent.map((text) => text.to).sort()).toEqual([PHONES.owner, PHONES.second]);
+  });
+
+  it.each([
+    ["the diver is found", "found"],
+    ["the departure is called off", "called off"],
+    ["the departure is deleted", "departure deleted"],
+  ])("stops once %s", async (_, end) => {
+    const { db, f, reportId, input } = await untold();
+    const trip = eq(tripsWithDeleted.id, input.tripId);
+    if (end === "found") await markFound(db, reportId, f.crew.id);
+    if (end === "called off") await db.update(tripsWithDeleted).set(calledOffColumns()).where(trip);
+    if (end === "departure deleted")
+      await db.update(tripsWithDeleted).set({ deletedAt: nowDate() }).where(trip);
+    const mail = recorder();
+    const now = new Date(nowDate().getTime() + 7 * HOUR);
+    expect(await sendMissingDiverAlerts(db, { now, provider: mail.provider })).toMatchObject({
+      checked: 0,
+      overdue: 0,
+    });
+    expect(mail.sent).toEqual([]);
   });
 
   it("tries an all-clear still owed again up to a day after the diver was found", async () => {
