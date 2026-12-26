@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import type { AppDb } from "@/db/client";
 import {
   bookings,

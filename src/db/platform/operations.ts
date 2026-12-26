@@ -1,14 +1,11 @@
-// file-length-ok: over the limit when the rule was set
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { writeTargetPersonId } from "@/db/people/people";
+import { and, count, desc, eq, exists, gte, inArray, isNull, notInArray, or } from "drizzle-orm";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { inLongList } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookings,
   includingDeleted,
   includingRemoved,
-  internalNotes,
   people,
   peopleWithRemoved,
   trips,
@@ -17,6 +14,8 @@ import {
 import { startReadMark } from "@/db/trips/trip-read-marks";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   catchUpKind,
@@ -57,6 +56,26 @@ export async function recordActivityRow(
   return row;
 }
 
+/** The trail line of a staff note written, deleted or restored; it never touches the writer's read mark. */
+export async function recordNoteLine(
+  db: DbExecutor,
+  input: {
+    shopId: string;
+    tripId: string | null;
+    bookingId: string | null;
+    actorPersonId: string;
+    subjectPersonId?: string;
+    code: "note_added" | "note_deleted" | "note_restored";
+    actor: string;
+    diver: string;
+  },
+): Promise<void> {
+  const { actor, diver, ...line } = input;
+  await db
+    .insert(activityEvents)
+    .values({ ...line, params: { actor, diver }, occurredAt: nowDate() });
+}
+
 /** A desk-only line for the catch-up strip, codes only; the diver is `subjectPersonId`, joined at read. */
 export async function recordDeskLine(
   db: DbExecutor,
@@ -80,120 +99,6 @@ export async function recordDeskLine(
     subjectPersonId: input.subjectPersonId ?? null,
     actorPersonId: input.actorPersonId ?? null,
     occurredAt: input.occurredAt,
-  });
-}
-
-export async function addInternalNote(
-  db: AppDb,
-  input: {
-    shopId: string;
-    tripId: string;
-    bookingId: string;
-    actorPersonId: string;
-    body: string;
-  },
-) {
-  if (![input.shopId, input.tripId, input.bookingId, input.actorPersonId].every(isUuid))
-    return null;
-  const body = input.body.trim();
-  if (!body || body.length > 1_000) return null;
-  return db.transaction(async (tx) => {
-    const [scope] = await tx
-      .select({
-        personId: bookings.personId,
-        tripId: bookings.tripId,
-        diverName: peopleWithRemoved.fullName,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.tripId, input.tripId),
-          eq(bookings.shopId, input.shopId),
-          eq(tripsWithDeleted.shopId, input.shopId),
-        ),
-      )
-      .limit(1);
-    const [actor] = await tx
-      .select({ name: people.fullName })
-      .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
-      .limit(1);
-    if (!scope || !actor) return null;
-    const [note] = await tx
-      .insert(internalNotes)
-      .values({
-        shopId: input.shopId,
-        bookingId: input.bookingId,
-        personId: scope.personId,
-        createdByPersonId: input.actorPersonId,
-        body,
-      })
-      .returning();
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: scope.tripId,
-      bookingId: input.bookingId,
-      actorPersonId: input.actorPersonId,
-      code: "note_added",
-      params: { actor: actor.name, diver: scope.diverName },
-      occurredAt: nowDate(),
-    });
-    return note ?? null;
-  });
-}
-
-/** A note on the diver record, readable from the diver page and any manifest; context only, never a decision input. */
-export async function addDiverNote(
-  db: AppDb,
-  requested: { shopId: string; personId: string; actorPersonId: string; body: string },
-) {
-  if (![requested.shopId, requested.personId, requested.actorPersonId].every(isUuid)) return null;
-  const body = requested.body.trim();
-  if (!body || body.length > 1_000) return null;
-  return db.transaction(async (tx) => {
-    // A record merged away while a form was open takes the note on the kept one.
-    const personId = await writeTargetPersonId(tx, requested.shopId, requested.personId);
-    if (!personId) return null;
-    const input = { ...requested, personId };
-    const [diver] = await tx
-      .select({ name: peopleWithRemoved.fullName })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-      )
-      .limit(1);
-    const [actor] = await tx
-      .select({ name: people.fullName })
-      .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
-      .limit(1);
-    if (!diver || !actor) return null;
-    const [note] = await tx
-      .insert(internalNotes)
-      .values({
-        shopId: input.shopId,
-        personId: input.personId,
-        bookingId: null,
-        createdByPersonId: input.actorPersonId,
-        body,
-      })
-      .returning();
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: null,
-      bookingId: null,
-      actorPersonId: input.actorPersonId,
-      // The seat-shaped handles are both null here, so the subject is the only
-      // thing tying this line to the record it was written on.
-      subjectPersonId: input.personId,
-      code: "note_added",
-      params: { actor: actor.name, diver: diver.name },
-      occurredAt: nowDate(),
-    });
-    return note ?? null;
   });
 }
 
@@ -363,328 +268,6 @@ export async function recordScheduledBackupMedicalAnswers(
   }
 }
 
-/** A soft-deleted booking note (ADR 20260820-every-delete-is-soft); Undo names it by id, never its words in a URL. */
-export type DeleteInternalNoteResult = { deleted: true; noteId: string } | { deleted: false };
-
-export async function deleteInternalNote(
-  db: AppDb,
-  input: { shopId: string; tripId: string; noteId: string; actorPersonId: string },
-): Promise<DeleteInternalNoteResult> {
-  if (![input.shopId, input.tripId, input.noteId, input.actorPersonId].every(isUuid)) {
-    return { deleted: false };
-  }
-  return db.transaction(async (tx) => {
-    const [note] = await tx
-      .select({
-        // `bookings.id`, not the nullable `internalNotes.bookingId` column —
-        // the inner join below already guarantees a match.
-        bookingId: bookings.id,
-        tripId: bookings.tripId,
-        diverName: peopleWithRemoved.fullName,
-      })
-      .from(internalNotes)
-      .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, internalNotes.personId),
-      )
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(bookings.tripId, input.tripId),
-          isNull(internalNotes.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (!note) return { deleted: false };
-    const [actor] = await tx
-      .select({ name: people.fullName })
-      .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
-      .limit(1);
-    if (!actor) return { deleted: false };
-    const [deleted] = await tx
-      .update(internalNotes)
-      .set({ deletedAt: nowDate(), deletedByPersonId: input.actorPersonId })
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          isNull(internalNotes.deletedAt),
-        ),
-      )
-      .returning({ id: internalNotes.id });
-    if (!deleted) return { deleted: false };
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: note.tripId,
-      bookingId: note.bookingId,
-      actorPersonId: input.actorPersonId,
-      code: "note_deleted",
-      params: { actor: actor.name, diver: note.diverName },
-      occurredAt: nowDate(),
-    });
-    return { deleted: true, noteId: deleted.id };
-  });
-}
-
-/** Undo a booking note's delete on this departure; null when absent or the restorer is not live staff here. */
-export async function restoreInternalNote(
-  db: AppDb,
-  input: { shopId: string; tripId: string; noteId: string; actorPersonId: string },
-): Promise<{ bookingId: string } | null> {
-  if (![input.shopId, input.tripId, input.noteId, input.actorPersonId].every(isUuid)) return null;
-  return db.transaction(async (tx) => {
-    const [note] = await tx
-      .select({
-        bookingId: bookings.id,
-        tripId: bookings.tripId,
-        diverName: peopleWithRemoved.fullName,
-      })
-      .from(internalNotes)
-      .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, internalNotes.personId),
-      )
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, input.tripId),
-          isNotNull(internalNotes.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (!note) return null;
-    const actor = await liveActorName(tx, input.shopId, input.actorPersonId);
-    if (!actor) return null;
-    const [restored] = await tx
-      .update(internalNotes)
-      .set({ deletedAt: null, deletedByPersonId: null })
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          isNotNull(internalNotes.deletedAt),
-        ),
-      )
-      .returning({ id: internalNotes.id });
-    if (!restored) return null;
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: note.tripId,
-      bookingId: note.bookingId,
-      actorPersonId: input.actorPersonId,
-      code: "note_restored",
-      params: { actor: actor, diver: note.diverName },
-      occurredAt: nowDate(),
-    });
-    return { bookingId: note.bookingId };
-  });
-}
-
-/** Delete a person-scoped note, softly; the caller offers a one-tap Undo by id. */
-export async function deleteDiverNote(
-  db: AppDb,
-  input: { shopId: string; personId: string; noteId: string; actorPersonId: string },
-): Promise<boolean> {
-  if (![input.shopId, input.personId, input.noteId, input.actorPersonId].every(isUuid)) {
-    return false;
-  }
-  return db.transaction(async (tx) => {
-    const [note] = await tx
-      .select({ diverName: peopleWithRemoved.fullName })
-      .from(internalNotes)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, internalNotes.personId),
-      )
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(internalNotes.personId, input.personId),
-          isNull(internalNotes.bookingId),
-          isNull(internalNotes.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (!note) return false;
-    const actor = await liveActorName(tx, input.shopId, input.actorPersonId);
-    if (!actor) return false;
-    const [deleted] = await tx
-      .update(internalNotes)
-      .set({ deletedAt: nowDate(), deletedByPersonId: input.actorPersonId })
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(internalNotes.personId, input.personId),
-          isNull(internalNotes.bookingId),
-          isNull(internalNotes.deletedAt),
-        ),
-      )
-      .returning({ id: internalNotes.id });
-    if (!deleted) return false;
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: null,
-      bookingId: null,
-      actorPersonId: input.actorPersonId,
-      subjectPersonId: input.personId,
-      code: "note_deleted",
-      params: { actor, diver: note.diverName },
-      occurredAt: nowDate(),
-    });
-    return true;
-  });
-}
-
-/** Undo a record note's delete; false when absent or the restorer is not live staff here. */
-export async function restoreDiverNote(
-  db: AppDb,
-  input: { shopId: string; personId: string; noteId: string; actorPersonId: string },
-): Promise<boolean> {
-  if (![input.shopId, input.personId, input.noteId, input.actorPersonId].every(isUuid)) {
-    return false;
-  }
-  return db.transaction(async (tx) => {
-    const [note] = await tx
-      .select({ diverName: peopleWithRemoved.fullName })
-      .from(internalNotes)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, internalNotes.personId),
-      )
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(internalNotes.personId, input.personId),
-          isNull(internalNotes.bookingId),
-          isNotNull(internalNotes.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (!note) return false;
-    const actor = await liveActorName(tx, input.shopId, input.actorPersonId);
-    if (!actor) return false;
-    const [restored] = await tx
-      .update(internalNotes)
-      .set({ deletedAt: null, deletedByPersonId: null })
-      .where(
-        and(
-          eq(internalNotes.id, input.noteId),
-          eq(internalNotes.shopId, input.shopId),
-          eq(internalNotes.personId, input.personId),
-          isNotNull(internalNotes.deletedAt),
-        ),
-      )
-      .returning({ id: internalNotes.id });
-    if (!restored) return false;
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: null,
-      bookingId: null,
-      actorPersonId: input.actorPersonId,
-      subjectPersonId: input.personId,
-      code: "note_restored",
-      params: { actor, diver: note.diverName },
-      occurredAt: nowDate(),
-    });
-    return true;
-  });
-}
-
-/** A live person of this shop's name, for the trail line about their act. */
-async function liveActorName(
-  tx: DbExecutor,
-  shopId: string,
-  personId: string,
-): Promise<string | null> {
-  const [actor] = await tx
-    .select({ name: people.fullName })
-    .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
-    .limit(1);
-  return actor?.name ?? null;
-}
-
-export async function listBookingNotes(db: AppDb, shopId: string, tripId: string) {
-  return db
-    .select({ note: internalNotes, authorName: peopleWithRemoved.fullName })
-    .from(internalNotes)
-    .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, internalNotes.createdByPersonId),
-    )
-    .where(
-      and(
-        eq(internalNotes.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        isNull(internalNotes.deletedAt),
-      ),
-    )
-    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
-}
-
-/** Every staff note about one diver, person- and trip-scoped, with booking context as metadata. */
-export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: string) {
-  return db
-    .select({
-      note: internalNotes,
-      authorName: peopleWithRemoved.fullName,
-      tripId: tripsWithDeleted.id,
-      tripTitle: tripsWithDeleted.title,
-      tripStartsAt: tripsWithDeleted.startsAt,
-    })
-    .from(internalNotes)
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, internalNotes.createdByPersonId),
-    )
-    .leftJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-    .leftJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .where(
-      and(
-        eq(internalNotes.shopId, shopId),
-        eq(internalNotes.personId, personId),
-        isNull(internalNotes.deletedAt),
-      ),
-    )
-    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
-}
-
-/** Diver notes resolved onto their booking on a trip, never onto a held seat. */
-export async function listDiverNotesForTrip(db: AppDb, shopId: string, tripId: string) {
-  return db
-    .select({ note: internalNotes, authorName: peopleWithRemoved.fullName, bookingId: bookings.id })
-    .from(internalNotes)
-    .innerJoin(bookings, eq(bookings.personId, internalNotes.personId))
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, internalNotes.createdByPersonId),
-    )
-    .where(
-      and(
-        eq(internalNotes.shopId, shopId),
-        isNull(internalNotes.bookingId),
-        isNull(internalNotes.deletedAt),
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        isNull(bookings.identityUnconfirmedAt),
-      ),
-    )
-    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
-}
-
 /** A trip's trail, newest first, by time then `seq` (`occurred_at` ties; `id` is random). */
 export async function listTripActivity(db: AppDb, shopId: string, tripId: string) {
   return db
@@ -733,18 +316,16 @@ export async function pagedDiverActivity(
       if (!usable) return 0;
       const [row] = await db
         .select({ count: count() })
-        // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
         .from(activityEvents)
-        .where(theirs);
+        .where(and(eq(activityEvents.shopId, shopId), theirs));
       return row?.count ?? 0;
     },
     fetchRows: async (offset, limit) =>
       usable
         ? await db
             .select()
-            // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
             .from(activityEvents)
-            .where(theirs)
+            .where(and(eq(activityEvents.shopId, shopId), theirs))
             .orderBy(desc(activityEvents.occurredAt), desc(activityEvents.seq))
             .limit(limit)
             .offset(offset)
@@ -786,8 +367,8 @@ type OtherTripActivityEntry =
   | {
       code: "participant_type_changed";
       diver: string;
-      from: "diver" | "snorkeler" | "rider";
-      type: "diver" | "snorkeler" | "rider";
+      from: ParticipantType;
+      type: ParticipantType;
       /** Whether the change cleared, or was written past, a certification check. */
       certCheck: "none" | "cleared" | "overridden";
       /** The certification blocker codes the seat stopped facing, comma-joined; empty for none. */
@@ -798,6 +379,7 @@ type OtherTripActivityEntry =
       code:
         | "blowout_called"
         | "series_cancelled"
+        | "series_date_dropped"
         | "booking_link_requested"
         | "seat_claimed"
         // A held seat's own cancel names nobody but "the diver on
@@ -835,7 +417,7 @@ type TripActivityInput = {
     }
 );
 
-export async function recordTripActivity(db: DbExecutor, input: TripActivityInput) {
+export async function recordTripActivity(db: AppTransaction, input: TripActivityInput) {
   const entry = input.entry;
   const [scope] = await db
     .select({ actorName: peopleWithRemoved.fullName })
@@ -865,7 +447,7 @@ export async function recordTripActivity(db: DbExecutor, input: TripActivityInpu
 
 /** A seat change on the trail, named from the seat (a held seat by its booked name), in the caller's transaction. */
 export async function recordSeatChange(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     tripId: string;
@@ -876,7 +458,7 @@ export async function recordSeatChange(
     turnedAway?: boolean;
   },
 ) {
-  const [seat] = await db
+  const seats = await db
     .select({
       personId: bookings.personId,
       fullName: peopleWithRemoved.fullName,
@@ -887,7 +469,7 @@ export async function recordSeatChange(
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
-  if (!seat) return null;
+  const seat = firstRow(seats, "the seat this line tells of");
   const { code, turnedAway } = input;
   const diver = seatName(seat.fullName, seat);
   const movedOut = code === "seat_moved_away" && turnedAway;
@@ -901,10 +483,36 @@ export async function recordSeatChange(
   });
 }
 
-/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. */
+export async function staffRemovedSeat(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [removed] = await db
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, activityEvents.bookingId), eq(bookings.shopId, activityEvents.shopId)),
+    )
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.bookingId, bookingId),
+        eq(activityEvents.code, "booking_removed"),
+        or(
+          isNull(bookings.seatReopenedAt),
+          gte(activityEvents.occurredAt, bookings.seatReopenedAt),
+        ),
+      ),
+    )
+    .limit(1);
+  return removed !== undefined;
+}
+
+/** A system-written line: no actor, `system_reason` instead; null for another shop's departure. `now` is the call-off's own time, which `calledOffBySystem` matches. */
 export async function recordSystemTripActivity(
   db: DbExecutor,
-  input: { shopId: string; tripId: string; reason: SystemReason },
+  input: { shopId: string; tripId: string; reason: SystemReason; now: Date },
 ) {
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
@@ -921,15 +529,32 @@ export async function recordSystemTripActivity(
       systemReason: input.reason,
       code: "departure_called_off_automatically",
       params: { reason: input.reason },
-      occurredAt: nowDate(),
+      occurredAt: input.now,
     })
     .returning();
   return event ?? null;
 }
 
+// no-shop-ok: reads and writes only within the shop of the row it is handed
+export function calledOffBySystem(db: DbExecutor, reason: SystemReason) {
+  return exists(
+    db
+      .select({ id: activityEvents.id })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.shopId, tripsWithDeleted.shopId),
+          eq(activityEvents.tripId, tripsWithDeleted.id),
+          eq(activityEvents.systemReason, reason),
+          eq(activityEvents.occurredAt, tripsWithDeleted.cancelledAt),
+        ),
+      ),
+  );
+}
+
 /** A diver gave up their seat from their prep link, and whether the refund went; on that seat's departure, shop-scoped. */
 export async function recordDiverSelfCancel(
-  db: DbExecutor,
+  db: AppTransaction,
   input: {
     shopId: string;
     bookingId: string;

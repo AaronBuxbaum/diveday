@@ -32,14 +32,24 @@ export const LANDED_REFUSAL_NOTICES = [
   "dispute-not-authorized",
   "refund-not-authorized",
   "not-authorized-merge",
+  "void-failed",
+  "not-authorized-refund",
+  "not-authorized-delete",
+  "not-authorized-erase",
+  "not-authorized-guardian-email",
+  "not-authorized-fit",
+  "pulse-not-authorized",
+  "bill-not-authorized",
+  "earlier-not-owner",
+  "void-not-authorized",
+  "local-order-invalid",
+  "drill-invalid",
+  "drysuit-experience-not-authorized",
 ] as const;
 export type LandedRefusalNotice = (typeof LANDED_REFUSAL_NOTICES)[number];
 
 /** A page's notice map, built in the request from its translator so the text tracks the locale. */
 export type NoticeMessages<Code extends string = string> = Record<Code, NoticeMessage>;
-
-/** The one spelling a notice code may have; `scripts/check-notice-codes.mjs` holds the literals. */
-export const NOTICE_CODE_PATTERN = /^[a-z0-9-]+$/;
 
 /**
  * A domain code in kebab case. Normalises rather than refuses: it runs on a failure path, and an
@@ -126,14 +136,20 @@ export function noticeCountParam(raw: string | undefined): number | null {
 }
 
 /**
- * Looks a `?notice=` up with `Object.hasOwn`, so `?notice=constructor` resolves to nothing rather
- * than `Object.prototype.constructor`.
+ * Looks a `?notice=` up among the map's own keys, so `?notice=constructor` resolves to nothing rather
+ * than `Object.prototype.constructor`. Casing and `_` are ignored on both sides: `noticeUrl` writes
+ * kebab, and a map keyed by the domain's own spelling still answers it.
  */
 export function noticeFromParam<Definition>(
   notice: string | undefined,
   notices: Record<string, Definition>,
 ): Definition | undefined {
-  return notice !== undefined && Object.hasOwn(notices, notice) ? notices[notice] : undefined;
+  if (notice === undefined) return undefined;
+  const code = noticeCode(notice);
+  const key = Object.hasOwn(notices, notice)
+    ? notice
+    : Object.keys(notices).find((candidate) => noticeCode(candidate) === code);
+  return key === undefined ? undefined : notices[key];
 }
 
 /** A resolved `?notice=` and the form it belongs to; `"page"` for one about the page itself. */

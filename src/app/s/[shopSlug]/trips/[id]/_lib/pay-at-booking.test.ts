@@ -2,10 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_DB as db } from "@/test/sentinel-db";
 
-const account = vi.hoisted((): { row: unknown; origin: string; requiresPayment: boolean } => ({
+const account = vi.hoisted((): { row: unknown; requiresPayment: boolean } => ({
   row: null,
   requiresPayment: false,
-  origin: "https://diveday.test",
 }));
 
 vi.mock("@/db/money/stripe-accounts", () => ({
@@ -15,7 +14,6 @@ vi.mock("@/db/money/stripe-accounts", () => ({
 vi.mock("@/db/boarding/readiness", () => ({
   getTripRequirements: vi.fn(async () => ({ requiresPayment: account.requiresPayment })),
 }));
-vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => account.origin }));
 
 const { getShopStripeAccount } = await import("@/db/money/stripe-accounts");
 const { payAtBookingFor } = await import("./pay-at-booking");
@@ -25,7 +23,6 @@ const PRICED = { id: "trip-1", priceCents: 12_000, course: null };
 
 beforeEach(() => {
   account.row = { chargesEnabled: true };
-  account.origin = "https://diveday.test";
   vi.mocked(getShopStripeAccount).mockClear();
 });
 
@@ -36,11 +33,8 @@ describe("payAtBookingFor", () => {
     });
   });
 
-  it("pays at the shop when the account cannot charge, or there is no origin", async () => {
+  it("pays at the shop when the account cannot charge", async () => {
     account.row = { chargesEnabled: false };
-    expect((await payAtBookingFor(db, { shop: SHOP, trip: PRICED })).payAtBooking).toBe(false);
-    account.row = { chargesEnabled: true };
-    account.origin = "";
     expect((await payAtBookingFor(db, { shop: SHOP, trip: PRICED })).payAtBooking).toBe(false);
   });
 

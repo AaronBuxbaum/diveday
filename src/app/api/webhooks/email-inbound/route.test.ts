@@ -6,6 +6,7 @@ import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/messages/inbound-messages", () => ({
   recordInboundMessage: vi.fn(),
+  findUnansweredDelivery: vi.fn(async () => null),
   shopIdForInboundEmailToken: vi.fn(),
 }));
 // The keyword path is one call this route makes and a module with its own

@@ -99,14 +99,16 @@ export const setGearItemStatusAction = defineAction({
   input: unitIdSchema.extend({
     status: single(z.enum(["in_service", "needs_service"])),
     serviceNote: single(z.string().trim().max(300).optional()),
+    seenAt: single(z.iso.datetime().transform((seenAt) => new Date(seenAt))),
   }),
   invalid: unitRefusal,
-  async run(ctx, { gearItemId, status, serviceNote }) {
+  async run(ctx, { gearItemId, status, serviceNote, seenAt }) {
     const outcome = await setGearItemStatus(ctx.db, {
       shopId: ctx.shopId,
       gearItemId,
       status,
       serviceNote,
+      seenAt,
     });
     return outcome.ok
       ? land(ctx.path("gear", gearItemId), "updated")

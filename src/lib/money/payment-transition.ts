@@ -1,7 +1,7 @@
 import type { PaymentEventOperation, PaymentStatus } from "@/db/schema";
 
 /**
- * A payment status only moves forward (`.claude/rules/domain.md`, Payments).
+ * A payment status only moves forward (`src/features/money/README.md`).
  *
  * This is the one place that says which status a provider reconciliation (a
  * webhook, a replayed or out-of-order event) may write over which. The locked
@@ -28,8 +28,9 @@ export function isFinalPaymentStatus(status: PaymentStatus): boolean {
 /** The part of a booking's current payment the rule reads. */
 export type CurrentPayment = {
   status: PaymentStatus;
-  /** `"stripe"`, `"mixed"`, or null for money taken by hand. */
+  /** Who took the payment the seat names; null for money taken by hand. */
   provider: string | null;
+  alsoByHand: boolean;
 };
 
 /**
@@ -55,11 +56,9 @@ export function receiptRefusedOnCancelledSeat(
   next: PaymentStatus,
   operation: PaymentEventOperation,
 ) {
-  return (
-    bookingStatus === "cancelled" &&
-    STATUSES_A_NEW_RECEIPT_REACHES.has(next) &&
-    operation !== "refund_failed"
-  );
+  if (bookingStatus !== "cancelled" || !STATUSES_A_NEW_RECEIPT_REACHES.has(next)) return false;
+  if (operation === "refund_failed") return false;
+  return !(operation === "package_released" && next === "deposit_paid");
 }
 
 function isNewReceiptAfterRefund(
@@ -92,7 +91,7 @@ export function paymentTransitionRefusal(
   if (
     by === "provider" &&
     current.status === "partly_refunded" &&
-    (current.provider === "stripe" || current.provider === "mixed")
+    (current.provider === "stripe" || current.alsoByHand)
   )
     return "partly_refunded";
   return null;

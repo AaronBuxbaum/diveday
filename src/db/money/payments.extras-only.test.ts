@@ -16,7 +16,7 @@ import {
   recordPaymentOnOpenOrder,
 } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
-import { getBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
@@ -346,10 +346,10 @@ describe("any money toward the fare clears the check beside an extra", () => {
       bookingId: seat,
       status: "deposit_paid",
       amountCents: RENTAL + 100,
-      manualHeldCents: 100,
+      handHeldCents: 100,
       currency: "usd",
       method: "cash",
-      provider: "mixed",
+      provider: "stripe",
       providerRef: current?.providerRef,
     });
     expect(await paymentBlockers()).toEqual([]);
@@ -363,12 +363,11 @@ describe("any money toward the fare clears the check beside an extra", () => {
       .where(eq(orders.stripeInvoiceId, current?.providerRef ?? ""));
     if (!extra) throw new Error("no extra");
     advanceClock();
-    await setBookingPayment(ctx.db, {
+    await setSeatSource(ctx.db, {
       shopId: ctx.shop.id,
       bookingId: seat,
       status: "paid",
-      amountCents: RENTAL,
-      manualHeldCents: 0,
+      source: { from: "hand", holds: 0 },
       currency: "usd",
       provider: "stripe",
       providerRef: current?.providerRef,
@@ -393,7 +392,7 @@ describe("a seat covered without money clears the check beside a part-refunded e
     expect(await paymentBlockers()).toEqual(["payment_due"]);
   });
 
-  it("by a package dive", async () => {
+  it("by package dives, once they cover the whole trip", async () => {
     const diverPackage = await createDivePackage(ctx.db, {
       shopId: ctx.shop.id,
       name: "Five dives",
@@ -403,14 +402,19 @@ describe("a seat covered without money clears the check beside a part-refunded e
       validUntil: null,
     });
     if (!diverPackage) throw new Error("no package");
-    await ctx.db.insert(divePackageEntitlements).values({
-      shopId: ctx.shop.id,
-      packageId: diverPackage.id,
-      personId: diver,
-      orderId: extra.id,
-      bookingId: seat,
-      consumedAt: nowDate(),
-    });
+    const spendOne = () =>
+      ctx.db.insert(divePackageEntitlements).values({
+        shopId: ctx.shop.id,
+        packageId: diverPackage.id,
+        personId: diver,
+        orderId: extra.id,
+        bookingId: seat,
+        consumedAt: nowDate(),
+      });
+    expect(ctx.reef.plannedDives).toBe(2);
+    await spendOne();
+    expect(await paymentBlockers()).toEqual(["payment_due"]);
+    await spendOne();
     expect(await paymentBlockers()).toEqual([]);
   });
 

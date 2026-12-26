@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  correctFlySafeForPerson,
-  recordFlySafeTold,
-  sendFlySafeCorrections,
-} from "@/db/safety/fly-safe-correction";
+import { correctFlySafeForPerson, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import { bookings, notificationSendQueue, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { moveSeat } from "@/features/bookings/seat-diver";
@@ -83,7 +80,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toMatchObject([
@@ -112,7 +109,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toMatchObject([
@@ -143,7 +140,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(result.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toEqual([]);
@@ -179,7 +176,7 @@ describe("flying guidance when a seat moves", () => {
         bookingId: movedSeat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: fakeEmail({ status: "failed", retryable: true }).provider, appOrigin: null },
+      { emailProvider: fakeEmail({ status: "failed", retryable: true }).provider },
     );
     expect(result).toMatchObject({ ok: true, flySafe: { failed: 1 } });
     const queued = await db

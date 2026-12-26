@@ -7,7 +7,8 @@ import {
   waitForSelectedMapToSettle,
 } from "./selected-map-capture";
 import { E2E_FROZEN_CLOCK } from "./servers";
-import { capture, withRendererBound } from "./visual-harness";
+import { capture } from "./visual-harness";
+import { withRendererBound } from "./visual-renderer";
 
 async function renderSelectedMap(page: Page) {
   await page.setContent(`

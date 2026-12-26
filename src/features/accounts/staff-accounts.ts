@@ -7,6 +7,7 @@ import { lockDemoShopIdentityChanges } from "@/db/demo/demo-account-guard";
 import { createPerson, selectActivePersonByEmail } from "@/db/people/people";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { asText } from "@/db/platform/sql-values";
+import type { AccountStatus } from "@/db/schema";
 import {
   accountSessions,
   accountSignInChallenges,
@@ -18,7 +19,7 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { releaseHelpRequestsOfPerson } from "@/features/messages/help-requests";
-import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { can, type Role, SHOP_OWNER, STAFF_ROLES } from "@/lib/accounts/authz";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
@@ -34,7 +35,7 @@ export type StaffMember = {
   email: string;
   roles: Role[];
   userAccountId: string;
-  accountStatus: "invited" | "active" | "disabled";
+  accountStatus: AccountStatus;
   /**
    * Who to call for this staff member. Optional at every point — nobody is
    * asked for one at invite, and a shop that never fills these in loses nothing
@@ -312,7 +313,7 @@ async function isLastOwner(tx: DbExecutor, shopId: string, personId: string): Pr
     .select({ personId: personRoles.personId })
     .from(personRoles)
     .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(personRoles.role, "owner"), eq(people.shopId, shopId)));
+    .where(and(eq(personRoles.role, SHOP_OWNER), eq(people.shopId, shopId)));
   const ownerIds = new Set(owners.map((row) => row.personId));
   return ownerIds.has(personId) && ownerIds.size === 1;
 }
@@ -545,7 +546,10 @@ export async function setStaffRoles(
         return { ok: false, reason: "roles_conflict" };
       }
     }
-    if (!input.roles.includes("owner") && (await isLastOwner(tx, input.shopId, input.personId))) {
+    if (
+      !input.roles.includes(SHOP_OWNER) &&
+      (await isLastOwner(tx, input.shopId, input.personId))
+    ) {
       return { ok: false, reason: "last_owner" };
     }
     // Before anything else writes this person, in the order `removeStaffMember` and `deleteDiver`
@@ -560,7 +564,7 @@ export async function setStaffRoles(
     // re-promotion would otherwise revive a URL that may have leaked while the role was gone
     //. Serialised with `issueCalendarFeed` by the row lock, so a rotation in flight
     // cannot mint one after this revoke.
-    const keepsShopFeed = input.roles.some((role) => role === "owner" || role === "manager");
+    const keepsShopFeed = can(input.roles, "subscribeShopCalendar");
     const keepsAnyStaffRole = input.roles.some((role) => STAFF_ROLES.includes(role));
     await revokePersonCapabilities(tx, {
       purposes: keepsAnyStaffRole

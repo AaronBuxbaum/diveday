@@ -226,6 +226,21 @@ describe("buildDiverChecklist", () => {
     const cert = items.find((item) => item.category === "certification");
     expect(cert).toBeDefined();
     expect(cert?.state).toBe("action");
+    expect(cert?.detailCode).toBe("certification_insufficient");
+  });
+
+  it("tells a diver short exactly two cards that it's more than one thing", () => {
+    const items = buildDiverChecklist(
+      requirement({ requiresNitrox: true }),
+      {
+        status: "blocked",
+        blockers: [{ code: "certification_missing" }, { code: "nitrox_missing" }],
+      },
+      { participantType: "diver" },
+    );
+    expect(items.find((item) => item.category === "certification")?.detailCode).toBe(
+      "certification_multiple_needed",
+    );
   });
 
   it("tells a diver short several cards that it's more than one thing", () => {

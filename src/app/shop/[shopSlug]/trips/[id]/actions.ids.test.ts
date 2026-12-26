@@ -11,7 +11,7 @@ import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
-import { certifyDiverFromRosterAction, saveCourseNextStepAction } from "./course-actions";
+import { saveCourseNextStepAction } from "./course-actions";
 import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
 import {
   addKnownDiverToWaitlistAction,
@@ -74,17 +74,6 @@ describe("a malformed id on the trip roster", () => {
     signIn();
 
     const to = await redirectedTo(() => action(TRIP_ID, bookingForm(NOT_A_UUID)));
-
-    expect(to).toBe(tripLanding(TRIP_ID));
-  });
-
-  it("refuses a certification award whose diver id is not an id", async () => {
-    signIn();
-    const data = bookingForm(BOOKING_ID);
-    data.set("personId", NOT_A_UUID);
-    data.set("award", "advanced_open_water");
-
-    const to = await redirectedTo(() => certifyDiverFromRosterAction(TRIP_ID, data));
 
     expect(to).toBe(tripLanding(TRIP_ID));
   });

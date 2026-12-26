@@ -3,6 +3,7 @@ import { canPerson, requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -17,6 +18,7 @@ import {
   type PreDepartureCheckStatus,
 } from "@/lib/boarding/pre-departure-check";
 import { log } from "@/lib/platform/log";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { publishManifestEvent } from "./manifest-events";
@@ -165,23 +167,28 @@ export async function createChecklistItem(
   }
   try {
     return await db.transaction(async (tx) => {
-      const [tail] = await tx
-        .select({ sortOrder: preDepartureChecklistItems.sortOrder })
+      const tail = await tx
+        .select({
+          next: sql`coalesce(max(${preDepartureChecklistItems.sortOrder}), -1) + 1`.mapWith(
+            asInteger,
+          ),
+        })
         .from(preDepartureChecklistItems)
         .where(
           and(
             eq(preDepartureChecklistItems.shopId, input.shopId),
             isNull(preDepartureChecklistItems.deletedAt),
           ),
-        )
-        .orderBy(sql`${preDepartureChecklistItems.sortOrder} desc`)
-        .limit(1);
-      const [row] = await tx
+        );
+      const inserted = await tx
         .insert(preDepartureChecklistItems)
-        .values({ shopId: input.shopId, label, sortOrder: (tail?.sortOrder ?? -1) + 1 })
+        .values({
+          shopId: input.shopId,
+          label,
+          sortOrder: firstRow(tail, "the end of the checklist").next,
+        })
         .returning({ id: preDepartureChecklistItems.id });
-      if (!row) throw new Error("createChecklistItem: insert returned no row");
-      return { ok: true, id: row.id };
+      return { ok: true, id: firstRow(inserted, "the checklist line just written").id };
     });
   } catch (error) {
     // The unique index is partial (live rows only), and Postgres's
@@ -355,6 +362,193 @@ export type RecordPreDepartureCheckOutcome =
         | "snapshot_invalid";
     };
 
+type PreDepartureCheckInput = {
+  shopId: string;
+  tripId: string;
+  checklistItemId: string;
+  recordedByPersonId: string;
+  status: PreDepartureCheckStatus;
+  source?: "live" | "offline";
+  clientEventId?: string;
+  retractsClientEventId?: string;
+  offlineSnapshotSavedAt?: Date;
+  offlineSnapshotId?: string;
+  offlineErasureEpochToken?: string;
+  note?: string;
+  occurredAt?: Date;
+};
+
+async function lockTripForCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
+  // The trip's lock, so two requests carrying the same offline event take
+  // turns: a device that gave up on a slow sync resends it while the first
+  // request may still be running. `no key update`, the roll-call writers'
+  // lock on the same row, so this queues behind them rather than beside,
+  // and with their bounded wait: behind a stuck holder a tap fails fast
+  // (55P03) and stays queued on the device rather than hanging the sync.
+  await boundLockWaits(tx);
+  const [trip] = await tx
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, input.tripId),
+        eq(tripsWithDeleted.shopId, input.shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
+    .limit(1)
+    .for("no key update", { of: tripsWithDeleted });
+  return orNull(trip);
+}
+
+async function checklistItemStands(
+  tx: DbExecutor,
+  input: PreDepartureCheckInput,
+): Promise<boolean> {
+  const [item] = await tx
+    .select({ id: preDepartureChecklistItems.id })
+    .from(preDepartureChecklistItems)
+    .where(
+      and(
+        eq(preDepartureChecklistItems.id, input.checklistItemId),
+        eq(preDepartureChecklistItems.shopId, input.shopId),
+        isNull(preDepartureChecklistItems.deletedAt),
+      ),
+    )
+    .limit(1);
+  return item !== undefined;
+}
+
+async function offlineCheckRefusal(
+  tx: DbExecutor,
+  input: PreDepartureCheckInput,
+  occurredAt: Date,
+) {
+  if (
+    offlineEventOutOfBounds({
+      clientEventId: input.clientEventId,
+      offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
+      // The device's own reading, beside its own `savedAt`.
+      occurredAt: input.occurredAt ?? occurredAt,
+    })
+  ) {
+    return "snapshot_invalid" as const;
+  }
+  const [newest] = await tx
+    .select({
+      occurredAt: preDepartureCheckEvents.occurredAt,
+      clientEventId: preDepartureCheckEvents.clientEventId,
+    })
+    .from(preDepartureCheckEvents)
+    .where(
+      and(
+        eq(preDepartureCheckEvents.shopId, input.shopId),
+        eq(preDepartureCheckEvents.tripId, input.tripId),
+        eq(preDepartureCheckEvents.checklistItemId, input.checklistItemId),
+      ),
+    )
+    .orderBy(
+      sql`${preDepartureCheckEvents.occurredAt} desc`,
+      sql`${preDepartureCheckEvents.createdAt} desc`,
+      sql`${preDepartureCheckEvents.seq} desc`,
+    )
+    .limit(1);
+  if (newest && newest.occurredAt > occurredAt) {
+    return "newer_event_exists" as const;
+  }
+  if (
+    input.status === "cleared" &&
+    input.retractsClientEventId &&
+    newest?.clientEventId?.toLowerCase() !== input.retractsClientEventId.toLowerCase()
+  ) {
+    return PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED;
+  }
+  return null;
+}
+
+function noteUnverified(input: PreDepartureCheckInput): boolean {
+  // A checklist note is about a checklist item, never a person's own
+  // data, so an erasure since the snapshot does not discard it (ADR
+  // 20260802-diver-data-erasure). A
+  // note from a snapshot the server cannot authenticate still goes.
+  return (
+    input.source === "offline" &&
+    Boolean(input.note?.trim()) &&
+    verifyOfflineErasureEpoch({
+      token: input.offlineErasureEpochToken,
+      shopId: input.shopId,
+      tripId: input.tripId,
+      snapshotId: input.offlineSnapshotId,
+    }) === null
+  );
+}
+
+async function replayedCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
+  if (input.source !== "offline" || !input.clientEventId) return null;
+  const event = await storedCheckEvent(tx, input.shopId, input.clientEventId);
+  if (!event) return null;
+  const subject = checkSubject(input.tripId, input.checklistItemId, input.status);
+  return replayVerdict(event, subject, "pre_departure_check_events");
+}
+
+async function writePreDepartureCheck(
+  tx: DbExecutor,
+  input: PreDepartureCheckInput,
+): Promise<RecordPreDepartureCheckOutcome> {
+  const source = input.source ?? "live";
+  // An offline tap is never dated after its own sync (`offlineEventInstant`).
+  const now = nowDate();
+  const { occurredAt: tappedAt = now } = input;
+  const occurredAt = source === "offline" ? offlineEventInstant(tappedAt, now) : tappedAt;
+  const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
+  if (!staffId) return { ok: false, reason: "staff_not_found" };
+
+  if (input.note?.trim()) {
+    // A checklist narrative is retained shop evidence just like a roll-call
+    // note, and takes the same shared erasure fence in the same order
+    // (fence before trip), so the two writers never disagree on it.
+    await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
+  }
+  const unverified = noteUnverified(input);
+  const acceptedNote: string | null | undefined = unverified ? null : input.note;
+  const noteDisposition = unverified ? ("discarded_unverified_snapshot" as const) : undefined;
+  const answer = <Answer extends object>(said: Answer) =>
+    noteDisposition ? { ...said, noteDisposition } : said;
+  const refuse = (reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"]) =>
+    answer({ ok: false as const, reason });
+
+  const trip = await lockTripForCheck(tx, input);
+  // Asked under that lock, where the first request's commit shows. Without
+  // it a replayed `cleared` reads its own first copy as the newest row and
+  // is refused as superseded.
+  const replayed = await replayedCheck(tx, input);
+  if (replayed) return answer(replayed);
+  if (!trip) return refuse("trip_unavailable");
+  if (!(await checklistItemStands(tx, input))) return refuse("item_unavailable");
+
+  if (source === "offline") {
+    const refusal = await offlineCheckRefusal(tx, input, occurredAt);
+    if (refusal) return refuse(refusal);
+  }
+
+  const inserted = await tx
+    .insert(preDepartureCheckEvents)
+    .values({
+      shopId: input.shopId,
+      tripId: input.tripId,
+      checklistItemId: input.checklistItemId,
+      recordedByPersonId: staffId,
+      status: input.status,
+      source,
+      clientEventId: source === "offline" ? input.clientEventId : null,
+      note: acceptedNote?.trim() || null,
+      occurredAt,
+    })
+    .returning({ id: preDepartureCheckEvents.id });
+  const event = firstRow(inserted, "the pre-departure check just written");
+  return answer({ ok: true as const, eventId: event.id });
+}
+
 /**
  * Record one tap against one checklist item — append-only, and never a gate on
  * anything else on this page (ADR 20260824-pre-departure-safety-check). The
@@ -364,181 +558,12 @@ export type RecordPreDepartureCheckOutcome =
  * is the record of a diver who did not come back — see `pre-departure-check.ts`
  * for why that whole class of complexity does not apply.
  */
-// length-ok: over the limit when the rule was set
 export async function recordPreDepartureCheck(
   db: AppDb,
-  input: {
-    shopId: string;
-    tripId: string;
-    checklistItemId: string;
-    recordedByPersonId: string;
-    status: PreDepartureCheckStatus;
-    source?: "live" | "offline";
-    clientEventId?: string;
-    retractsClientEventId?: string;
-    offlineSnapshotSavedAt?: Date;
-    offlineSnapshotId?: string;
-    offlineErasureEpochToken?: string;
-    note?: string;
-    occurredAt?: Date;
-  },
+  input: PreDepartureCheckInput,
 ): Promise<RecordPreDepartureCheckOutcome> {
   const outcome = await answeringReplayAsDuplicate(
-    () =>
-      db.transaction(async (tx): Promise<RecordPreDepartureCheckOutcome> => {
-        const source = input.source ?? "live";
-        // An offline tap is never dated after its own sync (`offlineEventInstant`).
-        const now = nowDate();
-        const occurredAt =
-          source === "offline"
-            ? offlineEventInstant(input.occurredAt, now)
-            : (input.occurredAt ?? now);
-        const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
-        if (!staffId) return { ok: false, reason: "staff_not_found" };
-
-        const mayWriteNote = Boolean(input.note?.trim());
-        if (mayWriteNote) {
-          // A checklist narrative is retained shop evidence just like a roll-call
-          // note, and takes the same shared erasure fence in the same order
-          // (fence before trip), so the two writers never disagree on it.
-          await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
-        }
-        // A checklist note is about a checklist item, never a person's own
-        // data, so an erasure since the snapshot does not discard it (ADR
-        // 20260802-diver-data-erasure). A
-        // note from a snapshot the server cannot authenticate still goes.
-        const unverified =
-          source === "offline" &&
-          mayWriteNote &&
-          verifyOfflineErasureEpoch({
-            token: input.offlineErasureEpochToken,
-            shopId: input.shopId,
-            tripId: input.tripId,
-            snapshotId: input.offlineSnapshotId,
-          }) === null;
-        const acceptedNote: string | null | undefined = unverified ? null : input.note;
-        const noteDisposition = unverified ? ("discarded_unverified_snapshot" as const) : undefined;
-        const refuse = (
-          reason: Extract<RecordPreDepartureCheckOutcome, { ok: false }>["reason"],
-        ) => ({
-          ok: false as const,
-          reason,
-          ...(noteDisposition ? { noteDisposition } : {}),
-        });
-
-        if (source === "offline" && input.clientEventId) {
-          const replayed = replayVerdict(
-            await storedCheckEvent(tx, input.shopId, input.clientEventId),
-            checkSubject(input.tripId, input.checklistItemId, input.status),
-            "pre_departure_check_events",
-          );
-          if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-        }
-
-        // The trip's lock, so two requests carrying the same offline event take
-        // turns: a device that gave up on a slow sync resends it while the first
-        // request may still be running. `no key update`, the roll-call writers'
-        // lock on the same row, so this queues behind them rather than beside,
-        // and with their bounded wait: behind a stuck holder a tap fails fast
-        // (55P03) and stays queued on the device rather than hanging the sync.
-        await boundLockWaits(tx);
-        const [trip] = await tx
-          .select({ id: tripsWithDeleted.id })
-          .from(tripsWithDeleted)
-          .where(
-            and(
-              eq(tripsWithDeleted.id, input.tripId),
-              eq(tripsWithDeleted.shopId, input.shopId),
-              isNull(tripsWithDeleted.deletedAt),
-            ),
-          )
-          .limit(1)
-          .for("no key update", { of: tripsWithDeleted });
-        // Asked again under that lock, where the first request's commit shows.
-        // Without it a replayed `cleared` reads its own first copy as the newest
-        // row and is refused as superseded.
-        if (source === "offline" && input.clientEventId) {
-          const replayed = replayVerdict(
-            await storedCheckEvent(tx, input.shopId, input.clientEventId),
-            checkSubject(input.tripId, input.checklistItemId, input.status),
-            "pre_departure_check_events",
-          );
-          if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-        }
-        if (!trip) return refuse("trip_unavailable");
-
-        const [item] = await tx
-          .select({ id: preDepartureChecklistItems.id })
-          .from(preDepartureChecklistItems)
-          .where(
-            and(
-              eq(preDepartureChecklistItems.id, input.checklistItemId),
-              eq(preDepartureChecklistItems.shopId, input.shopId),
-              isNull(preDepartureChecklistItems.deletedAt),
-            ),
-          )
-          .limit(1);
-        if (!item) return refuse("item_unavailable");
-
-        if (source === "offline") {
-          if (
-            offlineEventOutOfBounds({
-              clientEventId: input.clientEventId,
-              offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
-              // The device's own reading, beside its own `savedAt`.
-              occurredAt: input.occurredAt ?? occurredAt,
-            })
-          ) {
-            return refuse("snapshot_invalid");
-          }
-          const [newest] = await tx
-            .select({
-              occurredAt: preDepartureCheckEvents.occurredAt,
-              clientEventId: preDepartureCheckEvents.clientEventId,
-            })
-            .from(preDepartureCheckEvents)
-            .where(
-              and(
-                eq(preDepartureCheckEvents.shopId, input.shopId),
-                eq(preDepartureCheckEvents.tripId, input.tripId),
-                eq(preDepartureCheckEvents.checklistItemId, input.checklistItemId),
-              ),
-            )
-            .orderBy(
-              sql`${preDepartureCheckEvents.occurredAt} desc`,
-              sql`${preDepartureCheckEvents.createdAt} desc`,
-              sql`${preDepartureCheckEvents.seq} desc`,
-            )
-            .limit(1);
-          if (newest && newest.occurredAt > occurredAt) {
-            return refuse("newer_event_exists");
-          }
-          if (
-            input.status === "cleared" &&
-            input.retractsClientEventId &&
-            newest?.clientEventId?.toLowerCase() !== input.retractsClientEventId.toLowerCase()
-          ) {
-            return refuse(PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED);
-          }
-        }
-
-        const [event] = await tx
-          .insert(preDepartureCheckEvents)
-          .values({
-            shopId: input.shopId,
-            tripId: input.tripId,
-            checklistItemId: input.checklistItemId,
-            recordedByPersonId: staffId,
-            status: input.status,
-            source,
-            clientEventId: source === "offline" ? input.clientEventId : null,
-            note: acceptedNote?.trim() || null,
-            occurredAt,
-          })
-          .returning({ id: preDepartureCheckEvents.id });
-        if (!event) throw new Error("recordPreDepartureCheck: insert returned no row");
-        return { ok: true, eventId: event.id, ...(noteDisposition ? { noteDisposition } : {}) };
-      }),
+    () => db.transaction((tx) => writePreDepartureCheck(tx, input)),
     {
       indexName: "pre_departure_check_events_shop_client_event_unique",
       clientEventId: input.clientEventId,

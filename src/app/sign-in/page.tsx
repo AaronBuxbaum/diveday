@@ -15,8 +15,8 @@ import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
-import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifest-identity";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { liveEnvironment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-site/public-routes";
@@ -59,7 +59,7 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
   const { error, session, callbackUrl } = await searchParams;
   const t = diverTranslator(await requestLocale());
   const cookie = pendingCookie(
-    signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment())[0],
+    signInOrigins(publicAppUrl(), liveEnvironment())[0],
     runtimeMode().e2eHarness,
   );
   const handle = readPendingHandle(await headers(), cookie.name);

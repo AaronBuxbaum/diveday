@@ -31,8 +31,8 @@ async function fixture() {
     throw new Error("roll-call fixture needs two different divers");
   }
   const issuedEpoch = shop.offlineErasureEpoch;
-  /** A sync from a snapshot the device saved before anything below was erased. */
-  const staleSnapshot = () => {
+  /** A sync from a saved copy; by default one saved before anything below was erased. */
+  const savedCopy = (epoch = issuedEpoch) => {
     const snapshotId = randomUUID();
     const occurredAt = nowDate();
     return {
@@ -44,7 +44,7 @@ async function fixture() {
         shopId: shop.id,
         tripId: trip.id,
         snapshotId,
-        epoch: issuedEpoch,
+        epoch,
         snapshotRevision: 1,
       }),
       occurredAt,
@@ -88,7 +88,7 @@ async function fixture() {
     other,
     owner: owner.person,
     crew,
-    staleSnapshot,
+    savedCopy,
     eraseDiver,
     diverNote,
     crewNote,
@@ -124,7 +124,7 @@ describe("offline roll-call notes after erasure", () => {
 
   it("keeps a withheld note for an unaffected subject after another person's erasure", async () => {
     const f = await fixture();
-    const snapshot = f.staleSnapshot();
+    const snapshot = f.savedCopy();
     await f.eraseDiver();
     expect(
       await withheldOfflineRollCallNoteDisposition(f.db, {
@@ -144,6 +144,17 @@ describe("offline roll-call notes after erasure", () => {
         recordedByPersonId: f.owner.id,
         snapshotId: snapshot.offlineSnapshotId,
         token: snapshot.offlineErasureEpochToken,
+        crewPersonId: f.crew.id,
+        note: "synthetic note",
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      await withheldOfflineRollCallNoteDisposition(f.db, {
+        shopId: f.shop.id,
+        tripId: f.trip.id,
+        recordedByPersonId: f.owner.id,
+        snapshotId: snapshot.offlineSnapshotId,
+        token: snapshot.offlineErasureEpochToken,
         note: "synthetic note",
       }),
     ).toEqual({ ok: true, noteDisposition: "discarded_erasure_cutoff" });
@@ -151,7 +162,7 @@ describe("offline roll-call notes after erasure", () => {
 
   it("discards a withheld note for an erased crew member after an epoch change", async () => {
     const f = await fixture();
-    const snapshot = f.staleSnapshot();
+    const snapshot = f.savedCopy();
     await f.db
       .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
@@ -175,7 +186,7 @@ describe("offline roll-call notes after erasure", () => {
   it("drops a pre-erasure note on the erased diver's own booking and keeps the mark", async () => {
     const f = await fixture();
     await f.eraseDiver();
-    const sync = f.staleSnapshot();
+    const sync = f.savedCopy();
 
     const result = await recordRollCall(f.db, {
       shopId: f.shop.id,
@@ -196,10 +207,36 @@ describe("offline roll-call notes after erasure", () => {
     });
   });
 
+  it("keeps a note written on a copy saved after the erasure, even on the erased diver's booking", async () => {
+    const f = await fixture();
+    await f.eraseDiver();
+    const [current] = await f.db
+      .select({ epoch: shops.offlineErasureEpoch })
+      .from(shops)
+      .where(eq(shops.id, f.shop.id));
+    if (!current) throw new Error("shop missing");
+    const sync = f.savedCopy(current.epoch);
+
+    const result = await recordRollCall(f.db, {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      bookingId: f.erased.booking.id,
+      recordedByPersonId: f.owner.id,
+      status: "not_boarded",
+      checkpoint: "after_dive_1",
+      ...sync,
+      note: "Seen at the ladder.",
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(result).not.toHaveProperty("noteDisposition");
+    expect(await f.diverNote(sync.clientEventId)).toMatchObject({ note: "Seen at the ladder." });
+  });
+
   it("keeps a pre-erasure note on another diver when somebody else was erased", async () => {
     const f = await fixture();
     await f.eraseDiver();
-    const sync = f.staleSnapshot();
+    const sync = f.savedCopy();
 
     const result = await recordRollCall(f.db, {
       shopId: f.shop.id,
@@ -224,7 +261,7 @@ describe("offline roll-call notes after erasure", () => {
   it("keeps a pre-erasure crew note when the erased person is somebody else", async () => {
     const f = await fixture();
     await f.eraseDiver();
-    const sync = f.staleSnapshot();
+    const sync = f.savedCopy();
 
     const result = await recordCrewRollCall(f.db, {
       shopId: f.shop.id,
@@ -259,7 +296,7 @@ describe("offline roll-call notes after erasure", () => {
       .update(shops)
       .set({ offlineErasureEpoch: f.shop.offlineErasureEpoch + 1 })
       .where(eq(shops.id, f.shop.id));
-    const sync = f.staleSnapshot();
+    const sync = f.savedCopy();
 
     const result = await recordCrewRollCall(f.db, {
       shopId: f.shop.id,
@@ -282,7 +319,7 @@ describe("offline roll-call notes after erasure", () => {
 
   it("still drops a note whose snapshot token does not verify", async () => {
     const f = await fixture();
-    const sync = { ...f.staleSnapshot(), offlineErasureEpochToken: "not-a-signed-epoch" };
+    const sync = { ...f.savedCopy(), offlineErasureEpochToken: "not-a-signed-epoch" };
 
     const result = await recordRollCall(f.db, {
       shopId: f.shop.id,
@@ -297,5 +334,25 @@ describe("offline roll-call notes after erasure", () => {
 
     expect(result).toMatchObject({ ok: true, noteDisposition: "discarded_unverified_snapshot" });
     expect((await f.diverNote(sync.clientEventId))?.note).toBeNull();
+  });
+});
+
+describe("a withheld note judged against the saved copy it came from", () => {
+  it("is kept while nobody has been erased since that copy", async () => {
+    const f = await fixture();
+    const snapshot = f.savedCopy();
+    const input = {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      recordedByPersonId: f.owner.id,
+      snapshotId: snapshot.offlineSnapshotId,
+      note: "synthetic note",
+    };
+    const kept = { ...input, token: snapshot.offlineErasureEpochToken };
+    expect(await withheldOfflineRollCallNoteDisposition(f.db, kept)).toEqual({ ok: true });
+    expect(await withheldOfflineRollCallNoteDisposition(f.db, input)).toEqual({
+      ok: true,
+      noteDisposition: "discarded_unverified_snapshot",
+    });
   });
 });

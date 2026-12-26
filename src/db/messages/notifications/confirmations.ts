@@ -139,6 +139,7 @@ async function sendStoredBookingConfirmation(
         course: courses,
         /** Who took the money, when anyone has: "stripe" is a card checkout. */
         paymentProvider: bookingPayments.provider,
+        paidByHandToo: bookingPayments.alsoByHand,
         paidOnlyExtras,
       })
       .from(bookings)
@@ -205,18 +206,17 @@ async function sendStoredBookingConfirmation(
       // readiness link: the mail goes without one, and without
       // the Sign step, which the lead or the desk signs with a guardian.
       const waiverOnly = seatAddressIsLeadTyped(row.booking);
-      const readinessCapability =
-        origin && !waiverOnly
-          ? await issueBookingCapability(tx, {
-              shopId,
-              bookingId: row.booking.id,
-              purpose: "readiness",
-              expectedPersonId: observed.person.id,
-              expectedTripId: observed.trip.id,
-              delivered: true,
-            })
-          : null;
-      if (origin && !waiverOnly && !readinessCapability) return null;
+      const readinessCapability = !waiverOnly
+        ? await issueBookingCapability(tx, {
+            shopId,
+            bookingId: row.booking.id,
+            purpose: "readiness",
+            expectedPersonId: observed.person.id,
+            expectedTripId: observed.trip.id,
+            delivered: true,
+          })
+        : null;
+      if (!waiverOnly && !readinessCapability) return null;
       const notification: Notification = {
         kind: "booking_confirmation",
         bookingId: row.booking.id,
@@ -256,11 +256,12 @@ async function sendStoredBookingConfirmation(
           trip: row.trip,
           course: row.course,
           participantType: row.booking.participantType,
-          chargesOnline: row.paymentProvider === "stripe" && !row.paidOnlyExtras,
+          chargesOnline:
+            row.paymentProvider === "stripe" && !row.paidByHandToo && !row.paidOnlyExtras,
           origin,
           // What the party's card checkout settled, for the lead.
           partyPaid:
-            row.paymentProvider === "stripe"
+            row.paymentProvider === "stripe" && !row.paidByHandToo
               ? await settledPartyPayment(tx, shopId, row.booking.id)
               : null,
         }),

@@ -11,6 +11,7 @@ import { onlyDrawn } from "@/test/element-of";
 import { type Element, everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { ManageTripPageBody } from "../page-body";
+import { RosterSection } from "./RosterSection";
 import { TripRosterContent, type TripRosterContentContext } from "./TripRosterContent";
 import "@/test/harness";
 
@@ -96,5 +97,103 @@ describe("the Fill the last N card", () => {
     expect(cancelled.guests.cancelled).toBe(true);
     expect(fillCards(cancelled)).toEqual([]);
     expect(fillCards({ ...cancelled, phase: "filling" })).toEqual([]);
+  });
+});
+
+describe("the acts the ledger is handed", () => {
+  const act = () => undefined;
+  const ledger = (context: TripRosterContentContext) =>
+    onlyDrawn(TripRosterContent({ context }), RosterSection).props;
+
+  it("offers a course act, a pickup or a lunch note only where the departure has one", async () => {
+    const context = await rosterContext(await tripDaysAway());
+    const offered = (over: {
+      guests?: Partial<TripRosterContentContext["guests"]>;
+      offersHotelPickup?: boolean;
+    }) =>
+      ledger({
+        ...context,
+        offersHotelPickup: over.offersHotelPickup ?? false,
+        actions: {
+          ...context.actions,
+          certifyDiverAction: act,
+          setCourseMaterialsDoneAction: act,
+          setCourseStepDoneAction: act,
+          updateBookingPickupAction: act,
+          updateBookingDietaryNoteAction: act,
+        },
+        guests: { ...context.guests, ...over.guests },
+      }).actions;
+    const { trip } = context.guests;
+    const none = offered({
+      guests: {
+        certifies: false,
+        courseHasMaterials: false,
+        courseSteps: [],
+        trip: { ...trip, lunchAboard: false },
+      },
+    });
+    const every = offered({
+      offersHotelPickup: true,
+      guests: {
+        certifies: true,
+        courseHasMaterials: true,
+        courseSteps: ["Pool one"],
+        trip: { ...trip, lunchAboard: true },
+      },
+    });
+    for (const name of [
+      "certifyDiverAction",
+      "setCourseMaterialsDoneAction",
+      "setCourseStepDoneAction",
+      "updatePickupAction",
+      "updateDietaryNoteAction",
+    ] as const) {
+      expect(none[name], name).toBeUndefined();
+      expect(every[name], name).toBe(act);
+    }
+  });
+
+  it("takes the checks and training marks off a finished departure's record", async () => {
+    const context = await rosterContext(await tripDaysAway());
+    const actions = {
+      ...context.actions,
+      markTrainingDiveAction: act,
+      clearTrainingDiveAction: act,
+    };
+    const record = {
+      dock: new Map(),
+      afterDive: new Set<string>(),
+      rollCallTaken: true,
+      unaccounted: new Set<string>(),
+      countedAboardBlocked: new Map(),
+    };
+    expect(ledger({ ...context, record: undefined, actions }).actions).toMatchObject({
+      markTrainingDiveAction: act,
+      clearTrainingDiveAction: act,
+    });
+    const finished = ledger({ ...context, record, actions }).actions;
+    expect(finished.markTrainingDiveAction).toBeUndefined();
+    expect(finished.clearTrainingDiveAction).toBeUndefined();
+    expect(finished.agencyCheckAction).toBeUndefined();
+    expect(finished.agencyListedAction).toBeUndefined();
+  });
+
+  it("hands over the seats and their facts, and drops the add door while the form is open", async () => {
+    const context = await rosterContext(await tripDaysAway());
+    const open = { ...context, acceptsDivers: true, addGuestHref: "/add" };
+    const shown = ledger({ ...open, keepOpenBookingId: "b1", addBand: { open: false } });
+    expect(shown.rows).toMatchObject({
+      roster: context.guests.roster,
+      readinessByBooking: context.guests.byBooking.readiness,
+      waiverByBooking: context.guests.byBooking.waiver,
+      rentalFitByBooking: context.guests.byBooking.rentalFit,
+      nitroxByBooking: context.guests.byBooking.nitrox,
+      paymentMarksByBooking: context.guests.paymentMarksByBooking,
+      keepOpenBookingId: "b1",
+    });
+    expect(shown.slots.addGuestHref).toBe("/add");
+    expect(ledger({ ...open, addBand: { open: true } }).slots.addGuestHref).toBeNull();
+    expect(ledger({ ...open, acceptsDivers: false }).slots.addGuestHref).toBeNull();
   });
 });

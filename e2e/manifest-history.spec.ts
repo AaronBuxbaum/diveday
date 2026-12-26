@@ -3,8 +3,8 @@ import { z } from "zod";
 import { readManifestHistoryCookie } from "../src/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-history-cookie";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openDeckDetails, openManifestPerson, personPanel } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { manifestRow, openDeckDetails, openManifestPerson, personPanel } from "./helpers";
 
 const staff = staffTranslator("en-US");
 

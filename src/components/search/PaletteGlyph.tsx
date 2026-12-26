@@ -1,6 +1,3 @@
-// i18n-exempt-file: pure SVG artwork — every node is aria-hidden path data, no
-// words; each row's accessible name is its own label.
-
 /**
  * The rail for the palette rows that are **not** staff destinations.
  *

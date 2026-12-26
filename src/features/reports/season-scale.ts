@@ -67,7 +67,6 @@ export async function seasonScale(
       db
         .select({ divers: countDistinct(bookings.personId) })
         .from(bookings)
-        // diveday:allow-rehearsal: `seatIsLive` carries the filter.
         .innerJoin(tripsWithDeleted, eq(bookings.tripId, tripsWithDeleted.id))
         .where(
           and(
@@ -99,7 +98,6 @@ export async function seasonScale(
           )`.mapWith(asBoolean),
         })
         .from(bookings)
-        // diveday:allow-rehearsal: `seatIsLive` carries the filter.
         .innerJoin(tripsWithDeleted, eq(bookings.tripId, tripsWithDeleted.id))
         .innerJoin(includingRemoved(peopleWithRemoved), eq(bookings.personId, peopleWithRemoved.id))
         .where(

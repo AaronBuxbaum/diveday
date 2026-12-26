@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { refundPaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
@@ -10,6 +9,7 @@ import { parseForm } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
+import { refundQueueGate } from "./_lib/order-gates";
 
 const refundForm = z.object({ checkoutId: z.string().default("") });
 
@@ -28,14 +28,11 @@ const NOTICE_FOR = {
  * checkout is read under the session's own shop, never trusted from the form beyond its id.
  */
 export const refundPaidAfterCloseAction = defineAction({
-  gate: "staff",
+  gate: refundQueueGate,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const db = ctx.db;
     const back = shopPath(session.user.shopSlug, "orders");
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
-      return land(back, "not-authorized-refund");
-    }
     if (!(await hasRequiredStepUp(db, session, "money"))) {
       return land(stepUpChallengeUrl(session.user.shopSlug, "money", back));
     }
@@ -56,6 +53,7 @@ const matchForm = z.object({
   intentId: z.string().default(""),
   bookingId: z.string().default(""),
   holdId: z.string().default(""),
+  failedRefund: z.string().default(""),
 });
 
 const MATCH_NOTICE_FOR = {
@@ -72,14 +70,11 @@ const MATCH_NOTICE_FOR = {
  * the money step-up; both ids are only handles, read again under the session's own shop.
  */
 export const matchStripeRefundAction = defineAction({
-  gate: "staff",
+  gate: refundQueueGate,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const db = ctx.db;
     const back = shopPath(session.user.shopSlug, "orders");
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
-      return land(back, "not-authorized-refund");
-    }
     if (!(await hasRequiredStepUp(db, session, "money"))) {
       return land(stepUpChallengeUrl(session.user.shopSlug, "money", back));
     }
@@ -87,13 +82,16 @@ export const matchStripeRefundAction = defineAction({
     const intentId = (parsed.ok && uuidParam(parsed.data.intentId)) || "";
     const bookingId = (parsed.ok && uuidParam(parsed.data.bookingId)) || "";
     const holdId = (parsed.ok && uuidParam(parsed.data.holdId)) || "";
+    const failedRefund = parsed.ok && parsed.data.failedRefund === "yes";
+    const seat = holdId ? { holdId } : bookingId ? { bookingId } : null;
+    const target = failedRefund ? "failed_refund" : seat;
     const outcome =
-      intentId && (bookingId || holdId)
+      intentId && target
         ? await attributeUnattributedRefund(db, {
             shopId: session.user.shopId,
             intentId,
             actorPersonId: session.user.personId,
-            target: holdId ? { holdId } : { bookingId },
+            target,
           })
         : ({ status: "not_found" } as const);
     const notice =

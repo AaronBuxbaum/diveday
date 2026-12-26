@@ -8,7 +8,10 @@ vi.mock("@/features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
 }));
 vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
-vi.mock("@/db/messages/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
+vi.mock("@/db/messages/inbound-messages", () => ({
+  recordInboundMessage: vi.fn(),
+  findUnansweredDelivery: vi.fn(async () => null),
+}));
 // Stubbed rather than run, for the reason the email route's spec gives: the
 // keyword path has its own tests, and what this file owes is the handoff (ADR
 // 20260909-reply-keywords).

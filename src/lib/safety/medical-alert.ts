@@ -25,8 +25,7 @@ export const MEDICAL_ALERT_FIELD = "medical_alert";
  * the crew. Asked after `fold`, so a tab, a vertical tab, a form feed and a
  * carriage return are already gone and never refuse anything.
  */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is this pattern's whole job.
-const CONTROL_CHARACTER = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/;
+const CONTROL_CHARACTER = /[^\P{Cc}\n]/u;
 
 /**
  * Unicode format characters (category Cf): zero-width spaces and joiners, the
@@ -100,7 +99,7 @@ export function readDraftMedicalAlert(raw: string | null | undefined): string | 
   const reading = readMedicalAlert(raw);
   if (reading.ok) return reading.value;
   const mended = fold(raw)
-    .replace(new RegExp(CONTROL_CHARACTER.source, "g"), " ")
+    .replace(new RegExp(CONTROL_CHARACTER, "gu"), " ")
     .slice(0, MEDICAL_ALERT_MAX)
     .trim();
   return mended === "" || saysNothing(mended) ? null : mended;

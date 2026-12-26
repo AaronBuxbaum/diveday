@@ -1,9 +1,11 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /** Return one rental set with one outcome. */
@@ -24,9 +26,6 @@ export function GearReturnPane({
   const [concernOpen, setConcernOpen] = useState(false);
   const noteRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
-  // Focus follows the act: into the note when the concern opens (its opener
-  // is gone), back to the opener when it is cancelled. Skipped on first render.
-  const opened = useRef(false);
   const t = useStaffTranslations();
   const labels =
     returning === "set"
@@ -44,15 +43,16 @@ export function GearReturnPane({
           noteLabel: t("gear.prep.backNoteLabel"),
           notePlaceholder: t("gear.prep.backNotePlaceholder"),
         };
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (concernOpen) {
-      opened.current = true;
-      noteRef.current?.focus();
-    } else if (opened.current) {
-      openerRef.current?.focus();
-    }
-  }, [concernOpen]);
+  // Focus follows the act: into the note when the concern opens (its opener
+  // is gone), back to the opener when it is cancelled.
+  const openConcern = () => {
+    flushSync(() => setConcernOpen(true));
+    noteRef.current?.focus();
+  };
+  const cancelConcern = () => {
+    flushSync(() => setConcernOpen(false));
+    openerRef.current?.focus();
+  };
 
   return (
     <form action={action} className="mt-2 flex flex-col gap-2">
@@ -82,14 +82,13 @@ export function GearReturnPane({
               {labels.fitAdjusted}
             </SubmitButton>
           ) : null}
-          <button
+          <TapButton
             ref={openerRef}
-            type="button"
-            onClick={() => setConcernOpen(true)}
+            onClick={openConcern}
             className={buttonClass({ variant: "ghost", size: "sm" })}
           >
             {labels.serviceConcern}
-          </button>
+          </TapButton>
         </div>
       )}
       {concernOpen ? (
@@ -132,13 +131,12 @@ export function GearReturnPane({
             >
               {labels.serviceConcern}
             </SubmitButton>
-            <button
-              type="button"
-              onClick={() => setConcernOpen(false)}
+            <TapButton
+              onClick={cancelConcern}
               className={buttonClass({ variant: "ghost", size: "sm" })}
             >
               {t("gear.prep.returnCancelConcern")}
-            </button>
+            </TapButton>
           </div>
         </div>
       ) : null}

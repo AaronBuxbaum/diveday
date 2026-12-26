@@ -177,7 +177,7 @@ export const packageGiftSchema = z.object({
   shopName: z.string().trim().min(1).max(120),
   packageName: z.string().trim().min(1).max(200),
   diveCount: z.number().int().min(1).max(10_000),
-  bookUrl: z.url().max(2_000).optional(),
+  bookUrl: z.url().max(2_000),
 });
 
 /**

@@ -2,6 +2,7 @@ import type { Dispatch, SubmitEvent } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -109,14 +110,13 @@ export function ImportReviewForm({
                 ? t("computerDives.retry")
                 : t("computerDives.commit")}
           </button>
-          <button
-            type="button"
+          <TapButton
             onClick={reset}
             disabled={pending}
             className={buttonClass({ variant: "secondary" })}
           >
             {review.result ? t("computerDives.importMore") : t("computerDives.cancel")}
-          </button>
+          </TapButton>
         </div>
         {review.result ? (
           <div role="status" className="space-y-2">

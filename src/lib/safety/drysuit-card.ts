@@ -1,6 +1,6 @@
 import type { SpecialtyCertification } from "@/db/schema";
+import { can, type Role } from "@/lib/accounts/authz";
 import { holdsSpecialtyCard } from "@/lib/boarding/readiness";
-import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * Whether a diver in a drysuit holds the card for one.
@@ -83,23 +83,14 @@ export function drysuitExperienceRecordable(
  * Who may record it, by live roles (domain review A4): the people who lead
  * dives and would have watched one. A captain, crew or desk role may not.
  */
-const DRYSUIT_EXPERIENCE_RECORDER_ROLES = [
-  "owner",
-  "manager",
-  "instructor",
-  "assistant_instructor",
-  "divemaster",
-] as const;
-
-export function canRecordDrysuitExperience(roles: readonly string[]): boolean {
-  return roles.some((role) => isOneOf(DRYSUIT_EXPERIENCE_RECORDER_ROLES, role));
+export function canRecordDrysuitExperience(roles: readonly Role[]): boolean {
+  return can(roles, "recordDrysuitExperience");
 }
 
 /** Clearing is the recorder's, or an owner's or manager's (security review X3). */
-export function canClearDrysuitExperience(roles: readonly string[], isRecorder: boolean): boolean {
+export function canClearDrysuitExperience(roles: readonly Role[], isRecorder: boolean): boolean {
   return (
-    (isRecorder && canRecordDrysuitExperience(roles)) ||
-    roles.some((role) => role === "owner" || role === "manager")
+    (isRecorder && canRecordDrysuitExperience(roles)) || can(roles, "clearAnyDrysuitExperience")
   );
 }
 

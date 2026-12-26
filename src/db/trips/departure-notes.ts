@@ -1,13 +1,11 @@
 import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
-import {
-  type IssuedCapability,
-  issueBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import type { IssuedCapability } from "@/db/bookings/booking-capabilities";
+import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { heldQueuedOfKind } from "@/db/messages/held-send-rows";
 import { notificationProviderForDb, sendNotificationBatch } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
@@ -31,7 +29,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -261,32 +258,30 @@ export async function sendDepartureNote(
   const origin = publicAppUrl();
   const emailProvider = notificationProviderForDb(providers.emailProvider);
   const senders = providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
-  const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, shop.id, providers.smsProvider);
 
   // **One insert for every seat's link, then the sends**. Minting a 20-seat
   // note's links one seat at a
   // time inside the send loop costs about sixty serial round trips before the last
   // diver heard. A failed mint costs the links, never the note: the message
-  // still goes, without the readiness link, as it does with no public origin.
+  // still goes, without the readiness link.
   let links = new Map<string, IssuedCapability>();
-  if (origin) {
-    try {
-      links = await issueBookingCapabilities(db, {
-        shopId: shop.id,
-        bookingIds: seats.map(({ booking }) => booking.id),
-        purpose: "readiness",
-        delivered: true,
-      });
-    } catch (error) {
-      log("departure_note.links_failed", "error", {
-        noteId: note.id,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
-      });
-    }
+  try {
+    links = await issueBookingCapabilities(db, {
+      shopId: shop.id,
+      bookingIds: seats.map(({ booking }) => booking.id),
+      purpose: "readiness",
+      delivered: true,
+    });
+  } catch (error) {
+    log("departure_note.links_failed", "error", {
+      noteId: note.id,
+      errorCode: error instanceof Error ? error.name : "unknown_error",
+    });
   }
   const readinessUrlFor = (bookingId: string) => {
     const capability = links.get(bookingId);
-    return origin && capability
+    return capability
       ? new URL(readinessLinkPath(capability.token), `${origin}/`).toString()
       : undefined;
   };
@@ -364,13 +359,16 @@ export async function sendDepartureNote(
   delivered += texted.filter(Boolean).length;
 
   await db.update(departureNotes).set({ delivered }).where(eq(departureNotes.id, note.id));
-  if (input.actorPersonId) {
-    await recordTripActivity(db, {
-      shopId: shop.id,
-      tripId: trip.id,
-      actorPersonId: input.actorPersonId,
-      entry: { code: "departure_note_sent" },
-    });
+  const { actorPersonId } = input;
+  if (actorPersonId) {
+    await db.transaction((tx) =>
+      recordTripActivity(tx, {
+        shopId: shop.id,
+        tripId: trip.id,
+        actorPersonId,
+        entry: { code: "departure_note_sent" },
+      }),
+    );
   }
   return { ok: true, noteId: note.id, recipients: seats.length, delivered };
 }

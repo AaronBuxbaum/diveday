@@ -4,8 +4,9 @@ import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { filterChipClass } from "@/components/ui/FilterChips";
 import { controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import type { ExecutedDive } from "@/db/schema";
-import type { ExecutedDiveLabels } from "./ExecutedDiveLog";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SPECIES_SHOWN_FIELD } from "./species-shown";
 
 type Species = { slug: string | null; name: string | null };
@@ -22,15 +23,14 @@ export function SpeciesPicker({
   options,
   guide,
   row,
-  labels,
 }: {
   /** Every species DiveDay carries, the site's own first. */
   options: ReadonlyArray<Option>;
   /** The site's guide species: the chips offered before anything is searched. */
   guide: ReadonlyArray<Option>;
   row: ExecutedDive | undefined;
-  labels: ExecutedDiveLabels;
 }) {
+  const t = useStaffTranslations();
   const [species, setSpecies] = useState<Species[]>(() => {
     const saved = row?.observedSpeciesEntries ?? [];
     return saved.length
@@ -84,15 +84,14 @@ export function SpeciesPicker({
     <div className="sm:col-span-2" data-species-picker="">
       <Field
         group
-        label={labels.observedSpecies}
-        description={labels.observedSpeciesHint}
-        hint={labels.optional}
+        label={t("manifest.executedDive.observedSpecies")}
+        description={t("manifest.executedDive.observedSpeciesHint")}
+        hint={t("manifest.executedDive.optional")}
       >
         <ul className="mb-3 flex flex-wrap gap-2 empty:hidden">
           {guide.map((entry) => (
             <li key={entry.slug}>
-              <button
-                type="button"
+              <TapButton
                 aria-pressed={picked(entry.slug)}
                 disabled={full && !picked(entry.slug)}
                 className={`${filterChipClass(picked(entry.slug))} gap-1.5 disabled:opacity-60`}
@@ -100,30 +99,29 @@ export function SpeciesPicker({
               >
                 {picked(entry.slug) ? <DiveDayIcon name="check" className="size-4" /> : null}
                 {entry.name}
-              </button>
+              </TapButton>
             </li>
           ))}
           {others.map((entry) => (
             <li key={entry.slug ?? entry.name}>
-              <button
-                type="button"
+              <TapButton
                 aria-pressed
                 className={`${filterChipClass(true)} gap-1.5`}
                 onClick={() => setSpecies(species.filter((item) => item !== entry))}
               >
                 <DiveDayIcon name="check" className="size-4" />
                 {nameOf(entry)}
-              </button>
+              </TapButton>
             </li>
           ))}
         </ul>
         <input
-          aria-label={labels.speciesPlaceholder}
+          aria-label={t("manifest.executedDive.speciesPlaceholder")}
           autoComplete="off"
           value={input}
           maxLength={80}
           disabled={full}
-          placeholder={labels.speciesPlaceholder}
+          placeholder={t("manifest.executedDive.speciesPlaceholder")}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
@@ -135,24 +133,22 @@ export function SpeciesPicker({
         <ul data-species-matches="" className="empty:hidden">
           {matches.map((entry) => (
             <li key={entry.slug}>
-              <button
-                type="button"
+              <TapButton
                 className="flex min-h-11 w-full items-center px-3 text-start text-sm hover:bg-surface-sunken"
                 onClick={() => add({ slug: entry.slug, name: null })}
               >
                 {entry.name}
-              </button>
+              </TapButton>
             </li>
           ))}
           {typedIsNew ? (
             <li>
-              <button
-                type="button"
+              <TapButton
                 className="flex min-h-11 w-full items-center px-3 text-start text-sm font-medium text-primary hover:bg-surface-sunken"
                 onClick={addTyped}
               >
-                {labels.speciesAddTyped.replace("{name}", typed)}
-              </button>
+                {t("manifest.executedDive.speciesAddTyped", { name: typed })}
+              </TapButton>
             </li>
           ) : null}
         </ul>

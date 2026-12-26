@@ -274,7 +274,7 @@ violation, while an incomplete erasure reports success.
 
 `src/db/records/erasure-coverage.test.ts` closes the class. Every table a foreign key connects to `people`,
 run to a fixed point — 92 of the schema's 116 — must be **either** written by `anonymizeDiver`
-**or** carry a written reason in that file's keep-list. Adding a table without deciding fails, and
+**or** carry a written reason in its facts (`erasure`, `src/db/schema/facts/`). Adding a table without deciding fails, and
 the failure names the table.
 
 Three limits it states rather than papers over, because each is a way a diver's details could still

@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import { bookings, tripsWithDeleted as tripRows } from "@/db/schema";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { createTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 import { editTrip } from "./trips-record";
@@ -15,26 +15,9 @@ import { editTrip } from "./trips-record";
  * never turns a saved departure into a failed save.
  */
 
-const hooks = vi.hoisted(() => ({ explode: false }));
-
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/safety/fly-safe-correction", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/safety/fly-safe-correction")>();
-  return {
-    ...actual,
-    correctFlySafeForTripChange: async (
-      ...args: Parameters<typeof actual.correctFlySafeForTripChange>
-    ) => {
-      if (hooks.explode) throw new Error("database went away");
-      return actual.correctFlySafeForTripChange(...args);
-    },
-  };
-});
-
 const ctx = fileScopedShopContext();
 
-async function toldOnReef(email: string) {
-  const { db, shop } = ctx;
+async function toldOnReef(email: string, { db, shop }: Pick<typeof ctx, "db" | "shop"> = ctx) {
   const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const reef = upcoming.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
   if (!reef) throw new Error("demo reef trip missing");
@@ -63,7 +46,6 @@ function markDecoPatch(trip: typeof tripRows.$inferSelect, on: boolean) {
 describe("editTrip and the fly-safe correction (#2927)", () => {
   it("attempts the correction for each seat told a figure when the save marks decompression", async () => {
     const { db, shop, trip, bookingId } = await toldOnReef("record-deco@example.com");
-    hooks.explode = false;
     const outcome = await editTrip(db, shop.id, trip.id, markDecoPatch(trip, true));
     if (!outcome.ok) throw new Error(`save refused: ${outcome.reason}`);
     expect(outcome.flySafe).toBeDefined();
@@ -117,16 +99,19 @@ describe("editTrip and the fly-safe correction (#2927)", () => {
 
   it("runs no pass when the departure is not marked", async () => {
     const { db, shop, trip } = await toldOnReef("record-nodeco@example.com");
-    hooks.explode = false;
     const outcome = await editTrip(db, shop.id, trip.id, markDecoPatch(trip, false));
     expect(outcome.ok && outcome.flySafe).toBeFalsy();
   });
 
   it("keeps the save when sending the corrections throws", async () => {
-    const { db, shop, trip } = await toldOnReef("record-throw@example.com");
-    hooks.explode = true;
+    const { db, shop, trip } = await toldOnReef(
+      "record-throw@example.com",
+      await seededShopContext(),
+    );
+    await db.execute(
+      sql`alter table bookings add constraint outage check (fly_safe_correction_attempts = 0) not valid`,
+    );
     const outcome = await editTrip(db, shop.id, trip.id, markDecoPatch(trip, true));
-    hooks.explode = false;
     expect(outcome).toMatchObject({ ok: true, flySafe: "failed" });
     const [saved] = await db.select().from(tripRows).where(eq(tripRows.id, trip.id));
     expect(saved?.exceedsNoDecoLimits).toBe(true);

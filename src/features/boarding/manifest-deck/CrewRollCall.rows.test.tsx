@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROLL_CALL_ROW_TONE } from "@/components/row-tones";
@@ -7,11 +8,12 @@ import {
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
-  OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { instance } from "@/test/narrow";
 import { DeckCrewRows } from "./CrewRollCall";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
@@ -130,7 +132,7 @@ describe("DeckCrewRows: the section's voice", () => {
   it("says nobody is assigned, with no list, on a trip with no crew", () => {
     const { section, row } = draw(
       crewView("departure", (e) => {
-        e.snapshot.manifests = e.snapshot.manifests.map((m) => ({ ...m, crew: [] }));
+        e.snapshot.manifests = mapNonEmpty(e.snapshot.manifests, (m) => ({ ...m, crew: [] }));
       }),
     );
     expect(section).toHaveTextContent("No crew are assigned to this trip");

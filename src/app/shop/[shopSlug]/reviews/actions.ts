@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { ruleCrewThanks } from "@/features/after-the-dive/crew-thanks";
 import { markRecapPulseAddressed } from "@/features/after-the-dive/recap";
 import { deleteReviewReply, writeReviewReply } from "@/features/after-the-dive/review-replies";
@@ -21,6 +20,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { isUuid } from "@/lib/platform/uuid";
 import { publicReviewsPath, publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
+import { privatePulseGate, replyToReviewsGate } from "./review-gates";
 
 /* -------------------------------------------------------------------------- *
  * The moderation queue's mutations, answered **in place**.
@@ -83,6 +83,7 @@ export type BulkPublishResult = { ok: true; published: number } | { ok: false } 
 /** One review's controls, behind one action. */
 export const reviewRowAction = defineAnswer({
   gate: "staff",
+  weighs: replyToReviewsGate,
   takes: "state",
   run: async (ctx, _input): Promise<ReviewActionResult> => {
     const session = ctx.session;
@@ -106,11 +107,7 @@ export const reviewRowAction = defineAnswer({
 
     if (form.intent === "crew-thanks") {
       // Pass the thanks a diver left a crew member on to them, or keep it back.
-      if (
-        !(await canPerson(ctx.db, session.user.shopId, session.user.personId, "replyToReviews"))
-      ) {
-        return { ok: false, reviewId, reason: "error" };
-      }
+      if (!(await ctx.allowed())) return { ok: false, reviewId, reason: "error" };
       if (!form.ruling) return { ok: false, reviewId, reason: "error" };
       const outcome = await ruleCrewThanks(ctx.db, {
         shopId: session.user.shopId,
@@ -203,16 +200,11 @@ export const publishReviewsAction = defineAnswer({
  * redirects, and deliberately.
  */
 export const markPulseAddressedAction = defineAction({
-  gate: "staff",
+  gate: privatePulseGate,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const reviews = shopPath(session.user.shopSlug, "reviews");
     const db = ctx.db;
-    if (
-      !(await canPerson(db, session.user.shopId, session.user.personId, "readPrivateRecapPulse"))
-    ) {
-      return land(reviews, "pulse-not-authorized");
-    }
     const parsed = parseForm(pulseForm, ctx.form);
     if (!parsed.ok) return land(reviews, "error");
     const { pulseId } = parsed.data;
@@ -234,19 +226,22 @@ const replyForm = z.object({
   body: z.string().default(""),
 });
 
+const REPLY_REFUSED = "not-authorized";
+
 /** What a reply form did. `null` is "nothing yet". */
 export type ReviewReplyResult =
   | { ok: true; reviewId: string; effect: "replied" | "edited" | "deleted" }
   | {
       ok: false;
       reviewId: string;
-      reason: "not-authorized" | "empty" | "too-long" | "not-answerable" | "error";
+      reason: typeof REPLY_REFUSED | "empty" | "too-long" | "not-answerable" | "error";
     }
   | null;
 
 /** **Write, change or delete the shop's public reply under a review**. */
 export const reviewReplyAction = defineAnswer({
   gate: "staff",
+  weighs: replyToReviewsGate,
   takes: "state",
   run: async (ctx, _input): Promise<ReviewReplyResult> => {
     const session = ctx.session;
@@ -256,9 +251,7 @@ export const reviewReplyAction = defineAnswer({
     if (!isUuid(reviewId)) return { ok: false, reviewId, reason: "error" };
     const db = ctx.db;
     const { shopId, personId } = session.user;
-    if (!(await canPerson(db, shopId, personId, "replyToReviews"))) {
-      return { ok: false, reviewId, reason: "not-authorized" };
-    }
+    if (!(await ctx.allowed())) return { ok: false, reviewId, reason: REPLY_REFUSED };
 
     if (intent === "delete") {
       const deleted = await deleteReviewReply(db, { shopId, reviewId, personId });

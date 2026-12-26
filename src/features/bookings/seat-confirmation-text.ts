@@ -4,7 +4,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor, textsWithheld } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -17,7 +17,6 @@ import {
   recipientLocale,
   seatConfirmationText,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 
@@ -48,7 +47,6 @@ export async function textStaffSeatingConfirmation(
         startsAt: trips.startsAt,
         isRehearsal: trips.isRehearsal,
         shopName: shops.name,
-        isDemo: shops.isDemo,
         timezone: shops.timezone,
         defaultLocale: shops.defaultLocale,
         contactTypedByLeadAt: bookings.contactTypedByLeadAt,
@@ -70,11 +68,14 @@ export async function textStaffSeatingConfirmation(
   const [observed] = await read(db);
   if (!observed || !smsRecipient(observed.person.phone)) return { status: "no_number" };
   // Rehearsals (ADR 20261012-rehearsal-departures) and demo shops send nothing; a lead-typed minor's number cannot prove a guardian.
-  if (observed.isRehearsal || observed.isDemo || seatAddressIsLeadTyped(observed)) {
+  if (
+    observed.isRehearsal ||
+    seatAddressIsLeadTyped(observed) ||
+    (await textsWithheld(db, shopId))
+  ) {
     return { status: "held" };
   }
   const origin = publicAppUrl();
-  if (!origin) return { status: "not_sent" };
 
   const outcome = await withErasureCoordinatedBookingSend(
     db,
@@ -136,7 +137,7 @@ export async function textStaffSeatingConfirmation(
 async function textProviders(db: DbExecutor, shopId: string): Promise<CourtesyProviders> {
   const senders = await whatsAppProvidersForShops(db, [shopId]);
   return {
-    sms: stopListedSmsProvider(db, smsProviderFromEnvironment()),
+    sms: textsFor(db, shopId),
     whatsapp: senders.get(shopId) ?? null,
   };
 }

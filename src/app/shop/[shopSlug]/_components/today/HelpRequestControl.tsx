@@ -8,6 +8,8 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFocusWhen } from "@/components/use-focus-when";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -136,16 +138,15 @@ export function HelpRequestControl({
   const { success, error } = outcomeKeys(ownResult);
 
   const openButton = (
-    <button
+    <TapButton
       ref={trigger}
-      type="button"
       aria-expanded={open}
       aria-controls={open ? editorId : undefined}
       onClick={() => setOpen(!open)}
       className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
     >
       {open ? t("today.helpRequest.cancel") : label}
-    </button>
+    </TapButton>
   );
   const actions =
     status === "acknowledged" && assigned ? (
@@ -224,6 +225,7 @@ function HelperEditor({
   const { run } = useHelpRequest();
   const t = useStaffTranslations();
   const picker = useRef<HTMLSelectElement>(null);
+  const crewId = useId();
   useFocusWhen(picker, true);
   // The picker starts on the saved helper only while they are still on the crew list.
   const preselected = crew.some((member) => member.personId === savedHelperId)
@@ -246,9 +248,10 @@ function HelperEditor({
       <input type="hidden" name="expectedRevision" value={request.revision} />
       <input type="hidden" name="expectedStatus" value={request.status} />
       <input type="hidden" name="intent" value="assign" />
-      <label className="block text-sm font-medium sm:max-w-sm">
+      <label htmlFor={crewId} className="block text-sm font-medium sm:max-w-sm">
         <span className="mb-1 block">{t("today.helpRequest.crewSelector")}</span>
-        <select
+        <Select
+          id={crewId}
           ref={picker}
           name="helperPersonId"
           required
@@ -263,7 +266,7 @@ function HelperEditor({
               {member.fullName}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <p className="text-sm text-muted">{t("today.helpRequest.speakFirst")}</p>
       {meetingLine ? <p className="text-sm text-muted">{meetingLine}</p> : null}

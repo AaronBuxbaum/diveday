@@ -546,6 +546,7 @@ export const buddyTeamEventAction = pgEnum("buddy_team_event_action", [
   "member_added",
   "member_removed",
 ]);
+export type BuddyTeamEventAction = (typeof buddyTeamEventAction.enumValues)[number];
 
 /**
  * The append-only trail behind buddy teams (ADR 20260804-buddy-teams): membership rows are deleted

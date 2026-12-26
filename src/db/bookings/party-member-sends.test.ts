@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookingCapabilities, bookings, peopleWithRemoved } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { issueAndDeliverWaiver, resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
+import { issueAndDeliverWaiver } from "@/db/waivers/waiver-issue";
+import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-join-send";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { fakeEmail, fakeSms } from "@/test/fakes";
+import { fakeEmail, fakeSms, openDoor } from "@/test/fakes";
 import { issueBookingCapability } from "./booking-capabilities";
 import { createBookingParty } from "./bookings";
 
@@ -151,7 +152,7 @@ describe("an adult party member gets the links any booker gets", () => {
 
     const result = await issueAndDeliverWaiver(db, shop.id, member.bookingId, {
       channel: "sms",
-      textProviders: { whatsapp: null, sms },
+      textProviders: { whatsapp: null, sms: openDoor(sms) },
     });
 
     expect(result).toMatchObject({ ok: true, delivery: "sent" });

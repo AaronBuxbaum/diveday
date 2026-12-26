@@ -8,16 +8,11 @@
  * `e2e/visual-harness.ts`, the procedure is the e2e-and-visual skill.
  */
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openNamedScheduleTrip, openTripFromBoard } from "./helpers";
-import {
-  capture,
-  installVisualBuildGuard,
-  publicReefCard,
-  REEF_TRIP,
-  SPANISH,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openNamedScheduleTrip } from "./helpers";
+import { openTripFromBoard } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, SPANISH } from "./visual-harness";
+import { publicReefCard, REEF_TRIP } from "./visual-scenes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

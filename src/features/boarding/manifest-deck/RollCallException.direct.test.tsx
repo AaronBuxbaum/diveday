@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { controls } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import { instance } from "@/test/narrow";
 import { RollCallException } from "./RollCallException";
 
@@ -271,4 +271,20 @@ describe("the sentence about a missing person", () => {
     expect(sighting()).toBeInTheDocument();
     expect(noteBox()).toBeNull();
   });
+});
+
+it.each([
+  [
+    "nothing recorded",
+    none,
+    ["bg-surface", "border-border-strong"],
+    ["bg-surface-sunken", "text-danger"],
+  ],
+  ["not boarded at the dock", ashore, ["bg-surface-sunken"], ["bg-surface", "text-danger"]],
+  ["not back aboard", missing, ["bg-danger-tint", "text-danger"], ["border-border-strong"]],
+] as const)("inks its button for %s", (_case, rowState, ink, never) => {
+  exception({ rowState });
+  const worn = markButton()?.className.split(" ") ?? [];
+  expect(worn).toEqual(expect.arrayContaining([...ink]));
+  expect(worn.filter((token) => never.some((other) => other === token))).toEqual([]);
 });

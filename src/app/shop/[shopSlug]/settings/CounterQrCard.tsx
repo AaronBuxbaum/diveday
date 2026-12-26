@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { RawImage } from "@/components/ui/RawImage";
 import { useQrDataUrl } from "@/components/use-qr-data-url";
 
 import { SettingsRow } from "./_components/SettingsRows";
@@ -62,10 +63,7 @@ export function CounterQrCard({
       {/* Reserved at its final size whether or not the encoder has landed, so
           the row does not jump under a reader mid-print. */}
       <div className="mt-4 size-[240px] rounded-lg bg-surface-sunken p-2">
-        {qr ? (
-          // biome-ignore lint/performance/noImgElement: a data: URL the client just produced.
-          <img src={qr} alt={title} className="size-full" />
-        ) : null}
+        {qr ? <RawImage src={qr} alt={title} className="size-full" /> : null}
       </div>
       <Link
         href={printHref}

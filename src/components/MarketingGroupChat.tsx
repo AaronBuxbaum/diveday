@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
+import type { DiverMessages } from "@/i18n/messages";
 
 type Crew = "sal" | "keiko" | "marcus";
 type Member = Crew | "you";
@@ -183,47 +185,25 @@ function drawnOffset(row: HTMLElement) {
 /** A row's slide to its new place: the length of a line unfolding, on the house curve. */
 const SLIDE = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
 
-export type GroupChatLabels = {
-  // copy-type-ok: there when the rule was set
-  group: string;
-  // copy-type-ok: there when the rule was set
-  members: string;
-  // copy-type-ok: there when the rule was set
-  stamp: string;
+type ChatMessages = DiverMessages["marketing"]["home"]["chat"];
+
+export type GroupChatLabels = Pick<
+  ChatMessages,
+  "group" | "members" | "stamp" | "composer" | "replay" | "note"
+> & {
   names: Record<Crew, string>;
   typing: Record<Crew, string>;
   /** Each crew member's face, drawn by the caller at the avatar's size. */
   avatars: Record<Crew, ReactNode>;
   lines: readonly string[];
-  card: {
-    // copy-type-ok: there when the rule was set
-    title: string;
-    // copy-type-ok: there when the rule was set
-    readyBefore: string;
-    // copy-type-ok: there when the rule was set
-    readyAfter: string;
-    // copy-type-ok: there when the rule was set
-    needsYou: string;
-    // copy-type-ok: there when the rule was set
-    diver: string;
-    /** The diver's profile picture. */
-    avatar: ReactNode;
-    // copy-type-ok: there when the rule was set
-    unsigned: string;
-    // copy-type-ok: there when the rule was set
-    nudge: string;
-    // copy-type-ok: there when the rule was set
-    sent: string;
-    // copy-type-ok: there when the rule was set
-    signed: string;
+  card: Omit<ChatMessages["card"], "ready"> & {
+    readyBefore: ChatMessages["card"]["ready"];
+    readyAfter: ChatMessages["card"]["ready"];
   };
-  // copy-type-ok: there when the rule was set
-  composer: string;
-  // copy-type-ok: there when the rule was set
-  replay: string;
-  // copy-type-ok: there when the rule was set
-  note: string;
 };
+
+/** The one diver left on the card, and their profile picture. */
+type CardDiver = { name: string; avatar: ReactNode };
 
 function Avatar({ children }: { children: ReactNode }) {
   return (
@@ -239,11 +219,13 @@ function Avatar({ children }: { children: ReactNode }) {
 /** The shop's own list, sent into the chat: one departure, its count, and the one diver left. */
 function ListCard({
   labels,
+  diver,
   state,
   waiting,
   onNudge,
 }: {
   labels: GroupChatLabels["card"];
+  diver: CardDiver;
   state: CardState;
   waiting: boolean;
   onNudge: () => void;
@@ -264,10 +246,10 @@ function ListCard({
       </p>
       <p className="mt-3 text-xs font-semibold text-muted">{labels.needsYou}</p>
       <div className="mt-1 flex min-h-11 items-center gap-2 border-t border-border pt-2">
-        <Avatar>{labels.avatar}</Avatar>
+        <Avatar>{diver.avatar}</Avatar>
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-semibold ${signed ? "text-muted line-through" : ""}`}>
-            {labels.diver}
+            {diver.name}
           </p>
           <p className="flex items-center gap-1 text-xs text-muted">
             {signed ? <StatusMark variant="success" size="sm" /> : null}
@@ -275,8 +257,7 @@ function ListCard({
           </p>
         </div>
         {state === "open" ? (
-          <button
-            type="button"
+          <TapButton
             data-try-tap
             onClick={onNudge}
             className={`${buttonClass({ variant: "secondary", size: "sm" })} shrink-0 ${
@@ -284,7 +265,7 @@ function ListCard({
             }`}
           >
             {labels.nudge}
-          </button>
+          </TapButton>
         ) : state === "sent" ? (
           <span className="marketing-chat-in shrink-0 text-xs font-semibold text-primary">
             {labels.sent}
@@ -295,18 +276,99 @@ function ListCard({
   );
 }
 
-/**
- * The homepage hero's group chat: a dive shop's crew the night before a boat,
- * asking each other who signed, until the owner sends the list and nudges the
- * one diver left.
- *
- * The server sends the finished chat, so a reader without script, a reader who
- * asked for reduced motion and the camera all see the end: the list at nine of
- * nine. A reader with motion sees it rewound before first paint and played
- * once it is on screen, each line on its own beat (`SCRIPT`).
- */
-// length-ok: over the limit when the rule was set
-export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
+type ChatLine = { line: number; from: Member; text: string | null };
+
+function ChatHeader({ labels }: { labels: GroupChatLabels }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+      <DiveDayIcon name="chevron-left" className="size-5 shrink-0 text-primary" />
+      <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+        {(["sal", "keiko", "marcus"] as const).map((member) => (
+          <span key={member} className="rounded-full ring-2 ring-surface">
+            <Avatar>{labels.avatars[member]}</Avatar>
+          </span>
+        ))}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">{labels.group}</p>
+        <p className="truncate text-xs text-muted">{labels.members}</p>
+      </div>
+    </div>
+  );
+}
+
+function ChatRow({
+  row,
+  opensRun,
+  labels,
+  diver,
+  card,
+  waiting,
+  onNudge,
+}: {
+  row: ChatLine;
+  opensRun: boolean;
+  labels: GroupChatLabels;
+  diver: CardDiver;
+  card: CardState;
+  waiting: boolean;
+  onNudge: () => void;
+}) {
+  const spacing = opensRun ? "mt-3" : "mt-1";
+  if (row.from === "you") {
+    return (
+      <li
+        data-chat-row={row.line}
+        className={`marketing-chat-in flex flex-col items-end ${spacing}`}
+      >
+        <p className="max-w-[85%] rounded-2xl rounded-ee-md bg-primary px-3 py-2 text-sm text-primary-foreground">
+          {row.text}
+        </p>
+        {row.line === CARD_LINE ? (
+          <ListCard
+            labels={labels.card}
+            diver={diver}
+            state={card}
+            waiting={waiting}
+            onNudge={onNudge}
+          />
+        ) : null}
+      </li>
+    );
+  }
+  // A line's dots and the line share one row, so the line lands where its dots were.
+  return (
+    <li data-chat-row={row.line} className={`marketing-chat-in flex items-end gap-2 ${spacing}`}>
+      {opensRun ? <Avatar>{labels.avatars[row.from]}</Avatar> : <span className="w-7 shrink-0" />}
+      <div className="flex min-w-0 max-w-[80%] flex-col items-start">
+        {opensRun ? (
+          <p className="mb-0.5 ps-3 text-xs text-muted">{labels.names[row.from]}</p>
+        ) : null}
+        {row.text === null ? (
+          <p
+            key="dots"
+            className="flex h-9 items-center gap-1 rounded-2xl rounded-es-md bg-surface-sunken px-3"
+          >
+            <span className="sr-only">{labels.typing[row.from]}</span>
+            {[0, 1, 2].map((dot) => (
+              <span
+                key={dot}
+                aria-hidden="true"
+                className="marketing-chat-dot size-1.5 rounded-full bg-muted"
+              />
+            ))}
+          </p>
+        ) : (
+          <p key="text" className="rounded-2xl rounded-es-md bg-surface-sunken px-3 py-2 text-sm">
+            <span className="marketing-chat-reveal">{row.text}</span>
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function useChatPlayback() {
   const last = CHAT_FRAMES.length - 1;
   // `null` is the finished chat, which is what the server sends.
   const [at, setAt] = useState<number | null>(null);
@@ -321,9 +383,6 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
     ms: 0,
   };
   const listRef = useRef<HTMLOListElement>(null);
-  /** Where each row was laid out at the last moment, from the top of the box. */
-  const placed = useRef(new Map<string, number>());
-  const placedAt = useRef<number | null>(null);
 
   // Rewind before paint, unless motion is unwelcome.
   useLayoutEffect(() => {
@@ -347,6 +406,15 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
     const timer = window.setTimeout(() => setAt(frame + 1), current.ms);
     return () => window.clearTimeout(timer);
   }, [ready, onScreen, frame, last, current.ms]);
+
+  useRowSlide(listRef, frame);
+  return { rootRef, listRef, frame, current, ended: ready && frame === last, setAt };
+}
+
+function useRowSlide(listRef: { readonly current: HTMLOListElement | null }, frame: number) {
+  /** Where each row was laid out at the last moment, from the top of the box. */
+  const placed = useRef(new Map<string, number>());
+  const placedAt = useRef<number | null>(null);
 
   // Moving on a moment, every row that changed place slides there from where it was drawn: a
   // landing line pushes the chat up rather than jumping it, and lines overtaking dots swap smoothly.
@@ -374,9 +442,29 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
       slide.id = "chat-slide";
     }
     placed.current = next;
-  }, [frame]);
+  }, [listRef, frame]);
+}
 
-  const rows: { line: number; from: Member; text: string | null }[] = [
+/**
+ * The homepage hero's group chat: a dive shop's crew the night before a boat,
+ * asking each other who signed, until the owner sends the list and nudges the
+ * one diver left.
+ *
+ * The server sends the finished chat, so a reader without script, a reader who
+ * asked for reduced motion and the camera all see the end: the list at nine of
+ * nine. A reader with motion sees it rewound before first paint and played
+ * once it is on screen, each line on its own beat (`SCRIPT`).
+ */
+export function MarketingGroupChat({
+  labels,
+  diver,
+}: {
+  labels: GroupChatLabels;
+  diver: CardDiver;
+}) {
+  const { rootRef, listRef, frame, current, ended, setAt } = useChatPlayback();
+
+  const rows: ChatLine[] = [
     ...labels.lines
       .slice(0, current.shown)
       .map((text, line) => ({ line, from: SCRIPT[line]?.from ?? "you", text })),
@@ -388,96 +476,29 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
       ref={rootRef}
       data-chat-frame={frame}
       data-chat-ms={current.ms}
-      data-chat-end={frame === last ? "" : undefined}
+      data-chat-end={frame === CHAT_FRAMES.length - 1 ? "" : undefined}
     >
       <div className="marketing-roll-call-frame mx-auto w-full max-w-[22.5rem] rounded-[2.5rem] border-[9px] border-device-frame bg-device-frame p-1.5">
         <div className="mx-auto mb-1.5 h-1.5 w-20 rounded-full bg-muted/50" />
         <div className="overflow-hidden rounded-[calc(2.5rem-9px-var(--spacing)*1.5)] bg-surface text-start">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-            <DiveDayIcon name="chevron-left" className="size-5 shrink-0 text-primary" />
-            <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-              {(["sal", "keiko", "marcus"] as const).map((member) => (
-                <span key={member} className="rounded-full ring-2 ring-surface">
-                  <Avatar>{labels.avatars[member]}</Avatar>
-                </span>
-              ))}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{labels.group}</p>
-              <p className="truncate text-xs text-muted">{labels.members}</p>
-            </div>
-          </div>
+          <ChatHeader labels={labels} />
 
           {/* Reversed, so the newest line is what the box rests on with or without script. */}
           <div className="marketing-chat-scroll flex h-[27rem] flex-col-reverse overflow-y-auto px-3 py-3">
             <ol ref={listRef} className="flex flex-col">
               <li className="pb-2 text-center text-xs text-muted">{labels.stamp}</li>
-              {rows.map((row, index) => {
-                const opensRun = rows[index - 1]?.from !== row.from;
-                const spacing = opensRun ? "mt-3" : "mt-1";
-                if (row.from === "you") {
-                  return (
-                    <li
-                      key={`line-${row.line}`}
-                      data-chat-row={row.line}
-                      className={`marketing-chat-in flex flex-col items-end ${spacing}`}
-                    >
-                      <p className="max-w-[85%] rounded-2xl rounded-ee-md bg-primary px-3 py-2 text-sm text-primary-foreground">
-                        {row.text}
-                      </p>
-                      {row.line === CARD_LINE ? (
-                        <ListCard
-                          labels={labels.card}
-                          state={current.card}
-                          waiting={frame === NUDGE_FRAME}
-                          onNudge={() => setAt(NUDGE_FRAME + 1)}
-                        />
-                      ) : null}
-                    </li>
-                  );
-                }
-                // A line's dots and the line share one row, so the line lands where its dots were.
-                return (
-                  <li
-                    key={`line-${row.line}`}
-                    data-chat-row={row.line}
-                    className={`marketing-chat-in flex items-end gap-2 ${spacing}`}
-                  >
-                    {opensRun ? (
-                      <Avatar>{labels.avatars[row.from]}</Avatar>
-                    ) : (
-                      <span className="w-7 shrink-0" />
-                    )}
-                    <div className="flex min-w-0 max-w-[80%] flex-col items-start">
-                      {opensRun ? (
-                        <p className="mb-0.5 ps-3 text-xs text-muted">{labels.names[row.from]}</p>
-                      ) : null}
-                      {row.text === null ? (
-                        <p
-                          key="dots"
-                          className="flex h-9 items-center gap-1 rounded-2xl rounded-es-md bg-surface-sunken px-3"
-                        >
-                          <span className="sr-only">{labels.typing[row.from]}</span>
-                          {[0, 1, 2].map((dot) => (
-                            <span
-                              key={dot}
-                              aria-hidden="true"
-                              className="marketing-chat-dot size-1.5 rounded-full bg-muted"
-                            />
-                          ))}
-                        </p>
-                      ) : (
-                        <p
-                          key="text"
-                          className="rounded-2xl rounded-es-md bg-surface-sunken px-3 py-2 text-sm"
-                        >
-                          <span className="marketing-chat-reveal">{row.text}</span>
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+              {rows.map((row, index) => (
+                <ChatRow
+                  key={`line-${row.line}`}
+                  row={row}
+                  opensRun={rows[index - 1]?.from !== row.from}
+                  labels={labels}
+                  diver={diver}
+                  card={current.card}
+                  waiting={frame === NUDGE_FRAME}
+                  onNudge={() => setAt(NUDGE_FRAME + 1)}
+                />
+              ))}
             </ol>
           </div>
 
@@ -495,16 +516,13 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
       <div className="mx-auto mt-4 max-w-[22.5rem] text-center">
         <p className="text-sm text-muted">{labels.note}</p>
         {/* Kept in the layout from the start, so the page does not move when the chat ends. */}
-        <button
-          type="button"
+        <TapButton
           data-try-tap
           onClick={() => setAt(0)}
-          className={`${buttonClass({ variant: "link", size: "sm" })} ${
-            ready && frame === last ? "" : "invisible"
-          }`}
+          className={`${buttonClass({ variant: "link", size: "sm" })} ${ended ? "" : "invisible"}`}
         >
           {labels.replay}
-        </button>
+        </TapButton>
       </div>
     </div>
   );

@@ -123,6 +123,19 @@ describe("OfflineChecklist", () => {
     expect(queryByRole("button")).toBeNull();
   });
 
+  it("says nothing more of a snag nobody has looked at again", () => {
+    const saved = view();
+    saved.envelope.snapshot.snags = {
+      heading: "Open on this boat",
+      items: [{ line: "Radio crackles", notedBy: "Noted by Sal Moretti" }],
+    };
+    const { getByRole } = render(<OfflineSnags view={saved} />);
+    expect([...getByRole("listitem").children].map((line) => line.textContent)).toEqual([
+      "Radio crackles",
+      "Noted by Sal Moretti",
+    ]);
+  });
+
   it("draws nothing when the copy carries no snags", () => {
     const { container } = render(<OfflineSnags view={view()} />);
     expect(container.innerHTML).toBe("");

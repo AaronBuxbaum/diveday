@@ -1,10 +1,8 @@
 import { and, eq, gt, isNull, notInArray, or } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingAddress } from "@/db/bookings/booking-address";
-import {
-  issueBookingCapability,
-  staleReadinessBookingForResend,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { staleReadinessBookingForResend } from "@/db/bookings/booking-capability-stale";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import {
@@ -144,7 +142,6 @@ export async function planReadinessLinkRescue(
   }
 
   const origin = publicAppUrl();
-  if (!origin) return { ok: false, reason: "failed" };
 
   return {
     ok: true,
@@ -192,24 +189,26 @@ export async function sendPlannedReadinessLink(
         now,
         delivered: true,
       });
-      if (!issued) return null;
-      return sendAndRecordNotification(
-        tx,
-        {
-          kind: "readiness_link",
-          bookingId: plan.bookingId,
-          shopId: plan.shopId,
-          to: plan.email,
-          locale: plan.locale,
-          diverName: plan.diverName,
-          shopName: plan.shopName,
-          tripTitle: plan.tripTitle,
-          ...(plan.courseSession ? { courseSession: true } : {}),
-          readinessUrl: new URL(readinessLinkPath(issued.token), `${plan.origin}/`).toString(),
-          expiresAt: issued.expiresAt,
-          timezone: plan.timezone,
-        },
-        { signal: notificationProviderSignal() },
+      return (
+        issued &&
+        sendAndRecordNotification(
+          tx,
+          {
+            kind: "readiness_link",
+            bookingId: plan.bookingId,
+            shopId: plan.shopId,
+            to: plan.email,
+            locale: plan.locale,
+            diverName: plan.diverName,
+            shopName: plan.shopName,
+            tripTitle: plan.tripTitle,
+            ...(plan.courseSession ? { courseSession: true } : {}),
+            readinessUrl: new URL(readinessLinkPath(issued.token), `${plan.origin}/`).toString(),
+            expiresAt: issued.expiresAt,
+            timezone: plan.timezone,
+          },
+          { signal: notificationProviderSignal() },
+        )
       );
     },
   );

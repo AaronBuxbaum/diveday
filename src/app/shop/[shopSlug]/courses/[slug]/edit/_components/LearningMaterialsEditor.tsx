@@ -7,6 +7,7 @@ import {
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDraftRows } from "@/components/use-draft-rows";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
@@ -72,13 +73,12 @@ export function LearningMaterialsEditor({
         <RepeatingItemCard
           key={row.key}
           remove={
-            <button
-              type="button"
+            <TapButton
               onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               className={repeatingItemRemoveClass}
             >
               {t("courses.materials.remove", { number: index + 1 })}
-            </button>
+            </TapButton>
           }
         >
           <FieldGrid columns={1}>
@@ -126,8 +126,7 @@ export function LearningMaterialsEditor({
         </p>
       ) : (
         <div>
-          <button
-            type="button"
+          <TapButton
             onClick={() => {
               setRows((current) => [...current, { name: "", url: "", note: "", key: nextKey }]);
               setNextKey((key) => key + 1);
@@ -135,7 +134,7 @@ export function LearningMaterialsEditor({
             className={repeatingItemAddClass}
           >
             {t("courses.materials.add")}
-          </button>
+          </TapButton>
         </div>
       )}
       <input

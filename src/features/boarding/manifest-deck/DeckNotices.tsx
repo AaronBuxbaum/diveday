@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
 import { buttonClass } from "@/components/ui/button";
-import { offlineStoragePersistence } from "@/features/boarding/offline";
+import { TapButton } from "@/components/ui/TapButton";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 import { isHeldSeat } from "@/lib/bookings/held-seat";
@@ -18,6 +18,7 @@ import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompre
 import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import type { OfflineTripControls } from "./controls";
 import { StatusMessage } from "./StatusMessage";
+import { storageRefusal } from "./storage-refusal";
 import type { OfflineTripView } from "./trip-view";
 
 export function OfflineDeckSafety({
@@ -84,16 +85,14 @@ export function OfflineDeckSafety({
       {missingGap ? (
         <p className="mt-3 text-base font-bold text-danger">
           {checkpointGapLine(t, missingGap)}{" "}
-          <button
-            type="button"
-            // mutation-ok: flush only trims the link's padding inside the sentence
+          <TapButton
             className={buttonClass({ variant: "link", size: "sm", flush: true })}
             onClick={() => controls.setCheckpoint(missingGap.checkpoint)}
           >
             {t("manifest.checkpointGap.back", {
               dive: rollCallCheckpointOrdinal(missingGap.checkpoint),
             })}
-          </button>
+          </TapButton>
         </p>
       ) : null}
     </>
@@ -178,17 +177,14 @@ export function OfflineDeckDelivery({
           ? t("shared.offlineManifest.single.expiredBanner")
           : t("manifest.deck.copyCaveat")}
       </p>
-      {
-        // mutation-ok: an empty paragraph draws nothing a reader sees
-        pending ? (
-          <p>
-            {pending}{" "}
-            <span className="text-sm text-muted [@media(max-height:640px)]:in-data-[deck-screen=receipt]:hidden">
-              {t("manifest.deck.otherPhonesLater")}
-            </span>
-          </p>
-        ) : null
-      }
+      {pending ? (
+        <p>
+          {pending}{" "}
+          <span className="text-sm text-muted [@media(max-height:640px)]:in-data-[deck-screen=receipt]:hidden">
+            {t("manifest.deck.otherPhonesLater")}
+          </span>
+        </p>
+      ) : null}
       {controls.servedWithoutAnswer && controls.liveOffer ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">{t("shared.offlineManifest.single.liveAnswering")}</p>
@@ -213,13 +209,8 @@ export function OfflineDeckDelivery({
 
 /** Said only when the device refused to keep the saved boats; unreadable storage says nothing. */
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
-  const [refused, setRefused] = useState(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    void offlineStoragePersistence()
-      .then((answer) => setRefused(answer === "refused"))
-      .catch(() => {});
-  }, []);
+  const [refusal] = useState(storageRefusal);
+  const refused = useSyncExternalStore(refusal.subscribe, refusal.refused, refusal.refused);
   return refused ? (
     <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>
   ) : null;

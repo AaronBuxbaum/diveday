@@ -33,7 +33,7 @@ export function BookingsGroup({ view, canPayments }: { view: SettingsView; canPa
             counter sign-up is switched off on Features. */}
         {shop.selfRegistrationEnabled ? (
           <CounterQrCard
-            url={`${publicAppUrl() ?? ""}${publicShopRegisterPath(shopSlug)}`}
+            url={`${publicAppUrl()}${publicShopRegisterPath(shopSlug)}`}
             title={t("settings.main.counterQr.heading")}
             description={t("settings.main.counterQr.description")}
             printHref={shopPath(shopSlug, "print", "counter-card")}

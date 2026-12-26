@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
+import { type PaymentEntrySeed, paymentEntries, setSeatSource } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   checkoutBookingsOfEitherPurpose,
@@ -15,6 +16,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { anOrder } from "@/test/diver-money";
 import { insertBooking, insertPerson, insertTrip, insertWaiverRecord } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
@@ -96,10 +98,7 @@ async function pay(
   bookingId: string,
   status: PaymentStatus,
   amountCents: number,
-  source: Pick<
-    PaymentEntrySeed,
-    "provider" | "providerRef" | "receiptSource" | "manualHeldCents"
-  > = {},
+  source: Pick<PaymentEntrySeed, "provider" | "providerRef" | "receiptSource"> = {},
 ): Promise<void> {
   await db.insert(bookingPaymentEvents).values(
     paymentEntries({
@@ -111,6 +110,17 @@ async function pay(
       ...source,
     }),
   );
+}
+
+async function payRestInCash(db: AppDb, shopId: string, bookingId: string, cents: number) {
+  await setSeatSource(db, {
+    shopId,
+    bookingId,
+    status: "paid",
+    currency: "usd",
+    source: { from: "hand", holds: cents },
+    method: "cash",
+  });
 }
 
 /**
@@ -310,7 +320,7 @@ describe("getMonthlyReport", () => {
       gearCents: 1_000,
       settledTotalCents: 6_300,
     });
-    await pay(db, shop.id, a1, "paid", 6_300 + 12_000, { manualHeldCents: 12_000 });
+    await payRestInCash(db, shop.id, a1, 12_000);
     await pay(db, shop.id, a2, "paid", 5_000);
     await pay(db, shop.id, bBookings[0], "paid", 20_000);
     await pay(db, shop.id, c0, "paid", 99_999);
@@ -381,7 +391,7 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 7_700,
       taxCents: 700,
     });
-    await pay(db, shop.id, booking, "paid", 7_700 + 12_000, { manualHeldCents: 12_000 });
+    await payRestInCash(db, shop.id, booking, 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
@@ -402,7 +412,7 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 4_400,
       taxCents: 400,
     });
-    await pay(db, shop.id, booking, "paid", 4_400 + 12_000, { manualHeldCents: 12_000 });
+    await payRestInCash(db, shop.id, booking, 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
@@ -416,7 +426,7 @@ describe("getMonthlyReport", () => {
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     const booking = await makeBooking(db, shop.id, trip, diver);
     await makeDepositCheckout(db, shop.id, trip, booking, 6_000, { passThroughCents: 500 });
-    await pay(db, shop.id, booking, "paid", 6_500 + 12_000, { manualHeldCents: 12_000 });
+    await payRestInCash(db, shop.id, booking, 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
     expect(report).toMatchObject({ revenueCents: 12_000 + 6_000, passThroughCents: 500 });
@@ -537,6 +547,48 @@ describe("getMonthlyReport", () => {
     expect(report.revenueCents - before.revenueCents).toBe(4_500);
     expect(report.taxCents).toBe(before.taxCents);
   });
+
+  it.each([
+    ["paid", 9_500, 9_500],
+    ["partly_refunded", 6_000, 6_000],
+    ["refunded", 0, 0],
+    ["void", 9_500, 0],
+    ["open", 9_500, 0],
+    ["uncollectible", 9_500, 0],
+  ] as const)(
+    "counts a %s order holding %s as %s, on a seat or off one",
+    async (status, held, counted) => {
+      const { db, shop } = ctx;
+      const diver = await makePerson(db, shop.id, "Order Otto");
+      const paidAt = new Date("2026-06-12T15:00:00Z");
+      const trip = await insertTrip(db, shop.id, { title: "Order boat", startsAt: paidAt });
+      const seat = await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: diver },
+        { status: "booked" },
+      );
+      const before = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
+      const orderFor = (bookingId: string | null) => {
+        const id = randomUUID();
+        return anOrder({
+          id,
+          shopId: shop.id,
+          personId: diver,
+          createdByPersonId: diver,
+          bookingId,
+          status,
+          amountPaidCents: held,
+          paidAt,
+          stripeInvoiceId: `in_${id}`,
+          stripePaymentIntentId: `pi_${id}`,
+        });
+      };
+      await db.insert(orders).values([orderFor(seat.id), orderFor(null)]);
+
+      const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
+      expect(report.revenueCents - before.revenueCents).toBe(2 * counted);
+    },
+  );
 
   it("is scoped to the shop and reports zeroes for a month with no trips", async () => {
     const { db, shop } = ctx;

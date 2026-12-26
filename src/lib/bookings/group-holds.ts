@@ -1,4 +1,5 @@
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import type { PaymentStanding } from "@/lib/money/payment-status";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /** A requested deadline never extends beyond one day or the departure itself. */
@@ -11,7 +12,7 @@ export function groupHoldDeadline(now: Date, startsAt: Date, requested?: Date): 
   return Number.isFinite(deadline) && deadline > now.getTime() ? new Date(deadline) : null;
 }
 
-export function groupSeatSettled(status: string | null | undefined): boolean {
+export function groupSeatSettled(status: PaymentStanding | null | undefined): boolean {
   return capturedPaymentStatuses.some((captured) => captured === status) || status === "waived";
 }
 

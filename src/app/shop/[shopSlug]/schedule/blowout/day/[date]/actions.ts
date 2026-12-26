@@ -1,18 +1,16 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
-import { recordTripActivity } from "@/db/platform/operations";
 import { callDayBlowout, listDayBlowoutDepartures } from "@/db/trips/blowouts";
 import { allValues } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { trackEvent } from "@/lib/platform/analytics";
-import { log } from "@/lib/platform/log";
 import { uuidParam } from "@/lib/platform/uuid";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
+import { dayBlowoutGate, dayRefundGate } from "../../../schedule-gates";
 
 /**
  * **One weather call for the selected departures of a day** (ADR 20261009-day-weather-call). A
@@ -21,7 +19,8 @@ import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
  * (H-20261013-call-off-queues-refunds).
  */
 export const callDayBlowoutAction = defineAction({
-  gate: [{ allow: "callDayBlowout", refusal: { notice: "day-blowout-not-authorized" } }],
+  gate: dayBlowoutGate,
+  weighs: dayRefundGate,
   bound: z.string(),
   input: z.object({ alternativeTripId: allValues(), tripId: allValues() }),
   run: async (ctx, form, date) => {
@@ -52,9 +51,7 @@ export const callDayBlowoutAction = defineAction({
             now,
             preferredAlternativeTripIds,
             // A captain may call the day; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
-            refunds: (await canPerson(db, shop.id, session.user.personId, "refund"))
-              ? "release"
-              : "queue",
+            refunds: (await ctx.allowed()) ? "release" : "queue",
           })
         : [];
 
@@ -62,30 +59,14 @@ export const callDayBlowoutAction = defineAction({
     for (const { tripId, outcome } of results) {
       if (!outcome.ok) continue;
       called += 1;
-      // Each departure's own trail, whatever happens to the next one's.
-      try {
-        await trackEvent({
-          name: "blowout_called",
-          resumed: outcome.resumed,
-          total: outcome.total,
-          sent: outcome.sent,
-          failed: outcome.failed,
-          noEmail: outcome.noEmail,
-        });
-        if (!outcome.resumed) {
-          await recordTripActivity(db, {
-            shopId: shop.id,
-            tripId,
-            actorPersonId: session.user.personId,
-            entry: { code: "blowout_called" },
-          });
-        }
-      } catch (error) {
-        log("blowout.day_activity_failed", "error", {
-          tripId,
-          errorCode: error instanceof Error ? error.name : "unknown_error",
-        });
-      }
+      await trackEvent({
+        name: "blowout_called",
+        resumed: outcome.resumed,
+        total: outcome.total,
+        sent: outcome.sent,
+        failed: outcome.failed,
+        noEmail: outcome.noEmail,
+      });
       ctx.revalidate(ctx.path("trips", tripId));
     }
     ctx.revalidate(ctx.path("schedule", "board"));

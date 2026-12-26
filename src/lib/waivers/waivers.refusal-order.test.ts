@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { overriddenRefusal } from "./waivers";
+import { overriddenRefusal } from "./medical-mark";
+
 import { completedWaiver, SIGN_NOW } from "./waivers.test-support";
 
 const DAY = 24 * 60 * 60_000;

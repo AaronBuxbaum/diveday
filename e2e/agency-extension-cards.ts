@@ -31,7 +31,7 @@ export async function diverWithPendingSsiCard(page: Page, prefix: string) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("ssi");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   const cardNumber = `SSI-${stamp}`;
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
   await form
@@ -66,7 +66,7 @@ export async function diverWithPendingCard(page: Page, agency: string, cardNumbe
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption(agency);
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })

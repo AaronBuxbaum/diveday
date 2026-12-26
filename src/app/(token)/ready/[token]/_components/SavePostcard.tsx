@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import {
   drawPostcard,
   POSTCARD_FRAME,
@@ -154,15 +155,14 @@ export function SavePostcard({
         {recordedBy}
         <span className="flex flex-wrap items-center gap-2">
           {state === "failed" ? <ErrorToast message={t("failed")} /> : null}
-          <button
-            type="button"
+          <TapButton
             onClick={save}
             disabled={state === "saving"}
             aria-busy={state === "saving"}
             className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
           >
             {state === "saving" ? words("busy.saving") : t("save")}
-          </button>
+          </TapButton>
           {children}
         </span>
       </div>

@@ -17,12 +17,14 @@ import {
   checkoutProviderFromEnvironment,
   promotionProviderFromEnvironment,
 } from "@/db/money/stripe-providers";
+import type { BookingCheckout, Course, Trip } from "@/db/schema";
 import { bookingPayments, bookings, courses, trips } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
+import type { ShopCurrency } from "@/lib/money/money";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
@@ -76,6 +78,26 @@ export type CheckoutPromo = {
   discountAmountCents?: number | null;
 };
 
+async function checkoutTrip(db: AppDb, input: Pick<StartCheckoutInput, "shopId" | "tripId">) {
+  const [tripRow] = await db
+    .select({ trip: getViewSelectedFields(trips), course: courses })
+    .from(trips)
+    .leftJoin(courses, eq(courses.id, trips.courseId))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+    .limit(1);
+  return tripRow;
+}
+
+function chargeableGearLines(input: Pick<StartCheckoutInput, "bookingIds" | "gearLines">) {
+  // Never trust a gear line for a booking outside this exact party, or a
+  // non-positive amount — the caller composes these from a diver's own
+  // checkbox selections, but this is the boundary that actually charges money.
+  const validBookingIds = new Set(input.bookingIds);
+  return (input.gearLines ?? []).filter(
+    (line) => validBookingIds.has(line.bookingId) && line.amountCents > 0,
+  );
+}
+
 async function checkoutSeats(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "tripId" | "bookingIds">,
@@ -100,81 +122,40 @@ async function checkoutSeats(
     );
 }
 
-/**
- * Hosted Stripe Checkout for committed seats (ADR 20260721-checkout-at-booking): a failure only degrades to
- * pay-later. Fails closed on ambiguity; reuses an open checkout covering these bookings.
- */
-// length-ok: over the limit when the rule was set
-export async function startBookingCheckout(
+const NO_CHARGE = { amountCents: 0, isDeposit: false, balanceDueCents: 0 } as const;
+
+type CheckoutSeat = Awaited<ReturnType<typeof checkoutSeats>>[number];
+type SeatCharges = Map<string, ReturnType<typeof seatCheckoutCharge>>;
+
+type TripAsk = { cents: number; isDeposit: boolean };
+
+async function tripAsks(
   db: AppDb,
-  input: StartCheckoutInput,
-  checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
-  promotions: PromotionProvider = promotionProviderFromEnvironment(),
-): Promise<StartCheckoutOutcome> {
-  if (input.bookingIds.length === 0) return { ok: false, reason: "invalid" };
-
-  const account = await getShopStripeAccount(db, input.shopId);
-  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const { stripeAccountId } = account;
-
-  const [tripRow] = await db
-    .select({ trip: getViewSelectedFields(trips), course: courses })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
-    .limit(1);
-  if (!tripRow || tripRow.trip.isRehearsal) return { ok: false, reason: "invalid" };
-  const shop = await getShopById(db, input.shopId);
-  const passThroughFee = parsePassThroughFee(shop?.passThroughFee);
-  const bookingRows = await checkoutSeats(db, input);
-  if (bookingRows.length !== input.bookingIds.length) return { ok: false, reason: "invalid" };
-  const holdExpiresAt = groupHoldCheckoutDeadline(
-    bookingRows.map((seat) => seat.groupHoldUntil),
-    nowDate(),
-  );
-
-  // Each seat is charged for what it is (ADR 20261007-participant-types): a
-  // diver the trip's own fare, a snorkeler or a rider their own price. A seat
-  // whose type this departure names no price for is charged nothing here.
-  const NO_CHARGE = { amountCents: 0, isDeposit: false, balanceDueCents: 0 } as const;
-  const seatCharges = new Map(
-    bookingRows.map((row) => [
-      row.id,
-      seatCheckoutCharge(tripRow.trip, tripRow.course, row.participantType),
-    ]),
-  );
-  const anySeatPriced = [...seatCharges.values()].some((c) => c !== null);
-  // A zero-priced trip can still have a real third-party fee to collect. In
-  // that case the fee is the checkout's only line; a truly free, fee-free
-  // booking still falls back to the ordinary no-payment flow.
-  if (!anySeatPriced && !passThroughFee) return { ok: false, reason: "unpriced" };
-  // `amount_per_diver_cents` stays the diver charge (or the first priced seat's); each seat's figure is on its row.
-  const charge =
-    checkoutCharge(tripRow.trip, tripRow.course) ??
-    [...seatCharges.values()].find((c) => c !== null) ??
-    NO_CHARGE;
-  const amountPerDiverCents = charge.amountCents;
-  // The shop's currency (ADR 20260731-shop-currency), minor units straight to Stripe.
-  const currency = await getShopCurrency(db, input.shopId);
-  const tax = await getShopTax(db, input.shopId);
-
+  input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
+  seats: { rows: CheckoutSeat[]; seatCharges: SeatCharges; plannedDives: number },
+): Promise<Map<string, TripAsk>> {
+  const { seatCharges } = seats;
   const consumedByBooking = await countConsumedEntitlementsForBookings(
     db,
     input.shopId,
     input.bookingIds,
   );
-  const tripAskOf = new Map(
-    bookingRows.map((row) => {
+  return new Map(
+    seats.rows.map((row) => {
       const seatCharge = seatCharges.get(row.id) ?? NO_CHARGE;
       // Only a diver's seat ever consumes a prepaid dive (`settlePackageCoverage`).
       const consumed = consumedByBooking.get(row.id) ?? 0;
-      const uncovered = Math.max(0, tripRow.trip.plannedDives - consumed);
-      const cents = Math.ceil((seatCharge.amountCents * uncovered) / tripRow.trip.plannedDives);
+      const uncovered = Math.max(0, seats.plannedDives - consumed);
+      const cents = Math.ceil((seatCharge.amountCents * uncovered) / seats.plannedDives);
       return [row.id, { cents, isDeposit: seatCharge.isDeposit }] as const;
     }),
   );
+}
 
-  // Never charge a seat already paid or partly refunded: this boundary asks for itself.
+async function anySeatAlreadySettled(
+  db: AppDb,
+  input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
+): Promise<boolean> {
   const settledRows = await db
     .select({ id: bookingPayments.bookingId })
     .from(bookingPayments)
@@ -186,28 +167,10 @@ export async function startBookingCheckout(
       ),
     )
     .limit(1);
-  if (settledRows.length > 0) return { ok: false, reason: "already_paid" };
+  return settledRows.length > 0;
+}
 
-  // Never trust a gear line for a booking outside this exact party, or a
-  // non-positive amount — the caller composes these from a diver's own
-  // checkbox selections, but this is the boundary that actually charges money.
-  const validBookingIds = new Set(input.bookingIds);
-  const gearLines = (input.gearLines ?? []).filter(
-    (line) => validBookingIds.has(line.bookingId) && line.amountCents > 0,
-  );
-  const gearCentsByBooking = new Map(gearLines.map((line) => [line.bookingId, line.amountCents]));
-  const gearTotalCents = gearLines.reduce((sum, line) => sum + line.amountCents, 0);
-
-  const passThroughCents = passThroughTotalCents(passThroughFee, input.bookingIds.length);
-  const totalCents =
-    [...tripAskOf.values()].reduce((sum, { cents }) => sum + cents, 0) +
-    gearTotalCents +
-    passThroughCents;
-  if (totalCents === 0) return { ok: false, reason: "already_paid" };
-  // Everything but the third-party fee, which no promotion may touch.
-  const discountableCents = totalCents - passThroughCents;
-  const promotionCode = discountableCents === 0 ? undefined : input.promotionCode;
-
+function promoToApply(input: StartCheckoutInput, promotionCode: string | undefined) {
   // The promo actually applied, gated on `promotionCode` (PAY-M3); trip deal first; a check keeps them exclusive.
   const resolvedPromo = promotionCode
     ? input.tripPromo
@@ -224,22 +187,23 @@ export async function startBookingCheckout(
     : null;
   // A promotion that carries no discount at all applies nothing: it is
   // neither handed to Stripe's arithmetic below nor snapshotted.
-  const appliedPromo = resolvedPromo && promoDiscount ? { ...resolvedPromo, promoDiscount } : null;
+  return resolvedPromo && promoDiscount ? { ...resolvedPromo, promoDiscount } : null;
+}
 
-  // What this attempt's discount is worth, as the two snapshot columns hold
-  // it: a percent as itself, a fixed amount as the minor units it actually
-  // takes off — capped at the discountable lines, so it never exceeds them.
-  const { appliedDiscountPercent, appliedDiscountCents } = discountSnapshot(
-    appliedPromo?.promoDiscount ?? null,
-    discountableCents,
-  );
-  // One Stripe line per (amount, kind of seat, deposit-or-fare): two divers at
-  // the same figure share a line, a snorkeler at the same figure does not.
-  const tripLines = new Map<
-    string,
-    { cents: number; participantType: ParticipantType; isDeposit: boolean; quantity: number }
-  >();
-  for (const row of bookingRows) {
+type AppliedPromo = NonNullable<ReturnType<typeof promoToApply>>;
+
+type TripLine = {
+  cents: number;
+  participantType: ParticipantType;
+  isDeposit: boolean;
+  quantity: number;
+};
+
+// One Stripe line per (amount, kind of seat, deposit-or-fare): two divers at
+// the same figure share a line, a snorkeler at the same figure does not.
+function groupTripLines(rows: CheckoutSeat[], tripAskOf: Map<string, TripAsk>): TripLine[] {
+  const tripLines = new Map<string, TripLine>();
+  for (const row of rows) {
     const { cents, isDeposit } = mustExist(tripAskOf.get(row.id), "this seat's price");
     if (cents <= 0) continue;
     const key = `${cents}:${row.participantType}:${isDeposit}`;
@@ -248,7 +212,143 @@ export async function startBookingCheckout(
     else
       tripLines.set(key, { cents, participantType: row.participantType, isDeposit, quantity: 1 });
   }
+  return [...tripLines.values()];
+}
 
+async function holdPromoUse(
+  db: AppDb,
+  input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
+  attempt: { intentId: string; appliedPromo: AppliedPromo; holdExpiresAt: Date | undefined },
+): Promise<
+  | { ok: true; expiresAt: Date | undefined }
+  | { ok: false; reason: "promo_used_up" | "checkout_unavailable" }
+> {
+  const { intentId, appliedPromo, holdExpiresAt } = attempt;
+  const now = nowDate();
+  const reservation = await reserveDiscountUse(db, {
+    shopId: input.shopId,
+    source: appliedPromo.source,
+    promoId: appliedPromo.id,
+    intentId,
+    now,
+  });
+  if (reservation === "used_up" || reservation === "not_reserved") {
+    await resolvePaymentOperation(db, intentId, {
+      status: "failed",
+      errorMessage:
+        reservation === "used_up"
+          ? "promotion redemption cap reached"
+          : "promotion reservation not held",
+    });
+    await releaseBookingCheckoutClaim(db, {
+      shopId: input.shopId,
+      bookingIds: input.bookingIds,
+      intentId,
+    });
+    return {
+      ok: false,
+      reason: reservation === "used_up" ? "promo_used_up" : "checkout_unavailable",
+    };
+  }
+  if (reservation !== "reserved") return { ok: true, expiresAt: holdExpiresAt };
+  // An abandoned page holds a capped code's use until it expires, so it
+  // expires in minutes rather than Stripe's default day.
+  const expiresAt = new Date(
+    Math.min(holdExpiresAt?.getTime() ?? Infinity, now.getTime() + CAPPED_SESSION_LIFETIME_MS),
+  );
+  return { ok: true, expiresAt };
+}
+
+async function passThroughSafeCoupon(
+  promotions: PromotionProvider,
+  input: Pick<StartCheckoutInput, "shopId" | "tripId">,
+  discount: {
+    stripeAccountId: string;
+    currency: ShopCurrency;
+    intentId: string;
+    appliedPromo: AppliedPromo;
+    discountableCents: number;
+  },
+): Promise<string | undefined> {
+  const { stripeAccountId, currency, intentId, appliedPromo, discountableCents } = discount;
+  const passThroughDiscountGuard = await promotions.createSessionDiscount({
+    stripeAccountId,
+    amountOffCents: discountOffCents(discountableCents, appliedPromo.promoDiscount),
+    currency,
+    name: appliedPromo.code,
+    idempotencyKey: idempotencyKeyFor(intentId),
+  });
+  if (passThroughDiscountGuard.status === "created") return passThroughDiscountGuard.stripeCouponId;
+  // Falling back to the percent code is no worse than refusing the booking:
+  // the shop absorbs the fee's share of the discount that once. Logged.
+  log("checkout.pass_through_discount_unavailable", "warn", {
+    shopId: input.shopId,
+    tripId: input.tripId,
+    reason: passThroughDiscountGuard.status,
+  });
+  return undefined;
+}
+
+function sessionLineItems(
+  input: Pick<StartCheckoutInput, "describeLine" | "bookingIds">,
+  lines: {
+    tripTitle: string;
+    tripLines: TripLine[];
+    gearLines: NonNullable<StartCheckoutInput["gearLines"]>;
+    passThroughFee: ReturnType<typeof parsePassThroughFee>;
+  },
+) {
+  const { tripTitle, tripLines, gearLines, passThroughFee } = lines;
+  return [
+    ...tripLines.map((line) => ({
+      description: stripeLineDescription(
+        input.describeLine({
+          isDeposit: line.isDeposit,
+          tripTitle,
+          participantType: line.participantType,
+        }),
+      ),
+      unitAmountCents: line.cents,
+      quantity: line.quantity,
+    })),
+    // One single-quantity line per diver's priced gear, always charged in
+    // full — a deposit only ever discounts the trip fee above (docs ADR
+    // 20260801-checkout-upsells-rental-gear).
+    ...gearLines.map((line) => ({
+      description: stripeLineDescription(line.description),
+      unitAmountCents: line.amountCents,
+      quantity: 1,
+    })),
+    ...(passThroughFee
+      ? [
+          {
+            description: stripeLineDescription(passThroughFee.name),
+            unitAmountCents: passThroughFee.amountCents,
+            quantity: input.bookingIds.length,
+          },
+        ]
+      : []),
+  ];
+}
+
+function priceSeats(trip: Trip, course: Course | null, rows: CheckoutSeat[]) {
+  // Each seat is charged for what it is (ADR 20261007-participant-types): a
+  // diver the trip's own fare, a snorkeler or a rider their own price. A seat
+  // whose type this departure names no price for is charged nothing here.
+  const seatCharges: SeatCharges = new Map(
+    rows.map((row) => [row.id, seatCheckoutCharge(trip, course, row.participantType)]),
+  );
+  // `amount_per_diver_cents` stays the diver charge (or the first priced seat's); each seat's figure is on its row.
+  const charge =
+    checkoutCharge(trip, course) ?? [...seatCharges.values()].find((c) => c !== null) ?? NO_CHARGE;
+  return { seatCharges, charge, anySeatPriced: [...seatCharges.values()].some((c) => c !== null) };
+}
+
+async function reusableCheckout(
+  db: AppDb,
+  input: Pick<StartCheckoutInput, "shopId" | "bookingIds" | "customerEmail">,
+  current: Parameters<typeof stillQuotesCurrentCharge>[1],
+): Promise<BookingCheckout | null> {
   const existing = await latestCheckoutForBookingIds(db, input.shopId, input.bookingIds);
   if (
     existing?.status === "pending" &&
@@ -258,25 +358,104 @@ export async function startBookingCheckout(
     (await checkoutCoversExactly(db, input.shopId, existing.id, input.bookingIds))
   ) {
     // Reused only at the same figure (PAY-L2): Stripe sessions keep their amounts for life.
-    if (
-      stillQuotesCurrentCharge(existing, {
-        amountPerDiverCents,
-        totalCents,
-        isDeposit: charge.isDeposit,
-        ...tax,
-        passThroughCents,
-        promo: promotionCode ? { appliedDiscountPercent, appliedDiscountCents } : undefined,
-      })
-    ) {
-      return { ok: true, checkout: existing, reused: true };
-    }
+    if (stillQuotesCurrentCharge(existing, current)) return existing;
     // Retire the stale row first, even if Stripe then fails; `markCheckoutPaidBySessionId` refuses non-`pending` rows.
     await retireStaleCheckout(db, existing);
   }
+  return null;
+}
+
+/**
+ * Hosted Stripe Checkout for committed seats (ADR 20260721-checkout-at-booking): a failure only degrades to
+ * pay-later. Fails closed on ambiguity; reuses an open checkout covering these bookings.
+ */
+export async function startBookingCheckout(
+  db: AppDb,
+  input: StartCheckoutInput,
+  checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
+  promotions: PromotionProvider = promotionProviderFromEnvironment(),
+): Promise<StartCheckoutOutcome> {
+  if (input.bookingIds.length === 0) return { ok: false, reason: "invalid" };
+
+  const account = await getShopStripeAccount(db, input.shopId);
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const { stripeAccountId } = account;
+
+  const tripRow = await checkoutTrip(db, input);
+  if (!tripRow || tripRow.trip.isRehearsal) return { ok: false, reason: "invalid" };
+  const shop = await getShopById(db, input.shopId);
+  const passThroughFee = parsePassThroughFee(shop?.passThroughFee);
+  const bookingRows = await checkoutSeats(db, input);
+  if (bookingRows.length !== input.bookingIds.length) return { ok: false, reason: "invalid" };
+  const holdExpiresAt = groupHoldCheckoutDeadline(
+    bookingRows.map((seat) => seat.groupHoldUntil),
+    nowDate(),
+  );
+
+  const { seatCharges, charge, anySeatPriced } = priceSeats(
+    tripRow.trip,
+    tripRow.course,
+    bookingRows,
+  );
+  // A zero-priced trip can still have a real third-party fee to collect. In
+  // that case the fee is the checkout's only line; a truly free, fee-free
+  // booking still falls back to the ordinary no-payment flow.
+  if (!anySeatPriced && !passThroughFee) return { ok: false, reason: "unpriced" };
+  const amountPerDiverCents = charge.amountCents;
+  // The shop's currency (ADR 20260731-shop-currency), minor units straight to Stripe.
+  const currency = await getShopCurrency(db, input.shopId);
+  const tax = await getShopTax(db, input.shopId);
+
+  const tripAskOf = await tripAsks(db, input, {
+    rows: bookingRows,
+    seatCharges,
+    plannedDives: tripRow.trip.plannedDives,
+  });
+
+  // Never charge a seat already paid or partly refunded: this boundary asks for itself.
+  if (await anySeatAlreadySettled(db, input)) return { ok: false, reason: "already_paid" };
+
+  const gearLines = chargeableGearLines(input);
+  const gearCentsByBooking = new Map(gearLines.map((line) => [line.bookingId, line.amountCents]));
+  const gearTotalCents = gearLines.reduce((sum, line) => sum + line.amountCents, 0);
+
+  const passThroughCents = passThroughTotalCents(passThroughFee, input.bookingIds.length);
+  const totalCents =
+    [...tripAskOf.values()].reduce((sum, { cents }) => sum + cents, 0) +
+    gearTotalCents +
+    passThroughCents;
+  if (totalCents === 0) return { ok: false, reason: "already_paid" };
+  // Everything but the third-party fee, which no promotion may touch.
+  const discountableCents = totalCents - passThroughCents;
+  const promotionCode = discountableCents === 0 ? undefined : input.promotionCode;
+  const appliedPromo = promoToApply(input, promotionCode);
+
+  // What this attempt's discount is worth, as the two snapshot columns hold
+  // it: a percent as itself, a fixed amount as the minor units it actually
+  // takes off — capped at the discountable lines, so it never exceeds them.
+  const { appliedDiscountPercent, appliedDiscountCents } = discountSnapshot(
+    appliedPromo?.promoDiscount ?? null,
+    discountableCents,
+  );
+  const tripLines = groupTripLines(bookingRows, tripAskOf);
+
+  const reusable = await reusableCheckout(db, input, {
+    amountPerDiverCents,
+    totalCents,
+    isDeposit: charge.isDeposit,
+    ...tax,
+    passThroughCents,
+    promo: promotionCode ? { appliedDiscountPercent, appliedDiscountCents } : undefined,
+  });
+  if (reusable) return { ok: true, checkout: reusable, reused: true };
 
   if (holdExpiresAt === null) return { ok: false, reason: "hold_checkout_window" };
 
-  const claim = await claimCheckoutAttempt(db, input);
+  const claim = await claimCheckoutAttempt(
+    db,
+    input,
+    async () => !(await anySeatAlreadySettled(db, input)),
+  );
   if (!claim.ok) return claim;
   const { intentId } = claim;
 
@@ -286,62 +465,19 @@ export async function startBookingCheckout(
   // (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
   if (appliedPromo) {
-    const now = nowDate();
-    const reservation = await reserveDiscountUse(db, {
-      shopId: input.shopId,
-      source: appliedPromo.source,
-      promoId: appliedPromo.id,
-      intentId,
-      now,
-    });
-    if (reservation === "used_up" || reservation === "not_reserved") {
-      await resolvePaymentOperation(db, intentId, {
-        status: "failed",
-        errorMessage:
-          reservation === "used_up"
-            ? "promotion redemption cap reached"
-            : "promotion reservation not held",
-      });
-      await releaseBookingCheckoutClaim(db, {
-        shopId: input.shopId,
-        bookingIds: input.bookingIds,
-        intentId,
-      });
-      return {
-        ok: false,
-        reason: reservation === "used_up" ? "promo_used_up" : "checkout_unavailable",
-      };
-    }
-    // An abandoned page holds a capped code's use until it expires, so it
-    // expires in minutes rather than Stripe's default day.
-    if (reservation === "reserved") {
-      cappedSessionExpiresAt = new Date(
-        Math.min(holdExpiresAt?.getTime() ?? Infinity, now.getTime() + CAPPED_SESSION_LIFETIME_MS),
-      );
-    }
-  }
-  const passThroughDiscountGuard =
-    appliedPromo && guardsPassThrough
-      ? await promotions.createSessionDiscount({
-          stripeAccountId,
-          amountOffCents: discountOffCents(discountableCents, appliedPromo.promoDiscount),
-          currency,
-          name: appliedPromo.code,
-          idempotencyKey: idempotencyKeyFor(intentId),
-        })
-      : null;
-  if (passThroughDiscountGuard && passThroughDiscountGuard.status !== "created") {
-    // Falling back to the percent code is no worse than refusing the booking:
-    // the shop absorbs the fee's share of the discount that once. Logged.
-    log("checkout.pass_through_discount_unavailable", "warn", {
-      shopId: input.shopId,
-      tripId: input.tripId,
-      reason: passThroughDiscountGuard.status,
-    });
+    const held = await holdPromoUse(db, input, { intentId, appliedPromo, holdExpiresAt });
+    if (!held.ok) return held;
+    cappedSessionExpiresAt = held.expiresAt;
   }
   const promotionCouponId =
-    passThroughDiscountGuard?.status === "created"
-      ? passThroughDiscountGuard.stripeCouponId
+    appliedPromo && guardsPassThrough
+      ? await passThroughSafeCoupon(promotions, input, {
+          stripeAccountId,
+          currency,
+          intentId,
+          appliedPromo,
+          discountableCents,
+        })
       : undefined;
 
   const offBase = promotionCouponId ? discountableCents : totalCents;
@@ -352,36 +488,12 @@ export async function startBookingCheckout(
     session: {
       stripeAccountId,
       currency,
-      lineItems: [
-        ...[...tripLines.values()].map((line) => ({
-          description: stripeLineDescription(
-            input.describeLine({
-              isDeposit: line.isDeposit,
-              tripTitle: tripRow.trip.title,
-              participantType: line.participantType,
-            }),
-          ),
-          unitAmountCents: line.cents,
-          quantity: line.quantity,
-        })),
-        // One single-quantity line per diver's priced gear, always charged in
-        // full — a deposit only ever discounts the trip fee above (docs ADR
-        // 20260801-checkout-upsells-rental-gear).
-        ...gearLines.map((line) => ({
-          description: stripeLineDescription(line.description),
-          unitAmountCents: line.amountCents,
-          quantity: 1,
-        })),
-        ...(passThroughFee
-          ? [
-              {
-                description: stripeLineDescription(passThroughFee.name),
-                unitAmountCents: passThroughFee.amountCents,
-                quantity: input.bookingIds.length,
-              },
-            ]
-          : []),
-      ],
+      lineItems: sessionLineItems(input, {
+        tripTitle: tripRow.trip.title,
+        tripLines,
+        gearLines,
+        passThroughFee,
+      }),
       customerEmail: input.customerEmail,
       successUrl: input.successUrl,
       cancelUrl: input.cancelUrl,

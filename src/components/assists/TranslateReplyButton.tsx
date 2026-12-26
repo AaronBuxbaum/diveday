@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { fill } from "@/i18n/fill";
 import { fillField, noteDraft } from "./AssistDraftButton";
 
@@ -52,15 +53,14 @@ export function TranslateReplyButton({
 
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         onClick={run}
         disabled={pending}
         aria-busy={pending || undefined}
         className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       {original ? (
         <p className="basis-full whitespace-pre-wrap text-sm text-muted">
           {fill(yourWords, { text: original })}

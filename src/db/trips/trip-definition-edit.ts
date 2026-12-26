@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
 import type { Trip } from "@/db/schema";
 import { boats, tripsWithDeleted } from "@/db/schema";
@@ -80,7 +80,8 @@ export async function hullRefusal(
       .select({ certifiedPassengers: boats.certifiedPassengers })
       .from(boats)
       .where(and(eq(boats.shopId, shopId), eq(boats.id, nextBoatId), isNull(boats.deletedAt)))
-      .limit(1);
+      .limit(1)
+      .for("share");
     if (!hull) return { ok: false, reason: "boat_not_found" };
     if (hull.certifiedPassengers !== null && patch.capacity > hull.certifiedPassengers) {
       return {
@@ -131,7 +132,7 @@ export async function recordBoatSwap(
           .where(and(eq(boats.shopId, shopId), eq(boats.id, before.boatId)))
           .limit(1)
       : [];
-    await recordShopActivityWithin(tx, {
+    await recordShopActivity(tx, {
       shopId,
       actorPersonId: actorPersonId,
       write: {

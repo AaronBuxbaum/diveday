@@ -123,7 +123,8 @@ function travelForLeg(
 }
 
 /** The ride out exists only on a boat: shore and pool days have no ride beats. The shop figure is left alone. */
-export type DiveMode = "boat" | "shore" | "pool";
+export const DIVE_MODES = ["boat", "shore", "pool"] as const;
+export type DiveMode = (typeof DIVE_MODES)[number];
 
 /**
  * The window between two dives: the longer of ride and interval, not their sum, and the dominant fact
@@ -271,7 +272,8 @@ export type SitePlanningFacts = {
 };
 
 /** Which of the three fit readings a site's published facts support. */
-export type SiteFitTone = "demanding" | "welcoming" | "unknown";
+export const SITE_FIT_TONES = ["welcoming", "demanding", "unknown"] as const;
+export type SiteFitTone = (typeof SITE_FIT_TONES)[number];
 
 /** How demanding a site reads, as a tone. A shop's chosen tone wins; the keyword sniff is a default guess. */
 export function siteFit(facts: SitePlanningFacts): { tone: SiteFitTone } {

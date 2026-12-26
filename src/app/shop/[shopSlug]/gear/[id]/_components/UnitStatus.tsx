@@ -57,15 +57,28 @@ export function UnitStatusLine({
 }
 
 /** The summary's one act: off to the bench, or back on the wall. */
-export function StatusControls({ item, t }: { item: GearItemDetail["item"]; t: StaffTranslator }) {
+export function StatusControls({
+  item,
+  seenAt,
+  t,
+}: {
+  item: GearItemDetail["item"];
+  seenAt: string;
+  t: StaffTranslator;
+}) {
   return (
     <div>
       {item.status === "in_service" ? (
-        <PullForServiceButton gearItemId={item.id} action={setGearItemStatusAction} />
+        <PullForServiceButton
+          gearItemId={item.id}
+          seenAt={seenAt}
+          action={setGearItemStatusAction}
+        />
       ) : (
         <form action={setGearItemStatusAction}>
           <input type="hidden" name="gearItemId" value={item.id} />
           <input type="hidden" name="status" value="in_service" />
+          <input type="hidden" name="seenAt" value={seenAt} />
           <SubmitButton
             pendingLabel={t("gear.unit.status.reinstating")}
             className={buttonClass({ variant: "secondary" })}

@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, textareaClassFor } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/layer";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
@@ -13,26 +14,25 @@ import { useStaffTranslations } from "@/i18n/use-staff-translations";
  */
 export function PullForServiceButton({
   gearItemId,
+  seenAt,
   action,
 }: {
   gearItemId: string;
+  seenAt: string;
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const t = useStaffTranslations();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={buttonClass({ variant: "secondary" })}
-      >
+      <TapButton onClick={() => setOpen(true)} className={buttonClass({ variant: "secondary" })}>
         {t("gear.unit.status.pull")}
-      </button>
+      </TapButton>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("gear.unit.status.pull")}>
         <form action={action} className="grid gap-4">
           <input type="hidden" name="gearItemId" value={gearItemId} />
           <input type="hidden" name="status" value="needs_service" />
+          <input type="hidden" name="seenAt" value={seenAt} />
           <Field label={t("gear.unit.status.pullNote")} hint={t("gear.form.optionalHint")}>
             <textarea
               name="serviceNote"
@@ -46,13 +46,9 @@ export function PullForServiceButton({
             <SubmitButton pendingLabel={t("gear.unit.status.pulling")} className={buttonClass()}>
               {t("gear.unit.status.pull")}
             </SubmitButton>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={buttonClass({ variant: "ghost" })}
-            >
+            <TapButton onClick={() => setOpen(false)} className={buttonClass({ variant: "ghost" })}>
               {t("words.dismiss.neverMind")}
-            </button>
+            </TapButton>
           </FieldActions>
         </form>
       </Dialog>

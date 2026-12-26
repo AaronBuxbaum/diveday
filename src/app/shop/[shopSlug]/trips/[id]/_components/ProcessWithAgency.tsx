@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { requestProcessing, useCertCheckExtension } from "@/components/useCertCheckExtension";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type {
@@ -64,15 +65,14 @@ export function ProcessWithAgency({
 
   return (
     <div className="mt-3">
-      <button
-        type="button"
+      <TapButton
         onClick={start}
         disabled={asking}
         aria-busy={asking}
         className={buttonClass({ variant: "secondary", size: "sm" })}
       >
         {t(asking ? "trips.roster.processOpening" : "trips.roster.processWith", { agency })}
-      </button>
+      </TapButton>
       {reason ? (
         <span className="mt-1 block">
           <FormStatus tone={reason === "manual_opened" ? "neutral" : "warning"}>

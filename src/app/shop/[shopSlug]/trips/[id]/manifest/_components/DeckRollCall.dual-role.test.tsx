@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
+import { openPastTheHold } from "@/test/deck-hold";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import "@/test/client-navigation";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -28,6 +29,7 @@ const CONFLICTING_DOCK_REPORTS: RollCallCausalContext = {
     recordedByName: "Keiko Tanaka",
     occurredAt: "2026-09-11T12:22:00.000Z",
     note: null,
+    meetingDay: 0,
   })),
 };
 
@@ -110,7 +112,9 @@ it.each(["missing", "awaiting", "conflict"] as const)(
 it("records guest and crew roles in separate scalar submissions with separate receipts", async () => {
   const { guestAction, crewAction } = dualRole("awaiting");
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
+  });
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
   );
@@ -122,7 +126,9 @@ it("records guest and crew roles in separate scalar submissions with separate re
   expect(guest.has("personId")).toBe(false);
   expect(await screen.findByText(staff("manifest.deck.savedAboard"))).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  });
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
   );
@@ -142,7 +148,9 @@ it.each(["Guest", "Crew"] as const)(
     const action = role === "Guest" ? guestAction : crewAction;
     const other = role === "Guest" ? crewAction : guestAction;
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: `Shared Person · ${role}` }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: `Shared Person · ${role}` }));
+    });
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
     );

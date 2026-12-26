@@ -5,7 +5,7 @@ import type {
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-state";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
-import type { listBookingNotes } from "@/db/platform/operations";
+import type { listBookingNotes } from "@/db/platform/internal-notes";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import type { RosterIssuedCard } from "@/features/certifications/agency-processing";
@@ -36,7 +36,7 @@ import {
   type SeatWaiverStanding,
   seatWaiverStanding,
   type WaiverStanding,
-} from "@/lib/waivers/waivers";
+} from "@/lib/waivers/waiver-records-standing";
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { PaymentStatus } from "./PaymentStatusControl";
@@ -254,9 +254,7 @@ export type RosterActions = {
   markTrainingDiveAction?: (formData: FormData) => void;
   clearTrainingDiveAction?: (formData: FormData) => void;
   /**
-   * What this student does next, in the instructor's own words — present under exactly the same
-   * condition as `certifyDiverAction`, because both are acts of teaching a course session and a
-   * roster that offered one without the other would be a roster that half-taught.
+   * What this student does next, in the instructor's own words, on every course session.
    */
   saveCourseNextStepAction?: (formData: FormData) => void;
   /** Tick a card this session issued processed with its agency, or take it back. */

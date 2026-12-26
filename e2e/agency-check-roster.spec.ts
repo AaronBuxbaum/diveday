@@ -2,14 +2,14 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { openDiverFileGroup } from "./helpers";
+import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   addReturningGuest,
   findTripOnBoard,
-  openDiverFileGroup,
   openNewGuestForm,
   openTripTab,
-} from "./helpers";
-import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 
@@ -108,7 +108,7 @@ async function seatNewcomerWithPendingCard(page: Page, departure: RegExp, prefix
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${prefix}-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
@@ -238,7 +238,7 @@ async function newDiverWithPendingCard(page: Page) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })

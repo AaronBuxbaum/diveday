@@ -1,6 +1,7 @@
 "use client";
 
 import { type ButtonSize, buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
@@ -17,10 +18,9 @@ import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
  * goes unnoticed until a diver meets it.
  *
  * Words stay in the boundary, never here. Each `error.tsx` resolves its own —
- * the diver routes through `useTranslations("errorBoundary")` fed by the
- * provider their `layout.tsx` mounts above the boundary (ADR
- * 20260803-error-boundary-copy-bridge), the two staff ones through the English
- * literals that ADR names as its known remainder. This component takes strings
+ * through `useBoundaryTranslations("errorBoundary")`, fed by the provider its
+ * `layout.tsx` mounts above the boundary (ADR
+ * 20260803-error-boundary-copy-bridge). This component takes strings
  * and renders them, so it reads no translator and belongs to no bundle.
  *
  * The heading is `SHELL_TITLE_CLASS` — the one size every page reached from
@@ -54,9 +54,9 @@ export function ErrorPage({
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 py-16 text-center">
       <h1 className={SHELL_TITLE_CLASS}>{title}</h1>
       <p className="mt-3 text-muted">{body}</p>
-      <button type="button" onClick={onReset} className={buttonClass({ size, className: "mt-6" })}>
+      <TapButton onClick={onReset} className={buttonClass({ size, className: "mt-6" })}>
         {resetLabel}
-      </button>
+      </TapButton>
     </main>
   );
 }

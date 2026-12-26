@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { EarnedMomentLine } from "@/components/EarnedMoment";
 import { FlashParams } from "@/components/FlashParams";
+import { keptTypedScope } from "@/components/kept-typed-scope";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { diverStanding } from "@/features/people/diver-standing";
 import { splitDiverStatus } from "@/features/people/diver-status";
@@ -9,6 +10,7 @@ import { readUndoOffer } from "@/features/platform/undo";
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { can } from "@/lib/accounts/authz";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
@@ -270,6 +272,7 @@ export async function DiverDetailPageBody({
           activityPage={activityPage}
           lastDive={lastDive}
           computerDiveCount={computerDiveCount}
+          keptScope={`${keptTypedScope(shopSlug, session.user.personId)}.${personId}`}
           creditGroup={
             <TripCreditGroup
               shopId={shop.id}
@@ -277,10 +280,7 @@ export async function DiverDetailPageBody({
               currency={shop.currency}
               timezone={shop.timezone}
               locale={locale}
-              canGrant={
-                !removed &&
-                session.user.roles.some((role) => role === "owner" || role === "manager")
-              }
+              canGrant={!removed && can(session.user.roles, "grantTripCredit")}
               removed={removed}
               t={t}
             />

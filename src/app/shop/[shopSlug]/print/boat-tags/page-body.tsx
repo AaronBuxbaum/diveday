@@ -27,7 +27,7 @@ export async function BoatTagsSheetPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const { boats } = await getBoatsPage(db, shop.id);
-  const origin = publicAppUrl() ?? "";
+  const origin = publicAppUrl();
   const printedOn = formatDateWithYear(nowDate(), locale, shop.timezone);
 
   return (

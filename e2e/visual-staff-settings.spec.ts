@@ -1,31 +1,17 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "../src/lib/certifications/cert-check-extension";
+import { openDeckDetails } from "./deck-helpers";
 import { factValue } from "./fact-values";
 /** Visual captures: settings, orders, data export and import, and the team. */
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  openDeckDetails,
-  openSettingsRail,
-  openSettingsRow,
-  openTripTab,
-  tripPathByTitle,
-} from "./helpers";
+import { daysFromNow, openSettingsRail, openSettingsRow } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  openDisputeSheet,
-  openReefTrip,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { createTrip, openTripTab, tripPathByTitle } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
+import { liveRosterConfirmation, openDisputeSheet, openReefTrip } from "./visual-scenes";
 import { logPackingCounts, logSettingsRail } from "./visual-state-diagnostics";
 
 const diver = diverTranslator("en-US");

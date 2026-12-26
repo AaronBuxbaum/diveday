@@ -9,6 +9,7 @@ export const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }>
   "checked-out": { tone: "success", key: "gear.notice.checkedOut" },
   "already-returned": { tone: "warning", key: "gear.notice.alreadyReturned" },
   "already-checked-out": { tone: "warning", key: "gear.notice.alreadyCheckedOut" },
+  changed: { tone: "warning", key: "gear.notice.unitChanged" },
   "not-found": { tone: "danger", key: "gear.notice.notFound" },
   // The refused delete. It renders beside the Delete control naming the
   // reservation that holds the unit; this banner is the fallback for the race

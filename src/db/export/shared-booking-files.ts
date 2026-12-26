@@ -361,7 +361,6 @@ export const BOOKING_PAYMENT_EVENTS_CSV = sharedFile<ShopRow<"paymentEventRows">
     { header: "status", in: "both", value: (row) => row.status },
     { header: "previous_status", in: "both", value: (row) => row.previousStatus },
     { header: "amount_cents", in: "both", value: (row) => row.amountCents },
-    { header: "manual_held_cents", in: "both", value: (row) => row.manualHeldCents },
     { header: "currency", in: "both", value: (row) => row.currency },
     { header: "provider", in: "both", value: (row) => row.provider },
     { header: "provider_ref", in: "shop", value: (row) => row.providerRef },
@@ -372,6 +371,12 @@ export const BOOKING_PAYMENT_EVENTS_CSV = sharedFile<ShopRow<"paymentEventRows">
     { header: "source_held_cents", in: "both", value: (row) => row.sourceHeldCents },
     { header: "method", in: "both", value: (row) => row.method },
     { header: "note", in: "shop", value: (row) => row.note },
+    { header: "recorded_by_person_id", in: "shop", value: (row) => row.recordedByPersonId },
+    {
+      header: "recorded_by_name",
+      in: "shop",
+      value: (row, { personName }) => nameOf(personName, row.recordedByPersonId),
+    },
     { header: "occurred_at", in: "both", value: (row) => row.occurredAt },
   ],
   shop: {

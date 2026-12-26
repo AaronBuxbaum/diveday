@@ -108,13 +108,4 @@ describe("what the exit-curve check refuses", () => {
       "@media (prefers-reduced-motion: reduce) {\n  * {\n    animation: none !important;\n  }\n}";
     expect(findExitAnimations(css)).toEqual([]);
   });
-
-  it("honours an exemption on the declaration or the line above it", () => {
-    const onTheLine =
-      ".animate-scale-out {\n  animation: scale-out 180ms var(--ease-out-soft) both; /* diveday:allow-exit-curve: it arrives */\n}";
-    const above =
-      ".animate-scale-out {\n  /* diveday:allow-exit-curve: it arrives */\n  animation: scale-out 180ms var(--ease-out-soft) both;\n}";
-    expect(violations(onTheLine)).toEqual([]);
-    expect(violations(above)).toEqual([]);
-  });
 });

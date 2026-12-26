@@ -3,8 +3,9 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { addReturningGuest, findTripOnBoard, openDiverFileGroup, openTripTab } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { addReturningGuest, findTripOnBoard, openTripTab } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
@@ -136,7 +137,7 @@ async function diverWithPendingPadiCard(
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("padi");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   const cardNumber = `1506AB${String(stamp).slice(-4)}${prefix.startsWith("Zeta") ? "2" : ""}`;
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
   await page.evaluate(

@@ -1,5 +1,4 @@
-// file-length-ok: over the limit when the rule was set
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
@@ -9,10 +8,8 @@ import {
   bookings,
   includingDeleted,
   includingRemoved,
-  people,
   peopleWithRemoved,
   shops,
-  trips,
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -28,7 +25,7 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 /**
  * Booking links (ADR 20261104-derived-booking-link-tokens): one live row per booking, purpose and audience;
  * the token `c<v>.<id>.<tag>` is an HMAC over it, so issuing is get-or-create and revoking the row retires it.
- * Every lookup goes through `rowMatchingToken` (`booking-capability-door.test.ts` enforces it).
+ * Every lookup goes through `rowMatchingToken` (the `bookingLinkDoor` lint rule enforces it).
  */
 
 export type CapabilityPurpose = Exclude<
@@ -40,8 +37,11 @@ export type IssuedCapability = { token: string; expiresAt: Date };
 
 /** The browser may return from hosted checkout before this one-use receipt expires. */
 const RETURNING_DIVER_RECEIPT_TTL_MS = 24 * HOUR_MS;
+
 const RETURNING_DIVER_MEMORY_MS = 30 * DAY_MS;
+
 const RETURNING_DIVER_RECEIPT_LOCK_TIMEOUT = "250ms";
+
 const RETURNING_DIVER_RECEIPT_STATEMENT_TIMEOUT = "400ms";
 
 export type IssuedReturningDiverReceipt = {
@@ -86,7 +86,7 @@ export async function issueBookingCapability(
         ),
       )
       .limit(1)
-      .for("update", { of: peopleWithRemoved });
+      .for("no key update", { of: peopleWithRemoved });
     if (!subject || subject.anonymizedAt) return null;
     const [booking] = await lockSeatRows(
       tx
@@ -102,6 +102,7 @@ export async function issueBookingCapability(
         .from(bookings)
         .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+      { of: bookings },
     );
     if (
       !booking ||
@@ -127,7 +128,7 @@ export async function issueBookingCapability(
 }
 
 /** No delivered readiness link to a minor's lead-typed address (`seatAddressIsLeadTyped`), refused under the booking lock. */
-function refusesDeliveredLink(
+export function refusesDeliveredLink(
   input: { purpose: CapabilityPurpose; delivered?: boolean },
   seat: { contactTypedByLeadAt: Date | null; claimedAt: Date | null },
 ): boolean {
@@ -135,7 +136,7 @@ function refusesDeliveredLink(
 }
 
 /** Shared get-or-create for locked bookings; `ON CONFLICT DO NOTHING` lets a concurrent issue win and both share its token. */
-async function getOrCreateLiveLinks(
+export async function getOrCreateLiveLinks(
   tx: DbExecutor,
   input: {
     shopId: string;
@@ -698,143 +699,6 @@ export async function revokeReturningDiverReceipt(
   return revoked.length > 0;
 }
 
-/** One link per booking in a fixed number of statements, by {@link issueBookingCapability}'s rules. */
-export async function issueBookingCapabilities(
-  db: DbExecutor,
-  input: {
-    shopId: string;
-    bookingIds: string[];
-    /** Expected current subject per booking, for sends based on an earlier scan. */
-    expectedPersonIds?: ReadonlyMap<string, string>;
-    expectedTripIds?: ReadonlyMap<string, string>;
-    purpose: CapabilityPurpose;
-    now?: Date;
-    /** As {@link issueBookingCapability}'s: every token goes only into a message. */
-    delivered?: boolean;
-  },
-): Promise<Map<string, IssuedCapability>> {
-  const now = input.now ?? nowDate();
-  const issued = new Map<string, IssuedCapability>();
-  const bookingIds = [...new Set(input.bookingIds)];
-  if (bookingIds.length === 0) return issued;
-  const found = await db
-    .select({ id: bookings.id, tripEndsAt: tripsWithDeleted.endsAt, personId: bookings.personId })
-    .from(bookings)
-    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-    .where(
-      and(
-        inArray(bookings.id, bookingIds),
-        eq(bookings.shopId, input.shopId),
-        seatNotCancelled,
-        isNull(peopleWithRemoved.anonymizedAt),
-      ),
-    );
-  if (found.length === 0) return issued;
-  return mintBookingCapabilities(db, {
-    shopId: input.shopId,
-    seats: found.map((booking) => ({ bookingId: booking.id, tripEndsAt: booking.tripEndsAt })),
-    expectedPersonIds: input.expectedPersonIds,
-    expectedTripIds: input.expectedTripIds,
-    purpose: input.purpose,
-    now,
-    delivered: input.delivered,
-  });
-}
-
-/** The issuing half for a caller that already read its bookings; still locks person then booking and re-checks. */
-export async function mintBookingCapabilities(
-  db: DbExecutor,
-  input: {
-    shopId: string;
-    seats: Array<{ bookingId: string; tripEndsAt: Date }>;
-    expectedPersonIds?: ReadonlyMap<string, string>;
-    expectedTripIds?: ReadonlyMap<string, string>;
-    purpose: CapabilityPurpose;
-    now: Date;
-    /** As {@link issueBookingCapability}'s: every token goes only into a message. */
-    delivered?: boolean;
-  },
-): Promise<Map<string, IssuedCapability>> {
-  const issue = async (tx: DbExecutor) => {
-    const requested = [...new Map(input.seats.map((seat) => [seat.bookingId, seat])).values()];
-    if (requested.length === 0) return new Map<string, IssuedCapability>();
-    // Stable person ordering avoids deadlocks when a party spans people and
-    // concurrent erasures or capability batches overlap.
-    const eligible = await tx
-      .select({ bookingId: bookings.id, personId: bookings.personId })
-      .from(bookings)
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(
-        and(
-          inArray(
-            bookings.id,
-            requested.map((seat) => seat.bookingId),
-          ),
-          eq(bookings.shopId, input.shopId),
-          seatNotCancelled,
-          isNull(peopleWithRemoved.anonymizedAt),
-        ),
-      )
-      .orderBy(peopleWithRemoved.id)
-      .for("update", { of: peopleWithRemoved });
-    const lockedBookings = await lockSeatRows(
-      tx
-        .select({
-          bookingId: bookings.id,
-          personId: bookings.personId,
-          tripId: bookings.tripId,
-          tripEndsAt: tripsWithDeleted.endsAt,
-          status: bookings.status,
-          contactTypedByLeadAt: bookings.contactTypedByLeadAt,
-          claimedAt: bookings.claimedAt,
-        })
-        .from(bookings)
-        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-        .where(
-          and(
-            inArray(
-              bookings.id,
-              eligible.map(({ bookingId }) => bookingId),
-            ),
-            eq(bookings.shopId, input.shopId),
-          ),
-        )
-        .orderBy(bookings.id),
-    );
-    const current = new Map(lockedBookings.map((row) => [row.bookingId, row]));
-    const seats = requested.flatMap((seat) => {
-      const locked = current.get(seat.bookingId);
-      const expected = input.expectedPersonIds?.get(seat.bookingId);
-      const expectedTripId = input.expectedTripIds?.get(seat.bookingId);
-      const lockedPerson = eligible.find(({ bookingId }) => bookingId === seat.bookingId)?.personId;
-      const ok =
-        locked &&
-        locked.status !== "cancelled" &&
-        locked.personId === lockedPerson &&
-        (!expected || locked.personId === expected) &&
-        (!expectedTripId || locked.tripId === expectedTripId) &&
-        !refusesDeliveredLink(input, locked);
-      return ok
-        ? [
-            {
-              bookingId: seat.bookingId,
-              expiresAt: capabilityExpiryFor(locked.tripEndsAt, input.now),
-            },
-          ]
-        : [];
-    });
-    return getOrCreateLiveLinks(tx, {
-      shopId: input.shopId,
-      purpose: input.purpose,
-      delivered: input.delivered ?? false,
-      now: input.now,
-      seats,
-    });
-  };
-  return isTransactionExecutor(db) ? issue(db) : db.transaction(issue);
-}
-
 export type BookingCapabilityContext = {
   bookingId: string;
   shopId: string;
@@ -924,233 +788,8 @@ async function liveCapabilityRow(
   return row ?? null;
 }
 
-/**
- * Resolves a token even if revoked, only to render the post-cancellation refund notice; never authorizes.
- * The tag must still match a real, scoped, unexpired row for this purpose.
- */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
-export async function resolveRevokedBookingCapability(
-  db: DbExecutor,
-  input: { token: string; purpose: CapabilityPurpose; now?: Date },
-): Promise<{ shopId: string; bookingId: string } | null> {
-  const now = input.now ?? nowDate();
-  const matches = rowMatchingToken(input.token, input.purpose);
-  if (!matches) return null;
-  const [row] = await db
-    .select({ shopId: bookingCapabilities.shopId, bookingId: bookingCapabilities.bookingId })
-    .from(bookingCapabilities)
-    .where(and(matches, gt(bookingCapabilities.expiresAt, now)))
-    .limit(1);
-  return row ?? null;
-}
-
-/** A cancelled organizer keeps only its ledger: only a link revoked by this exact hold expiry qualifies. */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
-export async function resolveExpiredGroupHoldOrganizer(
-  db: DbExecutor,
-  input: { token: string; now?: Date },
-): Promise<{ bookingId: string; shopId: string } | null> {
-  const matches = rowMatchingToken(input.token, "readiness");
-  if (!matches) return null;
-  const [row] = await db
-    .select({ bookingId: bookings.id, shopId: bookings.shopId })
-    .from(bookingCapabilities)
-    .innerJoin(
-      bookings,
-      and(
-        eq(bookings.id, bookingCapabilities.bookingId),
-        eq(bookings.shopId, bookingCapabilities.shopId),
-      ),
-    )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-    .where(
-      and(
-        matches,
-        gt(bookingCapabilities.expiresAt, input.now ?? nowDate()),
-        eq(bookings.status, "cancelled"),
-        isNotNull(bookings.groupHoldExpiredAt),
-        eq(bookingCapabilities.revokedAt, bookings.groupHoldExpiredAt),
-        isNull(people.anonymizedAt),
-        isNull(people.mergedIntoPersonId),
-        eq(trips.status, "scheduled"),
-      ),
-    )
-    .limit(1);
-  return row ?? null;
-}
-
-/**
- * Which shop a dead link belonged to, and nothing else: expiry and revocation relaxed so `/ready` can name the
- * shop. It authorizes and reads nothing; the tag must still match a row issued for this purpose.
- */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
-export async function staleBookingCapabilityForToken(
-  db: DbExecutor,
-  input: { token: string; purpose: CapabilityPurpose },
-): Promise<{ shopId: string } | null> {
-  const matches = rowMatchingToken(input.token, input.purpose);
-  if (!matches) return null;
-  const [row] = await db
-    // `shopId` only: a `bookingId` here would invite a booking read through an expired token.
-    .select({ shopId: bookingCapabilities.shopId })
-    .from(bookingCapabilities)
-    .where(matches)
-    .limit(1);
-  return row ?? null;
-}
-
-/** A dead claim link's shop and what became of its seat; no id, nothing about a person. */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
-export async function staleClaimSeat(
-  db: DbExecutor,
-  token: string,
-): Promise<{
-  shop: Pick<typeof shops.$inferSelect, "name" | "contactEmail" | "contactPhone" | "defaultLocale">;
-  seat: Pick<typeof bookings.$inferSelect, "status" | "claimedAt">;
-  trip: Pick<typeof tripsWithDeleted.$inferSelect, "status" | "startsAt" | "deletedAt">;
-} | null> {
-  const matches = rowMatchingToken(token, "claim");
-  if (!matches) return null;
-  const [row] = await db
-    .select({
-      shop: {
-        name: shops.name,
-        contactEmail: shops.contactEmail,
-        contactPhone: shops.contactPhone,
-        defaultLocale: shops.defaultLocale,
-      },
-      seat: { status: bookings.status, claimedAt: bookings.claimedAt },
-      trip: {
-        status: tripsWithDeleted.status,
-        startsAt: tripsWithDeleted.startsAt,
-        deletedAt: tripsWithDeleted.deletedAt,
-      },
-    })
-    .from(bookingCapabilities)
-    .innerJoin(shops, eq(shops.id, bookingCapabilities.shopId))
-    .innerJoin(
-      bookings,
-      and(
-        eq(bookings.id, bookingCapabilities.bookingId),
-        eq(bookings.shopId, bookingCapabilities.shopId),
-      ),
-    )
-    .innerJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
-    )
-    .where(matches)
-    .limit(1);
-  return row ?? null;
-}
-
-/**
- * The booking behind a dead readiness link, for the rescue only: it keys the rate limit and goes to
- * `issueBookingCapability`; nothing read reaches a page. Dead links only, or any live URL could spend the
- * owner's rescue budget.
- */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
-export async function staleReadinessBookingForResend(
-  db: DbExecutor,
-  token: string,
-  now: Date = nowDate(),
-): Promise<{ shopId: string; bookingId: string } | null> {
-  const matches = rowMatchingToken(token, "readiness");
-  if (!matches) return null;
-  const [row] = await db
-    .select({
-      shopId: bookingCapabilities.shopId,
-      bookingId: bookingCapabilities.bookingId,
-    })
-    .from(bookingCapabilities)
-    .where(
-      and(
-        matches,
-        or(isNotNull(bookingCapabilities.revokedAt), lte(bookingCapabilities.expiresAt, now)),
-      ),
-    )
-    .limit(1);
-  return row ?? null;
-}
-
-/**
- * Whether the booking holds a delivered, unrevoked, unexpired readiness row: stops a dead URL driving a delivery
- * on the live one. Callers must first establish the booking and trip are live (a cancelled trip's rows do not work).
- */
-export async function hasLiveDeliveredReadinessLink(
-  db: DbExecutor,
-  input: { shopId: string; bookingId: string; now?: Date },
-): Promise<boolean> {
-  const now = input.now ?? nowDate();
-  const [row] = await db
-    .select({ id: bookingCapabilities.id })
-    .from(bookingCapabilities)
-    .where(
-      and(
-        eq(bookingCapabilities.shopId, input.shopId),
-        eq(bookingCapabilities.bookingId, input.bookingId),
-        eq(bookingCapabilities.purpose, "readiness"),
-        eq(bookingCapabilities.delivered, true),
-        isNull(bookingCapabilities.revokedAt),
-        gt(bookingCapabilities.expiresAt, now),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-/** Spend a one-use handoff link; idempotent. */
-export async function consumeBookingCapability(
-  db: DbExecutor,
-  input: { shopId: string; token: string; purpose: CapabilityPurpose; now?: Date },
-): Promise<void> {
-  const matches = rowMatchingToken(input.token, input.purpose);
-  if (!matches) return;
-  await db
-    .update(bookingCapabilities)
-    .set({ revokedAt: input.now ?? nowDate() })
-    .where(
-      and(
-        matches,
-        eq(bookingCapabilities.shopId, input.shopId),
-        isNull(bookingCapabilities.revokedAt),
-      ),
-    );
-}
-
-/** Share-lock the booking's row this token names, so a revoke cannot land between check and write. */
-export async function lockBookingCapabilityForToken(
-  tx: DbExecutor,
-  input: {
-    shopId: string;
-    bookingId: string;
-    token: string;
-    purposes: readonly CapabilityPurpose[];
-  },
-): Promise<boolean> {
-  const matches = input.purposes.flatMap((purpose) => {
-    const match = rowMatchingToken(input.token, purpose);
-    return match ? [match] : [];
-  });
-  if (matches.length === 0) return false;
-  const [bearer] = await tx
-    .select({ id: bookingCapabilities.id })
-    .from(bookingCapabilities)
-    .where(
-      and(
-        or(...matches),
-        eq(bookingCapabilities.shopId, input.shopId),
-        eq(bookingCapabilities.bookingId, input.bookingId),
-      ),
-    )
-    .limit(1)
-    .for("share");
-  return Boolean(bearer);
-}
-
 /** The one way from a token to a row: tag first (no query), then id, purpose and key version. Null means refuse. */
-function rowMatchingToken(token: string, purpose: CapabilityPurpose) {
+export function rowMatchingToken(token: string, purpose: CapabilityPurpose) {
   const parsed = parseVerifiedCapabilityToken(token, purpose);
   if (!parsed) return null;
   return and(
@@ -1158,83 +797,4 @@ function rowMatchingToken(token: string, purpose: CapabilityPurpose) {
     eq(bookingCapabilities.purpose, purpose),
     eq(bookingCapabilities.keyVersion, parsed.version),
   );
-}
-
-/** A departure's live links follow its new end; handoffs and receipts keep their own windows. */
-export async function realignTripLinkExpiry(
-  tx: DbExecutor,
-  input: { shopId: string; endsAt: Date; now?: Date } & (
-    | { tripId: string; bookingId?: never }
-    | { bookingId: string; tripId?: never }
-  ),
-): Promise<void> {
-  const expiresAt = capabilityExpiryFor(input.endsAt, input.now ?? nowDate());
-  await tx
-    .update(bookingCapabilities)
-    .set({ expiresAt })
-    .where(
-      and(
-        eq(bookingCapabilities.shopId, input.shopId),
-        isNull(bookingCapabilities.revokedAt),
-        isNull(bookingCapabilities.sourceCapabilityId),
-        ne(bookingCapabilities.purpose, "handoff"),
-        input.bookingId !== undefined
-          ? eq(bookingCapabilities.bookingId, input.bookingId)
-          : inArray(
-              bookingCapabilities.bookingId,
-              tx
-                .select({ id: bookings.id })
-                .from(bookings)
-                .where(and(eq(bookings.tripId, input.tripId), eq(bookings.shopId, input.shopId))),
-            ),
-      ),
-    );
-}
-
-/** Stamp `revoked_at` on every unrevoked row of a booking (optionally one purpose), expired ones included. */
-export async function revokeBookingCapabilities(
-  db: DbExecutor,
-  input: { shopId: string; bookingId: string; purpose?: CapabilityPurpose; now?: Date },
-): Promise<void> {
-  const now = input.now ?? nowDate();
-  const conditions = [
-    eq(bookingCapabilities.shopId, input.shopId),
-    eq(bookingCapabilities.bookingId, input.bookingId),
-    isNull(bookingCapabilities.revokedAt),
-  ];
-  if (input.purpose) conditions.push(eq(bookingCapabilities.purpose, input.purpose));
-  await db
-    .update(bookingCapabilities)
-    .set({ revokedAt: now })
-    .where(and(...conditions));
-}
-
-/**
- * Revoke every link sent to the person's old contact: delivered rows of any purpose, and `course_forms` rows
- * delivered or not (they are mailed after minting). The undelivered browser readiness link stays.
- */
-export async function revokeBookingLinksSentToPerson(
-  db: DbExecutor,
-  input: { shopId: string; personId: string; now?: Date },
-): Promise<void> {
-  await db
-    .update(bookingCapabilities)
-    .set({ revokedAt: input.now ?? nowDate() })
-    .where(
-      and(
-        eq(bookingCapabilities.shopId, input.shopId),
-        or(
-          eq(bookingCapabilities.delivered, true),
-          eq(bookingCapabilities.purpose, "course_forms"),
-        ),
-        isNull(bookingCapabilities.revokedAt),
-        inArray(
-          bookingCapabilities.bookingId,
-          db
-            .select({ id: bookings.id })
-            .from(bookings)
-            .where(and(eq(bookings.shopId, input.shopId), eq(bookings.personId, input.personId))),
-        ),
-      ),
-    );
 }

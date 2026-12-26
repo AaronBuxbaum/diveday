@@ -40,7 +40,7 @@ describe("timeLastOrder", () => {
       ),
     ).toEqual([]);
     expect(refused(".orderBy(asc(t.createdAt))", "src/db/boarding/trail.test.ts")).toEqual([]);
-    expect(refused(".orderBy(asc(t.createdAt))", "src/db/export/index.ts")).toEqual([]);
+    expect(refused(".orderBy(asc(t.createdAt))", "src/db/export/shop-context.ts")).toEqual([]);
   });
 
   it("holds in every layer that orders rows", () => {

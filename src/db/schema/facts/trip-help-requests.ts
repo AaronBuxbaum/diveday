@@ -5,6 +5,9 @@ export const tripHelpRequestsFacts = {
   tripHelpRequests: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    erasure: {
+      kept: "that someone at a seat asked for help and when it was handled; a kind and a status, no words. The helper and recorder are staff pointers joined at read, so an erased person resolves to the anonymized name",
+    },
     people: {
       helperPersonId: {
         kind: "crew",

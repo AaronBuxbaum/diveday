@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { ListItemActions } from "@/components/ui/list-item-actions";
 import { menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import type { NoticeTone } from "@/components/ui/tone";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
@@ -227,13 +228,9 @@ export function ReviewRowActions({
                     </ThanksRulingForm>
                   ) : null}
                   {!isHidden ? (
-                    <button
-                      type="button"
-                      className={MENU_ROW_CLASS}
-                      onClick={() => setHiding(true)}
-                    >
+                    <TapButton className={MENU_ROW_CLASS} onClick={() => setHiding(true)}>
                       {t("reviews.hide")}
-                    </button>
+                    </TapButton>
                   ) : null}
                 </>
               )

@@ -14,10 +14,12 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
+import type { LostItemStatus } from "@/db/schema";
 import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
+import type { MessageChannel } from "@/lib/messages/channels";
 import {
   type CourtesyProvider,
   lostItemText,
@@ -25,7 +27,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -106,7 +107,7 @@ export async function recordLostItem(
   return { ok: true, item };
 }
 
-export type LostItemResolution = "open" | "returned" | "discarded";
+export type LostItemResolution = LostItemStatus;
 
 export async function setLostItemStatus(
   db: DbExecutor,
@@ -139,7 +140,7 @@ export type TellLostItemProviders = {
 };
 
 export type TellLostItemOutcome =
-  | { ok: true; channel: "email" | "sms" | "whatsapp" }
+  | { ok: true; channel: MessageChannel }
   | {
       ok: false;
       reason: "not_found" | "not_open" | "no_owner" | "already_told" | "no_contact" | "failed";
@@ -201,7 +202,7 @@ export async function tellLostItemOwner(
   };
 
   const locale = recipientLocale(person.locale, shop.defaultLocale);
-  let channel: "email" | "sms" | "whatsapp";
+  let channel: MessageChannel;
   try {
     if (person.email) {
       const delivery = await sendNotification(
@@ -227,7 +228,7 @@ export async function tellLostItemOwner(
     } else if (phone) {
       const senders =
         providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
-      const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+      const sms = textsFor(db, shop.id, providers.smsProvider);
       const sent = await sendCourtesyMessage(
         {
           to: phone,

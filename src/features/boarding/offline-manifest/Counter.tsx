@@ -1,5 +1,6 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 
 /**
@@ -48,8 +49,7 @@ export function OfflineCounter({
             const blocked = diver.readiness.status !== "ready";
             // Readiness's own reasons, already in the reader's language; then the desk's release.
             const why = [
-              // mutation-ok: a ready seat carries no blockers, so the guard only skips an empty list
-              ...(blocked ? diver.readiness.blockers.map((blocker) => blocker.text) : []),
+              ...diver.readiness.blockers.map((blocker) => blocker.text),
               ...(blocked && diver.readiness.blockers.length === 0
                 ? [t("shared.offlineManifest.single.blockedBadge")]
                 : []),
@@ -80,15 +80,13 @@ export function OfflineCounter({
           }
           return (
             <li key={diver.bookingId}>
-              <button
-                type="button"
+              <TapButton
                 disabled={busy || expired}
                 aria-busy={busy}
                 aria-pressed={arrived}
                 onClick={() => recordArrival(diver.bookingId, arrived ? "cleared" : "arrived")}
                 // The flat row (B01). Settled rows dim: the dock copy has no
                 // roster groups to file them under.
-                // mutation-ok: the dimming is styling only; the row says checked in, in words
                 className={`flex min-h-14 w-full touch-manipulation items-start gap-3 px-4 py-3 text-start hover:bg-surface-sunken disabled:opacity-60${settled ? " opacity-70" : ""}`}
               >
                 <StatusMark variant={arrived ? "checked" : "unchecked"} size="md" />
@@ -107,7 +105,7 @@ export function OfflineCounter({
                         }`}
                   </span>
                 </span>
-              </button>
+              </TapButton>
               {refusal}
             </li>
           );

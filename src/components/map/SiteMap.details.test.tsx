@@ -25,7 +25,7 @@ it("loads catalog details on selection rather than creating every marker", async
       pins={[PIN]}
       clusterLabel="dive sites"
       loadPinDetails={load}
-      pinDetailsWords={{ loading: "Loading", unavailable: "Unavailable" }}
+      pinDetailsWords={{ loadingDetails: "Loading", detailsUnavailable: "Unavailable" }}
     />,
   );
   await waitFor(() =>

@@ -1,12 +1,15 @@
+import type { PaymentStatus } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
+import { PAYMENT_STATUS_TABLE } from "./payment-status";
 
-export type PaymentStatusValue =
-  | "unpaid"
-  | "deposit_paid"
-  | "paid"
-  | "partly_refunded"
-  | "waived"
-  | "refunded";
+export type PaymentStatusValue = PaymentStatus;
+
+type SeatStatusHoldingMoney = {
+  [Status in PaymentStatus]: (typeof PAYMENT_STATUS_TABLE)[Status]["holdsMoney"] extends true
+    ? Status
+    : never;
+}[PaymentStatus];
 
 /**
  * Payment states in which the shop has actually **taken money** for a seat and
@@ -14,27 +17,11 @@ export type PaymentStatusValue =
  *
  * Deliberately not `PAYMENT_CLEARED` (`src/lib/boarding/readiness/`), which answers a
  * different question: that set carries `waived` because a comped diver may
- * board, and a comped diver is owed nothing. Every refund path wants *this*
- * one — "is there money here to return" — which is why `ready.ts` has always
- * kept its `captured` separate from its `settled`.
- *
- * It exists as one exported set rather than four hand-written disjunctions
- * because that is exactly how `partly_refunded` came to be missed: the status
- * was added to the boarding gate, to the revenue sums and to the roster line
- * above, and four `status !== "paid" && status !== "deposit_paid"` predicates
- * across two files went on quietly answering "unpaid" for a seat holding real
- * money — which on a shop-cancelled trip told the diver they were never
- * charged and returned nothing. A new returnable
- * state now lands in one place.
+ * board, and a comped diver is owed nothing.
  */
-const CAPTURED_PAYMENT_STATUSES = [
-  "deposit_paid",
-  "paid",
-  "partly_refunded",
-] as const satisfies readonly PaymentStatusValue[];
-
-/** See {@link CAPTURED_PAYMENT_STATUSES} — the array form, for `inArray`. */
-export const capturedPaymentStatuses: readonly PaymentStatusValue[] = CAPTURED_PAYMENT_STATUSES;
+export const capturedPaymentStatuses = keysOf(PAYMENT_STATUS_TABLE)
+  .filter((standing) => standing !== "extras_paid")
+  .filter((status): status is SeatStatusHoldingMoney => PAYMENT_STATUS_TABLE[status].holdsMoney);
 
 export type PaymentSourceCode =
   | "online"
@@ -48,8 +35,8 @@ export type PaymentSourceCode =
 /** True when the shop holds money on this seat that a refund could return. */
 export function isCapturedPaymentStatus(
   status: PaymentStatusValue | null | undefined,
-): status is (typeof CAPTURED_PAYMENT_STATUSES)[number] {
-  return status != null && isOneOf(CAPTURED_PAYMENT_STATUSES, status);
+): status is SeatStatusHoldingMoney {
+  return status != null && isOneOf(capturedPaymentStatuses, status);
 }
 
 /**
@@ -66,10 +53,11 @@ export function isCapturedPaymentStatus(
 export function paymentSourceLine(
   status: PaymentStatusValue | null | undefined,
   provider: string | null | undefined,
+  alsoByHand: boolean,
 ): PaymentSourceCode | null {
   if (status === "unpaid" && provider === "trip_credit_returned") return "credit_returned";
   if (isCapturedPaymentStatus(status)) {
-    if (provider === "mixed") return "mixed";
+    if (alsoByHand) return "mixed";
     if (provider === "stripe") return "online";
     if (provider === "dive_package") return "package";
     if (provider === "trip_credit") return "credit";

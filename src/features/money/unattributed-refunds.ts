@@ -1,13 +1,15 @@
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { spendParkedRefund, takeParkedRefundOffSeat } from "@/db/money/parked-refunds";
 import {
+  cameBackToNoSeatYet,
   cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
+import { takeOffWhatCameBack } from "@/db/money/refunds";
 import { seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
@@ -21,6 +23,7 @@ import {
   peopleWithRemoved,
   tripsWithDeleted,
 } from "@/db/schema/index";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 
 /**
@@ -53,6 +56,7 @@ export type UnattributedRefund = {
   /** The checkout's seats that still hold money from it: the choices. */
   seats: UnattributedRefundSeat[];
   cancelledSeats: CancelledSeatHold[];
+  cameBackCents: number;
 };
 
 const QUEUE_LIMIT = 50;
@@ -70,7 +74,6 @@ export async function listUnattributedRefunds(
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
       currency: fareCheckouts.currency,
-      stripeSessionId: fareCheckouts.stripeSessionId,
       tripId: fareCheckouts.tripId,
       tripTitle: tripsWithDeleted.title,
       tripStartsAt: tripsWithDeleted.startsAt,
@@ -166,19 +169,18 @@ export async function listUnattributedRefunds(
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(paymentOperationIntents.id));
 
-  const sessionOf = new Map(held.map((row) => [row.checkoutId, row.stripeSessionId]));
+  const cameBack = await cameBackPerCheckout(db, shopId, checkoutIds);
+
   const seatsHeld = await seatsHeldFromCheckouts(
     db,
     shopId,
-    seatRows.map(({ bookingId, checkoutId }) => ({
-      bookingId,
-      // mutation-ok: the ids came from `held`, so each has its session
-      checkout: { id: checkoutId, stripeSessionId: sessionOf.get(checkoutId) ?? "" },
-    })),
+    seatRows.map(({ bookingId, checkoutId }) => ({ bookingId, checkout: { id: checkoutId } })),
   );
   const holdingSeats = seatRows.flatMap(({ bookingId, diverName, checkoutId }, index) => {
-    const heldCents = seatsHeld[index]?.heldCents ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-    return heldCents > 0 ? [{ checkoutId, seat: { bookingId, diverName, heldCents } }] : [];
+    const onSeat = seatsHeld[index];
+    return onSeat && onSeat.heldCents > 0
+      ? [{ checkoutId, seat: { bookingId, diverName, heldCents: onSeat.heldCents } }]
+      : [];
   });
 
   const refunds: UnattributedRefund[] = [];
@@ -186,7 +188,7 @@ export async function listUnattributedRefunds(
     refunds.push({
       intentId: row.intentId,
       checkoutId: row.checkoutId,
-      amountCents: row.amountCents ?? 0,
+      amountCents: mustExist(row.amountCents, "what the parked refund still holds"),
       currency: row.currency,
       chargeId: row.chargeId,
       refundedAt: row.refundedAt,
@@ -199,6 +201,9 @@ export async function listUnattributedRefunds(
       cancelledSeats: holdRows
         .filter((hold) => hold.checkoutId === row.checkoutId)
         .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
+      cameBackCents: cameBack
+        .filter((back) => back.checkoutId === row.checkoutId)
+        .reduce((sum, back) => sum + back.cents, 0),
     });
   return refunds;
 }
@@ -207,6 +212,26 @@ export async function listUnattributedRefunds(
 export type AttributeUnattributedRefundOutcome =
   | { status: "attributed"; remainingCents: number }
   | { status: "not_found" | "not_on_checkout" | "nothing_held" };
+
+async function cameBackPerCheckout(db: AppDb, shopId: string, checkoutIds: string[]) {
+  return db
+    .select({
+      checkoutId: paymentOperationIntents.checkoutId,
+      cents: sql`sum(${paymentOperationIntents.amountCents})`.mapWith(asInteger),
+    })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        inArray(paymentOperationIntents.checkoutId, checkoutIds),
+        cameBackToNoSeatYet(),
+      ),
+    )
+    .groupBy(paymentOperationIntents.checkoutId);
+}
+
+type SeatTarget = { bookingId: string } | { holdId: string };
+export type RefundTarget = SeatTarget | "failed_refund";
 
 type HeldRefund = PaymentOperationIntent & { amountCents: number };
 
@@ -220,12 +245,11 @@ export async function attributeUnattributedRefund(
     shopId: string;
     intentId: string;
     actorPersonId: string;
-    target: { bookingId: string } | { holdId: string };
+    target: RefundTarget;
   },
 ): Promise<AttributeUnattributedRefundOutcome> {
   const { shopId, intentId, target } = input;
-  const targetId = "holdId" in target ? target.holdId : target.bookingId;
-  if (!isUuid(shopId) || !isUuid(intentId) || !isUuid(targetId)) return { status: "not_found" };
+  if (!isUuid(shopId) || !isUuid(intentId) || !namesARow(target)) return { status: "not_found" };
 
   return db.transaction(async (tx): Promise<AttributeUnattributedRefundOutcome> => {
     const heldNow = and(
@@ -236,27 +260,40 @@ export async function attributeUnattributedRefund(
       gt(paymentOperationIntents.amountCents, 0),
     );
     const [parked] = await tx
-      .select({ checkoutId: paymentOperationIntents.checkoutId })
+      .select({ checkout: getViewSelectedFields(fareCheckouts) })
       .from(paymentOperationIntents)
-      .where(heldNow)
-      .limit(1);
-    if (!parked?.checkoutId) return { status: "not_found" };
-
-    const [checkout] = await tx
-      .select()
-      .from(fareCheckouts)
-      .where(and(eq(fareCheckouts.id, parked.checkoutId), eq(fareCheckouts.shopId, shopId)))
-      .limit(1);
-    if (!checkout) return { status: "not_found" };
-    const bookingId = await coveredBooking(tx, shopId, checkout.id, target);
+      .innerJoin(
+        fareCheckouts,
+        and(
+          eq(fareCheckouts.id, paymentOperationIntents.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
+        ),
+      )
+      .where(heldNow);
+    if (!parked) return { status: "not_found" };
+    const { checkout } = parked;
+    const bookingIds = await seatsAnswering(tx, shopId, checkout.id, target);
+    const [bookingId] = bookingIds;
     if (!bookingId) return { status: "not_on_checkout" };
 
-    await lockSeatsInOrder(tx, [bookingId]);
+    await lockSeatsInOrder(tx, bookingIds);
     const [intent] = await tx.select().from(paymentOperationIntents).where(heldNow).for("update");
-    if (!intent || intent.amountCents === null || intent.checkoutId !== checkout.id) {
-      return { status: "not_found" };
+    if (!intent) return { status: "not_found" };
+    const refund: HeldRefund = {
+      ...intent,
+      amountCents: mustExist(intent.amountCents, "what the parked refund still holds"),
+    };
+    if (target === "failed_refund") {
+      const covered = { id: checkout.id, shopId, bookingIds };
+      const takenCents = await takeOffWhatCameBack(tx, covered, refund.amountCents);
+      if (takenCents === 0) return { status: "nothing_held" };
+      await tx
+        .update(paymentOperationIntents)
+        .set({ markedHandledByPersonId: input.actorPersonId })
+        .where(heldNow);
+      const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
+      return { status: "attributed", remainingCents };
     }
-    const refund: HeldRefund = { ...intent, amountCents: intent.amountCents };
     const takenCents =
       "holdId" in target
         ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
@@ -265,7 +302,7 @@ export async function attributeUnattributedRefund(
 
     const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
 
-    await recordShopActivityWithin(tx, {
+    await recordShopActivity(tx, {
       shopId,
       actorPersonId: input.actorPersonId,
       write: { code: "dashboard_refund_matched", bookingId },
@@ -274,11 +311,38 @@ export async function attributeUnattributedRefund(
   });
 }
 
+function namesARow(target: RefundTarget): boolean {
+  if (target === "failed_refund") return true;
+  return isUuid("holdId" in target ? target.holdId : target.bookingId);
+}
+
+async function seatsAnswering(
+  tx: AppTransaction,
+  shopId: string,
+  checkoutId: string,
+  target: RefundTarget,
+): Promise<string[]> {
+  if (target !== "failed_refund") {
+    const bookingId = await coveredBooking(tx, shopId, checkoutId, target);
+    return [bookingId].filter((id) => typeof id === "string");
+  }
+  const covered = await tx
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+      ),
+    );
+  return covered.map((seat) => seat.bookingId);
+}
+
 async function coveredBooking(
   tx: AppTransaction,
   shopId: string,
   checkoutId: string,
-  target: { bookingId: string } | { holdId: string },
+  target: SeatTarget,
 ): Promise<string | null | undefined> {
   if ("holdId" in target) {
     const [hold] = await tx

@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass, TONE_PANEL_CLASS } from "@/components/ui/card";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { GlobalDiveSiteTemplateRow } from "@/db/sites/dive-sites";
+import type { GlobalDiveSiteTemplateRow } from "@/db/sites/dive-site-templates";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";

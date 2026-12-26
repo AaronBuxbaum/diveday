@@ -23,10 +23,12 @@ describe("offlineReviewControls", () => {
     await expect(controls().reviewTenant()).resolves.toEqual({ shopSlug: "blue-mantis", round: 2 });
   });
 
-  it("answers nothing when no tenant resolves, no round is open, or another shop is signed in", async () => {
-    await expect(controls({ resolved: null }).reviewTenant()).resolves.toBeNull();
-    await expect(controls({ round: null }).reviewTenant()).resolves.toBeNull();
-    await expect(controls({ resolved: "reef-runners" }).reviewTenant()).resolves.toBeNull();
+  it("refuses when no tenant resolves, no round is open, or another shop is signed in", async () => {
+    await expect(controls({ resolved: null }).reviewTenant()).rejects.toThrow("no verified tenant");
+    await expect(controls({ round: null }).reviewTenant()).rejects.toThrow("no verified tenant");
+    await expect(controls({ resolved: "reef-runners" }).reviewTenant()).rejects.toThrow(
+      "no verified tenant",
+    );
   });
 
   it("loads a review answer for this tenant's trip and marks the copy changed", () => {

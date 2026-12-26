@@ -1,7 +1,8 @@
 import { calculateReadiness, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
-import { type ReleaseLapse, seatWaiverStanding } from "@/lib/waivers/waivers";
+import { seatWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import type { ReleaseLapse } from "@/lib/waivers/waivers";
 import { aPerson } from "@/test/diver-profile";
 import { aReadinessRow, type ReadinessRow } from "@/test/readiness-row";
 import { aBooking } from "@/test/roster";

@@ -8,7 +8,7 @@ import { SENTINEL_DB } from "@/test/sentinel-db";
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), shop: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shop }));
-vi.mock("@/db/sites/dive-sites", () => ({ getGlobalDiveSiteTemplate: mocks.read }));
+vi.mock("@/db/sites/dive-site-templates", () => ({ getGlobalDiveSiteTemplate: mocks.read }));
 
 import { catalogPinDetailsAction } from "./catalog-pin-actions";
 

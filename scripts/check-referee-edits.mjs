@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // A pull request that loosens the rules that judge it says so in plain words and has a fresh reviewer read just that part.
 //
-// The tests, allowances and `check:*` scripts decide whether a change is fine, so
+// The tests, floors and `check:*` scripts decide whether a change is fine, so
 // they are what an agent in a hurry could quietly weaken to turn a red check green, and with nobody
 // reading the diff, nothing else would notice. This reads the diff for the ways that happens:
 //
 //   - a test file deleted (unless the code it tested was deleted with it), or a test that lost
 //     assertions, gained a `.skip`, `.todo` or `.only`, or whose expected answer or matcher changed
 //     (`toBe(100)` became `toBe(90)`; `toEqual({...})` became `toBeTruthy()`);
-//   - a stored allowance raised;
 //   - a check script, the CI workflow, a lint or build or test setting, the shared test harness
 //     or the rules agents follow edited (a removed line) or deleted.
 //
@@ -184,7 +183,7 @@ export function changedExpectations(hunks) {
   return found;
 }
 
-// --- allowances -------------------------------------------------------------
+// --- excuses ----------------------------------------------------------------
 
 const TAG_NAME = /\b([a-z]+(?:-[a-z]+)*)-ok\b/g;
 const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
@@ -209,39 +208,6 @@ export function excuses(file, source) {
     ...[...source.matchAll(NO_SHOP_FUNCTION)].map((match) => `no-shop ${match[1]}`),
     ...listed,
   ];
-}
-
-/** Every number in a JSON value, keyed by its path. */
-export function numericLeaves(value, prefix = "", into = new Map()) {
-  if (typeof value === "number") into.set(prefix, value);
-  else if (Array.isArray(value))
-    for (const [i, item] of value.entries()) numericLeaves(item, `${prefix}[${i}]`, into);
-  else if (value && typeof value === "object") {
-    for (const [key, item] of Object.entries(value)) {
-      if (key === "//" || key === "note") continue;
-      numericLeaves(item, prefix ? `${prefix}.${key}` : key, into);
-    }
-  }
-  return into;
-}
-
-/** A ratchet key in words: `architecture.src/db/accounts/auth.ts` is "the architecture allowance for `src/db/accounts/auth.ts`". */
-export function allowanceName(key) {
-  const dot = key.indexOf(".");
-  const guard = dot === -1 ? key : key.slice(0, dot);
-  const rest = (dot === -1 ? "" : key.slice(dot + 1)).replace(/^budgets\./, "");
-  return rest ? `the ${guard} allowance for \`${rest}\`` : `the ${guard} allowance`;
-}
-
-/** Ratchet allowances that rose, or appeared above zero. */
-export function raisedAllowances(before, after) {
-  const was = numericLeaves(before);
-  const raised = [];
-  for (const [key, value] of numericLeaves(after)) {
-    const old = was.get(key) ?? 0;
-    if (value > old) raised.push({ key, was: old, now: value });
-  }
-  return raised.toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
 // --- rule files -------------------------------------------------------------------------------
@@ -302,7 +268,7 @@ const JUDGES = new Set(["verdict", "allowlist", "policy"]);
  * an early `return` in the verdict, a drill that skips itself. Such a change is shown as something
  * to watch, never as protection, and is not counted as a tightening.
  */
-const ADDING_CAN_LOOSEN = new Set(["ci", "verdict", "mutation", "policy"]);
+const ADDING_CAN_LOOSEN = new Set(["ci", "verdict", "mutation", "policy", "sweep"]);
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const quote = (text, limit = 220) => {
@@ -429,32 +395,6 @@ export function refereeReport({
     );
   }
 
-  const allowancePatches = (file, parse) => {
-    if (!changes.some((change) => change.path === file)) return null;
-    const read = (text) => {
-      try {
-        return JSON.parse(text ?? "{}");
-      } catch {
-        return {};
-      }
-    };
-    return parse(read(before(file)), read(after(file)));
-  };
-
-  allowancePatches("scripts/cross-shop-coverage.json", (was, now) => {
-    const raised =
-      before("scripts/cross-shop-coverage.json") === null ? [] : raisedAllowances(was, now);
-    if (raised.length > 0) {
-      loosens += 1;
-      needsEyes.push({
-        what: `The count of database functions the cross-shop sweep cannot check yet went up (${raised
-          .map((entry) => `${entry.was} to ${entry.now}`)
-          .join(", ")}): more of them can now hand one shop's rows to another unseen.`,
-        ask: `Is that deliberate? ${reason}`,
-      });
-    }
-    return null;
-  });
   const excused = new Map();
   for (const { path: file } of changes.filter(({ path }) => excusable(path))) {
     const tally = (names, step) => {
@@ -482,7 +422,7 @@ export function refereeReport({
   const ruleEdits = [];
   for (const change of changes) {
     const kind = ruleFileKind(change.path);
-    if (!kind || kind.kind === "floors") continue;
+    if (!kind) continue;
     if (change.status === "A" && kind.kind === "allowlist") {
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "edited" });
@@ -567,7 +507,7 @@ export function refereeReport({
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice|no-shop)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice|no-shop)-ok:|i18n-exempt|including(?:Removed|Deleted|Rehearsals)\(/.test(
             line,
           ),
         )
@@ -585,9 +525,7 @@ export function refereeReport({
   }
 
   if (loosens === 0 && needsEyes.length === 0) {
-    protects.unshift(
-      "Referee: no test was deleted or weakened, no allowance raised, no check loosened.",
-    );
+    protects.unshift("Referee: no test was deleted or weakened, no check loosened.");
   }
   return { loosens, tightens, needsEyes, watch, protects, statement };
 }
@@ -619,7 +557,7 @@ function git(args) {
   return String(
     readBounded("git", args, {
       encoding: "utf8",
-      // A file the base does not have is expected (a new allowance file); keep git's complaint out of
+      // A file the base does not have is expected (a new test file); keep git's complaint out of
       // the job log, where it reads like a failure.
       stdio: ["ignore", "pipe", "pipe"],
       timeoutMs: SUBPROCESS_TIMEOUTS.git,

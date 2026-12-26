@@ -44,8 +44,8 @@ slice used.
   never stamp out unbounded Stripe objects for the same seats.
 - **The per-diver price is the trip's own price** (`trips.price_cents`), with a course session
   charging its catalog pair via the same fallback `bookingInvoiceLines` uses
-  (`perDiverBookingPriceCents`). An unpriced trip, an unconnected or charges-disabled account, or a
-  missing `APP_HOST` origin all simply mean the flow stays book-now-pay-later — checkout is never a
+  (`perDiverBookingPriceCents`). An unpriced trip, or an unconnected or charges-disabled
+  account, simply means the flow stays book-now-pay-later — checkout is never a
   $0 charge and never a half-configured error page.
 - **Checkout records are additive evidence, not a parallel payment system.** `booking_checkouts` +
   `booking_checkout_bookings` snapshot what was asked (per-diver amount, total, session, expiry);

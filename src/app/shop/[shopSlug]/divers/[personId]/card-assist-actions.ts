@@ -65,7 +65,7 @@ export const readCardPhotoAction = defineAnswer({
     const fields = certScanFields(value);
     const values: Record<string, string> = {};
     if (fields.agency) values.agency = fields.agency;
-    if (fields.card) values.card = fields.card;
+    if (fields.card) values.certification = fields.card;
     if (fields.cardNumber) values.identifier = fields.cardNumber;
     return Object.keys(values).length > 0 ? values : null;
   },

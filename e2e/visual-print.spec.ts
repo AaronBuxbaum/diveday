@@ -12,7 +12,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { assertCrewPdfPixels } from "./crew-pdf-pixels";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { bookASeatAndOpenThread, openTripFromBoard, seededTripId } from "./helpers";
+import { bookASeatAndOpenThread } from "./helpers";
 import {
   assertPacketAttributionBelowKit,
   assertWaiverAttributionBelowAcknowledgement,
@@ -20,15 +20,10 @@ import {
 import { capturePrintPdfs, staticPrintPage } from "./print-pdf";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capturePrint,
-  installVisualBuildGuard,
-  openDisputeSheet,
-  openReefTrip,
-  openSailedTrip,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openTripFromBoard, seededTripId } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capturePrint, installVisualBuildGuard } from "./visual-harness";
+import { openDisputeSheet, openReefTrip, openSailedTrip } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 
@@ -267,7 +262,9 @@ test.describe("print", () => {
     await openReefTrip(page);
     const tripPath = new URL(page.url()).pathname;
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet" }).waitFor();
+    await page
+      .getByRole("heading", { name: staff("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
     // **The packet's chrome stays off paper.** The packet is sheets (issue
     // #2745) whose only links are people's names (a fact on the sheet, a link
@@ -300,10 +297,13 @@ test.describe("print", () => {
     await openTripFromBoard(page, DEMO_MEDICAL_ALERT_TRIP);
     const tripPath = new URL(page.url()).pathname.replace(/\/(manifest|prep)$/, "");
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet" }).waitFor();
+    await page
+      .getByRole("heading", { name: staff("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
     await expect(page.getByText(DEMO_MEDICAL_ALERT)).toBeVisible();
     await page.emulateMedia({ media: "screen" });
+    await expect(page.getByText(DEMO_MEDICAL_ALERT)).toBeHidden();
     await capturePrint(page, "trip-packet-medical-alerts");
   });
 

@@ -231,13 +231,13 @@ export async function refundPaidAfterCloseCheckout(
         and(eq(checkoutsOfEitherPurpose.id, row.id), eq(checkoutsOfEitherPurpose.shopId, shopId)),
       );
     await recordCheckoutCollection(tx, shopId, row.id);
+    await recordShopActivity(tx, {
+      shopId,
+      actorPersonId,
+      write: { code: "paid_after_close_refunded", checkoutId: row.id },
+    });
   });
   await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
   log("checkout.paid_after_close_refunded", "info", { shopId, checkoutId: row.id });
-  await recordShopActivity(db, {
-    shopId,
-    actorPersonId,
-    write: { code: "paid_after_close_refunded", checkoutId: row.id },
-  });
   return { status: "refunded", amountCents: owedCents };
 }

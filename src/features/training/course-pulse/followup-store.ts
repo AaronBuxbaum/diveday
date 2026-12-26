@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordActivityRow } from "@/db/platform/operations";
@@ -13,6 +13,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips";
+import { PERMISSIONS } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { getCoursePulse } from "./store";
 
@@ -76,8 +77,8 @@ export async function claimCourseFollowup(
             inner join ${personRoles} on ${personRoles.personId} = ${peopleWithRemoved.id}
             where ${peopleWithRemoved.id} = ${input.personId} and ${peopleWithRemoved.shopId} = ${input.shopId}
               and ${peopleWithRemoved.deletedAt} is null and ${userAccounts.status} = 'active'
-              and (${personRoles.role} in ('owner', 'manager')
-                or (${personRoles.role} = 'instructor'
+              and (${inArray(personRoles.role, [...PERMISSIONS.followEveryCoursePulse])}
+                or (${inArray(personRoles.role, [...PERMISSIONS.followTaughtCoursePulse])}
                   and (${input.intent} = 'claim' or ${bookings.courseFollowupByPersonId} = ${input.personId})
                   and exists (select 1 from ${tripAssignments}
                     where ${tripAssignments.tripId} = ${input.tripId}

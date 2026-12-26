@@ -4,7 +4,9 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
@@ -33,13 +35,13 @@ export function DayAdd({
   const [mode, setMode] = useState<"shift" | "off">("shift");
   const person = people ? (
     <Field label={t("staffing.addShift.person")}>
-      <select name="personId" required defaultValue={selfId} className={controlClass}>
+      <Select name="personId" required defaultValue={selfId} className={controlClass}>
         {people.map((member) => (
           <option key={member.id} value={member.id}>
             {member.name}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   ) : (
     <input type="hidden" name="personId" value={selfId} />
@@ -55,15 +57,14 @@ export function DayAdd({
       <div className="mt-3 flex flex-col gap-4 rounded-lg bg-surface-sunken p-3 sm:p-4">
         <div className={`${segmentedTrackClass} w-fit`}>
           {(["shift", "off"] as const).map((id) => (
-            <button
+            <TapButton
               key={id}
-              type="button"
               aria-pressed={mode === id}
               onClick={() => setMode(id)}
               className={`min-h-11 px-4 text-sm ${segmentClass({ selected: mode === id })}`}
             >
               {id === "shift" ? t("staffing.mine.tabShift") : t("staffing.mine.tabDayOff")}
-            </button>
+            </TapButton>
           ))}
         </div>
         {mode === "shift" ? (

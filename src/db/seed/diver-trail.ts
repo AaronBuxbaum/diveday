@@ -1,143 +1,74 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, min } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEvents, type bookings, includingRemoved, peopleWithRemoved } from "@/db/schema";
-import type { ActivityCode } from "@/lib/records/activity";
+import { activityEvents, includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { HOUR_MS } from "@/lib/time/clock";
 import { at } from "./clock";
 
-/**
- * The desk's paper trail **per diver** — what the shop has done about a person,
- * across every departure they hold a seat on.
- *
- * `desk-trail.ts` is the same table read the other way round: it writes
- * today's reef boat a history, for the Guests tab that asks "what has been done
- * to this departure?". Neither of those rows helps the diver record, which asks
- * the opposite question and, until the Activity section shipped, had no answer
- * at all — every diver in the demo opened on an empty panel.
- *
- * So this is one scenario per **person**: a handful of the cast get a plausible
- * desk story attached to their own seats — the deposit, the release, the card
- * check, the suit pulled off the rack, the phone call about a changed time.
- * Priya Sharma gets a long one deliberately (she is the record every visual
- * baseline photographs, and the only diver whose trail runs past one page, so
- * the section's pager is a rendered thing rather than a claim).
- *
- * **Annotation only.** `activity_events` is read by the Guests tab's collapsed
- * log and by the diver record, and by nothing else: not readiness, not the
- * manifest, not Today, not a head count. Every row here is additive and moves
- * no other seeded fact — the same contract `desk-trail.ts` states and the
- * reason both can be safely last.
- *
- * Rows are stored exactly as `recordTripActivity` stores them — a code from
- * `src/lib/records/activity.ts` and the names its sentence needs — so the demo's trail
- * renders through the same path a real shop's does, in whichever language the
- * reader has chosen. These fourteen are desk work DiveDay does
- * not record for itself, so they carry `demo_` codes and nothing in `src/app`
- * writes them.
- */
+type Role = "instructor" | "divemaster" | "captain";
 
 /**
- * The desk's vocabulary, oldest-sounding first. A diver takes the first `n` of
- * these; nobody takes them in a different order, so two divers' trails rhyme
- * the way a real shop's do without reading as copy-paste.
+ * Who copied a diver the link to sign their release, by the diver's index in `customerDefs`
+ * (`cast.ts`), a line per copy. The app keeps no other record of the act, so the line can
+ * disagree with nothing but the signature, and `linkCopiedAt` keeps it before that.
  */
-const DESK_LINES: ActivityCode[] = [
-  "demo_deposit_taken",
-  "demo_release_sent",
-  "demo_release_returned",
-  "demo_card_checked",
-  "demo_kit_reserved",
-  "demo_called_about_time",
-  "demo_moved_to_second_boat",
-  "demo_briefing_walked",
-  "demo_balance_taken",
-  "demo_driving_noted",
-  "demo_bcd_swapped",
-  "demo_nitrox_logged",
-  "demo_own_computer_confirmed",
-  "demo_paper_card_reminded",
+const TRAIL_PLANS: { diverIndex: number; by: Role[] }[] = [
+  { diverIndex: 0, by: ["divemaster", "instructor", "divemaster", "captain"] },
+  { diverIndex: 1, by: ["divemaster"] },
+  { diverIndex: 3, by: ["captain"] },
+  { diverIndex: 4, by: ["instructor"] },
+  { diverIndex: 6, by: ["captain"] },
+  { diverIndex: 12, by: ["instructor"] },
+  { diverIndex: 15, by: ["divemaster"] },
 ];
 
-/**
- * Which of the cast get a trail, by their index in `customerDefs`
- * (`cast.ts`), and how many lines each.
- *
- * Indexes rather than names because the roster indexes into that same list
- * everywhere else in the seed, and a name typed twice is a name that can drift.
- * Priya (index 0) is first and longest for the reason in the module docstring.
- */
-const TRAIL_PLANS: { diverIndex: number; lines: number }[] = [
-  { diverIndex: 0, lines: 13 },
-  { diverIndex: 1, lines: 5 },
-  { diverIndex: 3, lines: 4 },
-  { diverIndex: 4, lines: 6 },
-  { diverIndex: 6, lines: 3 },
-  { diverIndex: 8, lines: 4 },
-  { diverIndex: 12, lines: 5 },
-  { diverIndex: 15, lines: 3 },
-];
+/** The last copy a day before the diver first signed, or two days ago; each earlier one four days before the next. */
+function linkCopiedAt(firstSigned: Date | null, copiesAfter: number): Date {
+  const last = firstSigned ? firstSigned.getTime() - 24 * HOUR_MS : at(-2, 10, 40).getTime();
+  return new Date(last - copiesAfter * 96 * HOUR_MS);
+}
 
 export async function seedDiverTrail(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    /** Every seat the seed has sold, in the order the trip scenarios booked them. */
-    roster: (typeof bookings.$inferSelect)[];
-    /** The cast, in `customerDefs` order — `TRAIL_PLANS` indexes into this. */
+    /** The cast, in `customerDefs` order: `TRAIL_PLANS` indexes into this. */
     divers: (typeof peopleWithRemoved.$inferSelect)[];
-    /**
-     * The staff whose names the trail carries, in the order lines rotate
-     * through them. Looked up here rather than passed as names: the canonical
-     * demo and a minted one give their staff different rows, and a trail has to
-     * name the people this shop actually has.
-     */
-    actorPersonIds: string[];
+    /** A minted demo may have found no captain or divemaster; their lines are left out. */
+    staffIds: Record<Role, string | undefined>;
   },
 ): Promise<void> {
-  const actorIds = ctx.actorPersonIds.filter(Boolean);
-  if (actorIds.length === 0) return;
-  const actors = await db
+  const staff = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(inArray(peopleWithRemoved.id, actorIds));
-  // Back into the caller's order: `inArray` answers in whatever order the plan
-  // returns, and the trail should rotate through the crew the same way on every
-  // seed or the visual baselines move for no reason.
-  const crew = actorIds
-    .map((id) => actors.find((actor) => actor.id === id))
-    .filter((actor): actor is (typeof actors)[number] => actor !== undefined);
-  if (crew.length === 0) return;
-
-  const rows: (typeof activityEvents.$inferInsert & { occurredAt: Date })[] = [];
-  for (const [planIndex, plan] of TRAIL_PLANS.entries()) {
-    const diver = ctx.divers[plan.diverIndex];
-    if (!diver) continue;
-    const seats = ctx.roster.filter((booking) => booking.personId === diver.id);
-    if (seats.length === 0) continue;
-    for (let line = 0; line < plan.lines; line++) {
-      const code = DESK_LINES[line % DESK_LINES.length];
-      const seat = seats[line % seats.length];
-      const actor = crew[(planIndex + line) % crew.length];
-      if (!code || !seat || !actor) continue;
-      rows.push({
+    .where(
+      inArray(
+        peopleWithRemoved.id,
+        Object.values(ctx.staffIds).filter((id) => id !== undefined),
+      ),
+    );
+  const signed = await db
+    .select({ personId: waiverRecords.personId, first: min(waiverRecords.signedAt) })
+    .from(waiverRecords)
+    .where(and(eq(waiverRecords.shopId, shopId), isNotNull(waiverRecords.signedAt)))
+    .groupBy(waiverRecords.personId);
+  const firstSigned = new Map(signed.map((row) => [row.personId, row.first]));
+  const rows = TRAIL_PLANS.flatMap(({ diverIndex, by }) => {
+    const diver = ctx.divers[diverIndex];
+    if (!diver) return [];
+    return by.flatMap((role, index) => {
+      const actor = staff.find((person) => person.id === ctx.staffIds[role]);
+      if (!actor) return [];
+      return {
         shopId,
-        // The line belongs to the departure the seat is on, so it reads in that
-        // boat's own log too — a shop keeps one trail, not two.
-        tripId: seat.tripId,
-        bookingId: seat.id,
         actorPersonId: actor.id,
-        code,
+        subjectPersonId: diver.id,
+        code: "waiver_link_copied" as const,
         params: { actor: actor.fullName, diver: diver.fullName },
-        // Oldest first and always in the past: "today at 09:00" is in the
-        // future for anyone opening the demo before the boat leaves. Two days
-        // apart, staggered per diver, so no two lines tie and the whole trail
-        // moves with `DIVEDAY_CLOCK` rather than drifting against it.
-        occurredAt: at(-((plan.lines - line) * 2 + planIndex), 8 + (line % 9), (line * 13) % 60),
-      });
-    }
-  }
-  if (rows.length === 0) return;
-  // Chronological, so `seq` — the tiebreaker when the frozen e2e clock hands
-  // two events one instant — records the order a reader should see them in.
+        occurredAt: linkCopiedAt(firstSigned.get(diver.id) ?? null, by.length - 1 - index),
+      };
+    });
+  });
+  // Chronological, so `seq` breaks a tie in the order a reader should see.
   rows.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
-  await db.insert(activityEvents).values(rows);
+  if (rows.length > 0) await db.insert(activityEvents).values(rows);
 }

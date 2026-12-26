@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { asText } from "@/db/platform/sql-values";
@@ -17,7 +17,7 @@ import type { FillO2CleanGap } from "@/lib/gear/counter-rentals";
 import type { GearItemKind, GearReturnOutcome } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waivers";
+import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { sameCounterRental } from "./gear-counter-rentals";
 
 export type CounterRentalUnit = {
@@ -56,7 +56,7 @@ export type CounterRentalTicket = {
  * released. Deleted units stay on it: the ticket is a record of what went out.
  */
 export async function getCounterRentalTicket(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   reservationId: string,
 ): Promise<CounterRentalTicket | null> {
@@ -123,7 +123,7 @@ type CounterRentalRow = CounterRentalUnit & {
 };
 
 async function counterRentalRows(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   filter: {
     personId: string;

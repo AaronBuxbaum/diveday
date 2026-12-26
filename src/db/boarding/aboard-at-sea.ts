@@ -16,12 +16,14 @@ import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeti
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { setTripStatus } from "@/db/trips/trips-record-status";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { hasSailed } from "@/lib/trips/trips";
 import { onTheWaterByRollCall } from "./manifests";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { newestMarkFirst } from "./roll-call-order";
+import { asCrewMark, asSeatMark } from "./roll-call-subject";
 
 /**
  * Why a seat is held (H-20261015-aboard-diver-removal-at). `on_the_water`: the crew's roll call puts the
@@ -226,12 +228,12 @@ async function crewDockWords(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<Map<string, "boarded" | "not_boarded" | "cleared" | null>> {
+): Promise<Map<string, RollCallEventStatus | null>> {
   const crew = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
     .where(eq(tripAssignments.tripId, tripId));
-  const words = new Map<string, "boarded" | "not_boarded" | "cleared" | null>(
+  const words = new Map<string, RollCallEventStatus | null>(
     crew.map(({ personId }) => [personId, null]),
   );
   if (words.size === 0) return words;
@@ -252,8 +254,8 @@ async function crewDockWords(
     .orderBy(...newestMarkFirst(crewMarks));
   const seen = new Set<string>();
   for (const row of await effectiveCausalRowsForDb(db, rows)) {
-    if (row.day !== row.currentDay || !row.event.crewPersonId) continue;
-    const personId = row.event.crewPersonId;
+    if (row.day !== row.currentDay) continue;
+    const { crewPersonId: personId } = asCrewMark(row.event);
     if (seen.has(personId) || !words.has(personId)) continue;
     seen.add(personId);
     words.set(personId, row.event.status);
@@ -314,7 +316,7 @@ async function dockWordBySeat(
   shopId: string,
   tripId: string,
   bookingIds: readonly string[],
-): Promise<Map<string, "boarded" | "not_boarded" | "cleared">> {
+): Promise<Map<string, RollCallEventStatus>> {
   const rows = await db
     .select({
       event: getViewSelectedFields(seatMarks),
@@ -331,10 +333,10 @@ async function dockWordBySeat(
       ),
     )
     .orderBy(...newestMarkFirst(seatMarks));
-  const dock = new Map<string, "boarded" | "not_boarded" | "cleared">();
+  const dock = new Map<string, RollCallEventStatus>();
   for (const row of await effectiveCausalRowsForDb(db, rows)) {
-    const bookingId = row.event.bookingId;
-    if (row.day !== row.currentDay || !bookingId || dock.has(bookingId)) continue;
+    const { bookingId } = asSeatMark(row.event);
+    if (row.day !== row.currentDay || dock.has(bookingId)) continue;
     dock.set(bookingId, row.event.status);
   }
   return dock;
@@ -401,7 +403,6 @@ export async function heldAtTheDoor(
   },
 ): Promise<Map<string, AboardHold>> {
   const { startsAt, now } = input;
-  if (input.bookingIds.length === 0) return new Map();
   if (hasSailed(startsAt, now) || !departureUnderway({ startsAt, rollCallStarted: false }, now)) {
     return new Map();
   }

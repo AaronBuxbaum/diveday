@@ -1,10 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import { holdDeparturesOfSeats, lockSeatRows } from "@/db/bookings/seat-locks";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { flySafeCorrectionLease, leaseCleared } from "@/db/platform/lease";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -174,26 +174,6 @@ export async function repointHeldBooking(
     throw error;
   }
   if (outcome.refused) return { ok: false, reason: outcome.refused };
-  for (const tripId of new Set(outcome.seats.map((seat) => seat.tripId))) {
-    await recordTripActivity(db, {
-      shopId: input.shopId,
-      tripId,
-      actorPersonId: input.actorPersonId,
-      entry: { code: "identity_repointed", diver: outcome.bookedAs },
-    });
-  }
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: outcome.fromPersonId,
-    actorPersonId: input.actorPersonId,
-    code: "identity_repointed_off",
-  });
-  await recordDiverActivity(db, {
-    shopId: input.shopId,
-    personId: input.toPersonId,
-    actorPersonId: input.actorPersonId,
-    code: "identity_repointed_onto",
-  });
   const [first] = outcome.seats;
   return {
     ok: true,
@@ -376,11 +356,15 @@ async function moveSeatsToPerson(
 
 /** The re-point's reads, refusals and writes, in the caller's transaction. */
 async function repointInTransaction(
-  tx: DbExecutor,
+  tx: AppTransaction,
   input: RepointHeldBookingInput,
 ): Promise<RepointOutcome> {
   const now = nowDate();
   await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
+  const seatRows = await holdDeparturesOfSeats(tx, {
+    shopId: input.shopId,
+    bookingIds: [input.bookingId, ...(input.sameNameSeatIds ?? [])],
+  });
   // Only a seat on a departure still to come (security review Y4): one that
   // is deleted, cancelled or back has nobody left to re-point.
   const [booking] = await tx
@@ -420,7 +404,7 @@ async function repointInTransaction(
     )
     .orderBy(asc(peopleWithRemoved.id))
     .for("no key update");
-  const [lockedBooking] = await lockSeatRows(
+  const [lockedBooking] = await seatRows(
     tx
       .select({ personId: bookings.personId, tripId: bookings.tripId })
       .from(bookings)
@@ -499,6 +483,26 @@ async function repointInTransaction(
   }
 
   await moveSeatsToPerson(tx, input, seatIds, booking.personId, now);
+  for (const tripId of new Set(seats.map((seat) => seat.tripId))) {
+    await recordTripActivity(tx, {
+      shopId: input.shopId,
+      tripId,
+      actorPersonId: input.actorPersonId,
+      entry: { code: "identity_repointed", diver: bookedAs },
+    });
+  }
+  await recordDiverActivity(tx, {
+    shopId: input.shopId,
+    personId: booking.personId,
+    actorPersonId: input.actorPersonId,
+    code: "identity_repointed_off",
+  });
+  await recordDiverActivity(tx, {
+    shopId: input.shopId,
+    personId: input.toPersonId,
+    actorPersonId: input.actorPersonId,
+    code: "identity_repointed_onto",
+  });
   return {
     refused: null,
     fromPersonId: booking.personId,

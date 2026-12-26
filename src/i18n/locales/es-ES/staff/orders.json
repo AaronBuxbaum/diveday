@@ -170,6 +170,7 @@
       "owedRefundSent": "Reembolso enviado",
       "owedRefundNotByCard": "Ese pago no fue con tarjeta. Devuélvelo en mano y luego toca Ya se lo devolví.",
       "owedRefundMarked": "Marcado como reembolsado",
+      "owedRefundUnsettled": "Un pago o reembolso con tarjeta de esta plaza aún no está resuelto. Espera un minuto o mira en Pagos que necesitan revisión.",
       "owedRefundKept": "El centro se queda con ese dinero",
       "paymentHoldHandled": "Marcado como resuelto",
       "owedMoneyGone": "Eso ya está resuelto."
@@ -298,6 +299,7 @@
       "heading": "{count, plural, one {# reembolso hecho en Stripe cubrió} other {# reembolsos hechos en Stripe cubrieron}} el pago de un grupo. Elige la plaza de cada uno.",
       "seat": "{diver} · {held} pagado",
       "cancelledSeat": "{diver} · plaza cancelada, {held} retenidos",
+      "failedRefund": "Reembolso fallido hecho de nuevo · {amount}",
       "matching": "Asignando…",
       "openTrip": "Abrir salida"
     },

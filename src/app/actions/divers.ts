@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { addDiverGate } from "@/app/shop/[shopSlug]/divers/diver-gates";
 import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers";
 import { defineAction, land } from "@/features/platform/server-action";
 import { diverSearchPrefill } from "@/lib/people/person-fields";
@@ -10,12 +11,7 @@ const searchForm = z.object({ query: z.string().default("") });
 
 /** Create the person behind a staff search and land directly on their record. */
 export const createDiverFromSearchAction = defineAction({
-  gate: [
-    {
-      allow: "addDiver",
-      refusal: { notice: "not-authorized", landing: ["divers"] },
-    },
-  ],
+  gate: addDiverGate,
   input: searchForm,
   invalid: (ctx) => land(ctx.path("divers"), "invalid"),
   run: async (ctx, { query: typed }) => {

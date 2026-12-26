@@ -22,4 +22,18 @@ describe("ChromeTitleSlot", () => {
     expect(slot?.hasAttribute("data-chrome-title-ready")).toBe(true);
     expect(await findByText("Gear")).toBe(slot);
   });
+
+  it("hides the label from assistive technology, so the words are not announced twice", () => {
+    const { container } = render(<ChromeTitleSlot />);
+    expect(container.querySelector("[data-chrome-title-slot]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it("sets the folded label on the shop name's own 24px line box", () => {
+    const { container } = render(<ChromeTitleSlot />);
+    const slot = container.querySelector("[data-chrome-title-slot]");
+    expect(slot?.className.match(/\bleading-[\w[\].-]+/g)).toEqual(["leading-6"]);
+  });
 });

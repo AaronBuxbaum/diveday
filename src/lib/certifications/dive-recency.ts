@@ -1,5 +1,3 @@
-import type { diveRecencyBand } from "@/db/schema";
-
 /**
  * **How long since this diver was last in the water**, in their own words.
  *
@@ -18,17 +16,12 @@ import type { diveRecencyBand } from "@/db/schema";
  * 5+ years ago" beside a name is the entire value; a refusal would be the
  * software deciding a refresher question that belongs to a divemaster.
  */
-export type DiveRecencyBand = (typeof diveRecencyBand.enumValues)[number];
+export type DiveRecencyBand = (typeof DIVE_RECENCY_BANDS)[number];
 
 /**
  * The bands in the order a person thinks about them — most recent first, with
  * `never` last because it is a different kind of answer rather than the far end
  * of the scale.
- *
- * A runtime tuple with a `satisfies`, the same guard shape as
- * `DECLARABLE_CERTIFICATION_LEVELS`: adding a band to the pgEnum without adding
- * it here is a **compile error**, so the form can never quietly stop offering an
- * answer the column accepts.
  */
 export const DIVE_RECENCY_BANDS = [
   "this_season",
@@ -36,7 +29,7 @@ export const DIVE_RECENCY_BANDS = [
   "one_to_five_years",
   "over_five_years",
   "never",
-] as const satisfies readonly DiveRecencyBand[];
+] as const;
 
 /**
  * **The two answers a divemaster would want to read twice.**

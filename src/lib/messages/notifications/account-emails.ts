@@ -212,24 +212,19 @@ type PasswordChangedEmailInput = {
   locale: DiverLocale;
   ownerName: string;
   /**
-   * The recovery link for someone this *wasn't* — omitted only when
-   * APP_HOST isn't configured. Never "sign in and set a new password":
+   * The recovery link for someone this *wasn't*. Never "sign in and set a new password":
    * the whole point of this notice is that the old password no longer
    * works for whoever didn't make this change, so the only usable recovery
    * path is requesting a fresh reset (security review finding).
    */
-  forgotPasswordUrl?: string;
+  forgotPasswordUrl: string;
 };
 
 export function passwordChangedEmail(input: PasswordChangedEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);
   const greeting = notificationGreeting(t, input.ownerName);
-  const recoveryText = input.forgotPasswordUrl
-    ? `${t("notifications.passwordChanged.recoveryWithLink")}:\n${input.forgotPasswordUrl}\n`
-    : `${t("notifications.passwordChanged.recoveryNoLink")}\n`;
-  const recoveryHtml = input.forgotPasswordUrl
-    ? `<p>${t("notifications.passwordChanged.recoveryWithLinkHtml", { link: `<a href="${escapeHtml(input.forgotPasswordUrl)}">${t("notifications.passwordChanged.recoveryLinkText")}</a>` })}</p>`
-    : `<p>${t("notifications.passwordChanged.recoveryNoLink")}</p>`;
+  const recoveryText = `${t("notifications.passwordChanged.recoveryWithLink")}:\n${input.forgotPasswordUrl}\n`;
+  const recoveryHtml = `<p>${t("notifications.passwordChanged.recoveryWithLinkHtml", { link: `<a href="${escapeHtml(input.forgotPasswordUrl)}">${t("notifications.passwordChanged.recoveryLinkText")}</a>` })}</p>`;
 
   return {
     subject: t("notifications.passwordChanged.subject"),

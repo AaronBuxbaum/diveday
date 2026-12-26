@@ -4,13 +4,13 @@ import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { insertShop } from "@/test/rows";
+import { getEmergencyContactForBearer } from "./waiver-emergency-contacts";
 import {
   getBookingTripId,
   getWaiverSignerOnFile,
   getWaiverTripHeader,
   seatMinorDeclared,
 } from "./waiver-signing";
-import { getEmergencyContactForBearer } from "./waivers-completion";
 
 const ctx = fileScopedShopContext();
 

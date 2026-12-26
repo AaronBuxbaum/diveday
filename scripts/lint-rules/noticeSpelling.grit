@@ -1,0 +1,12 @@
+// @rule surfaces
+language js
+
+or {
+  `$notice === $code`,
+  `$notice !== $code`
+} as $comparison where {
+  $notice <: r"(?:[\w$?.]+\.)?(?:notice|[\w$]*Notice)",
+  $code <: JsStringLiteralExpression(),
+  $code <: not r"[\"'][a-z0-9-]*[\"']",
+  register_diagnostic(span=$comparison, message="noticeSpelling: a notice code is lower-case with dashes, as noticeUrl writes it into ?notice=. Compared any other way it never matches, so the highlight or button behind this line never appears.", severity="error")
+}

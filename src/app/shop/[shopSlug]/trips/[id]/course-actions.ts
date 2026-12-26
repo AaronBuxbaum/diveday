@@ -8,7 +8,10 @@ import {
   studentOnSeat,
 } from "@/db/boarding/readiness";
 import { diveSpecialty } from "@/db/schema";
-import { type PaperCourseFormOutcome, recordPaperCourseForm } from "@/db/training/course-forms";
+import {
+  type PaperCourseFormOutcome,
+  recordPaperCourseForm,
+} from "@/db/training/course-forms-sign";
 import { isCardKind, setCardProcessed } from "@/features/certifications/agency-processing";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
@@ -21,7 +24,7 @@ import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { requireRosterBooking } from "./roster-booking";
-import { tripBound, tripPage } from "./trip-config";
+import { certifyStudentGate, tripBound, tripPage } from "./trip-config";
 
 /**
  * A course session's roster doors: certify a student, record their next step, tick their learning
@@ -55,7 +58,7 @@ const courseRosterForm = z.object({
  * the course session's own roster, never automatic.
  */
 export const certifyDiverFromRosterAction = defineAction({
-  gate: "staff",
+  gate: certifyStudentGate,
   bound: tripBound,
   input: courseRosterForm,
   run: async (ctx, fields, tripId) => {
@@ -154,8 +157,7 @@ export const markCardProcessedAction = defineAction({
 });
 
 /**
- * **What this student does next, in the instructor's own words**. Beside the certify tap and under
- * the same condition, because both are acts of teaching a session.
+ * **What this student does next, in the instructor's own words**, for any staffer on the session.
  */
 export const saveCourseNextStepAction = defineAction({
   gate: "staff",

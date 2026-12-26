@@ -11,11 +11,10 @@ import {
   whatsAppReplyWindowOpen,
 } from "@/lib/messages/inbox";
 import {
-  type CourtesyDelivery,
+  deliveryAsStored,
   type NotificationProvider,
   recipientLocale,
   type SmsProvider,
-  smsProviderFromEnvironment,
   staffReplySubject,
   threadableMessageId,
   whatsAppReopenText,
@@ -24,7 +23,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";
 import { sendNotification } from "./notifications";
-import { stopListedSmsProvider } from "./sms-opt-outs";
+import { textsFor, textsWithheld } from "./text-door";
 import {
   getShopWhatsAppAccount,
   type WhatsAppSenderOptions,
@@ -111,14 +110,6 @@ export type SendStaffReplyResult =
       reason: "not_configured" | "send_failed";
     };
 
-function recordedDelivery(delivery: CourtesyDelivery) {
-  if (delivery.status === "sent") {
-    return { status: "sent" as const, providerMessageId: delivery.providerMessageId };
-  }
-  if (delivery.status === "not_configured") return { status: "not_configured" as const };
-  return { status: "failed" as const, errorCode: delivery.errorCode, detail: delivery.detail };
-}
-
 /**
  * Send one reply from the shop, and record what happened to it.
  *
@@ -181,14 +172,13 @@ export async function sendStaffReply(
   };
 
   if (message.channel === "sms") {
-    const delivery = await stopListedSmsProvider(
-      db,
-      input.sms ?? smsProviderFromEnvironment(),
-    ).send({
-      to: replyDestination("sms", message.fromAddress),
-      body,
-    });
-    await recordStaffReply(db, { ...common, delivery: recordedDelivery(delivery) });
+    const delivery = deliveryAsStored(
+      await textsFor(db, input.shopId, input.sms).send({
+        to: replyDestination("sms", message.fromAddress),
+        body,
+      }),
+    );
+    await recordStaffReply(db, { ...common, delivery });
     if (delivery.status === "sent") return { status: "sent", channel: "sms", replyId };
     return {
       status: "failed",
@@ -211,11 +201,14 @@ export async function sendStaffReply(
     if (!sender) return { status: "refused", reason: "whatsapp_not_connected" };
     // Stored digits-only; the sender dials only an E.164 number, so the `+`
     // goes back first or every reply fails as `invalid_recipient`.
-    const delivery = await sender.sendText({
-      to: replyDestination("whatsapp", message.fromAddress),
-      body,
-    });
-    await recordStaffReply(db, { ...common, delivery: recordedDelivery(delivery) });
+    const delivery = deliveryAsStored(
+      (await textsWithheld(db, input.shopId)) ??
+        (await sender.sendText({
+          to: replyDestination("whatsapp", message.fromAddress),
+          body,
+        })),
+    );
+    await recordStaffReply(db, { ...common, delivery });
     if (delivery.status === "sent") {
       return { status: "sent", channel: "whatsapp", replyId };
     }
@@ -241,27 +234,29 @@ export async function sendStaffReply(
     return { status: "refused", reason: "no_reply_address" };
   }
   const inReplyTo = threadableMessageId(message.emailMessageId);
-  const delivery = await sendNotification(
-    db,
-    {
-      kind: "staff_reply",
-      replyId,
-      shopId: input.shopId,
-      to: message.fromAddress,
-      locale,
-      shopName: shop.name,
-      subject: staffReplySubject(locale, shop.name, message.subject),
-      body,
-      // What files the answer into the diver's own thread rather than beside
-      // it. Absent on a mail that carried no `Message-ID`, and on one whose
-      // `Message-ID` the schema will not take: `threadableMessageId` **is** that
-      // rule rather than a restatement of it, so a header this send would be
-      // refused for is dropped here and the answer still goes. An
-      // unauthenticated sender chose that string; it may not cost a shop its
-      // reply.
-      ...(inReplyTo ? { inReplyTo } : {}),
-    },
-    input.provider,
+  const delivery = deliveryAsStored(
+    await sendNotification(
+      db,
+      {
+        kind: "staff_reply",
+        replyId,
+        shopId: input.shopId,
+        to: message.fromAddress,
+        locale,
+        shopName: shop.name,
+        subject: staffReplySubject(locale, shop.name, message.subject),
+        body,
+        // What files the answer into the diver's own thread rather than beside
+        // it. Absent on a mail that carried no `Message-ID`, and on one whose
+        // `Message-ID` the schema will not take: `threadableMessageId` **is** that
+        // rule rather than a restatement of it, so a header this send would be
+        // refused for is dropped here and the answer still goes. An
+        // unauthenticated sender chose that string; it may not cost a shop its
+        // reply.
+        ...(inReplyTo ? { inReplyTo } : {}),
+      },
+      input.provider,
+    ),
   );
   // Before the record, deliberately. `sendNotification` refuses a notification
   // its own schema will not take without ever calling a provider, so writing a
@@ -271,12 +266,7 @@ export async function sendStaffReply(
   }
   await recordStaffReply(db, {
     ...common,
-    delivery:
-      delivery.status === "sent"
-        ? { status: "sent", providerMessageId: delivery.providerMessageId }
-        : delivery.status === "not_configured"
-          ? { status: "not_configured" }
-          : { status: "failed", errorCode: delivery.errorCode, detail: delivery.detail },
+    delivery,
   });
   if (delivery.status === "sent") return { status: "sent", channel: "email", replyId };
   log("inbox.reply_send_failed", "warn", {
@@ -415,11 +405,14 @@ export async function sendWhatsAppReopen(
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const body = whatsAppReopenText(locale, input.message);
     const replyId = crypto.randomUUID();
-    const delivery = await provider.send({
-      to: replyDestination("whatsapp", message.fromAddress),
-      body,
-      shopName: shop.name,
-    });
+    const delivery = deliveryAsStored(
+      (await textsWithheld(tx, input.shopId)) ??
+        (await provider.send({
+          to: replyDestination("whatsapp", message.fromAddress),
+          body,
+          shopName: shop.name,
+        })),
+    );
     await recordStaffReply(tx, {
       id: replyId,
       shopId: input.shopId,
@@ -432,12 +425,7 @@ export async function sendWhatsAppReopen(
       sentByPersonId: input.sentByPersonId,
       marksAnswered: false,
       sentAt: now,
-      delivery:
-        delivery.status === "sent"
-          ? { status: "sent", providerMessageId: delivery.providerMessageId }
-          : delivery.status === "not_configured"
-            ? { status: "not_configured" }
-            : { status: "failed", errorCode: delivery.errorCode, detail: delivery.detail },
+      delivery,
     });
     return { status: "attempted", replyId, delivery } as const;
   });

@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
@@ -50,13 +51,12 @@ export function ReviewReply({
           <p className="mt-0.5 break-words text-sm text-pretty">{reply}</p>
           {canReply ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-3">
-              <button
-                type="button"
+              <TapButton
                 onClick={() => setEditing(true)}
                 className={buttonClass({ variant: "link", size: "sm", flush: true })}
               >
                 {t("reviews.reply.edit")}
-              </button>
+              </TapButton>
               <form action={action}>
                 <input type="hidden" name="reviewId" value={reviewId} />
                 <input type="hidden" name="intent" value="delete" />
@@ -68,13 +68,12 @@ export function ReviewReply({
                     {t("reviews.reply.deleteConfirm")}
                   </SubmitButton>
                 ) : (
-                  <button
-                    type="button"
+                  <TapButton
                     onClick={() => setArmed(true)}
                     className={buttonClass({ variant: "link", size: "sm", flush: true })}
                   >
                     {t("reviews.reply.delete")}
-                  </button>
+                  </TapButton>
                 )}
               </form>
             </div>
@@ -82,8 +81,7 @@ export function ReviewReply({
         </div>
       ) : null}
       {!reply && !editing && canReply ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => setEditing(true)}
           className={buttonClass({
             variant: "link",
@@ -92,7 +90,7 @@ export function ReviewReply({
           })}
         >
           {t("reviews.reply.open")}
-        </button>
+        </TapButton>
       ) : null}
       {editing && canReply ? (
         <form action={action} className="flex flex-col gap-2">
@@ -121,13 +119,12 @@ export function ReviewReply({
             >
               {t("reviews.reply.save")}
             </SubmitButton>
-            <button
-              type="button"
+            <TapButton
               onClick={() => setEditing(false)}
               className={buttonClass({ variant: "ghost" })}
             >
               {t("reviews.reply.cancel")}
-            </button>
+            </TapButton>
           </div>
         </form>
       ) : null}

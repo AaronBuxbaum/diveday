@@ -3,10 +3,11 @@ import { SuggestShopLink } from "@/components/SuggestShopLink";
 import { TimezoneOptions } from "@/components/TimezoneOptions";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
+import { Select } from "@/components/ui/Select";
 import { MAX_FIRST_DAY_NAME, type parseFirstDayFields } from "@/features/shop-setup/first-day";
 import type { DiverTranslator } from "@/i18n/messages";
 import { timezonePickerLabels } from "@/i18n/timezone-picker-labels";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { suggestShopSlug } from "@/lib/shop-setup/onboarding";
 import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import type { onboardErrorField } from "../onboard-errors";
@@ -35,7 +36,7 @@ export function ShopSection({
   // Never a literal — a fork, a staging deploy and the e2e fleet each run on
   // their own `APP_HOST`, and a hard-coded `dive.day` would tell all three the
   // wrong thing (ADR 20260827-first-light, decision 1).
-  const storefrontHost = new URL(publicAppUrl() ?? APP_ORIGIN).host;
+  const storefrontHost = new URL(publicAppUrl()).host;
   return (
     <section className="flex flex-col gap-4">
       <GroupLabel as="h2">{t("account.onboard.shopSectionTitle")}</GroupLabel>
@@ -85,7 +86,7 @@ export function ShopSection({
           {/* `required` is load-bearing twice over: the browser gate,
                 and `Field`'s required asterisk, which it reads off this
                 child's own props. */}
-          <select
+          <Select
             id="shop-timezone"
             name="timezone"
             required
@@ -93,7 +94,7 @@ export function ShopSection({
             className={controlClass}
           >
             <TimezoneOptions selected={timezone || DEFAULT_TIMEZONE} {...timezonePickerLabels(t)} />
-          </select>
+          </Select>
         </Field>
         {/* Outside the Field, and rendering nothing: Field wires the
               label and the required marker by cloning a *single* native
@@ -101,7 +102,7 @@ export function ShopSection({
               cost this picker both. Preselects the device's own zone
               when the shop hasn't chosen one — a bounce back to this
               form carries `?timezone=`, and that answer always wins.
-              `untouchedValue` is the same expression the `<select>`
+              `untouchedValue` is the same expression the `<Select>`
               above uses for its `defaultValue`, so a shop that reaches
               the picker before this page hydrates keeps its pick. */}
         <DetectTimezone

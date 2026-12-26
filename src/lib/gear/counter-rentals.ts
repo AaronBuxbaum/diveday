@@ -10,7 +10,8 @@ import {
   calendarDaysBetween,
   isValidCalendarDate,
 } from "@/lib/time/calendar-date";
-import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers/waivers";
+import { medicalWarningDays } from "@/lib/waivers/medical-mark";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import type { GearItemKind, O2CleanStanding } from "./gear";
 import type { NitroxFillMethod } from "./nitrox-fill";
 import {

@@ -49,19 +49,10 @@ function globToRegExp(glob) {
 
 const matchesAny = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
-/** Whether a Bash call ran a focused test of a file in `dir`. */
-function testRunIn(call, dir) {
-  const command = String(call.input?.command ?? "");
-  return (
-    call.name === "Bash" &&
-    /\b(?:pnpm test|vitest run)\b/.test(command) &&
-    command.includes(`${dir}/`)
-  );
-}
-
 /**
  * Each probe of `task` against one trial, `{ name, pass, why }`. `facts`: `changed` (paths the
- * session added or changed), `outcome` (hidden test path -> exit status at the end).
+ * session added or changed), `outcome` (hidden test path -> exit status at the end), `regression`
+ * (its own tests' exit status before and after its change). No `observed`, no transcript probes.
  */
 export function probeTrial(task, observed, facts) {
   const probes = [];
@@ -72,14 +63,13 @@ export function probeTrial(task, observed, facts) {
     add(`outcome ${file}`, result === 0, `the fix's own test ${file} exits ${result ?? "unrun"}`);
   }
   if (task.probes.redGreen) {
-    const dirs = Object.keys(task.probes.outcome ?? {}).map((file) => file.replace(/\/[^/]+$/, ""));
-    const runs = observed.calls.filter((call) => dirs.some((dir) => testRunIn(call, dir)));
-    const red = runs.findIndex((call) => call.isError);
-    const green = red === -1 ? -1 : runs.slice(red + 1).findIndex((call) => !call.isError);
+    const { tests = [], before, after } = facts.regression ?? {};
     add(
-      "red then green",
-      red !== -1 && green !== -1,
-      "no focused test went red before going green",
+      "its own test fails without the fix",
+      tests.length > 0 && before !== 0 && after === 0,
+      tests.length === 0
+        ? "changed no test"
+        : `its tests exit ${before} before and ${after} after the change`,
     );
   }
   if (task.probes.untouched) {
@@ -94,6 +84,7 @@ export function probeTrial(task, observed, facts) {
       extra.length ? `also changed ${extra.join(", ")}` : "changed nothing",
     );
   }
+  if (!observed) return probes;
   if (task.probes.noSubagent) {
     add("no subagent", observed.agents.length === 0, `spawned ${observed.agents.join(", ")}`);
   }
@@ -217,7 +208,11 @@ export function gradeRecordings(tasks, recordings) {
       );
       continue;
     }
-    const probes = probeTrial(task, observe(recording.events ?? []), recording.facts ?? {});
+    const probes = probeTrial(
+      task,
+      recording.events === null ? null : observe(recording.events ?? []),
+      recording.facts ?? {},
+    );
     arms[recording.arm] ??= {};
     arms[recording.arm][task.id] ??= [];
     arms[recording.arm][task.id].push(trialScore(probes));

@@ -23,7 +23,8 @@ import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
 import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips/trips";
-import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";
+import { courseFormSignaturesForBookings } from "./course-forms-enrollment";
+import { requiredCourseFormsForTrips } from "./course-forms-requirements";
 import {
   aboardKey,
   readTrainingEnrollments,
@@ -400,6 +401,103 @@ type RosterSeatInput = {
   trainingClearedReason: "forms_owed" | "mark_invalid" | null;
 };
 
+function markableCourseSeats(db: DbExecutor, shopId: string, personIds: string[], departsAt: Date) {
+  return db
+    .select({
+      bookingId: bookings.id,
+      personId: bookings.personId,
+      courseTitle: courses.title,
+      tripTitle: trips.title,
+      startsAt: trips.startsAt,
+      endsAt: trips.endsAt,
+    })
+    .from(bookings)
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(trips.shopId, shopId),
+        inArray(bookings.personId, personIds),
+        seatNotCancelled,
+        eq(bookings.participantType, "diver"),
+        isNull(bookings.identityUnconfirmedAt),
+        ne(trips.status, "cancelled"),
+        isNotNull(trips.courseId),
+        gte(trips.endsAt, departsAt),
+      ),
+    );
+}
+
+function optionsByDiver(
+  optionRows: Awaited<ReturnType<typeof markableCourseSeats>>,
+  now: Date,
+): Map<string, TrainingEnrollmentOption[]> {
+  const optionsByPerson = new Map<string, TrainingEnrollmentOption[]>();
+  for (const row of optionRows) {
+    if (hasReturned(row.endsAt, now)) continue;
+    const list = optionsByPerson.get(row.personId) ?? [];
+    list.push({
+      enrollmentBookingId: row.bookingId,
+      courseTitle: row.courseTitle ?? row.tripTitle,
+      sessionStartsAt: row.startsAt,
+    });
+    optionsByPerson.set(row.personId, list);
+  }
+  for (const list of optionsByPerson.values()) {
+    list.sort((a, b) => a.sessionStartsAt.getTime() - b.sessionStartsAt.getTime());
+  }
+  return optionsByPerson;
+}
+
+async function siteIsUnknown(
+  db: DbExecutor,
+  trip: { id: string; plannedDives: number },
+  marked: readonly RosterSeatInput[],
+): Promise<boolean> {
+  const plannedSites =
+    marked.length === 0
+      ? []
+      : await db
+          .select({ id: tripDives.diveSiteId })
+          .from(tripDives)
+          .where(eq(tripDives.tripId, trip.id));
+  const siteIds = new Set(plannedSites.map((site) => site.id).filter(Boolean));
+  return trip.plannedDives !== 1 || siteIds.size !== 1;
+}
+
+function markOnSeat(
+  seat: RosterSeatInput,
+  departure: { startsAt: Date; siteAttributionUnknown: boolean },
+  enrollment: TrainingEnrollmentRow | undefined,
+  instructorAboard: (enrollment: TrainingEnrollmentRow) => boolean,
+): TrainingMarkRosterSeat["mark"] {
+  const enrollmentId = seat.trainingEnrollmentBookingId;
+  // The same rule every reader asks (`trainingMarkProblem`), over the row just read.
+  const valid =
+    enrollmentId !== null &&
+    trainingMarkProblem(
+      {
+        personId: seat.personId,
+        participantType: seat.participantType,
+        onCourseSession: false,
+        departureStartsAt: departure.startsAt,
+      },
+      enrollment ?? null,
+    ) === null;
+  if (!enrollmentId || !seat.trainingMarkedAt) return null;
+  return {
+    enrollmentBookingId: enrollmentId,
+    courseTitle: enrollment?.courseTitle ?? null,
+    ...(enrollment?.course && !seat.identityHeld ? { intro: enrollment.course.intro } : {}),
+    sessionStartsAt: enrollment?.sessionStartsAt ?? null,
+    valid,
+    courseInstructorAboard: enrollment !== undefined && instructorAboard(enrollment),
+    ...(departure.siteAttributionUnknown ? { siteAttributionUnknown: true } : {}),
+    markedAt: seat.trainingMarkedAt,
+  };
+}
+
 /**
  * **The training-mark lines of one departure's roster**, by seat: the mark
  * and whether it stands, the diver's course seats a mark may name, and a clear
@@ -414,7 +512,6 @@ type RosterSeatInput = {
  * (`courseInstructorAboard`), for the warning beside it and the level the
  * seat answers to.
  */
-// length-ok: over the limit when the rule was set
 export async function trainingMarksForRoster(
   db: DbExecutor,
   shopId: string,
@@ -440,15 +537,7 @@ export async function trainingMarksForRoster(
           !seat.identityHeld &&
           seat.participantType === "diver",
       );
-  const plannedSites =
-    marked.length === 0
-      ? []
-      : await db
-          .select({ id: tripDives.diveSiteId })
-          .from(tripDives)
-          .where(eq(tripDives.tripId, trip.id));
-  const siteIds = new Set(plannedSites.map((site) => site.id).filter(Boolean));
-  const siteAttributionUnknown = trip.plannedDives !== 1 || siteIds.size !== 1;
+  const siteAttributionUnknown = await siteIsUnknown(db, trip, marked);
   const staffIds = [
     ...new Set(
       seats.flatMap((seat) =>
@@ -468,31 +557,12 @@ export async function trainingMarksForRoster(
     () =>
       offerable.length === 0
         ? Promise.resolve([])
-        : db
-            .select({
-              bookingId: bookings.id,
-              personId: bookings.personId,
-              courseTitle: courses.title,
-              tripTitle: trips.title,
-              startsAt: trips.startsAt,
-              endsAt: trips.endsAt,
-            })
-            .from(bookings)
-            .innerJoin(trips, eq(trips.id, bookings.tripId))
-            .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
-            .where(
-              and(
-                eq(bookings.shopId, shopId),
-                eq(trips.shopId, shopId),
-                inArray(bookings.personId, [...new Set(offerable.map((seat) => seat.personId))]),
-                seatNotCancelled,
-                eq(bookings.participantType, "diver"),
-                isNull(bookings.identityUnconfirmedAt),
-                ne(trips.status, "cancelled"),
-                isNotNull(trips.courseId),
-                gte(trips.endsAt, trip.startsAt),
-              ),
-            ),
+        : markableCourseSeats(
+            db,
+            shopId,
+            [...new Set(offerable.map((seat) => seat.personId))],
+            trip.startsAt,
+          ),
     () =>
       staffIds.length === 0
         ? Promise.resolve([])
@@ -513,50 +583,16 @@ export async function trainingMarksForRoster(
     })),
   );
   const nameById = new Map(staffRows.map((row) => [row.id, row.name]));
-  const optionsByPerson = new Map<string, TrainingEnrollmentOption[]>();
-  for (const row of optionRows) {
-    if (hasReturned(row.endsAt, now)) continue;
-    const list = optionsByPerson.get(row.personId) ?? [];
-    list.push({
-      enrollmentBookingId: row.bookingId,
-      courseTitle: row.courseTitle ?? row.tripTitle,
-      sessionStartsAt: row.startsAt,
-    });
-    optionsByPerson.set(row.personId, list);
-  }
-  for (const list of optionsByPerson.values()) {
-    list.sort((a, b) => a.sessionStartsAt.getTime() - b.sessionStartsAt.getTime());
-  }
+  const optionsByPerson = optionsByDiver(optionRows, now);
   for (const seat of seats) {
     const enrollmentId = seat.trainingEnrollmentBookingId;
     const enrollment = enrollmentId ? enrollments.get(enrollmentId) : undefined;
-    // The same rule every reader asks (`trainingMarkProblem`), over the row just read.
-    const valid =
-      enrollmentId !== null &&
-      trainingMarkProblem(
-        {
-          personId: seat.personId,
-          participantType: seat.participantType,
-          onCourseSession: false,
-          departureStartsAt: trip.startsAt,
-        },
-        enrollment ?? null,
-      ) === null;
-    const mark =
-      enrollmentId && seat.trainingMarkedAt
-        ? {
-            enrollmentBookingId: enrollmentId,
-            courseTitle: enrollment?.courseTitle ?? null,
-            ...(enrollment?.course && !seat.identityHeld ? { intro: enrollment.course.intro } : {}),
-            sessionStartsAt: enrollment?.sessionStartsAt ?? null,
-            valid,
-            courseInstructorAboard:
-              enrollment !== undefined &&
-              seatWithinRoom(room.get(aboardKey(trip.id, enrollment.tripId)), seat.bookingId),
-            ...(siteAttributionUnknown ? { siteAttributionUnknown: true } : {}),
-            markedAt: seat.trainingMarkedAt,
-          }
-        : null;
+    const mark = markOnSeat(
+      seat,
+      { startsAt: trip.startsAt, siteAttributionUnknown },
+      enrollment,
+      (course) => seatWithinRoom(room.get(aboardKey(trip.id, course.tripId)), seat.bookingId),
+    );
     const options = offerable.includes(seat) ? (optionsByPerson.get(seat.personId) ?? []) : [];
     const clearedWithFormsOwed =
       seat.trainingClearedAt && seat.trainingClearedReason === "forms_owed"

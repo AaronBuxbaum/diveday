@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHomeScreenInstall } from "@/components/use-home-screen-install";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
@@ -41,22 +42,20 @@ export function HomeScreenInstall() {
           {t("shopHome.install.body")}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button
-            type="button"
+          <TapButton
             disabled={busy}
             aria-expanded={canPrompt ? undefined : stepsOpen}
             className={buttonClass({ variant: "secondary", size: "sm" })}
             onClick={canPrompt || busy ? openPrompt : () => setShowSteps((open) => !open)}
           >
             {t("shopHome.install.action")}
-          </button>
-          <button
-            type="button"
+          </TapButton>
+          <TapButton
             className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
             onClick={dismiss}
           >
             {t("shopHome.install.dismiss")}
-          </button>
+          </TapButton>
         </div>
       </div>
       {failed ? (

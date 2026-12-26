@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDocumentVisible } from "@/components/use-document-visible";
 import { useReducedMotion } from "@/components/use-reduced-motion";
 import { useWalkClock } from "@/components/walkthrough/use-walk-clock";
@@ -120,30 +121,27 @@ function WalkControls({
   const t = useTranslations("marketing.home.walk");
   return (
     <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2" data-walk-controls>
-      <button
-        type="button"
+      <TapButton
         onClick={onToggle}
         aria-pressed={playing}
         className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground"
       >
         {playing ? t("pause") : t("play")}
-      </button>
-      <button
-        type="button"
+      </TapButton>
+      <TapButton
         onClick={() => go(index - 1)}
         aria-label={t("previous")}
         className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
       >
         <DiveDayIcon name="chevron-left" className="size-4" />
-      </button>
-      <button
-        type="button"
+      </TapButton>
+      <TapButton
         onClick={() => go(index + 1)}
         aria-label={t("next")}
         className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
       >
         <DiveDayIcon name="chevron-right" className="size-4" />
-      </button>
+      </TapButton>
       <p className="text-sm text-muted tabular-nums">
         {t("position", { n: String(index + 1), total: String(total) })}
       </p>
@@ -167,8 +165,7 @@ function WalkBar({
     <div className="mt-3 flex gap-1.5">
       {beats.map((b, i) => (
         // Each segment is a door to its step: tall enough to hit, thin to look at.
-        <button
-          type="button"
+        <TapButton
           key={`${b.step}-${b.frame}`}
           onClick={() => go(i)}
           aria-label={t("goTo", { n: String(i + 1) })}
@@ -187,7 +184,7 @@ function WalkBar({
               />
             ) : null}
           </span>
-        </button>
+        </TapButton>
       ))}
     </div>
   );

@@ -1,13 +1,17 @@
 "use server";
 
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
 import {
   disconnectShopStripeAccount,
   getShopStripeAccount,
   refreshShopStripeAccountStatus,
 } from "@/db/money/stripe-accounts";
-import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shop-setup/shops";
+import {
+  getShopById,
+  isDemoShop,
+  setShopBuddyCredit,
+  setShopPassThroughFee,
+} from "@/db/shop-setup/shops";
 import { trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { majorToMinor } from "@/lib/money/money";
@@ -69,10 +73,6 @@ export const saveBuddyCreditAction = defineAction({
  * deauthorize that account from the platform for every visitor, and a refresh
  * would read it with the live key. So neither runs on a demo shop.
  */
-async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
-  return (await getShopById(db, shopId))?.isDemo === true;
-}
-
 export const disconnectAction = defineAction({
   gate: SETTINGS_AND_PAYMENT_GATES,
   async run({ db, shopId, path }) {

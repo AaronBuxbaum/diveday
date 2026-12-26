@@ -1,5 +1,4 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
 import { BUDDY_PAIRS_CSV, ROLL_CALL_EVENTS_CSV } from "./shared-boarding-files";
 import { BOOKING_ARRIVAL_EVENTS_CSV } from "./shared-booking-files";
@@ -38,6 +37,7 @@ import {
 } from "./shared-review-files";
 import { BOOKING_FILES } from "./shop-booking-files";
 import { CATALOG_FILES, DIVE_SITE_FILES } from "./shop-catalog-files";
+import type { ShopExportContext } from "./shop-context";
 import { CREW_FILES } from "./shop-crew-files";
 import { SIGNED_FORM_FILES } from "./shop-form-files";
 import { INCIDENT_FILES } from "./shop-incident-files";
@@ -93,6 +93,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       // A wetsuit's thickness in whole millimetres.
       "thickness_mm",
       "deleted_at",
+      "deleted_by_person_id",
       "created_at",
       "updated_at",
     ],
@@ -111,6 +112,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.nitroxDesignated,
         row.thicknessMm,
         row.deletedAt,
+        row.deletedByPersonId,
         row.createdAt,
         row.updatedAt,
       ]),
@@ -262,13 +264,22 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
   },
   {
     file: "pre_departure_checklist_items.csv",
-    header: ["id", "label", "sort_order", "deleted_at", "created_at", "updated_at"],
+    header: [
+      "id",
+      "label",
+      "sort_order",
+      "deleted_at",
+      "deleted_by_person_id",
+      "created_at",
+      "updated_at",
+    ],
     rows: ({ checklistItemRows }) =>
       checklistItemRows.map((row) => [
         row.id,
         row.label,
         row.sortOrder,
         row.deletedAt,
+        row.deletedByPersonId,
         row.createdAt,
         row.updatedAt,
       ]),
@@ -503,6 +514,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "trip_id",
       "trip_title",
       "booking_id",
+      "order_id",
       "actor_person_id",
       "actor_name",
       "system_reason",
@@ -518,6 +530,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.tripId,
         row.tripId ? tripTitle.get(row.tripId) : null,
         row.bookingId,
+        row.orderId,
         row.actorPersonId,
         row.actorPersonId ? personName.get(row.actorPersonId) : null,
         row.systemReason,
@@ -526,7 +539,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.code,
         // The names the line's sentence needs, as JSON. Not a rendered
         // sentence: picking words is the reader's job and needs a locale
-        // this layer deliberately does not have (`.claude/rules/domain.md`),
+        // this layer deliberately does not have (`.claude/rules/db.md`),
         // and a code plus its names is the more useful thing to hand a
         // spreadsheet anyway.
         JSON.stringify(row.params),

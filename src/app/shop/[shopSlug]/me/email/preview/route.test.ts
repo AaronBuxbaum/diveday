@@ -2,7 +2,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { personRoles } from "@/db/schema";
-import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
 import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -12,7 +11,6 @@ import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/
  * Host-header origin is how a link gets pointed at someone else's server.
  */
 
-vi.mock("@/lib/messages/notifications/app-url", () => ({ publicAppUrl: vi.fn(() => null) }));
 vi.mock("@/features/reports/weekly-digest", () => ({ previewWeeklyDigest: vi.fn() }));
 
 const { previewWeeklyDigest } = await import("@/features/reports/weekly-digest");
@@ -31,25 +29,23 @@ describe("the Monday email preview", () => {
 
   beforeEach(async () => {
     vi.mocked(previewWeeklyDigest).mockReset();
-    vi.mocked(publicAppUrl).mockReturnValue(null);
     captainId = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
     await signInAsPerson(captainId, { claims: { roles: ["owner"] } });
   });
 
-  it("refuses rather than linking to the request's own host when no origin is configured", async () => {
-    expect((await preview()).status).toBe(503);
-    expect(previewWeeklyDigest).not.toHaveBeenCalled();
+  it("links to DiveDay's own address, never the one the request claims", async () => {
+    expect((await preview()).status).toBe(200);
+    expect(vi.mocked(previewWeeklyDigest).mock.calls.at(0)?.[1]).toMatchObject({
+      origin: "https://www.dive.day",
+    });
   });
 
   it("is a 404 under another shop's slug", async () => {
-    vi.mocked(publicAppUrl).mockReturnValue("https://www.dive.day");
-
     expect((await preview("rival-reef")).status).toBe(404);
     expect(previewWeeklyDigest).not.toHaveBeenCalled();
   });
 
   it("sends a staffer whose roles were taken away to sign in, whatever the session says", async () => {
-    vi.mocked(publicAppUrl).mockReturnValue("https://www.dive.day");
     await ctx.db.delete(personRoles).where(eq(personRoles.personId, captainId));
 
     expect(await redirectedTo(() => preview())).toBe("/sign-in?session=ended");

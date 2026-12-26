@@ -14,7 +14,7 @@ import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 export type MoveAskAlertOutcome =
-  | { status: "not_soon" | "demo" | "no_origin" | "not_found" | "failed" }
+  | { status: "not_soon" | "demo" | "not_found" | "failed" }
   | { status: "sent"; sent: number; failed: number };
 
 /**
@@ -27,7 +27,7 @@ export async function alertStaffToMoveAsk(
     shopId: string;
     messageId: string;
     now: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<MoveAskAlertOutcome> {
@@ -64,8 +64,7 @@ export async function alertStaffToMoveAsk(
     if (!ask) return { status: "not_found" };
     if (!moveAskAlertDue(ask.startsAt, input.now)) return { status: "not_soon" };
     if (ask.isDemo) return { status: "demo" };
-    const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-    if (!origin) return { status: "no_origin" };
+    const { origin = publicAppUrl() } = input;
 
     const recipients = await roleLogins(db, input.shopId, ["owner", "manager"]);
 

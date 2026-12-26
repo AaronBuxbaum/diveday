@@ -5,10 +5,12 @@ import { dismissDemoStartsAction, switchDemoRoleAction } from "@/app/actions/dem
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
 import { signOutAction } from "@/app/actions/sign-out";
+import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { LazyDemoBanner } from "@/components/LazyDemoBanner";
 import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { StaffActivity } from "@/components/StaffActivity";
+import { Toast } from "@/components/Toast";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
@@ -27,7 +29,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META, demoRoleFor } from "@/lib/demo/demo-roles";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { nowDate } from "@/lib/time/clock";
@@ -122,18 +124,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     ];
   }
 
-  let currentRole: "owner" | "instructor" | "divemaster" | "captain" | "diver" = "diver";
-  if (session?.user) {
-    if (session.user.roles.includes("owner") || session.user.roles.includes("manager")) {
-      currentRole = "owner";
-    } else if (session.user.roles.includes("instructor")) {
-      currentRole = "instructor";
-    } else if (session.user.roles.includes("divemaster")) {
-      currentRole = "divemaster";
-    } else if (session.user.roles.includes("captain")) {
-      currentRole = "captain";
-    }
-  }
+  const currentRole = demoRoleFor(session?.user?.roles ?? []);
 
   // Staff, not merely this shop's session.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
@@ -242,6 +233,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           }}
         />
       ) : null}
+      <DocumentLanguage locale={locale} />
       <SkipLink href="#shop-main-content" label={staffT("shared.skipToContent")} level="shell" />
       {ownShop && showBanner && demoT ? (
         <LazyDemoBanner
@@ -311,7 +303,9 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           saving their own shop's roster while the visible page is this one. */}
       {ownShop && session?.user && isStaff(session.user.roles) ? (
         <OfflineManifestAutoSave
-          copy={{ savingToApp: staffT("shared.offlineManifest.savingToApp") }}
+          savingToApp={
+            <Toast message={staffT("shared.offlineManifest.savingToApp")} durationMs={60_000} />
+          }
         />
       ) : null}
     </>

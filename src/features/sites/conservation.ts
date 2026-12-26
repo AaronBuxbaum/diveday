@@ -1,7 +1,13 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { shops, tripConservation, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  includingRehearsals,
+  shops,
+  tripConservation,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
 import { notRehearsal } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
@@ -15,9 +21,8 @@ async function conservationDeparture(db: DbExecutor, shopId: string, tripId: str
       status: trips.status,
       enabled: shops.conservationEnabled,
     })
-    .from(trips)
+    .from(includingRehearsals(trips, "staff may practice recording"))
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    // diveday:allow-rehearsal: staff may practise; the diver reader excludes rehearsal trips.
     .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
     .limit(1);
   return row ?? null;
@@ -26,7 +31,7 @@ async function conservationDeparture(db: DbExecutor, shopId: string, tripId: str
 async function conservationRows(db: DbExecutor, shopId: string, tripId: string) {
   return db
     .select()
-    .from(tripConservation)
+    .from(includingRehearsals(tripConservation, "the staff editor for one departure"))
     .where(
       and(
         eq(tripConservation.shopId, shopId),
@@ -145,8 +150,7 @@ export async function recordTripConservation(
     if (!shop?.enabled) return { ok: false, reason: "unavailable" };
     const [trip] = await tx
       .select({ endsAt: tripsWithDeleted.endsAt, status: tripsWithDeleted.status })
-      .from(tripsWithDeleted)
-      // diveday:allow-rehearsal: staff may practise recording without publishing the result.
+      .from(includingRehearsals(tripsWithDeleted, "staff may practice recording"))
       .where(
         and(
           eq(tripsWithDeleted.shopId, input.shopId),

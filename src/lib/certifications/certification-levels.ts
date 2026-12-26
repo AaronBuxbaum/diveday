@@ -51,8 +51,7 @@ export function isCertificationLevel(value: string): value is CertificationLevel
  * deliberately files it under `level_not_gated`
  * (ADR 20260725-imported-card-sighting).
  *
- * The `satisfies` is the same guard `DECLARABLE_CERTIFICATION_LEVELS` carries:
- * a rung spelled wrong here is a compile error rather than a requirement
+ * The `satisfies` means a rung spelled wrong here is a compile error rather than a requirement
  * nobody can pick.
  */
 export const REQUIRABLE_CERTIFICATION_LEVELS = [
@@ -67,6 +66,12 @@ export type RequirableCertificationLevel = (typeof REQUIRABLE_CERTIFICATION_LEVE
 /** A level's place on the ladder, for ordering rather than comparison. Open Water is 1. */
 export function certificationRank(level: CertificationLevel): number {
   return CERTIFICATION_LEVELS.indexOf(level) + 1;
+}
+
+export function highestCertificationLevel(
+  levels: readonly (CertificationLevel | null | undefined)[],
+): CertificationLevel | undefined {
+  return CERTIFICATION_LEVELS.findLast((level) => levels.includes(level));
 }
 
 /** The stricter of two levels; null means "no level demanded" and never wins. */

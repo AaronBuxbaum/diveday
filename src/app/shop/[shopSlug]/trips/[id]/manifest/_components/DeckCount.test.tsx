@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { DeckCountNote, DeckCountPanel } from "./DeckCount";
 
 afterEach(cleanup);
@@ -34,7 +35,7 @@ describe("DeckCountPanel", () => {
   const action = async () => ({ ok: true }) as const;
 
   it("prefills the newest count and says when it agrees", () => {
-    render(
+    renderStaff(
       <DeckCountPanel
         action={action}
         counted={12}
@@ -47,7 +48,7 @@ describe("DeckCountPanel", () => {
   });
 
   it("starts empty with no count, never at zero", () => {
-    render(<DeckCountPanel action={action} counted={null} comparison={null} t={t} />);
+    renderStaff(<DeckCountPanel action={action} counted={null} comparison={null} t={t} />);
     expect(screen.getByLabelText(t("manifest.deckCount.label"))).toHaveValue(null);
   });
 });

@@ -17,8 +17,9 @@ import {
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { charterContext, markSeat } from "@/test/training-mark-context";
+import { getWaiverForToken } from "./waiver-doors";
 import { getWaiverSignerOnFile } from "./waiver-signing";
-import { completeWaiver, getWaiverForToken } from "./waivers-completion";
+import { completeWaiver } from "./waivers-completion";
 import { recordInPersonWaiver } from "./waivers-in-person";
 import { issueWaiverRequest } from "./waivers-requests";
 

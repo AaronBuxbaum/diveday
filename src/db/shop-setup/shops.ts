@@ -131,6 +131,11 @@ export async function getShopById(db: DbExecutor, id: string): Promise<Shop | nu
   return shop ?? null;
 }
 
+// no-shop-ok: reads the one shop it is handed
+export async function isDemoShop(db: DbExecutor, id: string): Promise<boolean> {
+  return (await getShopById(db, id))?.isDemo === true;
+}
+
 /** The authenticated epoch used to reject pre-erasure offline roll-call notes. */
 export async function getShopOfflineErasureEpoch(
   db: DbExecutor,
@@ -238,7 +243,7 @@ export async function setShopBuddyCredit(db: AppDb, shopId: string, buddyCreditC
 
 /** The emergency reference for the offline manifest, replaced wholesale. */
 export async function setShopEmergencyReference(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   emergencyReference: EmergencyReference,
 ) {
@@ -252,7 +257,7 @@ export async function setShopEmergencyReference(
 
 /** Shore contact address, consent and confirmation (H-20261014-stale-roll-call-recipients), moved together; checks refuse other shapes. */
 export async function setShopShoreAlertContact(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   contact: ShoreAlertContact,
 ) {
@@ -373,7 +378,7 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
 }
 
 /** Stamp that the shop confirmed its derived units, completing that setup step. */
-export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = nowDate()) {
+export async function markShopUnitsConfirmed(db: DbExecutor, shopId: string, now = nowDate()) {
   const [shop] = await db
     .update(shops)
     .set({ unitsConfirmedAt: now })
@@ -383,13 +388,13 @@ export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = no
 }
 
 /** Set the whole dock-day rhythm at once (src/lib/sites/diver-planning.ts): beats are clamped against the arrival call. */
-export async function setShopDockDayRhythm(db: AppDb, shopId: string, rhythm: DockDayRhythm) {
+export async function setShopDockDayRhythm(db: DbExecutor, shopId: string, rhythm: DockDayRhythm) {
   const [shop] = await db.update(shops).set(rhythm).where(eq(shops.id, shopId)).returning();
   return shop ?? null;
 }
 
 /** Crew lead minutes (H-20261022-crew-arrive-before-divers) or null; `parseCrewLeadMinutes` and the CHECK share bounds. */
-export async function setShopCrewLead(db: AppDb, shopId: string, minutes: number | null) {
+export async function setShopCrewLead(db: DbExecutor, shopId: string, minutes: number | null) {
   const [shop] = await db
     .update(shops)
     .set({ crewLeadMinutes: minutes })
@@ -399,7 +404,7 @@ export async function setShopCrewLead(db: AppDb, shopId: string, minutes: number
 }
 
 /** Minimum turnaround for the Move panel's advice; `parseMinTurnaroundMinutes` and the CHECK share bounds. */
-export async function setShopMinTurnaround(db: AppDb, shopId: string, minutes: number) {
+export async function setShopMinTurnaround(db: DbExecutor, shopId: string, minutes: number) {
   const [shop] = await db
     .update(shops)
     .set({ minTurnaroundMinutes: minutes })
@@ -410,7 +415,7 @@ export async function setShopMinTurnaround(db: AppDb, shopId: string, minutes: n
 
 /** How the desk takes money, or null; read wherever a seat is "due at the shop". */
 export async function setShopDeskPayment(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   deskPayment: DeskPayment | null,
 ) {
@@ -448,7 +453,11 @@ export async function setShopJuniorBuddyPolicy(db: DbExecutor, shopId: string, r
 }
 
 /** Celsius or Fahrenheit, presentation only and independent of the depth unit. */
-export async function setShopTemperatureUnit(db: AppDb, shopId: string, unit: TemperatureUnit) {
+export async function setShopTemperatureUnit(
+  db: DbExecutor,
+  shopId: string,
+  unit: TemperatureUnit,
+) {
   const [shop] = await db
     .update(shops)
     .set({ temperatureUnit: unit })

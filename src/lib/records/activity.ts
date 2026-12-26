@@ -1,5 +1,7 @@
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { CatchUpKind } from "@/lib/day/catch-up";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
@@ -36,7 +38,7 @@ type ActivityParamShapes = {
   /** A deleted note was put back by its Undo, the same row. */
   note_restored: { actor: string; diver: string };
   /** A deleted card put back by its Undo, in its prior review state. */
-  card_restored: { actor: string; diver: string; cardType: "level" | "specialty" | "nitrox" };
+  card_restored: { actor: string; diver: string; cardType: CardKind };
   /**
    * A staffer attested a held booking is the matched diver, on the roster (`confirmBookingIdentity`).
    * The tap hands over waiver, cards and prepaid dives, so the trail is what makes it safe.
@@ -79,8 +81,8 @@ type ActivityParamShapes = {
   participant_type_changed: {
     actor: string;
     diver: string;
-    from: "diver" | "snorkeler" | "rider";
-    type: "diver" | "snorkeler" | "rider";
+    from: ParticipantType;
+    type: ParticipantType;
     certCheck: "none" | "cleared" | "overridden";
     cleared: string;
     atSea: "yes" | "no";
@@ -256,6 +258,7 @@ type ActivityParamShapes = {
   departure_retitled_by_erasure: { actor: string };
   /** The departure came off with the rest of its run, via the blow-out cascade. */
   series_cancelled: { actor: string };
+  series_date_dropped: { actor: string };
   /** The system called the departure off: no actor, `reason` is the `system_reason` (`src/db/trips/trips-minimum.ts`). */
   departure_called_off_automatically: { reason: SystemReason };
   /** The shop answered, changed or removed a public review reply; names no reviewer. */
@@ -280,25 +283,6 @@ type ActivityParamShapes = {
   bookkeeper_email_stopped: Record<string, never>;
   /** An erasure ran over this line: one word, nothing about the person (`src/features/records/anonymize/`). */
   redacted: Record<string, never>;
-  /** The demo's own history: desk work the seeded shop shows; never written by `src/app`. */
-  demo_charter_confirmed: { actor: string };
-  demo_second_dive_moved: { actor: string };
-  demo_tanks_counted: { actor: string };
-  demo_crew_briefed: { actor: string };
-  demo_deposit_taken: { actor: string; diver: string };
-  demo_release_sent: { actor: string; diver: string };
-  demo_release_returned: { actor: string; diver: string };
-  demo_card_checked: { actor: string; diver: string };
-  demo_kit_reserved: { actor: string; diver: string };
-  demo_called_about_time: { actor: string; diver: string };
-  demo_moved_to_second_boat: { actor: string; diver: string };
-  demo_briefing_walked: { actor: string; diver: string };
-  demo_balance_taken: { actor: string; diver: string };
-  demo_driving_noted: { actor: string; diver: string };
-  demo_bcd_swapped: { actor: string; diver: string };
-  demo_nitrox_logged: { actor: string; diver: string };
-  demo_own_computer_confirmed: { actor: string; diver: string };
-  demo_paper_card_reminded: { actor: string; diver: string };
 };
 
 export type ActivityCode = keyof ActivityParamShapes;
@@ -416,6 +400,7 @@ export const ACTIVITY_CODES = [
   "departure_deleted",
   "departure_retitled_by_erasure",
   "series_cancelled",
+  "series_date_dropped",
   "departure_called_off_automatically",
   "review_replied",
   "review_reply_edited",
@@ -431,24 +416,6 @@ export const ACTIVITY_CODES = [
   "bookkeeper_email_vouched",
   "bookkeeper_email_stopped",
   "redacted",
-  "demo_charter_confirmed",
-  "demo_second_dive_moved",
-  "demo_tanks_counted",
-  "demo_crew_briefed",
-  "demo_deposit_taken",
-  "demo_release_sent",
-  "demo_release_returned",
-  "demo_card_checked",
-  "demo_kit_reserved",
-  "demo_called_about_time",
-  "demo_moved_to_second_boat",
-  "demo_briefing_walked",
-  "demo_balance_taken",
-  "demo_driving_noted",
-  "demo_bcd_swapped",
-  "demo_nitrox_logged",
-  "demo_own_computer_confirmed",
-  "demo_paper_card_reminded",
 ] as const satisfies readonly ActivityCode[];
 
 /** What an erased line becomes. One statement in the erasure transaction sets both. */

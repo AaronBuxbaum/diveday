@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { EmptyState } from "@/components/EmptyState";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -6,8 +7,10 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-team-reads";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { scopedId } from "@/lib/trips/element-id";
 import { BuddyDragGroups } from "./BuddyDragGroups";
@@ -40,6 +43,8 @@ type PartyLines = {
    */
   confirmAdults: { key: string; label: string }[];
 };
+
+type CopyFor = Pick<ComponentProps<typeof StaffIntlProvider>, "locale" | "timeZone">;
 
 type FormAction = (formData: FormData) => Promise<void>;
 
@@ -77,8 +82,10 @@ export function BuddyTeamsPanel({
   removeBuddyTeamMemberAction,
   dissolveBuddyTeamAction,
   headingClass = SECTION_TITLE_CLASS,
+  copyFor,
   t,
 }: {
+  copyFor: CopyFor;
   /** The heading's size: the Trip page sets it at its own section heads' size. */
   headingClass?: string;
   /** Scopes this section's element ids to one departure — see `scopedId`. */
@@ -199,6 +206,7 @@ export function BuddyTeamsPanel({
             diverOptions={diverOptions}
             crewOptions={crewOptions}
             formBuddyTeamAction={formBuddyTeamAction}
+            copyFor={copyFor}
             t={t}
           />
         ) : unteamedDivers.length === 1 && unteamedDivers[0] ? (
@@ -446,10 +454,10 @@ function AddMemberForm({
                           distinguishes nothing — and two or three open teams
                           put two or three red marks into a panel whose only
                           meaningful warning colour is the dissolve control. The
-                          `<select>` keeps `required`; the server refusal it
+                          `<Select>` keeps `required`; the server refusal it
                           pairs with is real. */}
       <Field label={t("manifest.buddyAddMemberLabel")} markRequired={false}>
-        <select name="member" required defaultValue="" className={controlClass}>
+        <Select name="member" required defaultValue="" className={controlClass}>
           <option value="" disabled>
             {t("manifest.buddySelectPlaceholder")}
           </option>
@@ -467,7 +475,7 @@ function AddMemberForm({
               </option>
             ))}
           </optgroup>
-        </select>
+        </Select>
       </Field>
       <SubmitButton
         pendingLabel={t("manifest.buddyAddMemberSubmit")}
@@ -485,6 +493,7 @@ function NewTeamBuilder({
   diverOptions,
   crewOptions,
   formBuddyTeamAction,
+  copyFor,
   t,
 }: {
   open: boolean;
@@ -492,6 +501,7 @@ function NewTeamBuilder({
   diverOptions: BuddyMemberOption[];
   crewOptions: BuddyMemberOption[];
   formBuddyTeamAction: FormAction;
+  copyFor: CopyFor;
   t: StaffTranslator;
 }) {
   return (
@@ -503,17 +513,21 @@ function NewTeamBuilder({
       <form action={formBuddyTeamAction} className="mt-2 max-w-4xl">
         <fieldset className={sectionCardClass()}>
           <p className="max-w-prose text-sm text-muted">{t("manifest.buddyNewTeamHint")}</p>
-          <BuddyDragGroups
-            groups={[
-              { heading: t("manifest.buddyDiverGroupLabel"), options: diverOptions },
-              { heading: t("manifest.buddyCrewGroupLabel"), options: crewOptions },
-            ].filter((group) => group.options.length > 0)}
-            copy={{
-              hint: t("manifest.buddyDragHint"),
-              holding: t.raw("manifest.buddyDragHolding"),
-              over: t.raw("manifest.buddyDragOver"),
-            }}
-          />
+          <StaffIntlProvider
+            {...copyFor}
+            namespaces={[
+              "manifest.buddyDragHint",
+              "manifest.buddyDragHolding",
+              "manifest.buddyDragOver",
+            ]}
+          >
+            <BuddyDragGroups
+              groups={[
+                { heading: t("manifest.buddyDiverGroupLabel"), options: diverOptions },
+                { heading: t("manifest.buddyCrewGroupLabel"), options: crewOptions },
+              ].filter((group) => group.options.length > 0)}
+            />
+          </StaffIntlProvider>
           {/* The action row is where this form's own answer lands — a
                 single tick is a worded refusal beside the button that earned
                 it, not a floating line at the top of the panel. */}

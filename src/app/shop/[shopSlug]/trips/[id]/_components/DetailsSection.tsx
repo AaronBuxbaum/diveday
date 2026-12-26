@@ -16,6 +16,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
@@ -23,6 +24,7 @@ import { offeredRentableItems } from "@/lib/gear/rentals";
 import { currencyFractionDigits, maxPriceMajor, minorToMajor } from "@/lib/money/money";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import type { FormNotice } from "@/lib/platform/staff-notices";
+import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { formatMoneyCents } from "@/lib/time/format";
 import { toDateInputValue, toTimeInputValue, type WallTime } from "@/lib/time/zoned";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
@@ -112,6 +114,7 @@ function TitleAndDescription({
         label={t("trips.details.descriptionLabel")}
         hint={t("trips.details.optionalHint")}
         description={t("trips.details.descriptionHint")}
+        below={assist ? <div className="mt-2">{assist}</div> : null}
       >
         <textarea
           name="description"
@@ -120,7 +123,6 @@ function TitleAndDescription({
           defaultValue={trip.description ?? ""}
           className={textareaClassFor(2)}
         />
-        {assist ? <div className="mt-2">{assist}</div> : null}
       </Field>
     </FieldGrid>
   );
@@ -258,7 +260,6 @@ function MeetingPointFields({ trip, t }: { trip: Trip; t: StaffTranslator }) {
   );
 }
 
-// length-ok: over the limit when the rule was set
 export function DetailsSection({
   context,
   section,
@@ -266,218 +267,16 @@ export function DetailsSection({
   context: DetailsSectionContext;
   section: DepartureDetailsSection;
 }) {
-  const {
-    action,
-    status,
-    trip,
-    diveSiteList,
-    tripDiveList,
-    startWall,
-    endWall,
-    dayCount,
-    laterDates,
-    laterHours,
-    locale,
-    timeZone,
-    currency,
-    boats,
-    lenses,
-    hasBoatDiving,
-    flySafeTold = 0,
-  } = context;
+  const { action, status, trip, locale } = context;
   const t = staffTranslator(locale);
-  // Both price boxes follow the shop's currency: whole-number entry and a symbol-only placeholder
-  // for a zero-decimal currency, where "$0.00" was wrong twice over.
-  const digits = currencyFractionDigits(currency);
-  const modeOptions = departureModes(context);
-  const priceStep = digits === 0 ? "1" : `0.${"0".repeat(digits - 1)}1`;
-  const pricePlaceholder = formatMoneyCents(0, currency, locale);
   return (
     <form action={action} className="flex flex-col gap-5 pt-1">
-      {section === "departure" ? (
-        <>
-          <TitleAndDescription trip={trip} assist={context.descriptionAssist} t={t} />
-          <FieldGrid columns={2}>
-            {/* The shop's own word for this kind of day (ADR
-                20260904-reef-all-the-way-down, decision 2). Renders nothing
-                when the shop has written no vocabulary, exactly as the boat
-                select renders nothing with no hulls. */}
-            {lenses.length > 0 ? (
-              <Field label={t("lenses.tripFieldLabel")} hint={t("trips.details.optionalHint")}>
-                <select name="lensId" defaultValue={trip.lensId ?? ""} className={controlClass}>
-                  <option value="">{t("lenses.tripFieldNone")}</option>
-                  {lenses.map((lens) => (
-                    <option key={lens.id} value={lens.id}>
-                      {lens.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ) : null}
-          </FieldGrid>
-        </>
-      ) : null}
+      {section === "departure" ? <NameFields context={context} t={t} /> : null}
       {section === "meeting" ? <MeetingPointFields trip={trip} t={t} /> : null}
-      {section === "plan" ? (
-        <>
-          <StaffIntlProvider
-            locale={locale}
-            timeZone={timeZone}
-            namespaces={["shared.tripDiveFields"]}
-          >
-            <TripDiveFields
-              id="dives"
-              frameClassName=""
-              advancedLabel={t("trips.details.diveDetails")}
-              diveSites={diveSiteList.map((site) => ({ id: site.id, name: site.name }))}
-              initialCount={trip.plannedDives}
-              maxDives={maxPlannedDives(trip.courseId !== null)}
-              initialDives={tripDiveList.map(({ dive }) => ({
-                title: dive.title,
-                diveSiteId: dive.diveSiteId,
-                description: dive.description,
-                travelMinutes: dive.travelMinutes,
-              }))}
-            />
-          </StaffIntlProvider>
-          <WetsuitThicknessField
-            rentalItems={context.rentalItems}
-            t={t}
-            mm={trip.wetsuitThicknessMm}
-          />
-          <AboardFields t={t} trip={trip} flySafeTold={flySafeTold} />
-        </>
-      ) : null}
-      {section === "timing" ? (
-        <>
-          <FieldGrid columns={3}>
-            <Field label={t("trips.details.dateLabel")}>
-              <DateField name="date" required defaultValue={toDateInputValue(startWall)} />
-            </Field>
-            <Field label={t("trips.details.departsLabel")}>
-              <DateField
-                name="startTime"
-                type="time"
-                required
-                defaultValue={toTimeInputValue(startWall)}
-              />
-            </Field>
-            <Field label={t("trips.details.returnsLabel")}>
-              <DateField
-                name="endTime"
-                type="time"
-                required
-                defaultValue={toTimeInputValue(endWall)}
-              />
-            </Field>
-          </FieldGrid>
-          <StaffIntlProvider
-            locale={locale}
-            timeZone={timeZone}
-            namespaces={[
-              "schedule.builder.meetingDayLabel",
-              "schedule.builder.meetingDayStartLabel",
-              "schedule.builder.meetingDayEndLabel",
-            ]}
-          >
-            <MeetingDaysField
-              label={t("trips.details.dayCountLabel")}
-              minDays={MIN_TRIP_DAYS}
-              maxDays={MAX_TRIP_DAYS}
-              defaultCount={dayCount}
-              defaultLaterDates={laterDates}
-              defaultLaterHours={laterHours}
-            />
-          </StaffIntlProvider>
-        </>
-      ) : null}
-      {section === "booking" ? (
-        <>
-          <FieldGrid columns={3}>
-            <BoatCapacityField
-              label={t("trips.details.capacityLabel")}
-              boats={boats}
-              initialMode={trip.diveMode ?? "boat"}
-              assignedBoatId={trip.boatId}
-              currentCapacity={trip.capacity}
-              copy={t.raw("schedule.builder.boatCapacityWarning")}
-            >
-              <input
-                name="capacity"
-                type="number"
-                required
-                min={1}
-                max={60}
-                defaultValue={trip.capacity}
-                className={`${controlClass} tabular-nums`}
-              />
-            </BoatCapacityField>
-            <PriceField {...{ trip, currency, locale, priceStep, pricePlaceholder, t }} />
-          </FieldGrid>
-          <Field label={t("schedule.builder.isPrivateLabel")} htmlFor="trip-details-is-private">
-            <ChoiceRow
-              type="checkbox"
-              id="trip-details-is-private"
-              name="isPrivate"
-              defaultChecked={trip.isPrivate}
-              className="text-sm"
-            >
-              {t("schedule.builder.isPrivateHint")}
-            </ChoiceRow>
-          </Field>
-          <PayAtBookingFields
-            t={t}
-            trip={trip}
-            currency={currency}
-            priceStep={priceStep}
-            pricePlaceholder={pricePlaceholder}
-          />
-        </>
-      ) : null}
-      {section === "boat" ? (
-        <>
-          <FieldGrid columns={3}>
-            {modeOptions.length > 1 ? (
-              // The same words the board's add panel uses, from the same keys: the two forms
-              // describe one departure and must not call its modes different things.
-              <Field label={t("boats.diveModeLabel")}>
-                <select
-                  name="diveMode"
-                  defaultValue={trip.diveMode ?? "boat"}
-                  className={controlClass}
-                >
-                  {modeOptions.map((mode) => (
-                    <option key={mode} value={mode}>
-                      {t(MODE_KEYS[mode])}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ) : null}
-            {hasBoatDiving && boats.length > 0 ? (
-              <BoatCapacityField
-                label={t("boats.boatSelectLabel")}
-                hint={t("trips.details.optionalHint")}
-                boats={boats}
-                initialMode={trip.diveMode ?? "boat"}
-                assignedBoatId={trip.boatId}
-                currentCapacity={trip.capacity}
-                copy={t.raw("schedule.builder.boatCapacityWarning")}
-              >
-                <select name="boatId" defaultValue={trip.boatId ?? ""} className={controlClass}>
-                  <option value="">{t("boats.unassignedBoat")}</option>
-                  {boats.map((boat) => (
-                    <option key={boat.id} value={boat.id}>
-                      {boat.name}
-                    </option>
-                  ))}
-                </select>
-              </BoatCapacityField>
-            ) : null}
-          </FieldGrid>
-          {trip.courseId ? null : <SelfGuidedField t={t} checked={trip.selfGuided} />}
-        </>
-      ) : null}
+      {section === "plan" ? <PlanFields context={context} t={t} /> : null}
+      {section === "timing" ? <TimingFields context={context} t={t} /> : null}
+      {section === "booking" ? <BookingFields context={context} t={t} /> : null}
+      {section === "boat" ? <BoatFields context={context} t={t} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
           {t("trips.details.saveChanges")}
@@ -485,6 +284,190 @@ export function DetailsSection({
         <FormStatus tone={status?.tone}>{status?.text}</FormStatus>
       </div>
     </form>
+  );
+}
+
+function NameFields({ context, t }: { context: DetailsSectionContext; t: StaffTranslator }) {
+  const { trip, lenses, descriptionAssist } = context;
+  return (
+    <>
+      <TitleAndDescription trip={trip} assist={descriptionAssist} t={t} />
+      <FieldGrid columns={2}>
+        {/* The shop's own word for this kind of day (ADR
+                20260904-reef-all-the-way-down, decision 2). Renders nothing
+                when the shop has written no vocabulary, exactly as the boat
+                select renders nothing with no hulls. */}
+        {lenses.length > 0 ? (
+          <Field label={t("lenses.tripFieldLabel")} hint={t("trips.details.optionalHint")}>
+            <Select name="lensId" defaultValue={trip.lensId ?? ""} className={controlClass}>
+              <option value="">{t("lenses.tripFieldNone")}</option>
+              {lenses.map((lens) => (
+                <option key={lens.id} value={lens.id}>
+                  {lens.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+      </FieldGrid>
+    </>
+  );
+}
+
+function PlanFields({ context, t }: { context: DetailsSectionContext; t: StaffTranslator }) {
+  const { trip, diveSiteList, tripDiveList, locale, timeZone, flySafeTold = 0 } = context;
+  return (
+    <>
+      <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={["shared.tripDiveFields"]}>
+        <TripDiveFields
+          id="dives"
+          frameClassName=""
+          advancedLabel={t("trips.details.diveDetails")}
+          diveSites={diveSiteList.map((site) => ({ id: site.id, name: site.name }))}
+          initialCount={trip.plannedDives}
+          maxDives={maxPlannedDives(trip.courseId !== null)}
+          initialDives={tripDiveList.map(({ dive }) => ({
+            title: dive.title,
+            diveSiteId: dive.diveSiteId,
+            description: dive.description,
+            travelMinutes: dive.travelMinutes,
+          }))}
+        />
+      </StaffIntlProvider>
+      <WetsuitThicknessField rentalItems={context.rentalItems} t={t} mm={trip.wetsuitThicknessMm} />
+      <AboardFields t={t} trip={trip} flySafeTold={flySafeTold} />
+    </>
+  );
+}
+
+function TimingFields({ context, t }: { context: DetailsSectionContext; t: StaffTranslator }) {
+  const { startWall, endWall, dayCount, laterDates, laterHours, locale, timeZone } = context;
+  return (
+    <>
+      <FieldGrid columns={3}>
+        <Field label={t("trips.details.dateLabel")}>
+          <DateField name="date" required defaultValue={toDateInputValue(startWall)} />
+        </Field>
+        <Field label={t("trips.details.departsLabel")}>
+          <DateField
+            name="startTime"
+            type="time"
+            required
+            defaultValue={toTimeInputValue(startWall)}
+          />
+        </Field>
+        <Field label={t("trips.details.returnsLabel")}>
+          <DateField name="endTime" type="time" required defaultValue={toTimeInputValue(endWall)} />
+        </Field>
+      </FieldGrid>
+      <StaffIntlProvider
+        locale={locale}
+        timeZone={timeZone}
+        namespaces={[
+          "schedule.builder.meetingDayLabel",
+          "schedule.builder.meetingDayStartLabel",
+          "schedule.builder.meetingDayEndLabel",
+        ]}
+      >
+        <MeetingDaysField
+          label={t("trips.details.dayCountLabel")}
+          minDays={MIN_TRIP_DAYS}
+          maxDays={MAX_TRIP_DAYS}
+          defaultCount={dayCount}
+          defaultLaterDates={laterDates}
+          defaultLaterHours={laterHours}
+        />
+      </StaffIntlProvider>
+    </>
+  );
+}
+
+function BookingFields({ context, t }: { context: DetailsSectionContext; t: StaffTranslator }) {
+  const { trip, boats, currency, locale } = context;
+  // Both price boxes follow the shop's currency: whole-number entry and a symbol-only placeholder
+  // for a zero-decimal currency, where "$0.00" was wrong twice over.
+  const digits = currencyFractionDigits(currency);
+  const priceStep = digits === 0 ? "1" : `0.${"0".repeat(digits - 1)}1`;
+  const pricePlaceholder = formatMoneyCents(0, currency, locale);
+  return (
+    <>
+      <FieldGrid columns={3}>
+        <BoatCapacityField
+          label={t("trips.details.capacityLabel")}
+          boats={boats}
+          initialMode={trip.diveMode ?? "boat"}
+          assignedBoatId={trip.boatId}
+          currentCapacity={trip.capacity}
+          copy={t.raw("schedule.builder.boatCapacityWarning")}
+        >
+          <input
+            name="capacity"
+            type="number"
+            required
+            min={1}
+            max={60}
+            defaultValue={trip.capacity}
+            className={`${controlClass} tabular-nums`}
+          />
+        </BoatCapacityField>
+        <PriceField {...{ trip, currency, locale, priceStep, pricePlaceholder, t }} />
+      </FieldGrid>
+      <Field label={t("schedule.builder.isPrivateLabel")} htmlFor="trip-details-is-private">
+        <ChoiceRow
+          type="checkbox"
+          id="trip-details-is-private"
+          name="isPrivate"
+          defaultChecked={trip.isPrivate}
+          className="text-sm"
+        >
+          {t("schedule.builder.isPrivateHint")}
+        </ChoiceRow>
+      </Field>
+      <PayAtBookingFields
+        t={t}
+        trip={trip}
+        currency={currency}
+        priceStep={priceStep}
+        pricePlaceholder={pricePlaceholder}
+      />
+    </>
+  );
+}
+
+function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTranslator }) {
+  const { trip, boats, hasBoatDiving } = context;
+  const modeOptions = departureModes(context);
+  return (
+    <>
+      <FieldGrid columns={3}>
+        {modeOptions.length > 1 ? (
+          // The same words the board's add panel uses, from the same keys: the two forms
+          // describe one departure and must not call its modes different things.
+          <Field label={t("boats.diveModeLabel")}>
+            <Select name="diveMode" defaultValue={trip.diveMode ?? "boat"} className={controlClass}>
+              {modeOptions.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t(MODE_KEYS[mode])}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+        {hasBoatDiving && boats.length > 0 ? (
+          <BoatCapacityField
+            label={t("boats.boatSelectLabel")}
+            hint={t("trips.details.optionalHint")}
+            boats={boats}
+            initialMode={trip.diveMode ?? "boat"}
+            assignedBoatId={trip.boatId}
+            currentCapacity={trip.capacity}
+            copy={t.raw("schedule.builder.boatCapacityWarning")}
+            picker={{ assigned: trip.boatId, unassigned: t("boats.unassignedBoat") }}
+          />
+        ) : null}
+      </FieldGrid>
+      {trip.courseId ? null : <SelfGuidedField t={t} checked={trip.selfGuided} />}
+    </>
   );
 }
 
@@ -505,7 +488,7 @@ const MODE_KEYS = {
 function departureModes(
   shop: Pick<DetailsSectionContext, "hasBoatDiving" | "hasShoreDiving" | "hasPoolDiving">,
 ) {
-  return (["boat", "shore", "pool"] as const).filter((mode) =>
+  return DIVE_MODES.filter((mode) =>
     mode === "boat"
       ? shop.hasBoatDiving
       : mode === "shore"
@@ -591,58 +574,52 @@ function PayAtBookingFields({
           label={t("trips.details.cancellationWindowLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.cancellationWindowDescription")}
+          suffix={t("trips.details.hoursSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="cancellationWindowHours"
-              type="number"
-              step={1}
-              min={0}
-              max={720}
-              placeholder="48"
-              defaultValue={trip.cancellationWindowHours ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.hoursSuffix")}</span>
-          </div>
+          <input
+            name="cancellationWindowHours"
+            type="number"
+            step={1}
+            min={0}
+            max={720}
+            placeholder="48"
+            defaultValue={trip.cancellationWindowHours ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
         <Field
           label={t("trips.details.minimumBookingsLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.minimumBookingsDescription")}
+          suffix={t("trips.details.diversSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="minimumBookings"
-              type="number"
-              step={1}
-              min={1}
-              max={MAX_MINIMUM_BOOKINGS}
-              placeholder="4"
-              defaultValue={trip.minimumBookings ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.diversSuffix")}</span>
-          </div>
+          <input
+            name="minimumBookings"
+            type="number"
+            step={1}
+            min={1}
+            max={MAX_MINIMUM_BOOKINGS}
+            placeholder="4"
+            defaultValue={trip.minimumBookings ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
         <Field
           label={t("trips.details.minimumDecisionLabel")}
           hint={t("trips.details.optionalHint")}
           description={t("trips.details.minimumDecisionDescription")}
+          suffix={t("trips.details.hoursBeforeSuffix")}
         >
-          <div className="flex items-center gap-2">
-            <input
-              name="minimumDecisionHours"
-              type="number"
-              step={1}
-              min={MIN_DECISION_HOURS}
-              max={MAX_DECISION_HOURS}
-              placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
-              defaultValue={trip.minimumDecisionHours ?? ""}
-              className={`${controlClass} tabular-nums sm:w-28`}
-            />
-            <span className="text-sm text-muted">{t("trips.details.hoursBeforeSuffix")}</span>
-          </div>
+          <input
+            name="minimumDecisionHours"
+            type="number"
+            step={1}
+            min={MIN_DECISION_HOURS}
+            max={MAX_DECISION_HOURS}
+            placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
+            defaultValue={trip.minimumDecisionHours ?? ""}
+            className={`${controlClass} tabular-nums sm:w-28`}
+          />
         </Field>
       </FieldGrid>
     </fieldset>

@@ -6,7 +6,6 @@ import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { EMBED_KINDS } from "@/lib/public-site/embed-snippets";
 import { WEBSITE_LEDGER_ID } from "@/lib/public-site/migration-guides";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -41,20 +40,10 @@ export async function EmbedSettingsPageBody({
     <ShopPageHeader
       eyebrow={t("settings.main.eyebrow")}
       title={t("settings.embed.title")}
-      description={origin ? t("settings.embed.description") : undefined}
+      description={t("settings.embed.description")}
       descriptionIsCaption
     />
   );
-  if (!origin) {
-    return (
-      <main className={settingsPaneClass()}>
-        {header}
-        <p className="rounded-lg bg-warning-tint px-4 py-3 text-sm font-medium text-warning-strong">
-          {t("settings.embed.notConfigured", { email: SUPPORT_EMAIL })}
-        </p>
-      </main>
-    );
-  }
   const { trips, courses } = await getEmbedSettingsPage(db, shop.id, nowDate());
   const tripChoices = trips.map((trip) => {
     const parts = formatDayParts(trip.startsAt, locale, shop.timezone);

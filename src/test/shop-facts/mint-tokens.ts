@@ -3,7 +3,7 @@ import { z } from "zod";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { issueDiverSignIn } from "@/db/accounts/diver-sign-in";
 import { issueMagicSignIn } from "@/db/accounts/magic-sign-in";
-import { issueInterestUnsubscribeToken } from "@/db/bookings/interests";
+import { issueInterestUnsubscribeToken } from "@/db/bookings/interest-anytime";
 import type { AppDb } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { interests, people, setupRequests, shops, userAccounts } from "@/db/schema/index";

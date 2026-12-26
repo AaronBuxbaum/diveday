@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { GLOBAL_SEQ_TABLES } from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
+import { columnsLeftOutOfExport } from "@/test/schema-tables";
 import { loadShopExportBundleInput } from ".";
 
 // The bundle's shape guards: split from index.test.ts, which holds the column decisions.
@@ -70,7 +70,11 @@ describe("export bundle shape", () => {
     if (!input) throw new Error("seeded shop failed to load");
     // No file of the shop's bundle carries one (layer-2 security S3).
     for (const table of input.tables) expect(table.header, table.file).not.toContain("seq");
-    for (const table of GLOBAL_SEQ_TABLES) {
+    const sequenced = [...columnsLeftOutOfExport()].flatMap(([table, columns]) =>
+      columns.has("seq") ? [table] : [],
+    );
+    expect(sequenced.length).toBeGreaterThan(10);
+    for (const table of sequenced) {
       expect(
         input.tables.some((candidate) => candidate.file === `${table}.csv`),
         table,

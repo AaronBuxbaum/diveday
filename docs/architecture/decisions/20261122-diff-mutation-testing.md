@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-22
-- **Amended:** 2026-12-24: the weekly run stores no score. A change adds no `mutation-ok` (`docs/agents/repo-checks/excuses.md`): it rewrites the line so the break is impossible.
+- **Amended:** 2026-12-24: the weekly run stores no score. 2026-12-25: no comment exempts a line; a break that cannot matter is rewritten so it is impossible.
 - **Supersedes:** the Stryker half of [20261015-coverage-and-mutation-testing](20261015-coverage-and-mutation-testing.md)
 
 ## Context
@@ -20,7 +20,6 @@ never reached a test. Measurements are in the PR that lands this.
   and/or, arithmetic, negation, literals, conditions, skipped calls, `return undefined`,
   `some`/`every`, `Math.min`/`max`. Never in types, imports, directives, tagged templates, object
   keys, `as const`/`satisfies` targets or logging calls. A break that does not parse is dropped.
-  `// mutation-ok: <reason>` exempts a line and is listed.
 - **Switch** (`scripts/mutation/vite-plugin.mjs`, `vitest.mutation.config.ts`): one Vitest process
   per break; Vite is handed the broken text for the target and `fsModuleCache` is off. Nothing on
   disk changes, so four breaks run at once. `scripts/mutation/run.test.mjs` proves an in-function
@@ -49,5 +48,4 @@ never reached a test. Measurements are in the PR that lands this.
 - Accepted risk: a set of breaks is a sample, not a proof. A
   capped or time-boxed run says so and claims nothing it did not try. Only direct importers run, so
   a break caught only by a distant test reads as a survivor.
-- Revisit if survivors are routinely marked `mutation-ok` instead of tested, or runs keep hitting
-  the time box. Leaving costs a dev dependency, a directory, a config, a CI job and a workflow.
+- Revisit if runs keep hitting the time box. Leaving costs a dev dependency, a directory, a config, a CI job and a workflow.

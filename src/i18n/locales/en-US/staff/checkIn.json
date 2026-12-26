@@ -60,11 +60,6 @@
   "sendFailed": "That didn’t send. Tap the row again.",
   "sendFailedButton": "That didn’t send. Tap it again.",
   "offlineLabel": "Offline — this board may be out of date",
-  "pullToRefresh": {
-    "pulling": "Pull down to sync…",
-    "release": "Release to sync",
-    "refreshing": "Syncing…"
-  },
   "undoAriaLabel": "Undo check-in for {name}",
   "notice": {
     "offerUnavailable": "Nothing was sent: that departure is gone or full, or they can’t book it.",
@@ -78,10 +73,6 @@
     "notFound": "That booking could not be found.",
     "staffNotFound": "Your staff access could not be confirmed.",
     "invalid": "Choose a diver from the list before checking in.",
-    "waiverMedicalAttestation": "Confirm you reviewed the medical questionnaire before recording a paper waiver, or send the digital link so the diver answers it.",
-    "waiverGuardianName": "The co-signer’s name is the diver’s own, so this release would show one person signing twice. Type the guardian’s name as their own ID reads it, and if the diver’s record is shorter than the diver’s ID, correct the record to match. If the two really do read exactly alike, tick the confirmation on this form and record it.",
-    "waiverIdentityUnconfirmed": "This seat is held until somebody confirms who this diver is, so a paper release can’t go on their record yet. Confirm it on their row, then record the release.",
-    "waiverError": "That paper waiver couldn’t be recorded. Try again.",
     "noShowAlreadyBoarded": "The crew boarded that diver, so they can’t be marked as not diving. Open the trip’s manifest.",
     "presenceUncertain": "An offline observation needs review before this seat can be released. Contact the boat and open the manifest.",
     "noShowAlreadyMissingAfterDive": "The crew recorded that diver as not back aboard after a dive. Call the boat and open the trip’s manifest.",

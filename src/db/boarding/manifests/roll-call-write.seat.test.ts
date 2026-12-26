@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, offlineReviewRefusals, seatMarks } from "@/db/schema";
+import { boats, bookings, offlineReviewRefusals, seatMarks, tripAssignments } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/harness";
@@ -120,6 +120,27 @@ describe("a live review confirmation", () => {
     expect(await marks()).toEqual([]);
   });
 
+  it("is refused with only part of its original proof, whichever part that is", async () => {
+    const confirm = await confirmation();
+    for (const part of [
+      "reviewOriginalWitness",
+      "reviewOriginalSnapshotId",
+      "reviewOriginalMeetingDay",
+    ] as const) {
+      expect(
+        await seatMark({ clientEventId: crypto.randomUUID(), [part]: confirm[part] }),
+      ).toStrictEqual(refused);
+    }
+    expect(await marks()).toEqual([]);
+  });
+
+  it("is refused where this shop's devices carry no proofs", async () => {
+    const confirm = await confirmation();
+    witnesses(false);
+    expect(await seatMark(confirm)).toStrictEqual(refused);
+    expect(await marks()).toEqual([]);
+  });
+
   it("without an id is refused with nothing to remember it by", async () => {
     expect(await seatMark({ ...(await confirmation()), clientEventId: undefined })).toStrictEqual({
       ok: false,
@@ -172,6 +193,18 @@ describe("a physical-only observation", () => {
     });
   });
 
+  it("is only for counting aboard at the dock", async () => {
+    for (const elsewhere of [
+      { status: "not_boarded" as const },
+      { checkpoint: "after_dive_1" as const },
+    ])
+      expect(await seatMark({ physicalPresenceOnly: true, ...elsewhere })).toStrictEqual({
+        ok: false,
+        reason: "booking_unavailable",
+      });
+    expect(await marks()).toEqual([]);
+  });
+
   it("is refused for a seat the desk released", async () => {
     await setSeat({ status: "no_show" });
     expect(await seatMark({ physicalPresenceOnly: true })).toStrictEqual({
@@ -186,11 +219,7 @@ describe("a seat the desk turned away", () => {
     await setSeat({ status: "no_show", turnedAwayAt: nowDate() });
   });
 
-  it("boards again while the boat has room", async () => {
-    expect(await seatMark()).toMatchObject({ ok: true });
-  });
-
-  it("is not the crew's to take back once it was sold", async () => {
+  const sellToAWalkIn = async () => {
     const sold = await createBooking(ctx.db, {
       actor: "staff",
       shopId: boat.shopId,
@@ -199,10 +228,46 @@ describe("a seat the desk turned away", () => {
       email: "walk.in@example.com",
     });
     expect(sold).toMatchObject({ ok: true });
+  };
+
+  it("boards again while the boat has room", async () => {
+    expect(await seatMark()).toMatchObject({ ok: true });
+  });
+
+  it("is not the crew's to take back when the crew and the walk-in fill the boat", async () => {
+    await sellToAWalkIn();
+    const crew = await ctx.db
+      .select({ personId: tripAssignments.personId })
+      .from(tripAssignments)
+      .where(eq(tripAssignments.tripId, boat.tripId));
+    expect(crew.length).toBeGreaterThan(0);
+    const [hull] = await ctx.db
+      .insert(boats)
+      .values({ shopId: boat.shopId, name: "Small Boat", capacity: crew.length + 1 })
+      .returning();
+    await setTrip(ctx.db, { boatId: hull?.id });
+    expect(await seatMark()).toStrictEqual({ ok: false, reason: "boat_full" });
+  });
+
+  it("is not the crew's to take back once it was sold", async () => {
+    await sellToAWalkIn();
     await setTrip(ctx.db, { capacity: 1 });
     expect(await seatMark()).toStrictEqual({ ok: false, reason: "boat_full" });
     expect(await marks()).toEqual([]);
   });
+});
+
+it("boards a diver whose seat still stands on a boat since made too small", async () => {
+  const other = await createBooking(ctx.db, {
+    actor: "staff",
+    shopId: boat.shopId,
+    tripId: boat.tripId,
+    fullName: "Walk In",
+    email: "walk.in@example.com",
+  });
+  expect(other).toMatchObject({ ok: true });
+  await setTrip(ctx.db, { capacity: 1 });
+  expect(await seatMark()).toMatchObject({ ok: true });
 });
 
 describe("the cards a boarding keeps", () => {

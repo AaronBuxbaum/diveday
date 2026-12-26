@@ -1,4 +1,5 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { boardingCertificationSnapshot } from "@/db/boarding/boarding-certification-snapshot";
 import {
   causalMeetingDay,
   prepareCausalRollCall,
@@ -7,7 +8,7 @@ import {
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seedRollCallEvidenceBatch, subjectOf } from "./roll-call-evidence-batch";
 
@@ -140,4 +141,41 @@ export async function seedRollCallEvidence(
     }
     return written;
   });
+}
+
+export async function seedBoardingEvidence(db: DbExecutor, shopId: string): Promise<void> {
+  const boardedSeat = and(
+    eq(rollCallEventsBothSubjects.shopId, shopId),
+    markKindIs(rollCallEventsBothSubjects, "seat"),
+    eq(rollCallEventsBothSubjects.statementStatus, "boarded"),
+  );
+  await db
+    .update(rollCallEventsBothSubjects)
+    .set({ readinessStatus: "ready" })
+    .where(and(boardedSeat, isNull(rollCallEventsBothSubjects.readinessStatus)));
+  await db
+    .update(rollCallEventsBothSubjects)
+    .set({
+      certificationSnapshot: sql`(
+        select coalesce(jsonb_agg(card order by position), '[]'::jsonb)
+        from jsonb_array_elements(${boardingCertificationSnapshot(shopId, bookings.personId)})
+          with ordinality as held(card, position)
+        where card ->> 'reviewedAt' is null
+          or (card ->> 'reviewedAt')::timestamptz <= ${rollCallEventsBothSubjects.occurredAt}
+      )`,
+      certificationSnapshotStartedAt: sql`${rollCallEventsBothSubjects.occurredAt}`,
+      certificationSnapshotCapturedAt: sql`${rollCallEventsBothSubjects.occurredAt}`,
+    })
+    .from(bookings)
+    .where(
+      and(
+        boardedSeat,
+        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        eq(rollCallEventsBothSubjects.source, "live"),
+        isNull(rollCallEventsBothSubjects.certificationSnapshot),
+        eq(bookings.shopId, shopId),
+        eq(bookings.id, rollCallEventsBothSubjects.bookingId),
+        isNull(bookings.identityUnconfirmedAt),
+      ),
+    );
 }

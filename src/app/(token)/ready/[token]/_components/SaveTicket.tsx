@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { exportPostcard } from "./SavePostcard";
 
@@ -32,15 +33,14 @@ export function SaveTicket({ postcard, fileName }: { postcard: PostcardImage; fi
   return (
     <>
       {state === "failed" ? <ErrorToast message={t("failed")} /> : null}
-      <button
-        type="button"
+      <TapButton
         onClick={save}
         disabled={state === "saving"}
         aria-busy={state === "saving"}
         className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
       >
         {state === "saving" ? words("busy.saving") : t("save")}
-      </button>
+      </TapButton>
     </>
   );
 }

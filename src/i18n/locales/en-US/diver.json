@@ -1331,7 +1331,6 @@
     "guardianAtCounterTitle": "Sign this with a parent or guardian",
     "guardianAtCounter": "You’re under 18, so a parent or legal guardian signs this waiver with you. Sign it together at the shop, where the staff will show you a code, or ask whoever booked your seat to sign it from their booking.",
     "rateLimited": "Give it a few seconds and try again. Nothing was lost.",
-    "medicalReview": "Thanks. One of your medical answers needs a closer look, and a doctor’s sign-off may be required. Please don’t assume you’re cleared until your shop confirms.",
     "medicalContactBoth": "Questions about next steps? Reach out to {shop}: <phone>{phoneNumber}</phone> · <email>{emailAddress}</email>.",
     "medicalContactPhoneOnly": "Questions about next steps? Reach out to {shop}: <phone>{phoneNumber}</phone>.",
     "medicalContactEmailOnly": "Questions about next steps? Reach out to {shop}: <email>{emailAddress}</email>.",
@@ -4325,11 +4324,6 @@
       "extFound": "Found {name} with card number {number}",
       "matched": "PADI shows this certification. Marked certified."
     },
-    "diveProfile": {
-      "stop": "Safety stop · {minutes} min",
-      "max": "Max {depth}",
-      "minutes": "min"
-    },
     "seatPick": {
       "fare": "$95.00 × 1 diver",
       "total": "$95.00"
@@ -4387,6 +4381,7 @@
     "bodySaved": "Something went wrong loading this page. Nothing you already saved was lost. Tap to try again.",
     "bodyDone": "Nothing you already did was lost.",
     "bodyBooked": "Nothing was booked.",
+    "bodyUnsaved": "This screen ran into a problem. Your last change may not have saved. Tap to try again.",
     "tryAgain": "Try again"
   },
   "notFound": {
@@ -4720,7 +4715,6 @@
       "subject": "Your DiveDay password was changed",
       "body": "The password on this DiveDay account was just changed. If that was you, there’s nothing else to do.",
       "recoveryWithLink": "If it wasn’t, request a new password here right away",
-      "recoveryNoLink": "If it wasn’t, request a new password from the sign-in page right away.",
       "recoveryWithLinkHtml": "If it wasn’t, {link} right away.",
       "recoveryLinkText": "request a new password here"
     },
@@ -5555,6 +5549,22 @@
       "seas": "Seas {feet} ft",
       "water": "Water {degrees}°F",
       "footer": "Numbers, not a verdict"
+    },
+    "site": {
+      "headline": "Who’s booked, who’s cleared, who’s on the boat. One answer, all day.",
+      "facets": "Bookings · Waivers · Cert checks · Trip prep · The boat"
+    },
+    "schedule": {
+      "alt": "A dive shop’s schedule on DiveDay.",
+      "title": "Dive schedule"
+    },
+    "conditions": {
+      "alt": "A dive shop’s latest report from the water on DiveDay.",
+      "title": "Morning Report",
+      "siteNotNamed": "Site not named",
+      "visibility": "Visibility {value}",
+      "current": "Current {value}",
+      "seen": "Seen: {species}"
     }
   }
 }

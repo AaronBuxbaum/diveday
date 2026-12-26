@@ -31,7 +31,7 @@ export async function ScheduleReviewsSection({
   /** Read once, at the top of the page, for the hero's rating line. */
   aggregate: ReviewAggregate;
   upcoming: Awaited<ReturnType<typeof pagedUpcomingTripsWithCounts>>["trips"];
-  origin: string | null;
+  origin: string;
   locale: string;
   tz: string;
   t: DiverTranslator;

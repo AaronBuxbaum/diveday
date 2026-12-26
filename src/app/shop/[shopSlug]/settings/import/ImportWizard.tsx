@@ -7,6 +7,8 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
@@ -192,7 +194,7 @@ function ManualColumns({
       <div className="grid gap-3 sm:grid-cols-2">
         {columns.map((header) => (
           <Field key={header} label={header}>
-            <select
+            <Select
               className={controlClass}
               value={manual[header] ?? ""}
               onChange={(event) =>
@@ -211,7 +213,7 @@ function ManualColumns({
                   {t(`settings.import.wizard.fieldLabels.${field}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ))}
       </div>
@@ -232,15 +234,14 @@ function MapWithClaude({
   return (
     <div className="mt-4 grid gap-1">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
+        <TapButton
           onClick={mapColumns}
           disabled={mapping}
           aria-busy={mapping || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: mapping })}
         >
           {mapping ? t("assistsFront.import.mapping") : t("assistsFront.import.map")}
-        </button>
+        </TapButton>
         {foundNothing ? (
           <span className="text-sm text-muted">{t("assistsFront.import.mapNothing")}</span>
         ) : null}
@@ -262,8 +263,7 @@ function CheckMatches({
   const t = useStaffTranslations();
   return (
     <div className="mt-4 space-y-2">
-      <button
-        type="button"
+      <TapButton
         disabled={checking}
         onClick={check}
         className={buttonClass({ variant: "secondary", busy: checking })}
@@ -271,7 +271,7 @@ function CheckMatches({
         {checking
           ? t("settings.import.wizard.checkingMatches")
           : t("settings.import.wizard.checkMatches")}
-      </button>
+      </TapButton>
       <p className="text-xs text-muted">{t("settings.import.wizard.matchesStale")}</p>
       <FormStatus tone="danger">
         {failed ? t("settings.import.wizard.matchFailed") : undefined}

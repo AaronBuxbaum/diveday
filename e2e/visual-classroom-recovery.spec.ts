@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard } from "./visual-harness";
+import { FLOW_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 // privateShop performs the real owner login in a fresh browser context.

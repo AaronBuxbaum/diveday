@@ -8,6 +8,7 @@ import {
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { DeckRollCall } from "./DeckRollCall";
 import { offlineTripView } from "./trip-view";
@@ -72,7 +73,9 @@ it("does not use a boarded crew role to clear a missing passenger role", () => {
   dualRole("missing");
   expect(screen.getByText("5 of 6 people accounted for")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  });
   expect(screen.getByText("Boarded", { exact: true })).toBeVisible();
 });
 
@@ -80,7 +83,9 @@ it("records each role independently on this device and navigation creates no evi
   const ctx = dualRole("awaiting");
   expect(screen.getByText("5 of 6 people accounted for")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
+  });
   expect(ctx.record).not.toHaveBeenCalled();
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
@@ -89,7 +94,9 @@ it("records each role independently on this device and navigation creates no evi
   expect(ctx.record).toHaveBeenNthCalledWith(1, { bookingId: "seat-0" }, { status: "boarded" });
   expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
+  });
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
   );

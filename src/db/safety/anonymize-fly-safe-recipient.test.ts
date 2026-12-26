@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { seededShopContext } from "@/test/db";
-import { recordFlySafeTold } from "./fly-safe-correction";
+import { recordFlySafeTold } from "./fly-safe-told";
 
 it("erases a sealed flying-advice recipient with the diver", async () => {
   const { db, shop } = await seededShopContext();

@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-team-reads";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { BuddyTeamsPanel } from "./BuddyTeamsPanel";
@@ -60,6 +60,7 @@ function renderPanel(
       addBuddyTeamMemberAction={noop}
       removeBuddyTeamMemberAction={noop}
       dissolveBuddyTeamAction={noop}
+      copyFor={{ locale: "en-US", timeZone: "America/New_York" }}
       t={t}
     />,
   );

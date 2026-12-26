@@ -39,13 +39,3 @@ export function diverGuardianRelationshipOptions(
     label: t(DIVER_GUARDIAN_RELATIONSHIP_KEYS[value]),
   }));
 }
-
-/** The paper-release form's relationship options, in the staff bundle's language. */
-export function staffGuardianRelationshipOptions(
-  t: StaffTranslator,
-): Array<{ value: GuardianRelationship; label: string }> {
-  return GUARDIAN_RELATIONSHIPS.map((value) => ({
-    value,
-    label: t(`shared.guardian.relationshipOption.${value}`),
-  }));
-}

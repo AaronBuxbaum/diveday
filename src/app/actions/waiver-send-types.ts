@@ -1,4 +1,5 @@
 import type { HeldSendOutcome } from "@/db/messages/held-sends";
+import type { WaiverDeliveryChannel } from "@/lib/waivers/delivery-channels";
 
 /**
  * Shapes for the one-tap waiver send, kept out of the `"use server"` action
@@ -17,14 +18,13 @@ export type WaiverSendSurface = "today" | "roster" | "diver" | "counter";
 
 /**
  * Which way the shop asked DiveDay to hand the link over. Structurally the same
- * union as `WaiverSendChannel` in `src/db/waivers/waiver-issue.ts`, declared again here
+ * union as `WaiverSendChannel` in `src/db/waivers/waiver-delivery.ts`, declared again here
  * because `src/db` may not import from `src/app` and this value has to be
  * readable by a Client Component (`pnpm check:repo architecture`). The two are
  * assigned across in `sendWaiversAction`, so a drift is a type error there
  * rather than a channel that silently means nothing.
  */
-const WAIVER_SEND_CHANNELS = ["email", "sms", "link"] as const;
-export type WaiverSendChannel = (typeof WAIVER_SEND_CHANNELS)[number];
+export type WaiverSendChannel = WaiverDeliveryChannel;
 
 /** A private fallback link staff must hand over when a send did not go out. */
 export type WaiverFallbackLink = {
@@ -56,9 +56,8 @@ export type WaiverFallbackLink = {
    */
   path?: string;
   /** Why staff must hand this over themselves — a missing address reads very
-   * differently from a shop that has no email provider wired up at all, and
-   * both read differently from a deployment with no `APP_HOST` to build the
-   * link on. Each gap points at a different setting, so each gets its own word.
+   * differently from a shop that has no email provider wired up at all.
+   * Each gap points at a different setting, so each gets its own word.
    * `link_only` is not a gap at all: it is the staffer having asked for the URL
    * to pass on themselves, so it renders the copy control and no sentence.
    * `thread_only` is a Copy link tap on a booked seat, which has no link to
@@ -73,7 +72,6 @@ export type WaiverFallbackLink = {
     | "guardian_check"
     | "no_email"
     | "no_phone"
-    | "no_app_origin"
     | "unconfigured"
     | "test_recipient"
     | "failed";

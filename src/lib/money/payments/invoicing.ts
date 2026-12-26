@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { fromStripeAmount, toStripeAmount } from "./stripe-amounts";
 import {
   type StripeRequest,
@@ -123,7 +124,7 @@ type MarkInvoicePaidResult = {
 /** Well under `PAYMENT_CLAIM_STALE_AFTER_MS`, so a call ends before a second tap can retake the claim. */
 const MARK_PAID_TIMEOUT_MS = 30_000;
 
-export type ResendInvoiceResult = { status: "sent" | "not_configured" | "failed" };
+export type ResendInvoiceResult = { status: NotificationDeliveryStatus };
 export type RefundInvoiceResult = {
   /**
    * `unanswered`: the refund went out and no answer came back, so Stripe may
@@ -285,8 +286,7 @@ function toCreatedInvoice(body: z.infer<typeof invoiceResponseSchema>, stripeCus
   };
 }
 
-// length-ok: over the limit when the rule was set
-function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): InvoicingProvider {
+function accountCalls(config: StripeKeySource, fetchImpl: Fetch) {
   /** One request on the shop's connected account, with the key chosen for it. */
   async function onAccount(
     stripeAccountId: string,
@@ -309,102 +309,200 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
       ...(idempotencyKey ? { idempotencyKey } : {}),
       ...(timeoutMs ? { timeoutMs } : {}),
     });
+  return { onAccount, post };
+}
 
+type AccountCalls = ReturnType<typeof accountCalls>;
+
+function invoiceCustomerForm(request: CreateInvoiceRequest): URLSearchParams {
+  const customerForm = new URLSearchParams({
+    email: request.customerEmail,
+    name: request.customerName,
+  });
+  const address = request.customerAddress;
+  if (address) {
+    customerForm.set("address[line1]", address.line1.trim());
+    if (address.line2?.trim()) customerForm.set("address[line2]", address.line2.trim());
+    customerForm.set("address[city]", address.city.trim());
+    if (address.state?.trim()) customerForm.set("address[state]", address.state.trim());
+    customerForm.set("address[postal_code]", address.postalCode.trim());
+    customerForm.set("address[country]", address.country.trim().toUpperCase());
+  }
+  if (request.taxEnabled) customerForm.set("tax[validate_location]", "immediately");
+  return customerForm;
+}
+
+async function createStripeInvoice(
+  calls: AccountCalls,
+  request: CreateInvoiceRequest,
+): Promise<CreateInvoiceResult> {
+  if (request.taxEnabled && !isUsableInvoiceCustomerAddress(request.customerAddress)) {
+    return { status: "failed" };
+  }
+  // Flips once the invoice POST is dispatched: before it only a customer and
+  // draft items can exist, which bill nobody; after it an invoice may.
+  let invoiceSent = false;
+  try {
+    const key = request.idempotencyKey;
+    const customerBody = customerResponseSchema.safeParse(
+      await calls.post(
+        request.stripeAccountId,
+        "/customers",
+        invoiceCustomerForm(request),
+        `${key}:customer`,
+      ),
+    );
+    if (!customerBody.success) return { status: "failed" };
+    const stripeCustomerId = customerBody.data.id;
+
+    for (const [index, item] of request.lineItems.entries()) {
+      await calls.post(
+        request.stripeAccountId,
+        "/invoiceitems",
+        new URLSearchParams({
+          customer: stripeCustomerId,
+          currency: request.currency,
+          description: item.description,
+          quantity: String(item.quantity),
+          unit_amount: String(toStripeAmount(item.unitAmountCents, request.currency)),
+          ...(request.taxEnabled
+            ? { tax_behavior: request.taxInclusive ? "inclusive" : "exclusive" }
+            : {}),
+        }),
+        `${key}:item:${index}`,
+      );
+    }
+
+    invoiceSent = true;
+    const invoiceBody = invoiceResponseSchema.safeParse(
+      await calls.post(
+        request.stripeAccountId,
+        "/invoices",
+        new URLSearchParams({
+          customer: stripeCustomerId,
+          collection_method: "send_invoice",
+          days_until_due: String(request.daysUntilDue ?? 7),
+          auto_advance: "false",
+          ...(request.taxEnabled ? { "automatic_tax[enabled]": "true" } : {}),
+        }),
+        `${key}:invoice`,
+      ),
+    );
+    if (!invoiceBody.success) return { status: "failed" };
+
+    const finalizeBody = invoiceResponseSchema.safeParse(
+      await calls.post(
+        request.stripeAccountId,
+        `/invoices/${invoiceBody.data.id}/finalize`,
+        new URLSearchParams(),
+        `${key}:finalize`,
+      ),
+    );
+    if (!finalizeBody.success) return { status: "failed" };
+
+    // Best-effort: staff can still share hosted_invoice_url if Stripe's own send fails.
+    if (request.sendEmail !== false) {
+      await calls
+        .post(
+          request.stripeAccountId,
+          `/invoices/${finalizeBody.data.id}/send`,
+          new URLSearchParams(),
+          `${key}:send`,
+        )
+        .catch(() => undefined);
+    }
+
+    return { status: "created", ...toCreatedInvoice(finalizeBody.data, stripeCustomerId) };
+  } catch (error) {
+    if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("create_invoice", error);
+    // Once the invoice went out, only Stripe's own refusal says it billed
+    // nobody; a 5xx, a 409 or a gateway's error may follow an invoice made.
+    return invoiceSent && !stripeRefused(error) ? { status: "unanswered" } : { status: "failed" };
+  }
+}
+
+async function refundStripeInvoice(
+  calls: AccountCalls,
+  stripeAccountId: string,
+  stripeInvoiceId: string,
+  idempotencyKey: string,
+  amountCents?: number,
+): Promise<RefundInvoiceResult> {
+  // As `refundCheckoutSession`: no answer after the refund POST may be money moved.
+  let refundSent = false;
+  try {
+    // No `expand[]=payment_intent`: Stripe rejects it with `parameter_unknown`; the id is enough.
+    const invoiceBody = invoiceResponseSchema.safeParse(
+      await calls.onAccount(stripeAccountId, {
+        method: "GET",
+        path: `/v1/invoices/${stripeInvoiceId}`,
+      }),
+    );
+    if (!invoiceBody.success) return { status: "failed" };
+    const paymentIntentId = paidPaymentIntentId(invoiceBody.data);
+    if (!paymentIntentId) return { status: "not_refundable" };
+
+    const form = new URLSearchParams({ payment_intent: paymentIntentId });
+    // Only when asked: an absent `amount` is "all of it"; the full figure could hit a rounding refusal.
+    if (amountCents !== undefined) {
+      const currency = invoiceBody.data.currency;
+      form.set("amount", String(currency ? toStripeAmount(amountCents, currency) : amountCents));
+    }
+    refundSent = true;
+    const body = refundResponseSchema.safeParse(
+      await calls.post(stripeAccountId, "/refunds", form, idempotencyKey),
+    );
+    return body.success
+      ? {
+          status: "refunded",
+          refundId: body.data.id,
+          amountCents:
+            body.data.amount === undefined
+              ? undefined
+              : fromStripe(body.data.amount, body.data.currency),
+        }
+      : { status: "failed" };
+  } catch (error) {
+    if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("refund_invoice", error);
+    return { status: refundSent && !stripeRefused(error) ? "unanswered" : "failed" };
+  }
+}
+
+async function retrieveStripeInvoice(
+  calls: AccountCalls,
+  stripeAccountId: string,
+  stripeInvoiceId: string,
+): Promise<InvoiceLookupResult> {
+  try {
+    const body = invoiceResponseSchema.safeParse(
+      await calls.onAccount(stripeAccountId, {
+        method: "GET",
+        path: `/v1/invoices/${stripeInvoiceId}`,
+      }),
+    );
+    if (!body.success || body.data.amount_paid === undefined) return { status: "failed" };
+    return {
+      status: "ok",
+      invoice: {
+        status: body.data.status,
+        hostedInvoiceUrl: body.data.hosted_invoice_url ?? null,
+        invoicePdfUrl: body.data.invoice_pdf ?? null,
+        amountPaidCents: fromStripe(body.data.amount_paid, body.data.currency),
+        totalCents: fromStripe(body.data.total, body.data.currency),
+        taxCents: taxCentsOf(body.data),
+      },
+    };
+  } catch (error) {
+    if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("retrieve_invoice", error);
+    return { status: "failed" };
+  }
+}
+
+function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): InvoicingProvider {
+  const calls = accountCalls(config, fetchImpl);
+  const { post } = calls;
   return {
-    async createInvoice(request) {
-      if (request.taxEnabled && !isUsableInvoiceCustomerAddress(request.customerAddress)) {
-        return { status: "failed" };
-      }
-      // Flips once the invoice POST is dispatched: before it only a customer and
-      // draft items can exist, which bill nobody; after it an invoice may.
-      let invoiceSent = false;
-      try {
-        const key = request.idempotencyKey;
-        const customerForm = new URLSearchParams({
-          email: request.customerEmail,
-          name: request.customerName,
-        });
-        const address = request.customerAddress;
-        if (address) {
-          customerForm.set("address[line1]", address.line1.trim());
-          if (address.line2?.trim()) customerForm.set("address[line2]", address.line2.trim());
-          customerForm.set("address[city]", address.city.trim());
-          if (address.state?.trim()) customerForm.set("address[state]", address.state.trim());
-          customerForm.set("address[postal_code]", address.postalCode.trim());
-          customerForm.set("address[country]", address.country.trim().toUpperCase());
-        }
-        if (request.taxEnabled) customerForm.set("tax[validate_location]", "immediately");
-        const customerBody = customerResponseSchema.safeParse(
-          await post(request.stripeAccountId, "/customers", customerForm, `${key}:customer`),
-        );
-        if (!customerBody.success) return { status: "failed" };
-        const stripeCustomerId = customerBody.data.id;
-
-        for (const [index, item] of request.lineItems.entries()) {
-          await post(
-            request.stripeAccountId,
-            "/invoiceitems",
-            new URLSearchParams({
-              customer: stripeCustomerId,
-              currency: request.currency,
-              description: item.description,
-              quantity: String(item.quantity),
-              unit_amount: String(toStripeAmount(item.unitAmountCents, request.currency)),
-              ...(request.taxEnabled
-                ? { tax_behavior: request.taxInclusive ? "inclusive" : "exclusive" }
-                : {}),
-            }),
-            `${key}:item:${index}`,
-          );
-        }
-
-        invoiceSent = true;
-        const invoiceBody = invoiceResponseSchema.safeParse(
-          await post(
-            request.stripeAccountId,
-            "/invoices",
-            new URLSearchParams({
-              customer: stripeCustomerId,
-              collection_method: "send_invoice",
-              days_until_due: String(request.daysUntilDue ?? 7),
-              auto_advance: "false",
-              ...(request.taxEnabled ? { "automatic_tax[enabled]": "true" } : {}),
-            }),
-            `${key}:invoice`,
-          ),
-        );
-        if (!invoiceBody.success) return { status: "failed" };
-
-        const finalizeBody = invoiceResponseSchema.safeParse(
-          await post(
-            request.stripeAccountId,
-            `/invoices/${invoiceBody.data.id}/finalize`,
-            new URLSearchParams(),
-            `${key}:finalize`,
-          ),
-        );
-        if (!finalizeBody.success) return { status: "failed" };
-
-        // Best-effort: staff can still share hosted_invoice_url if Stripe's own send fails.
-        if (request.sendEmail !== false) {
-          await post(
-            request.stripeAccountId,
-            `/invoices/${finalizeBody.data.id}/send`,
-            new URLSearchParams(),
-            `${key}:send`,
-          ).catch(() => undefined);
-        }
-
-        return { status: "created", ...toCreatedInvoice(finalizeBody.data, stripeCustomerId) };
-      } catch (error) {
-        if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("create_invoice", error);
-        // Once the invoice went out, only Stripe's own refusal says it billed
-        // nobody; a 5xx, a 409 or a gateway's error may follow an invoice made.
-        return invoiceSent && !stripeRefused(error)
-          ? { status: "unanswered" }
-          : { status: "failed" };
-      }
-    },
+    createInvoice: (request) => createStripeInvoice(calls, request),
 
     async voidInvoice(stripeAccountId, stripeInvoiceId) {
       try {
@@ -445,75 +543,11 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
       }
     },
 
-    async refundInvoice(stripeAccountId, stripeInvoiceId, idempotencyKey, amountCents) {
-      // As `refundCheckoutSession`: no answer after the refund POST may be money moved.
-      let refundSent = false;
-      try {
-        // No `expand[]=payment_intent`: Stripe rejects it with `parameter_unknown`; the id is enough.
-        const invoiceBody = invoiceResponseSchema.safeParse(
-          await onAccount(stripeAccountId, {
-            method: "GET",
-            path: `/v1/invoices/${stripeInvoiceId}`,
-          }),
-        );
-        if (!invoiceBody.success) return { status: "failed" };
-        const paymentIntentId = paidPaymentIntentId(invoiceBody.data);
-        if (!paymentIntentId) return { status: "not_refundable" };
+    refundInvoice: (stripeAccountId, stripeInvoiceId, idempotencyKey, amountCents) =>
+      refundStripeInvoice(calls, stripeAccountId, stripeInvoiceId, idempotencyKey, amountCents),
 
-        const form = new URLSearchParams({ payment_intent: paymentIntentId });
-        // Only when asked: an absent `amount` is "all of it"; the full figure could hit a rounding refusal.
-        if (amountCents !== undefined) {
-          const currency = invoiceBody.data.currency;
-          form.set(
-            "amount",
-            String(currency ? toStripeAmount(amountCents, currency) : amountCents),
-          );
-        }
-        refundSent = true;
-        const body = refundResponseSchema.safeParse(
-          await post(stripeAccountId, "/refunds", form, idempotencyKey),
-        );
-        return body.success
-          ? {
-              status: "refunded",
-              refundId: body.data.id,
-              amountCents:
-                body.data.amount === undefined
-                  ? undefined
-                  : fromStripe(body.data.amount, body.data.currency),
-            }
-          : { status: "failed" };
-      } catch (error) {
-        if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("refund_invoice", error);
-        return { status: refundSent && !stripeRefused(error) ? "unanswered" : "failed" };
-      }
-    },
-
-    async retrieveInvoice(stripeAccountId, stripeInvoiceId) {
-      try {
-        const body = invoiceResponseSchema.safeParse(
-          await onAccount(stripeAccountId, {
-            method: "GET",
-            path: `/v1/invoices/${stripeInvoiceId}`,
-          }),
-        );
-        if (!body.success || body.data.amount_paid === undefined) return { status: "failed" };
-        return {
-          status: "ok",
-          invoice: {
-            status: body.data.status,
-            hostedInvoiceUrl: body.data.hosted_invoice_url ?? null,
-            invoicePdfUrl: body.data.invoice_pdf ?? null,
-            amountPaidCents: fromStripe(body.data.amount_paid, body.data.currency),
-            totalCents: fromStripe(body.data.total, body.data.currency),
-            taxCents: taxCentsOf(body.data),
-          },
-        };
-      } catch (error) {
-        if (stripeAnsweredStatus(error) === null) logStripeRequestThrew("retrieve_invoice", error);
-        return { status: "failed" };
-      }
-    },
+    retrieveInvoice: (stripeAccountId, stripeInvoiceId) =>
+      retrieveStripeInvoice(calls, stripeAccountId, stripeInvoiceId),
   };
 }
 

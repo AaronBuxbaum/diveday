@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { revokeCalendarFeeds } from "@/features/crew-and-boats/calendar-sync";
+import { issueCalendarFeed, revokeCalendarFeeds } from "@/features/crew-and-boats/calendar-sync";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
@@ -16,7 +16,11 @@ import "@/test/harness";
 
 vi.mock("@/features/crew-and-boats/calendar-sync", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/crew-and-boats/calendar-sync")>();
-  return { ...actual, revokeCalendarFeeds: vi.fn(async () => undefined) };
+  return {
+    ...actual,
+    issueCalendarFeed: vi.fn(),
+    revokeCalendarFeeds: vi.fn(async () => undefined),
+  };
 });
 
 function form(entries: Array<[string, string]>): FormData {
@@ -60,5 +64,22 @@ describe("calendarFeedAction", () => {
       {},
       expect.objectContaining({ scope: "assignments" }),
     );
+  });
+
+  it("hands out links on DiveDay's own address, not the one the request names", async () => {
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
+    vi.mocked(issueCalendarFeed).mockResolvedValue({ token: "feed-token", scope: "assignments" });
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
+
+    expect(
+      await calendarFeedAction({ status: "idle" }, form([["scope", "assignments"]])),
+    ).toMatchObject({
+      status: "issued",
+      httpsUrl: expect.stringMatching(/^https:\/\/www\.dive\.day\/.*feed-token/),
+      webcalUrl: expect.stringMatching(/^webcals?:\/\/www\.dive\.day\/.*feed-token/),
+    });
   });
 });

@@ -64,5 +64,5 @@ export function configuredWalletPlatforms(
 
 export function walletOrigin(env: Environment = liveEnvironment()): string | null {
   const origin = publicAppUrl(env);
-  return origin?.startsWith("https://") ? origin : null;
+  return origin.startsWith("https://") ? origin : null;
 }

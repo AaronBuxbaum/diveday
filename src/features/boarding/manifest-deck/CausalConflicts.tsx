@@ -2,6 +2,8 @@
 
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import type { OfflineTripControls } from "./controls";
 import { useDeckMutation } from "./DeckFlow";
@@ -53,21 +55,12 @@ export function RollCallConflicts({
         context={context}
         locale={locale}
         timeZone={view.envelope.snapshot.shop.timezone}
-        copy={{
-          heading: t("manifest.conflicts.heading", { name: row.name }),
-          unknownOrder: t("manifest.conflicts.unknownOrder"),
-          unknownDay: t("manifest.conflicts.unknownDay"),
-          statuses: {
-            boarded: t("manifest.conflicts.aboard"),
-            not_boarded: t(departure ? "manifest.conflicts.ashore" : "manifest.conflicts.missing"),
-            cleared: t("manifest.conflicts.cleared"),
-          },
-        }}
+        personName={row.name}
+        t={t}
       >
-        {(["boarded", "not_boarded", "cleared"] as const).map((status) => (
-          <button
+        {ROLL_CALL_EVENT_STATUSES.map((status) => (
+          <TapButton
             key={status}
-            type="button"
             className={buttonClass({ variant: "secondary" })}
             disabled={view.expired || controls.busyBooking === row.id}
             onClick={async () => {
@@ -92,7 +85,7 @@ export function RollCallConflicts({
                     ? "manifest.conflicts.confirmAshore"
                     : "manifest.conflicts.confirmMissing",
             )}
-          </button>
+          </TapButton>
         ))}
       </RollCallEvidencePanel>
     );

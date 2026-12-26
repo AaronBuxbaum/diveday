@@ -1,10 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getDiveSite, listDiveSites } from "@/db/sites/dive-sites";
-import { listStaff } from "@/db/trips/trips";
+import { listCrewableStaff } from "@/db/trips/trips";
 import type { MovePreflight } from "@/features/bookings/move-preflight";
 import { getMovePreflight } from "@/features/bookings/move-preflight";
 import { listBoats } from "@/features/crew-and-boats/boats";
@@ -16,7 +15,6 @@ import { patternSiteFields, weekdayPatternFor } from "@/features/trips/weekday-p
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
-import { mayCrew } from "@/lib/accounts/authz";
 import { minorToMajor } from "@/lib/money/money";
 import { formatWallTime } from "@/lib/people/forgiving-fields";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -24,6 +22,7 @@ import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { formatTime } from "@/lib/time/format";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { boardAuthorGate } from "../schedule-gates";
 import { builderCourseOptions } from "./_components/builder-course-options";
 import type { BuilderPattern, BuilderTideWindowInput } from "./_components/ScheduleBuilder";
 
@@ -39,14 +38,15 @@ import type { BuilderPattern, BuilderTideWindowInput } from "./_components/Sched
  */
 export const loadTideWindowAction = defineAnswer({
   gate: "staff",
+  weighs: boardAuthorGate,
   takes: "args",
   input: z.tuple([
     z.custom<BuilderTideWindowInput>((value) => typeof value === "object" && value !== null),
   ]),
   invalid: () => null,
-  run: async ({ session, db }, [input]): Promise<string | null> => {
+  run: async ({ session, db, allowed }, [input]): Promise<string | null> => {
     const shopId = session.user.shopId;
-    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
+    if (!(await allowed())) return null;
     if (!uuidParam(input.diveSiteId) || !isValidCalendarDate(input.date)) return null;
     const [shop, site] = await Promise.all([
       getShopById(db, shopId),
@@ -92,9 +92,10 @@ export const loadTideWindowAction = defineAnswer({
 
 export const loadBuilderOptionsAction = defineAnswer({
   gate: "staff",
-  run: async ({ session, db }) => {
+  weighs: boardAuthorGate,
+  run: async ({ session, db, allowed }) => {
     const shopId = session.user.shopId;
-    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) {
+    if (!(await allowed())) {
       return {
         courses: [],
         diveSites: [],
@@ -142,17 +143,18 @@ export const loadBuilderOptionsAction = defineAnswer({
 /** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
 export const loadWeekdayPatternAction = defineAnswer({
   gate: "staff",
+  weighs: boardAuthorGate,
   takes: "args",
   input: z.tuple([z.string().refine(isValidCalendarDate)]),
   invalid: () => null,
-  run: async ({ session, db }, [dateIso]): Promise<BuilderPattern | null> => {
+  run: async ({ session, db, allowed }, [dateIso]): Promise<BuilderPattern | null> => {
     const shopId = session.user.shopId;
-    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
+    if (!(await allowed())) return null;
     const shop = await getShopById(db, shopId);
     if (!shop) return null;
     const pattern = await weekdayPatternFor(db, shopId, dateIso, shop.timezone);
     if (!pattern) return null;
-    const staff = (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
+    const staff = await listCrewableStaff(db, shopId);
     const nameOf = (personId: string) =>
       staff.find((member) => member.person.id === personId)?.person.fullName ?? null;
     const fields: Record<string, string> = { startTime: pattern.startTime };
@@ -201,6 +203,7 @@ export const loadWeekdayPatternAction = defineAnswer({
  */
 export const loadMovePreflightAction = defineAnswer({
   gate: "staff",
+  weighs: boardAuthorGate,
   takes: "args",
   input: z.tuple([
     z.string(),
@@ -211,11 +214,11 @@ export const loadMovePreflightAction = defineAnswer({
     z.custom<{ date: string; startTime: string } | null>().optional(),
   ]),
   invalid: () => null,
-  run: async ({ session, db }, [tripId, target = null]): Promise<MovePreflight | null> => {
+  run: async ({ session, db, allowed }, [tripId, target = null]): Promise<MovePreflight | null> => {
     const parsed = z.uuid().safeParse(tripId);
     if (!parsed.success) return null;
     const shopId = session.user.shopId;
-    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
+    if (!(await allowed())) return null;
     const shop = await getShopById(db, shopId);
     // The zone is the shop's, read here rather than taken from the caller: a date and a time of day
     // are only an instant once somebody says where.

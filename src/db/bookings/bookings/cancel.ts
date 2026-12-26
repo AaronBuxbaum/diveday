@@ -3,8 +3,8 @@ import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
-import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
-import { leadMayActForParty } from "@/db/bookings/held-party";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
+import { leadMayActForParty, lockPartySeats } from "@/db/bookings/held-party";
 import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
@@ -256,7 +256,7 @@ export type SelfCancelResult =
  * only frees the seat, so a refund failure can never block the cancellation.
  */
 export async function selfCancelBooking(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     bookingId: string;
@@ -270,6 +270,7 @@ export async function selfCancelBooking(
 ): Promise<SelfCancelResult> {
   const now = input.now ?? nowDate();
   return db.transaction(async (tx) => {
+    if (input.withUnclaimedParty) await lockPartySeats(tx, input.shopId, input.bookingId);
     // Locks the row for the rest of this transaction — closes the gap a bare
     // read-then-write would leave open for a concurrent roll-call action to
     // check this seat in or flip it to no_show between the check below and

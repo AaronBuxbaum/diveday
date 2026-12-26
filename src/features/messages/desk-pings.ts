@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   inboundMessages,
   includingRemoved,
@@ -158,7 +158,7 @@ async function releasePing(db: DbExecutor, accountId: string, claimedAt: Date): 
 }
 
 export type DeskPingOutcome =
-  | { status: "in_hours" | "demo" | "no_origin" | "no_shop" | "nobody_waiting" }
+  | { status: "in_hours" | "demo" | "no_shop" | "nobody_waiting" }
   | { status: "pinged"; sent: number; failed: number; batched: number };
 
 /**
@@ -175,7 +175,7 @@ export async function pingDeskAfterHours(
     shopId: string;
     receivedAt: Date;
     now?: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<DeskPingOutcome> {
@@ -204,8 +204,7 @@ export async function pingDeskAfterHours(
   }
   // A demo shop's "divers" are seeded, and its staff addresses are anybody's.
   if (shop.isDemo) return { status: "demo" };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return { status: "no_origin" };
+  const { origin = publicAppUrl() } = input;
 
   const waiting = await countWaitingSince(db, shop.id, deskClosedSince(now, shop.timezone, hours));
   if (waiting === 0) return { status: "nobody_waiting" };
@@ -252,30 +251,31 @@ async function pingRecipients(
       outcome.batched += 1;
       continue;
     }
-    const delivery = await sendNotification(
-      db,
-      {
-        kind: "desk_after_hours",
-        shopId: shop.id,
-        personId: person.personId,
-        to: person.email,
-        // Staff mail in the staffer's own recorded language, else the shop's.
-        locale: recipientLocale(person.locale, shop.defaultLocale),
-        recipientName: person.fullName,
-        shopName: shop.name,
-        waiting: input.waiting,
-        inboxUrl: `${origin}${shopPath(shop.slug, "inbox")}`,
-        settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
-        pingedAt: now,
-      },
-      input.provider,
-    );
-    if (delivery.status === "sent") {
-      outcome.sent += 1;
-    } else {
-      outcome.failed += 1;
-      await releasePing(db, person.accountId, now);
-    }
+    const release = () => releasePing(db, person.accountId, now);
+    const delivery = await sendUnderClaim(release, async (noteDelivery) => {
+      const result = await sendNotification(
+        db,
+        {
+          kind: "desk_after_hours",
+          shopId: shop.id,
+          personId: person.personId,
+          to: person.email,
+          // Staff mail in the staffer's own recorded language, else the shop's.
+          locale: recipientLocale(person.locale, shop.defaultLocale),
+          recipientName: person.fullName,
+          shopName: shop.name,
+          waiting: input.waiting,
+          inboxUrl: `${origin}${shopPath(shop.slug, "inbox")}`,
+          settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
+          pingedAt: now,
+        },
+        input.provider,
+      );
+      noteDelivery(result);
+      return result;
+    });
+    if (delivery.status === "sent") outcome.sent += 1;
+    else outcome.failed += 1;
   }
   return outcome;
 }
@@ -300,12 +300,11 @@ async function pingRecipients(
  */
 export async function sendTrailingDeskPings(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<{ shops: number; sent: number; failed: number }> {
   const now = input.now ?? nowDate();
   const summary = { shops: 0, sent: 0, failed: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const { origin = publicAppUrl() } = input;
   // Candidates only: which shops have a staffer whose clock ran out within a
   // day with something ping-worthy received after it. Each shop then checks
   // its own closed stretch, in its own zone (`trailingPingForShop`).

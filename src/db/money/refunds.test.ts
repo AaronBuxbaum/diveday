@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { paymentOperationIntents } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
@@ -13,7 +13,7 @@ import { fakePromotions } from "@/test/fakes";
 import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { startPaymentOperation } from "./payment-operations";
-import { getBookingPayment } from "./payments";
+import { getBookingPayment, setSeatSource } from "./payments";
 import {
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
@@ -234,6 +234,29 @@ describe("refundBookingOnCancellation", () => {
       fakeCheckout({ status: "refunded" }),
     );
     expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
+  });
+
+  it("hands a card payment topped up in cash to staff and never asks Stripe for it", async () => {
+    const { db, shop, bookingId, insideWindow } = await paidBookingContext(48);
+    const byCard = await getBookingPayment(db, shop.id, bookingId);
+    await setSeatSource(db, {
+      source: { from: "hand", holds: 2_000 },
+      shopId: shop.id,
+      bookingId,
+      status: "paid",
+      currency: "usd",
+      method: "cash",
+      provider: byCard?.provider,
+      providerRef: byCard?.providerRef,
+    });
+    const calls: RefundCall[] = [];
+    const outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: shop.id, bookingId, now: insideWindow },
+      fakeCheckout({ status: "refunded" }, calls),
+    );
+    expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
+    expect(calls).toEqual([]);
   });
 
   it("hands a counter payment with no recorded amount to staff, never silently drops it", async () => {

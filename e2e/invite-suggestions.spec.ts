@@ -1,5 +1,5 @@
 import { expect, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
-import { seededTripId } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 signedInAsOwner();
 test("reveals the remaining past divers and their invitation actions", async ({

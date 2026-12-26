@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callArgs } from "@/test/mock-calls";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { buttonClass } from "./button";
 import { InlineConfirm } from "./InlineConfirm";
 
@@ -264,4 +265,29 @@ describe("InlineConfirm (compact mode — no message)", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("waits for the page's code before it can be armed, in place or with a question", async () => {
+  const ui = (
+    <form>
+      <InlineConfirm triggerLabel="Remove" confirmLabel="Really remove" pendingLabel="Removing…" />
+      <InlineConfirm
+        triggerLabel="Delete"
+        message="Delete this boat?"
+        confirmLabel="Yes, delete"
+        cancelLabel="Keep it"
+        pendingLabel="Deleting…"
+      />
+    </form>
+  );
+  const page = serverMarkup(ui);
+  const remove = within(page).getByRole("button", { name: "Remove" });
+  const ask = within(page).getByRole("button", { name: "Delete" });
+  expect(remove).toBeDisabled();
+  expect(ask).toBeDisabled();
+  await wake(page, ui);
+  await userEvent.click(remove);
+  expect(within(page).getByRole("button", { name: "Really remove" })).toHaveFocus();
+  await userEvent.click(ask);
+  expect(within(page).getByRole("button", { name: "Keep it" })).toBeEnabled();
 });

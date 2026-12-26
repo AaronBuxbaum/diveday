@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { sampleNotification } from "@/test/notification-samples";
-import { disabledNotificationProvider, reservedTestRecipientDelivery } from "./provider";
+import {
+  DEMO_SHOP_HELD_DELIVERY,
+  deliveryAsStored,
+  disabledNotificationProvider,
+  type NotificationDelivery,
+  reservedTestRecipientDelivery,
+} from "./provider";
 
 /**
  * The guard at the provider boundary: every mail path — direct sends, deferred
@@ -66,5 +72,29 @@ describe("disabledNotificationProvider", () => {
       status: "not_configured",
     });
     expect(disabledNotificationProvider.sendBatch).toBeUndefined();
+  });
+});
+
+describe("deliveryAsStored", () => {
+  it("spells a withheld send as the coded failure its row has always held", () => {
+    expect(deliveryAsStored(DEMO_SHOP_HELD_DELIVERY)).toEqual({
+      status: "failed",
+      retryable: false,
+      errorCode: "demo_shop_held",
+    });
+    expect(deliveryAsStored({ status: "withheld", reason: "rehearsal" })).toEqual({
+      status: "failed",
+      retryable: false,
+      errorCode: "rehearsal_departure",
+    });
+  });
+
+  it("leaves every other outcome as it came", () => {
+    const outcomes: NotificationDelivery[] = [
+      { status: "sent", providerMessageId: "em_1" },
+      { status: "not_configured" },
+      { status: "failed", retryable: true, errorCode: "throttled" },
+    ];
+    for (const outcome of outcomes) expect(deliveryAsStored(outcome)).toBe(outcome);
   });
 });

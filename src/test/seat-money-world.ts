@@ -1,6 +1,11 @@
 import { and, eq, inArray, sum } from "drizzle-orm";
 import { vi } from "vitest";
-import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
+import {
+  cancelBooking,
+  createBooking,
+  createBookingParty,
+  restoreBooking,
+} from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
 import {
@@ -13,14 +18,16 @@ import {
   createOrder,
   recordOrderPaymentIntent,
   recordPaymentOnOpenOrder,
+  refundOrder,
 } from "@/db/money/orders";
-import { fakeInvoicing } from "@/db/money/orders.test-support";
+import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import {
   REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
@@ -54,9 +61,11 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 export const FARE_CENTS = 10_000;
 export const DEPOSIT_CENTS = 3_000;
 export const REST_CENTS = FARE_CENTS - DEPOSIT_CENTS;
+export const GEAR_CENTS = 2_500;
 
 const ACCOUNT = "acct_seat_money";
 const INVOICE = "in_seat_money";
+const GEAR_INTENT = "pi_seat_money_gear";
 const DEPARTS = new Date("2031-08-02T12:00:00Z");
 const INSIDE_WINDOW = new Date("2031-07-01T12:00:00Z");
 const PACKAGE_DIVES = 10;
@@ -78,6 +87,7 @@ export type SeatBooks = {
   heldCents: number;
   byHandCents: number;
   provider: string | null;
+  alsoByHand: boolean;
   pointsAt: ChargeName | "refund" | null;
   everPaid: boolean;
   divesSpent: number;
@@ -93,6 +103,11 @@ export type MoneyBooks = {
 };
 
 export type MoneyWorld = Awaited<ReturnType<typeof openMoneyWorld>>;
+
+const diver = (name: SeatName) => ({
+  fullName: `${name} money`,
+  email: `${name}.money@example.com`,
+});
 
 const intentOf = (name: ChargeName) => `pi_seat_money_${name}`;
 const sessionOf = (name: ChargeName) => (name === "invoice" ? INVOICE : `cs_seat_money_${name}`);
@@ -148,8 +163,7 @@ export async function openMoneyWorld(
       actor: "staff" as const,
       shopId,
       tripId,
-      fullName: `${name} money`,
-      email: `${name}.money@example.com`,
+      ...diver(name),
     })),
   );
   if (!party.ok) throw new Error(party.reason);
@@ -271,6 +285,61 @@ export async function openMoneyWorld(
     handBack: (on: AppDb, seat: SeatName, cents: number) =>
       markByHand(on, seat, { status: "refunded", refundAmount: minorToMajorText(cents, "usd") }),
     chargeRefunded,
+    payForGear: async (on: AppDb) => {
+      const made = await createOrder(
+        on,
+        {
+          shopId,
+          personId: payer.personId,
+          createdByPersonId: owner,
+          bookingId: seatIds.ana,
+          lineItems: [
+            { kind: "rental", description: "Gear", quantity: 1, unitAmountCents: GEAR_CENTS },
+          ],
+        },
+        fakeInvoicing(),
+      );
+      if (!made.ok) throw new Error(made.reason);
+      const stripeInvoiceId = invoiceIdOf(made.order);
+      advanceClock();
+      await applyInvoicePaid(on, { stripeInvoiceId, amountPaidCents: GEAR_CENTS });
+      await recordOrderPaymentIntent(on, { stripeInvoiceId, paymentIntentId: GEAR_INTENT });
+    },
+    refundGearInDiveDay: async (on: AppDb) => {
+      advanceClock();
+      const [order] = await on
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.shopId, shopId), eq(orders.stripePaymentIntentId, GEAR_INTENT)));
+      if (!order) throw new Error("no gear invoice to refund");
+      const refunded = await refundOrder(on, shopId, order.id, fakeInvoicing());
+      if (refunded.status !== "refunded") throw new Error(`gear not refunded: ${refunded.status}`);
+    },
+    refundGear: async (on: AppDb, refundedSoFarCents = GEAR_CENTS) => {
+      advanceClock();
+      await recordStripeChargeRefund(on, {
+        stripeAccountId: ACCOUNT,
+        paymentIntentId: GEAR_INTENT,
+        chargeId: "ch_seat_money_gear",
+        amountRefundedCents: refundedSoFarCents,
+        occurredAt: nowDate(),
+      });
+    },
+    gearRefundFailed: async (on: AppDb) => {
+      advanceClock();
+      await recordStripeRefundFailure(on, {
+        stripeAccountId: ACCOUNT,
+        paymentIntentId: GEAR_INTENT,
+        refund: {
+          id: "re_gear",
+          amountCents: GEAR_CENTS,
+          currency: "usd",
+          status: "failed",
+          failureReason: "expired_or_canceled_card",
+        },
+        occurredAt: nowDate(),
+      });
+    },
     refundFailed: async (on: AppDb, name: ChargeName, refund: { id: string; cents: number }) => {
       advanceClock();
       await recordStripeRefundFailure(on, {
@@ -310,6 +379,11 @@ export async function openMoneyWorld(
       const outcome = await restoreBooking(on, shopId, seatIds[seat]);
       if (outcome !== "restored") throw new Error(`seat not put back: ${outcome}`);
     },
+    rebook: async (on: AppDb, seat: SeatName) => {
+      advanceClock();
+      const again = await createBooking(on, { actor: "staff", shopId, tripId, ...diver(seat) });
+      if (!again.ok || again.bookingId !== seatIds[seat]) throw new Error("seat not booked again");
+    },
     returnAfterCancel: async (on: AppDb, seat: SeatName) => {
       advanceClock();
       return markOwedCancellationReturned(on, {
@@ -333,6 +407,18 @@ export async function openMoneyWorld(
         intentId: refund.intentId,
         actorPersonId: owner,
         target,
+      });
+      return outcome.status;
+    },
+    matchToFailedRefund: async (on: AppDb) => {
+      advanceClock();
+      const [refund] = await listUnattributedRefunds(on, shopId);
+      if (!refund) return "nothing_parked" as const;
+      const outcome = await attributeUnattributedRefund(on, {
+        shopId,
+        intentId: refund.intentId,
+        actorPersonId: owner,
+        target: "failed_refund",
       });
       return outcome.status;
     },
@@ -413,8 +499,9 @@ async function readSeat(on: AppDb, world: WorldRows, name: SeatName): Promise<Se
     seat: seat?.status === "cancelled" ? "cancelled" : "held",
     status: now?.status ?? null,
     heldCents: heldBy(now),
-    byHandCents: now?.manualHeldCents ?? 0,
+    byHandCents: heldBySeatSource(trail.toReversed()).get("hand") ?? 0,
     provider: now?.provider ?? null,
+    alsoByHand: (await getBookingPayment(on, world.shopId, bookingId))?.alsoByHand === true,
     pointsAt: chargeNamed(now?.providerRef ?? null) ?? (now?.providerRef ? "refund" : null),
     everPaid: trail.some((entry) => entry.status === "paid"),
     divesSpent: await countDivesSpentOnBooking(on, world.shopId, bookingId),

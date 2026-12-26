@@ -3,14 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import {
-  deliverWaiverBatch,
-  issueAndDeliverWaiver,
-  textableSeats,
-} from "@/db/waivers/waiver-issue";
+import { textableSeats } from "@/db/waivers/waiver-delivery";
+import { deliverWaiverBatch, issueAndDeliverWaiver } from "@/db/waivers/waiver-issue";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { openDoor } from "@/test/fakes";
 import { applyProviderEmailEvent } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 import { recordSmsKeyword } from "./sms-opt-outs";
@@ -120,7 +118,7 @@ describe("can be texted (issue #4039)", () => {
     const { db, shop, bookingId } = await phoneOnlySeat();
     const providers: CourtesyProviders = {
       whatsapp: { send: vi.fn() },
-      sms: { configured: false, send: vi.fn() },
+      sms: openDoor({ configured: false, send: vi.fn() }),
     };
     expect(
       await issueAndDeliverWaiver(db, shop.id, bookingId, { textProviders: providers }),

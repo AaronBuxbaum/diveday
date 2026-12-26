@@ -62,12 +62,9 @@ import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
 import { courseStudentSeatCap } from "./bookings";
+import { issueInterestUnsubscribeToken, listAnytimeInterestsCovering } from "./interest-anytime";
 import { listDateInterestsInReach } from "./interest-dates";
-import {
-  ensureDepartureInterest,
-  issueInterestUnsubscribeToken,
-  listAnytimeInterestsCovering,
-} from "./interests";
+import { ensureDepartureInterest } from "./interests";
 import { departureOpenToDiver } from "./open-departures";
 import { unclaimedOfferSeats } from "./unclaimed-offer-seats";
 
@@ -568,7 +565,7 @@ async function sendOffer(
   const to = person?.email ?? interest.email;
   // A record deleted since the interest was made is not somebody to sell a seat to
   // (`findCourtesyEmailRecipientByAddress` is blind to them too).
-  if (!to || !origin || person?.deletedAt) return { delivery: "fallback", queued: false };
+  if (!to || person?.deletedAt) return { delivery: "fallback", queued: false };
   const shared = {
     interestId: interest.id,
     shopId: input.shopId,
@@ -752,7 +749,7 @@ export async function invitableSeats(
 ): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
   const held = await heldSeatCounts(db, trip.shopId, trip.id);
-  let room = (await sellableCapacity(db, trip)) - held.aboard;
+  let room = (await sellableCapacity(db, trip.id, trip)) - held.aboard;
   const diverLimit = diverSeatLimit(trip);
   if (diverLimit !== null) room = Math.min(room, diverLimit - held.divers);
   // The students, its divers: a priced rider is a passenger.
@@ -839,13 +836,15 @@ export async function offerDepartureToDiver(
       .from(people)
       .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1);
-    await recordTripActivity(db, {
-      shopId: input.shopId,
-      tripId: input.tripId,
-      actorPersonId: input.createdByPersonId,
-      subjectPersonId: input.personId,
-      entry: { code: "departure_offered", diver: diver?.fullName ?? "" },
-    });
+    await db.transaction((tx) =>
+      recordTripActivity(tx, {
+        shopId: input.shopId,
+        tripId: input.tripId,
+        actorPersonId: input.createdByPersonId,
+        subjectPersonId: input.personId,
+        entry: { code: "departure_offered", diver: diver?.fullName ?? "" },
+      }),
+    );
   }
   return delivery;
 }

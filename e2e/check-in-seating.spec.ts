@@ -1,24 +1,21 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { counterPath, daysFromNow, e2eNow, openCounterFor } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   addDiverFormPath,
-  counterPath,
   createTrip,
-  daysFromNow,
-  e2eNow,
   openAddAGuest,
-  openCounterFor,
   openNewGuestForm,
-  openPaperWaiverForm,
   openTripFromBoard,
   seededTripId,
-} from "./helpers";
-import { openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 
-const medicalAttestationCopy = staffTranslator("en-US")("checkIn.notice.waiverMedicalAttestation");
+const medicalAttestationCopy = staffTranslator("en-US")("trips.notices.waiverMedicalAttestation");
 
 const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 const diverFullCopy = staffTranslator("en-US")("trips.notices.diverFull");

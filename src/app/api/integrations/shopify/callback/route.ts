@@ -6,7 +6,6 @@ import {
   recordShopIntegration,
   shopifyConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/messages/notifications";
 
 export const GET = staffCallbackRoute({
   allow: "manageShopSettings",
@@ -33,7 +32,7 @@ export const GET = staffCallbackRoute({
       return land("failed");
     }
     const config = shopifyConfigFromEnvironment();
-    if (!config || !publicAppUrl()) return land("not-configured");
+    if (!config) return land("not-configured");
     const result = await exchangeShopifyCode({
       config,
       shopDomain: context.context.shopDomain,

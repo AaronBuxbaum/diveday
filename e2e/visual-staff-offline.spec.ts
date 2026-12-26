@@ -5,29 +5,21 @@
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails, openDeckPerson, openOnThisPhone } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  offlineCopySaved,
-  openDeckDetails,
-  openDeckPerson,
-  openOnThisPhone,
-  openTripTab,
-} from "./helpers";
+import { openTripTab } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 import {
   AGING_SAVED_AT,
-  capture,
-  FLOW_TIMEOUT_MS,
   IDENTITY_ROUTE,
-  installVisualBuildGuard,
   OTHER_SHOP,
-  openReefTrip,
   PAST_PENDING_GRACE,
   rewriteSavedOfflineRecord,
-  SURFACE_TIMEOUT_MS,
   savedOfflineRecordFor,
   settleOfflineShellWorker,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./visual-offline-record";
+import { openReefTrip } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 

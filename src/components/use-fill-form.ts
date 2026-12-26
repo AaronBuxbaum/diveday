@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import { applyFormFields } from "./apply-form-fields";
 
 /**
@@ -11,9 +11,15 @@ import { applyFormFields } from "./apply-form-fields";
 export function useFillForm(
   anchor: RefObject<HTMLElement | null>,
   fields: Record<string, string> | null,
+  { unless, onFilled }: { unless?: () => boolean; onFilled?: () => void } = {},
 ): void {
+  const fill = useEffectEvent((form: HTMLFormElement, values: Record<string, string>) => {
+    if (unless?.()) return;
+    applyFormFields(form, values);
+    onFilled?.();
+  });
   useEffect(() => {
-    const form = fields && anchor.current?.closest("form");
-    if (form) applyFormFields(form, fields);
+    const form = anchor.current?.closest("form");
+    if (fields && form) fill(form, fields);
   }, [anchor, fields]);
 }

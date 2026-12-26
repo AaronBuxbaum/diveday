@@ -347,7 +347,7 @@ describe("deliverSeatOffer on a wait-list interest", () => {
   }
 
   it("stamps the interest as offered and reports the composer fallback when email isn't configured", async () => {
-    // The test environment sets neither APP_HOST nor SES_*, so a real send
+    // The test environment sets no SES_*, so a real send
     // can't happen and the delivery degrades to the fallback — while the offer
     // is still durably recorded.
     const { db, shop, fullTrip, interestId, find } = await joined();

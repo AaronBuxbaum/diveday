@@ -1,13 +1,26 @@
-import { and, asc, count, countDistinct, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { cache } from "react";
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { paymentsByBooking } from "@/db/money/payments";
+import { returnedOnSeats } from "@/db/money/seat-sources";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import type { BlowoutCause, BlowoutMessageStatus, PaymentStatus } from "@/db/schema";
 import {
-  bookingPaymentEvents,
   bookingPayments,
   bookings,
   disruptionRecoveryEvents,
@@ -26,6 +39,7 @@ import { getTripRoster } from "@/db/trips/trips-manifest";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { rollCallStartedOn } from "@/db/trips/trips-record";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
+import { totalCents } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
 import { dayBlowoutCallable } from "@/lib/trips/day-blowout";
 import type { RecoveryEvent } from "@/lib/trips/disruption-recovery";
@@ -352,42 +366,29 @@ export type WeatherCalls = {
   days: number;
   /** Divers who held a seat on them when the call was made. */
   divers: number;
-  /** What went back to those divers' cards, in minor units. */
+  /** What went back to those divers, by card or by hand, in minor units. */
   refundedCents: number;
   /** Of those divers, how many booked another departure after the call. */
   moved: number;
 };
 
-function moneyReturnedPerSeat(db: DbExecutor, shopId: string) {
-  const step = db
-    .select({
-      bookingId: bookingPaymentEvents.bookingId,
-      status: bookingPaymentEvents.status,
-      operation: bookingPaymentEvents.operation,
-      heldCents: sql`coalesce(${bookingPaymentEvents.amountCents}, 0)`
-        .mapWith(asInteger)
-        .as("held_cents"),
-      heldBeforeCents:
-        sql`coalesce(lag(${bookingPaymentEvents.amountCents}) over (partition by ${bookingPaymentEvents.bookingId} order by ${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}), 0)`
-          .mapWith(asInteger)
-          .as("held_before_cents"),
-    })
-    .from(bookingPaymentEvents)
-    .where(eq(bookingPaymentEvents.shopId, shopId))
-    .as("payment_step");
-  return db
-    .select({
-      bookingId: step.bookingId,
-      returnedCents: sql`sum(case
-        when ${step.status} in ('refunded', 'partly_refunded') then greatest(0, ${step.heldBeforeCents} - ${step.heldCents})
-        when ${step.operation} = 'refund_failed' then -greatest(0, ${step.heldCents} - ${step.heldBeforeCents})
-        else 0 end)`
-        .mapWith(asInteger)
-        .as("returned_cents"),
-    })
-    .from(step)
-    .groupBy(step.bookingId)
-    .as("seat_returns");
+async function refundedOnSeats(db: DbExecutor, shopId: string, called: SQL | undefined) {
+  const seats = await db
+    .select({ bookingId: tripBlowoutDivers.bookingId })
+    .from(tripBlowoutDivers)
+    .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
+    .innerJoin(
+      bookingPayments,
+      and(
+        eq(bookingPayments.bookingId, tripBlowoutDivers.bookingId),
+        eq(bookingPayments.shopId, shopId),
+        eq(bookingPayments.status, "refunded"),
+      ),
+    )
+    .where(and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)));
+  const bookingIds = seats.map((seat) => seat.bookingId);
+  return totalCents(await returnedOnSeats(db, shopId, bookingIds));
 }
 
 /**
@@ -423,8 +424,7 @@ export async function weatherCallsInWindow(
     gte(tripsWithDeleted.startsAt, window.startUtc),
     lt(tripsWithDeleted.startsAt, window.endUtc),
   );
-  const seatReturns = moneyReturnedPerSeat(db, shopId);
-  const [departureRows, diverRows, refundRows, movedRows] = await queryAll(db, [
+  const [departureRows, diverRows, refundedCents, movedRows] = await queryAll(db, [
     () =>
       db
         .select({
@@ -445,24 +445,7 @@ export async function weatherCallsInWindow(
         .where(
           and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)),
         ),
-    () =>
-      db
-        .select({ cents: sql`coalesce(sum(${seatReturns.returnedCents}), 0)`.mapWith(asInteger) })
-        .from(tripBlowoutDivers)
-        .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
-        .innerJoin(
-          bookingPayments,
-          and(
-            eq(bookingPayments.bookingId, tripBlowoutDivers.bookingId),
-            eq(bookingPayments.shopId, shopId),
-            eq(bookingPayments.status, "refunded"),
-          ),
-        )
-        .innerJoin(seatReturns, eq(seatReturns.bookingId, tripBlowoutDivers.bookingId))
-        .where(
-          and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)),
-        ),
+    () => refundedOnSeats(db, shopId, called),
     () =>
       db
         .select({ moved: countDistinct(tripBlowoutDivers.id) })
@@ -488,7 +471,7 @@ export async function weatherCallsInWindow(
     departures: departureRows[0]?.departures ?? 0,
     days: departureRows[0]?.days ?? 0,
     divers: diverRows[0]?.divers ?? 0,
-    refundedCents: refundRows[0]?.cents ?? 0,
+    refundedCents,
     moved: movedRows[0]?.moved ?? 0,
   };
 }

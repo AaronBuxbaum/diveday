@@ -6,13 +6,11 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
   choosePartySize,
-  createTrip,
   daysFromNow,
   e2eNow,
-  findTripOnBoard,
-  openTripAbout,
   publicTripUrl,
 } from "./helpers";
+import { createTrip, findTripOnBoard, openTripAbout } from "./trip-page-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

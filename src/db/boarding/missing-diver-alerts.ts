@@ -3,7 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { type TextDoors, textDoors, textsFor } from "@/db/messages/text-door";
 import {
   leaseClaim,
   leaseCleared,
@@ -12,6 +12,7 @@ import {
   missingAlertLease,
   missingAllClearLease,
 } from "@/db/platform/lease";
+import { asInstant } from "@/db/platform/sql-values";
 import {
   incidentReports,
   includingDeleted,
@@ -31,7 +32,6 @@ import {
   publicAppUrl,
   recipientLocale,
   type SmsProvider,
-  smsProviderFromEnvironment,
   textOwnersOnce,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -134,41 +134,36 @@ export type MissingDiverAlertSummary = {
   allClearsRetried: number;
 };
 
-// length-ok: over the limit when the rule was set
-// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
-export async function sendMissingDiverAlerts(
-  db: AppDb,
-  input: {
-    /** Only this report: the one just filed. Omitted, every filed report of the lookback. */
-    reportId?: string;
-    now?: Date;
-    origin?: string | null;
-    provider?: NotificationProvider;
-    smsProvider?: SmsProvider;
-  } = {},
-): Promise<MissingDiverAlertSummary> {
-  const now = input.now ?? nowDate();
-  const summary: MissingDiverAlertSummary = {
-    checked: 0,
-    alerted: 0,
-    emails: 0,
-    texts: 0,
-    pushes: 0,
-    released: 0,
-    overdue: 0,
-    allClearsRetried: 0,
-  };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
+type DueReport = Awaited<ReturnType<typeof alertsDue>>[number];
+
+type AlertPass = {
+  now: Date;
+  origin: string;
+  provider?: NotificationProvider;
+  smsProvider?: SmsProvider;
+  texts: TextDoors;
+  summary: MissingDiverAlertSummary;
+  failure: unknown;
+};
+
+function alertsDue(db: AppDb, reportId: string | undefined, now: Date) {
   const lookbackFrom = new Date(now.getTime() - MISSING_DIVER_ALERT_LOOKBACK_MS);
-  const due = await db
+  return db
     .select({
       id: incidentReports.id,
       shopId: incidentReports.shopId,
       tripId: incidentReports.tripId,
       tripTitle: trips.title,
-      filedAt: incidentReports.filedAt,
       raisedAt: incidentReports.missingAlertRaisedAt,
+      startedAt:
+        sql`coalesce(${incidentReports.missingAlertRaisedAt}, ${incidentReports.filedAt})`.mapWith(
+          asInstant,
+        ),
       occurredAt: incidentReports.occurredAt,
+      reportedAt:
+        sql`coalesce(${incidentReports.occurredAt}, ${incidentReports.missingAlertRaisedAt}, ${incidentReports.filedAt})`.mapWith(
+          asInstant,
+        ),
       slug: shops.slug,
       shopName: shops.name,
       defaultLocale: shops.defaultLocale,
@@ -182,7 +177,7 @@ export async function sendMissingDiverAlerts(
     .innerJoin(shops, eq(shops.id, incidentReports.shopId))
     .where(
       and(
-        input.reportId ? eq(incidentReports.id, input.reportId) : undefined,
+        reportId ? eq(incidentReports.id, reportId) : undefined,
         alertStands,
         isNull(incidentReports.missingAlertSentAt),
         leaseFree(missingAlertLease, now),
@@ -198,185 +193,252 @@ export async function sendMissingDiverAlerts(
         eq(shops.isDemo, false),
       ),
     );
-  summary.checked = due.length;
-  const overdueBefore = new Date(now.getTime() - MISSING_DIVER_OVERDUE_MS);
-  const isOverdue = (startedAt: Date | null) => startedAt !== null && startedAt <= overdueBefore;
-  if (!origin) {
-    // Nothing can be linked, so nothing is sent: said loudly, because a filed
-    // report is waiting on it. Counts only, never a name.
-    if (due.length > 0)
-      log("incident.missing_diver_alert_no_origin", "error", { reports: due.length });
-    summary.overdue = due.filter((report) => isOverdue(alertStartedAt(report))).length;
-    return summary;
-  }
-  let failure: unknown;
-  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
+}
 
-  for (const report of due) {
-    // Raised from the roll call, and the roll call has them back since
-    //: nobody is paged for a diver already aboard.
-    if (report.raisedAt) {
-      const subjects = await affectedSubjects(db, report.shopId, report.id);
-      if (await rollCallHasThemBack(db, { ...report, subjects })) continue;
+function isOverdue(report: DueReport, now: Date): boolean {
+  return report.startedAt <= new Date(now.getTime() - MISSING_DIVER_OVERDUE_MS);
+}
+
+async function claimAlert(db: AppDb, report: DueReport, now: Date) {
+  const lease = leaseClaim(missingAlertLease, now, MISSING_DIVER_LEASE_MS);
+  const claimed = await db
+    .update(incidentReports)
+    .set(lease.set)
+    .where(
+      and(
+        eq(incidentReports.id, report.id),
+        eq(incidentReports.shopId, report.shopId),
+        alertStands,
+        isNull(incidentReports.missingAlertSentAt),
+        leaseFree(missingAlertLease, now),
+      ),
+    )
+    .returning({ id: incidentReports.id });
+  return claimed.length === 0 ? null : lease;
+}
+
+async function emailOwners(
+  db: AppDb,
+  pass: AlertPass,
+  report: DueReport,
+  owners: Awaited<ReturnType<typeof ownerLogins>>,
+  reportPath: string,
+): Promise<boolean> {
+  const { origin } = pass;
+  const emergencyPath = shopPath(report.slug, "settings", "emergency-reference");
+  const tripTitle = notificationTripTitle(report.tripTitle);
+  // Who an earlier pass already reached: a retry pages only
+  // the owners it has not, so nobody gets the alarm twice.
+  const reached = new Set(await alarmReached(db, report));
+  for (const owner of owners) {
+    if (reached.has(owner.personId)) continue;
+    // Found meanwhile: no owner gets the alarm after the all-clear.
+    if (await foundSince(db, report)) break;
+    // Written down before the send: if this process dies before
+    // the outcome is recorded, the all-clear still goes to this owner.
+    await recordAlarmAttempt(db, report, owner.personId);
+    const delivery = await sendNotification(
+      db,
+      {
+        kind: "incident_missing_diver",
+        shopId: report.shopId,
+        personId: owner.personId,
+        tripId: report.tripId,
+        incidentReportId: report.id,
+        to: owner.email,
+        locale: recipientLocale(owner.locale, report.defaultLocale),
+        recipientName: owner.fullName,
+        shopName: report.shopName,
+        tripTitle,
+        reportedAt: report.reportedAt,
+        timezone: report.timezone,
+        reportUrl: `${origin}${reportPath}`,
+        emergencyUrl: `${origin}${emergencyPath}`,
+      },
+      pass.provider,
+    );
+    const sent = delivery.status === "sent";
+    if (sent) {
+      pass.summary.emails += 1;
+      reached.add(owner.personId);
     }
-    const lease = leaseClaim(missingAlertLease, now, MISSING_DIVER_LEASE_MS);
-    const claimed = await db
+    await recordOutcome(db, report, owner.personId, sent, {
+      origin,
+      provider: pass.provider,
+      smsProvider: pass.smsProvider,
+    });
+  }
+  return owners.length > 0 && owners.every((owner) => reached.has(owner.personId));
+}
+
+async function textOwners(
+  db: AppDb,
+  pass: AlertPass,
+  report: DueReport,
+  owners: Awaited<ReturnType<typeof ownerLogins>>,
+  words: Parameters<typeof missingDiverText>[1],
+): Promise<void> {
+  const { origin } = pass;
+  const texts = await textOwnersOnce({
+    owners,
+    sms: pass.texts(db, report.shopId),
+    claim: (personId) => claimAlarmText(db, report, personId),
+    body: (locale) => missingDiverText(recipientLocale(locale, report.defaultLocale), words),
+    stop: () => foundSince(db, report),
+  });
+  pass.summary.texts += texts.sent;
+  if (texts.failed > 0) {
+    log("incident.missing_diver_text_failed", "warn", { reportId: report.id, ...texts });
+  }
+  if (texts.sent + texts.failed > 0 && (await foundSince(db, report))) {
+    await sendMissingDiverAllClear(db, {
+      shopId: report.shopId,
+      reportId: report.id,
+      origin,
+      provider: pass.provider,
+      smsProvider: pass.smsProvider,
+    });
+  }
+}
+
+async function settleAlertLease(
+  db: AppDb,
+  pass: AlertPass,
+  report: DueReport,
+  lease: ReturnType<typeof leaseClaim>,
+  ownersTold: boolean,
+): Promise<void> {
+  const { now, summary } = pass;
+  if (ownersTold) {
+    await db
       .update(incidentReports)
-      .set(lease.set)
-      .where(
-        and(
-          eq(incidentReports.id, report.id),
-          eq(incidentReports.shopId, report.shopId),
-          alertStands,
-          isNull(incidentReports.missingAlertSentAt),
-          leaseFree(missingAlertLease, now),
-        ),
-      )
-      .returning({ id: incidentReports.id });
-    if (claimed.length === 0) continue;
-    let ownersTold = false;
+      .set({ missingAlertSentAt: now, ...leaseCleared(missingAlertLease) })
+      .where(and(eq(incidentReports.id, report.id), leaseHeldBy(missingAlertLease, lease.token)));
+    summary.alerted += 1;
+  } else {
+    await db
+      .update(incidentReports)
+      .set(leaseCleared(missingAlertLease))
+      .where(and(eq(incidentReports.id, report.id), leaseHeldBy(missingAlertLease, lease.token)));
+    summary.released += 1;
+    if (isOverdue(report, now)) summary.overdue += 1;
+  }
+}
+
+async function alertOwners(db: AppDb, pass: AlertPass, report: DueReport): Promise<void> {
+  const { now, origin, summary } = pass;
+  // Raised from the roll call, and the roll call has them back since
+  //: nobody is paged for a diver already aboard.
+  if (report.raisedAt) {
+    const subjects = await affectedSubjects(db, report.shopId, report.id);
+    if (await rollCallHasThemBack(db, { ...report, subjects })) return;
+  }
+  const lease = await claimAlert(db, report, now);
+  if (!lease) return;
+  let ownersTold = false;
+  try {
+    const reportPath = shopPath(report.slug, "trips", report.tripId, "incidents", report.id);
+    // `trips.title` is unbounded and the kind caps it: clipped here, so a
+    // long title shortens the subject rather than failing every send.
+    const tripTitle = notificationTripTitle(report.tripTitle);
+    const owners = await ownerLogins(db, report.shopId);
+    ownersTold = await emailOwners(db, pass, report, owners, reportPath);
+    if (missingNow(report)) {
+      const words = {
+        shopName: report.shopName,
+        title: tripTitle,
+        url: `${origin}${reportPath}`,
+      };
+      await textOwners(db, pass, report, owners, words);
+    }
+    // Found meanwhile: the boat's followers are not woken for a diver already found.
+    if (withinPushWindow(report, now) && !(await foundSince(db, report))) {
+      const pushes = await pushTripAlert(db, report.shopId, report.tripId, {
+        url: reportPath,
+        words: (locale) => missingDiverPush(locale, { title: tripTitle }),
+      });
+      summary.pushes += pushes;
+    }
+  } catch (error) {
+    // The next report still gets its pass; the throw reaches the caller
+    // once the pass is done.
+    pass.failure ??= error;
+  } finally {
+    await settleAlertLease(db, pass, report, lease, ownersTold);
+  }
+}
+
+async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
+  const { now, origin } = pass;
+  const owing = await db
+    .select({ id: incidentReports.id, shopId: incidentReports.shopId })
+    .from(incidentReports)
+    .where(
+      and(
+        eq(incidentReports.kind, "missing_diver"),
+        isNotNull(incidentReports.missingAllClearClaimedAt),
+        isNull(incidentReports.missingAllClearSentAt),
+        isNull(incidentReports.deletedAt),
+        gte(incidentReports.missingFoundAt, new Date(now.getTime() - ALL_CLEAR_RETRY_MS)),
+      ),
+    );
+  for (const report of owing) {
     try {
-      const reportPath = shopPath(report.slug, "trips", report.tripId, "incidents", report.id);
-      const emergencyPath = shopPath(report.slug, "settings", "emergency-reference");
-      // `trips.title` is unbounded and the kind caps it: clipped here, so a
-      // long title shortens the subject rather than failing every send.
-      const tripTitle = notificationTripTitle(report.tripTitle);
-      const owners = await ownerLogins(db, report.shopId);
-      // Who an earlier pass already reached: a retry pages only
-      // the owners it has not, so nobody gets the alarm twice.
-      const reached = new Set(await alarmReached(db, report));
-      for (const owner of owners) {
-        if (reached.has(owner.personId)) continue;
-        // Found meanwhile: no owner gets the alarm after the all-clear.
-        if (await foundSince(db, report)) break;
-        // Written down before the send: if this process dies before
-        // the outcome is recorded, the all-clear still goes to this owner.
-        await recordAlarmAttempt(db, report, owner.personId);
-        const delivery = await sendNotification(
-          db,
-          {
-            kind: "incident_missing_diver",
-            shopId: report.shopId,
-            personId: owner.personId,
-            tripId: report.tripId,
-            incidentReportId: report.id,
-            to: owner.email,
-            locale: recipientLocale(owner.locale, report.defaultLocale),
-            recipientName: owner.fullName,
-            shopName: report.shopName,
-            tripTitle,
-            reportedAt: report.occurredAt ?? alertStartedAt(report) ?? now,
-            timezone: report.timezone,
-            reportUrl: `${origin}${reportPath}`,
-            emergencyUrl: `${origin}${emergencyPath}`,
-          },
-          input.provider,
-        );
-        const sent = delivery.status === "sent";
-        if (sent) {
-          summary.emails += 1;
-          reached.add(owner.personId);
-        }
-        await recordOutcome(db, report, owner.personId, sent, {
-          origin,
-          provider: input.provider,
-          smsProvider: input.smsProvider,
-        });
-      }
-      ownersTold = owners.length > 0 && owners.every((owner) => reached.has(owner.personId));
-      if (missingNow(report)) {
-        const words = {
-          shopName: report.shopName,
-          title: tripTitle,
-          url: `${origin}${reportPath}`,
-        };
-        const texts = await textOwnersOnce({
-          owners,
-          sms,
-          claim: (personId) => claimAlarmText(db, report, personId),
-          body: (locale) => missingDiverText(recipientLocale(locale, report.defaultLocale), words),
-          stop: () => foundSince(db, report),
-        });
-        summary.texts += texts.sent;
-        if (texts.failed > 0) {
-          log("incident.missing_diver_text_failed", "warn", { reportId: report.id, ...texts });
-        }
-        if (texts.sent + texts.failed > 0 && (await foundSince(db, report))) {
-          await sendMissingDiverAllClear(db, {
-            shopId: report.shopId,
-            reportId: report.id,
-            origin,
-            provider: input.provider,
-            smsProvider: input.smsProvider,
-          });
-        }
-      }
-      // Found meanwhile: the boat's followers are not woken for a diver already found.
-      if (withinPushWindow(report, now) && !(await foundSince(db, report))) {
-        const pushes = await pushTripAlert(db, report.shopId, report.tripId, {
-          url: reportPath,
-          words: (locale) => missingDiverPush(locale, { title: tripTitle }),
-        });
-        summary.pushes += pushes;
-      }
+      await sendMissingDiverAllClear(db, {
+        shopId: report.shopId,
+        reportId: report.id,
+        now,
+        origin,
+        provider: pass.provider,
+        smsProvider: pass.smsProvider,
+      });
+      pass.summary.allClearsRetried += 1;
     } catch (error) {
-      // The next report still gets its pass; the throw reaches the caller
-      // once the pass is done.
-      failure ??= error;
-    } finally {
-      if (ownersTold) {
-        await db
-          .update(incidentReports)
-          .set({ missingAlertSentAt: now, ...leaseCleared(missingAlertLease) })
-          .where(
-            and(eq(incidentReports.id, report.id), leaseHeldBy(missingAlertLease, lease.token)),
-          );
-        summary.alerted += 1;
-      } else {
-        await db
-          .update(incidentReports)
-          .set(leaseCleared(missingAlertLease))
-          .where(
-            and(eq(incidentReports.id, report.id), leaseHeldBy(missingAlertLease, lease.token)),
-          );
-        summary.released += 1;
-        if (isOverdue(alertStartedAt(report))) summary.overdue += 1;
-      }
+      pass.failure ??= error;
     }
   }
-  // The all-clear's retry: a found report still owing an owner theirs.
-  if (!input.reportId) {
-    const owing = await db
-      .select({ id: incidentReports.id, shopId: incidentReports.shopId })
-      .from(incidentReports)
-      .where(
-        and(
-          eq(incidentReports.kind, "missing_diver"),
-          isNotNull(incidentReports.missingAllClearClaimedAt),
-          isNull(incidentReports.missingAllClearSentAt),
-          isNull(incidentReports.deletedAt),
-          gte(incidentReports.missingFoundAt, new Date(now.getTime() - ALL_CLEAR_RETRY_MS)),
-        ),
-      );
-    for (const report of owing) {
-      try {
-        await sendMissingDiverAllClear(db, {
-          shopId: report.shopId,
-          reportId: report.id,
-          now,
-          origin,
-          provider: input.provider,
-          smsProvider: input.smsProvider,
-        });
-        summary.allClearsRetried += 1;
-      } catch (error) {
-        failure ??= error;
-      }
-    }
-  }
+}
+
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
+export async function sendMissingDiverAlerts(
+  db: AppDb,
+  input: {
+    /** Only this report: the one just filed. Omitted, every filed report of the lookback. */
+    reportId?: string;
+    now?: Date;
+    origin?: string;
+    provider?: NotificationProvider;
+    smsProvider?: SmsProvider;
+  } = {},
+): Promise<MissingDiverAlertSummary> {
+  const now = input.now ?? nowDate();
+  const summary: MissingDiverAlertSummary = {
+    checked: 0,
+    alerted: 0,
+    emails: 0,
+    texts: 0,
+    pushes: 0,
+    released: 0,
+    overdue: 0,
+    allClearsRetried: 0,
+  };
+  const { origin = publicAppUrl() } = input;
+  const due = await alertsDue(db, input.reportId, now);
+  summary.checked = due.length;
+  const pass: AlertPass = {
+    now,
+    origin,
+    provider: input.provider,
+    smsProvider: input.smsProvider,
+    texts: textDoors(input.smsProvider),
+    summary,
+    failure: undefined,
+  };
+  for (const report of due) await alertOwners(db, pass, report);
+  if (!input.reportId) await retryAllClears(db, pass);
   // Ids and counts only — never a name or an address.
   log("incident.missing_diver_alert_pass", "info", summary);
-  if (failure !== undefined) throw failure;
+  if (pass.failure !== undefined) throw pass.failure;
   return summary;
 }
 
@@ -439,24 +501,20 @@ async function recordOutcome(
   });
 }
 
-/** When the alert was first asked for: the raise from the roll call, or else the filing. */
-function alertStartedAt(report: { filedAt: Date | null; raisedAt: Date | null }): Date | null {
-  return report.raisedAt ?? report.filedAt;
-}
-
-type AlertTimes = { filedAt: Date | null; raisedAt: Date | null; occurredAt: Date | null };
+type AlertTimes = { startedAt: Date; occurredAt: Date | null };
 
 /** A diver who may be missing now: a recent raise or filing of a recent incident. */
 function missingNow(report: AlertTimes): boolean {
-  const startedAt = alertStartedAt(report);
-  if (!startedAt || !report.occurredAt) return false;
-  return startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS;
+  return (
+    report.occurredAt !== null &&
+    report.startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS
+  );
 }
 
 function withinPushWindow(report: AlertTimes, now: Date): boolean {
-  const startedAt = alertStartedAt(report);
-  if (!startedAt || !missingNow(report)) return false;
-  return now.getTime() - startedAt.getTime() <= MISSING_DIVER_PUSH_WINDOW_MS;
+  return (
+    missingNow(report) && now.getTime() - report.startedAt.getTime() <= MISSING_DIVER_PUSH_WINDOW_MS
+  );
 }
 
 export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
@@ -483,7 +541,7 @@ export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
  * whose all-clear failed gets it later. Letting go of the lease, a run looks
  * once more for an owner who joined the set meanwhile (an alarm that went out
  * as the diver was found) and takes the lease back if there is one.
- * `missing_all_clear_sent_at` is set only while nobody is owed one, and
+ * `missing_all_clear_sent_at` is set only while nobody is owed one and no text failed, and
  * cleared when somebody is again, so the report never reads "sent" over an
  * owner who heard nothing. A failed send is logged as an error. Never for a
  * rehearsal or a demo shop, which are never alerted; a departure cancelled or
@@ -495,17 +553,19 @@ export async function sendMissingDiverAllClear(
     shopId: string;
     reportId: string;
     now?: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
     smsProvider?: SmsProvider;
   },
 ): Promise<MissingDiverAllClearOutcome> {
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
+  const { origin = publicAppUrl() } = input;
+  const sms = textsFor(db, input.shopId, input.smsProvider);
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();
   const textTried = new Set<string>();
+  let textSent = false;
+  let textFailed = false;
   for (;;) {
     const now = input.now ?? nowDate();
     const lease = leaseClaim(missingAllClearLease, now, ALL_CLEAR_LEASE_MS);
@@ -526,26 +586,33 @@ export async function sendMissingDiverAllClear(
           leaseFree(missingAllClearLease, now),
         ),
       )
-      .returning({ id: incidentReports.id, shopId: incidentReports.shopId });
+      .returning({
+        id: incidentReports.id,
+        shopId: incidentReports.shopId,
+        tripId: incidentReports.tripId,
+        foundAt: sql`${incidentReports.missingFoundAt}`.mapWith(asInstant),
+      });
     if (!report) return outcome;
     let owed: string[] = [];
     try {
       const owedTexts = (await textedAndNotCleared(db, report)).filter((id) => !textTried.has(id));
       for (const personId of owedTexts) textTried.add(personId);
-      const found = owedTexts.length > 0 ? await allClearContext(db, report) : null;
-      if (found) {
+      const context = await allClearContext(db, report);
+      if (context) {
         const words = {
-          shopName: found.context.shopName,
-          title: notificationTripTitle(found.context.tripTitle),
-          stillMissing: await stillReportedMissing(db, found.report),
+          shopName: context.shopName,
+          title: notificationTripTitle(context.tripTitle),
+          stillMissing: await stillReportedMissing(db, report),
         };
-        await textOwnersOnce({
+        const texts = await textOwnersOnce({
           owners: await reachedLogins(db, report.shopId, owedTexts),
           sms,
           claim: (personId) => claimAllClearText(db, report, personId),
           body: (locale) =>
-            missingDiverAllClearText(recipientLocale(locale, found.context.defaultLocale), words),
+            missingDiverAllClearText(recipientLocale(locale, context.defaultLocale), words),
         });
+        if (texts.sent > 0) textSent = true;
+        if (texts.failed > 0) textFailed = true;
       }
       owed = await owedAllClear(db, report);
       const pending = owed.filter((personId) => !tried.has(personId));
@@ -561,11 +628,11 @@ export async function sendMissingDiverAllClear(
         owed = await owedAllClear(db, report);
       }
       // A call that tried nobody leaves the report as it reads.
-      if (tried.size > 0) {
-        outcome = owed.length === 0 ? "sent" : "partial";
+      if (tried.size > 0 || textSent) {
+        outcome = owed.length === 0 && !textFailed ? "sent" : "partial";
         await db
           .update(incidentReports)
-          .set({ missingAllClearSentAt: owed.length === 0 ? nowDate() : null })
+          .set({ missingAllClearSentAt: outcome === "sent" ? nowDate() : null })
           .where(and(eq(incidentReports.id, report.id), eq(incidentReports.shopId, report.shopId)));
       }
     } finally {
@@ -613,23 +680,20 @@ async function owedAllClear(db: AppDb, report: { id: string; shopId: string }): 
  * The all-clear's emails to these people, each re-read from their login at
  * send time and only within this shop; each one sent is written into
  * `incident_alert_recipients` at once. Null when the departure is one
- * that never alerts, or nothing can be linked.
+ * that never alerts.
  */
 async function sendAllClearTo(
   db: AppDb,
   input: {
-    report: { id: string; shopId: string };
+    report: FoundReport;
     personIds: readonly string[];
-    origin: string | null;
+    origin: string;
     provider?: NotificationProvider;
   },
 ): Promise<{ sent: number; failed: number } | null> {
-  const found = await allClearContext(db, input.report);
-  if (!found || !input.origin) {
-    if (found && !input.origin) log("incident.missing_diver_all_clear_no_origin", "error", {});
-    return null;
-  }
-  const { report, context } = found;
+  const { report, origin } = input;
+  const context = await allClearContext(db, report);
+  if (!context) return null;
   const recipients = await reachedLogins(db, report.shopId, [...new Set(input.personIds)]);
   const stillMissing = await stillReportedMissing(db, report);
   const reportPath = shopPath(context.slug, "trips", report.tripId, "incidents", report.id);
@@ -652,7 +716,7 @@ async function sendAllClearTo(
         foundAt: report.foundAt,
         stillMissing,
         timezone: context.timezone,
-        reportUrl: `${input.origin}${reportPath}`,
+        reportUrl: `${origin}${reportPath}`,
       },
       input.provider,
     ).catch(() => ({ status: "failed" as const }));
@@ -672,18 +736,10 @@ async function sendAllClearTo(
   return { sent, failed };
 }
 
-async function allClearContext(db: AppDb, target: { id: string; shopId: string }) {
-  const [report] = await db
-    .select({
-      id: incidentReports.id,
-      shopId: incidentReports.shopId,
-      tripId: incidentReports.tripId,
-      foundAt: incidentReports.missingFoundAt,
-    })
-    .from(incidentReports)
-    .where(and(eq(incidentReports.id, target.id), eq(incidentReports.shopId, target.shopId)))
-    .limit(1);
-  if (!report?.foundAt) return null;
+type FoundReport = { id: string; shopId: string; tripId: string; foundAt: Date };
+
+/** The departure and shop an all-clear names; null for a rehearsal or a demo shop, never alerted. */
+async function allClearContext(db: AppDb, report: FoundReport) {
   const [context] = await db
     .select({
       tripTitle: tripsWithDeleted.title,
@@ -703,7 +759,7 @@ async function allClearContext(db: AppDb, target: { id: string; shopId: string }
       ),
     )
     .limit(1);
-  return context ? { report: { ...report, foundAt: report.foundAt }, context } : null;
+  return context;
 }
 
 /**
@@ -714,7 +770,6 @@ async function allClearContext(db: AppDb, target: { id: string; shopId: string }
  * shop turned off, or a person it removed, gets nothing.
  */
 async function reachedLogins(db: AppDb, shopId: string, personIds: readonly string[]) {
-  if (personIds.length === 0) return [];
   return db
     .select({
       personId: people.id,

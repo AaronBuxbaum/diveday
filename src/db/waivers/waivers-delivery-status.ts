@@ -2,10 +2,12 @@
  * Waivers: how a signing request reached the diver — per-channel delivery
  * rows and the one status staff read. Imported through the `./waivers` barrel.
  */
+
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { latestDeliveryOnly } from "@/db/messages/latest-delivery";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { notificationDeliveries, waiverDeliveries, waiverRecords } from "@/db/schema";
 import { recordWaiverDeliveryAttempt } from "@/db/waivers/waiver-records";
 import { nowDate } from "@/lib/time/clock";
@@ -40,7 +42,7 @@ export async function recordWaiverDelivery(
     waiverRecordId: string;
     channel: WaiverDeliveryChannel;
     delivery: {
-      status: "sent" | "failed" | "not_configured";
+      status: NotificationDeliveryStatus;
       providerMessageId?: string;
       detail?: string;
     };

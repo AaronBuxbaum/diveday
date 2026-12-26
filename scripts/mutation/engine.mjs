@@ -67,11 +67,6 @@ const TYPE_KEYS = new Set([
   "implements",
 ]);
 
-/** `// mutation-ok: <reason>`: the reason must be at least this long. */
-export const MIN_REASON = 8;
-
-const MUTATION_OK = /^\s*mutation-ok\b\s*(?::\s*(.*?))?\s*$/;
-
 /** A file nobody writes by hand, or one with nothing to run. */
 export function isSkippedFile(file, source) {
   if (/\.d\.[cm]?ts$/.test(file)) return true;
@@ -109,36 +104,6 @@ function langOf(file) {
 /** Parses with the language the file extension names; `errors` is empty when it parses. */
 export function parse(file, source) {
   return parseSync(file, source, { lang: langOf(file) });
-}
-
-/**
- * The `// mutation-ok` comments in a file: `accepted` lines with their reasons, and `refused`
- * bare or too-short ones, which fail the run. A comment exempts its own line and the line below
- * it, so it can sit at the end of the line or on its own line above.
- */
-export function exemptions(comments, source) {
-  const starts = lineStarts(source);
-  const accepted = [];
-  const refused = [];
-  const lines = new Set();
-  for (const comment of comments) {
-    if (comment.type !== "Line") continue;
-    const match = MUTATION_OK.exec(comment.value);
-    if (!match) continue;
-    const { line } = locate(starts, comment.start);
-    const lineStart = starts[line - 1];
-    const ownLine = source.slice(lineStart, comment.start).trim() === "";
-    const codeLine = ownLine ? line + 1 : line;
-    const reason = (match[1] ?? "").trim();
-    if (reason.length < MIN_REASON) {
-      refused.push({ line: codeLine });
-      continue;
-    }
-    accepted.push({ line: codeLine, reason });
-    lines.add(line);
-    lines.add(line + 1);
-  }
-  return { accepted, refused, lines };
 }
 
 /** The first token between `from` and `to`, skipping whitespace, parentheses and comments. */
@@ -248,7 +213,7 @@ function clip(text, max = 60) {
 }
 
 /**
- * Every candidate mutant in `source`, before exemptions and line filtering: `{ kind, start,
+ * Every candidate mutant in `source`, before line filtering: `{ kind, start,
  * end, replacement, was, became }`, where `[start, end)` is the spliced range and `was` /
  * `became` are the short texts the card shows.
  */
@@ -379,10 +344,8 @@ function candidates(program, source) {
  * The mutants of one file.
  *
  * `lines` (optional) keeps only mutants whose spliced text starts on one of those lines, which
- * is how a pull request's changed lines are drilled. Returns `{ mutants, accepted, refused,
- * unparsable }`: `accepted` are the `// mutation-ok` lines (in `lines`, when given) with their
- * reasons, `refused` the bare ones, and `unparsable` how many candidates were dropped because
- * the mutated text did not parse.
+ * is how a pull request's changed lines are drilled. Returns `{ mutants, unparsable }`:
+ * `unparsable` is how many candidates were dropped because the mutated text did not parse.
  */
 export function mutantsFor(file, source, { lines } = {}) {
   const parsed = parse(file, source);
@@ -390,7 +353,6 @@ export function mutantsFor(file, source, { lines } = {}) {
     throw new Error(`${file} does not parse: ${parsed.errors[0].message}`);
   }
   const starts = lineStarts(source);
-  const exempt = exemptions(parsed.comments, source);
   const inScope = (line) => !lines || lines.has(line);
   const mutants = [];
   let unparsable = 0;
@@ -400,7 +362,7 @@ export function mutantsFor(file, source, { lines } = {}) {
   );
   for (const candidate of ordered) {
     const { line, column } = locate(starts, candidate.start);
-    if (!inScope(line) || exempt.lines.has(line)) continue;
+    if (!inScope(line)) continue;
     const text =
       source.slice(0, candidate.start) + candidate.replacement + source.slice(candidate.end);
     if (parse(file, text).errors.length > 0) {
@@ -424,12 +386,7 @@ export function mutantsFor(file, source, { lines } = {}) {
       replacement: candidate.replacement,
     });
   }
-  return {
-    mutants,
-    accepted: exempt.accepted.filter((entry) => inScope(entry.line)),
-    refused: exempt.refused.filter((entry) => inScope(entry.line)),
-    unparsable,
-  };
+  return { mutants, unparsable };
 }
 
 /** The source with one mutant applied. */

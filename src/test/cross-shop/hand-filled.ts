@@ -9,19 +9,18 @@ import { departureOpenToDiver, departuresOpenToDivers } from "@/db/bookings/open
 import { listGearAssignmentsOnTrips, listTripGearAssignments } from "@/db/gear/gear-availability";
 import { settleHeldSend } from "@/db/messages/held-sends";
 import { sendAndRecordNotification } from "@/db/messages/notifications/delivery";
-import { sendNotification, sendNotificationBatch } from "@/db/messages/notifications/send";
 import {
   capRefundsToSeats,
   countRefundToSeat,
   heldForSeatByCheckout,
   shareNotReturnedToSeat,
-  sharesNotReturnedToSeats,
 } from "@/db/money/checkout-shares";
 import {
   depositBalanceOf,
   depositBalancesFor,
   startBalanceCheckout,
 } from "@/db/money/checkouts/balance";
+import { diveCoveringTheDay } from "@/db/money/dive-packages";
 import {
   giveBackEmptiedCheckout,
   spendParkedRefund,
@@ -32,15 +31,15 @@ import {
   releaseBookingCheckoutClaim,
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
-import {
-  seatHeldFromCheckout,
-  seatsHeldFromCheckouts,
-  stripeHeldAfterRefund,
-} from "@/db/money/seat-checkouts";
-import { seatFareCovered } from "@/db/money/seat-fare";
+import { takeOffWhatCameBack } from "@/db/money/refunds/repeated-refund";
+import { seatHeldFromCheckout, seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
+import { heldForExtrasAlone, receiptsPayOnlyExtras, seatFareCovered } from "@/db/money/seat-fare";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
+import { handedBackBeforeRebooking } from "@/db/money/seat-sources";
 import { resolveMediaDeletion } from "@/db/platform/media-deletions";
+import { staffRemovedSeat } from "@/db/platform/operations";
 import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
-import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
+import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms-sign";
 import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
 import { backOnOffer, holdBackOnNotice, sendBackOnNotices } from "@/db/trips/back-on-notices";
 import { textBlowoutSeat } from "@/db/trips/blowout-texts";
@@ -53,6 +52,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { CARDS_HAND_FILLED } from "./hand-filled-cards";
+import { STAFF_HAND_FILLED } from "./hand-filled-staff";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { DatabaseFunction, HandFill, Perspective } from "./plan";
 
@@ -144,8 +144,6 @@ function boatTripBefore({ values }: Perspective) {
 }
 
 export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunction, HandFill>([
-  [sendNotification, (perspective) => [confirmation(perspective)]],
-  [sendNotificationBatch, (perspective) => [[confirmation(perspective)]]],
   [sendAndRecordNotification, (perspective) => [confirmation(perspective)]],
   [textBlowoutSeat, blowoutSeat],
   [backOnOffer, (p) => [p.shop.id, p.values.backOnTripId]],
@@ -267,6 +265,22 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
       },
     ],
   ],
+  [heldForExtrasAlone, (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }]],
+  [diveCoveringTheDay, (p) => [p.shop.id, p.values.handedBackBookingId]],
+  [receiptsPayOnlyExtras, (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }]],
+  [staffRemovedSeat, (p) => [{ shopId: p.shop.id, bookingId: p.values.emptiedBookingId }]],
+  [
+    takeRefundOffSeat,
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.emptiedBookingId,
+        from: { checkoutId: p.values.emptiedCheckoutId },
+        cents: 1,
+        operation: "stripe_dashboard_refund",
+      },
+    ],
+  ],
   [
     seatFareCovered,
     (p) => [{ shopId: p.shop.id, bookingId: p.values.depositBookingId, seat: null }],
@@ -292,13 +306,6 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
     ],
   ],
   [
-    sharesNotReturnedToSeats,
-    (p) => [
-      p.shop.id,
-      [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
-    ],
-  ],
-  [
     countRefundToSeat,
     (p) => [
       {
@@ -317,15 +324,6 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
       { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
       [{ bookingId: p.values.checkoutBookingId }, { bookingId: p.values.depositBookingId }],
       [],
-    ],
-  ],
-  [
-    stripeHeldAfterRefund,
-    (p) => [
-      p.shop.id,
-      { bookingId: p.values.checkoutBookingId, amountCents: 100_000, manualHeldCents: 0 },
-      "00000000-0000-4000-8000-000000000000",
-      100_000,
     ],
   ],
   [
@@ -400,8 +398,27 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
     (p) => [{ shopId: p.shop.id, bookingId: p.values.bookingId }, async () => p.shop.id],
   ],
   [settleHeldSend, (p) => [{ shopId: p.shop.id, id: p.values.claimedSendId }, "sent"]],
+  [
+    takeOffWhatCameBack,
+    (p) => [
+      {
+        id: p.values.handedBackCheckoutId,
+        shopId: p.shop.id,
+        bookingIds: [p.values.handedBackBookingId],
+      },
+      1,
+    ],
+  ],
+  [
+    handedBackBeforeRebooking,
+    (p) => [
+      { shopId: p.shop.id, bookingId: p.values.handedBackBookingId },
+      { checkoutId: p.values.handedBackCheckoutId },
+    ],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
+  ...STAFF_HAND_FILLED,
   [
     refusalHoldsSend,
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],

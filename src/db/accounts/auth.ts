@@ -38,7 +38,7 @@ import {
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { toEmail } from "@/lib/people/email";
 import { trackEvent } from "@/lib/platform/analytics";
 import { liveEnvironment } from "@/lib/platform/env";
@@ -52,6 +52,170 @@ import {
 import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowMs } from "@/lib/time/clock";
+
+type SignInCookie = ReturnType<typeof pendingCookie>;
+type SignInOrigins = ReturnType<typeof signInOrigins>;
+
+async function setNewSessionCookie(
+  ctx: Parameters<typeof setSessionCookie>[0],
+  value: Parameters<typeof setSessionCookie>[1],
+): Promise<void> {
+  try {
+    await setSessionCookie(ctx, value);
+  } catch (error) {
+    await ctx.context.internalAdapter.deleteSession(value.session.token).catch(() => undefined);
+    throw error;
+  }
+}
+
+function passkeyEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
+  return createAuthEndpoint(
+    "/sign-in/diveday-passkey",
+    { method: "POST", body: z.object({ response: passkeyAssertionSchema }) },
+    async (ctx) => {
+      const rp = passkeyRelyingParty(origins, ctx.headers?.get("origin") ?? null);
+      if (!rp || !trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
+        throw new APIError("FORBIDDEN", { message: "invalid_origin" });
+      const ip = await clientIp(ctx.headers ?? null);
+      if (!(await checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp)).allowed)
+        throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
+      const ceremonyCookie = passkeyCookie("sign-in", runtimeMode().secureSessionCookies);
+      const result = await startPasskeySignIn(db, {
+        rp,
+        handle: readPendingHandle(ctx.headers, ceremonyCookie.name),
+        response: ctx.body.response,
+        previousPending: readPendingHandle(ctx.headers, cookie.name),
+        persist: createProviderSession,
+      });
+      ctx.setCookie(ceremonyCookie.name, "", { ...ceremonyCookie.attributes, maxAge: 0 });
+      ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
+      if (result.status === "invalid")
+        throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
+      if (result.status === "pending") {
+        deleteSessionCookie(ctx);
+        ctx.setCookie(cookie.name, result.handle, cookie.attributes);
+        return ctx.json({ pending: true as const, user: null, shopSlug: null });
+      }
+      await setNewSessionCookie(ctx, result.value);
+      return ctx.json(signedInResponse(result.value));
+    },
+  );
+}
+
+function magicLinkEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
+  return createAuthEndpoint(
+    "/sign-in/diveday-magic-link",
+    { method: "POST", body: z.object({ token: z.string().max(100) }) },
+    async (ctx) => {
+      if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
+        throw new APIError("FORBIDDEN", { message: "invalid_origin" });
+      const ip = await clientIp(ctx.headers ?? null);
+      if (
+        !(await checkRateLimit(rateLimitKey("magic-sign-in-redeem", ip), RATE_LIMITS.signInByIp))
+          .allowed
+      )
+        throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
+      const result = await startMagicSignIn(
+        db,
+        { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
+        createProviderSession,
+      );
+      void trackEvent({
+        name: "sign_in_attempted",
+        outcome: result.status === "invalid" ? "invalid_credentials" : "success",
+      });
+      ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
+      if (result.status === "invalid") {
+        log("auth.sign_in_refused", "warn", { code: "invalid_credentials" });
+        throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
+      }
+      if (result.status === "pending") {
+        // A pending account must not inherit another account’s browser session.
+        deleteSessionCookie(ctx);
+        ctx.setCookie(cookie.name, result.handle, cookie.attributes);
+        return ctx.json({ pending: true as const, user: null, shopSlug: null });
+      }
+      await setNewSessionCookie(ctx, result.value);
+      return ctx.json(signedInResponse(result.value));
+    },
+  );
+}
+
+function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
+  return createAuthEndpoint(
+    "/sign-in/diveday-credentials",
+    { method: "POST", body: z.object({ email: z.email(), password: z.string().min(1) }) },
+    async (ctx) => {
+      if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
+        throw new APIError("FORBIDDEN", { message: "invalid_origin" });
+      const ip = await clientIp(ctx.headers ?? null);
+      const emailKey = rateLimitKey("sign-in-email", toEmail(ctx.body.email));
+      const { byIp, byEmail } = await checkSignInLimits(ip, emailKey);
+      if (!byIp.allowed || !byEmail.allowed) {
+        void trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
+        log("auth.sign_in_refused", "warn", { code: "rate_limited" });
+        throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
+      }
+      const result = await startCredentialSignIn(
+        db,
+        { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
+        createProviderSession,
+      );
+      void trackEvent({
+        name: "sign_in_attempted",
+        outcome: result.status === "invalid" ? "invalid_credentials" : "success",
+      });
+      ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
+      if (result.status === "invalid") {
+        log("auth.sign_in_refused", "warn", { code: "invalid_credentials" });
+        throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
+      }
+      // The address bucket is for guessing: a password that was right
+      // returns its try, so opening the shop each morning never spends it.
+      await refundRateLimit(emailKey, RATE_LIMITS.signInByEmail);
+      if (result.status === "pending") {
+        // A pending account must not inherit another account’s browser session.
+        deleteSessionCookie(ctx);
+        ctx.setCookie(cookie.name, result.handle, cookie.attributes);
+        return ctx.json({ pending: true as const, user: null, shopSlug: null });
+      }
+      await setNewSessionCookie(ctx, result.value);
+      return ctx.json(signedInResponse(result.value));
+    },
+  );
+}
+
+function secondFactorEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
+  return createAuthEndpoint(
+    "/sign-in/diveday-second-factor",
+    { method: "POST", body: z.object({ totpCode: z.string() }) },
+    async (ctx) => {
+      if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
+        throw new APIError("FORBIDDEN", { message: "invalid_origin" });
+      const ip = await clientIp(ctx.headers ?? null);
+      if (!(await checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp)).allowed)
+        return ctx.json({ status: "rate_limited" as const });
+      const spent: { emailKey?: string } = {};
+      const result = await completePendingSignIn(
+        db,
+        readPendingHandle(ctx.headers, cookie.name),
+        ctx.body.totpCode.trim(),
+        async (email) => {
+          spent.emailKey = rateLimitKey("sign-in-email", email);
+          return (await checkRateLimit(spent.emailKey, RATE_LIMITS.signInByEmail)).allowed;
+        },
+        createProviderSession,
+      );
+      if (result.status === "signed_in" && spent.emailKey)
+        await refundRateLimit(spent.emailKey, RATE_LIMITS.signInByEmail);
+      if (result.status === "restart" || result.status === "signed_in")
+        ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
+      if (result.status !== "signed_in") return ctx.json({ status: result.status });
+      await setNewSessionCookie(ctx, result.value);
+      return ctx.json({ status: "signed_in" as const, ...signedInResponse(result.value) });
+    },
+  );
+}
 
 /**
  * Our own credentials chokepoint as a better-auth plugin, rather than
@@ -80,185 +244,16 @@ import { nowMs } from "@/lib/time/clock";
  * problems. A burst is credential stuffing and the alarm is on rate, not
  * presence.
  */
-// length-ok: over the limit when the rule was set
 function diveDayCredentialsPlugin(db: DbExecutor) {
-  const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
+  const origins = signInOrigins(publicAppUrl(), liveEnvironment());
   const cookie = pendingCookie(origins[0], !runtimeMode().secureSessionCookies);
   return {
     id: "diveday-credentials",
     endpoints: {
-      signInDiveDayPasskey: createAuthEndpoint(
-        "/sign-in/diveday-passkey",
-        { method: "POST", body: z.object({ response: passkeyAssertionSchema }) },
-        async (ctx) => {
-          const rp = passkeyRelyingParty(origins, ctx.headers?.get("origin") ?? null);
-          if (!rp || !trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
-            throw new APIError("FORBIDDEN", { message: "invalid_origin" });
-          const ip = await clientIp(ctx.headers ?? null);
-          if (
-            !(await checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp)).allowed
-          )
-            throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
-          const ceremonyCookie = passkeyCookie("sign-in", runtimeMode().secureSessionCookies);
-          const result = await startPasskeySignIn(db, {
-            rp,
-            handle: readPendingHandle(ctx.headers, ceremonyCookie.name),
-            response: ctx.body.response,
-            previousPending: readPendingHandle(ctx.headers, cookie.name),
-            persist: createProviderSession,
-          });
-          ctx.setCookie(ceremonyCookie.name, "", { ...ceremonyCookie.attributes, maxAge: 0 });
-          ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
-          if (result.status === "invalid")
-            throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
-          if (result.status === "pending") {
-            deleteSessionCookie(ctx);
-            ctx.setCookie(cookie.name, result.handle, cookie.attributes);
-            return ctx.json({ pending: true as const, user: null, shopSlug: null });
-          }
-          try {
-            await setSessionCookie(ctx, result.value);
-          } catch (error) {
-            await ctx.context.internalAdapter
-              .deleteSession(result.value.session.token)
-              .catch(() => undefined);
-            throw error;
-          }
-          return ctx.json(signedInResponse(result.value));
-        },
-      ),
-      signInDiveDayMagicLink: createAuthEndpoint(
-        "/sign-in/diveday-magic-link",
-        { method: "POST", body: z.object({ token: z.string().max(100) }) },
-        async (ctx) => {
-          if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
-            throw new APIError("FORBIDDEN", { message: "invalid_origin" });
-          const ip = await clientIp(ctx.headers ?? null);
-          if (
-            !(
-              await checkRateLimit(rateLimitKey("magic-sign-in-redeem", ip), RATE_LIMITS.signInByIp)
-            ).allowed
-          )
-            throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
-          const result = await startMagicSignIn(
-            db,
-            { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
-            createProviderSession,
-          );
-          void trackEvent({
-            name: "sign_in_attempted",
-            outcome: result.status === "invalid" ? "invalid_credentials" : "success",
-          });
-          ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
-          if (result.status === "invalid") {
-            log("auth.sign_in_refused", "warn", { code: "invalid_credentials" });
-            throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
-          }
-          if (result.status === "pending") {
-            // A pending account must not inherit another account’s browser session.
-            deleteSessionCookie(ctx);
-            ctx.setCookie(cookie.name, result.handle, cookie.attributes);
-            return ctx.json({ pending: true as const, user: null, shopSlug: null });
-          }
-          try {
-            await setSessionCookie(ctx, result.value);
-          } catch (error) {
-            await ctx.context.internalAdapter
-              .deleteSession(result.value.session.token)
-              .catch(() => undefined);
-            throw error;
-          }
-          return ctx.json(signedInResponse(result.value));
-        },
-      ),
-      signInDiveDayCredentials: createAuthEndpoint(
-        "/sign-in/diveday-credentials",
-        { method: "POST", body: z.object({ email: z.email(), password: z.string().min(1) }) },
-        async (ctx) => {
-          if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
-            throw new APIError("FORBIDDEN", { message: "invalid_origin" });
-          const ip = await clientIp(ctx.headers ?? null);
-          const emailKey = rateLimitKey("sign-in-email", toEmail(ctx.body.email));
-          const ipCheck = checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp);
-          const emailCheck = checkRateLimit(emailKey, RATE_LIMITS.signInByEmail);
-          const [byIp, byEmail] = await Promise.all([ipCheck, emailCheck]); // diveday:allow-db-concurrency: the rate-limit store, not a transaction
-          if (!byIp.allowed || !byEmail.allowed) {
-            void trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
-            log("auth.sign_in_refused", "warn", { code: "rate_limited" });
-            throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
-          }
-          const result = await startCredentialSignIn(
-            db,
-            { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
-            createProviderSession,
-          );
-          void trackEvent({
-            name: "sign_in_attempted",
-            outcome: result.status === "invalid" ? "invalid_credentials" : "success",
-          });
-          ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
-          if (result.status === "invalid") {
-            log("auth.sign_in_refused", "warn", { code: "invalid_credentials" });
-            throw new APIError("UNAUTHORIZED", { message: "invalid_credentials" });
-          }
-          // The address bucket is for guessing: a password that was right
-          // returns its try, so opening the shop each morning never spends it.
-          await refundRateLimit(emailKey, RATE_LIMITS.signInByEmail);
-          if (result.status === "pending") {
-            // A pending account must not inherit another account’s browser session.
-            deleteSessionCookie(ctx);
-            ctx.setCookie(cookie.name, result.handle, cookie.attributes);
-            return ctx.json({ pending: true as const, user: null, shopSlug: null });
-          }
-          try {
-            await setSessionCookie(ctx, result.value);
-          } catch (error) {
-            await ctx.context.internalAdapter
-              .deleteSession(result.value.session.token)
-              .catch(() => undefined);
-            throw error;
-          }
-          return ctx.json(signedInResponse(result.value));
-        },
-      ),
-      completeDiveDaySignIn: createAuthEndpoint(
-        "/sign-in/diveday-second-factor",
-        { method: "POST", body: z.object({ totpCode: z.string() }) },
-        async (ctx) => {
-          if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
-            throw new APIError("FORBIDDEN", { message: "invalid_origin" });
-          const ip = await clientIp(ctx.headers ?? null);
-          if (
-            !(await checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp)).allowed
-          )
-            return ctx.json({ status: "rate_limited" as const });
-          const spent: { emailKey?: string } = {};
-          const result = await completePendingSignIn(
-            db,
-            readPendingHandle(ctx.headers, cookie.name),
-            ctx.body.totpCode.trim(),
-            async (email) => {
-              spent.emailKey = rateLimitKey("sign-in-email", email);
-              return (await checkRateLimit(spent.emailKey, RATE_LIMITS.signInByEmail)).allowed;
-            },
-            createProviderSession,
-          );
-          if (result.status === "signed_in" && spent.emailKey)
-            await refundRateLimit(spent.emailKey, RATE_LIMITS.signInByEmail);
-          if (result.status === "restart" || result.status === "signed_in")
-            ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
-          if (result.status !== "signed_in") return ctx.json({ status: result.status });
-          try {
-            await setSessionCookie(ctx, result.value);
-          } catch (error) {
-            await ctx.context.internalAdapter
-              .deleteSession(result.value.session.token)
-              .catch(() => undefined);
-            throw error;
-          }
-          return ctx.json({ status: "signed_in" as const, ...signedInResponse(result.value) });
-        },
-      ),
+      signInDiveDayPasskey: passkeyEndpoint(db, origins, cookie),
+      signInDiveDayMagicLink: magicLinkEndpoint(db, origins, cookie),
+      signInDiveDayCredentials: credentialsEndpoint(db, origins, cookie),
+      completeDiveDaySignIn: secondFactorEndpoint(db, origins, cookie),
       cancelDiveDaySignIn: createAuthEndpoint(
         "/sign-in/diveday-cancel",
         { method: "POST" },
@@ -337,10 +332,9 @@ function hashedSessionAdapter<O, A extends object>(factory: (options: O) => A) {
 export function createAuth(db: DbExecutor) {
   return betterAuth({
     secret: authSecret,
-    // Keep callbacks and redirects on DiveDay's server-owned origin. The
-    // fallback is the compiled-in production origin; APP_HOST still lets
+    // Keep callbacks and redirects on DiveDay's server-owned origin. APP_HOST lets
     // local, preview, and self-hosted deployments opt into their own host.
-    baseURL: publicAppUrl() ?? APP_ORIGIN,
+    baseURL: publicAppUrl(),
     // The session token is stored as its SHA-256 (src/lib/accounts/session-token-hash.ts);
     // better-auth and the cookie only ever see the raw token.
     database: hashedSessionAdapter(
@@ -577,3 +571,11 @@ async function readSession(): Promise<DiveDaySession | null> {
  * a render it calls straight through.
  */
 export const auth = cache(readSession);
+
+async function checkSignInLimits(ip: string | null, emailKey: string) {
+  const [byIp, byEmail] = await Promise.all([
+    checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp),
+    checkRateLimit(emailKey, RATE_LIMITS.signInByEmail),
+  ]);
+  return { byIp, byEmail };
+}

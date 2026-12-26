@@ -32,15 +32,14 @@ import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
 import { inviteLinkPath } from "@/lib/accounts/account-tokens";
-import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toEmail } from "@/lib/people/email";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
-import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { type Role, rolesFrom, rolesListed } from "./roles-form";
 import { TEAM_GATE } from "./team-gate";
 
 /**
@@ -85,10 +84,6 @@ function malformedId(...ids: string[]): boolean {
   return ids.some((id) => id !== "" && !UUID.safeParse(id).success);
 }
 
-function rolesFrom(fields: Record<string, unknown>): Role[] {
-  return STAFF_ROLES.filter((role) => fields[`role_${role}`] === "on");
-}
-
 /** One set of roles as a value two requests can compare — order-free. */
 function rolesKey(roles: readonly string[]): string {
   return [...roles].sort().join(",");
@@ -113,7 +108,6 @@ async function sendInviteEmail(input: {
   timezone: string;
 }) {
   const origin = publicAppUrl();
-  if (!origin) return;
   const issued = await issueAccountToken(await getDb(), {
     userAccountId: input.userAccountId,
     purpose: "invite",
@@ -416,7 +410,7 @@ export const restoreStaffAction = defineAction({
     if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
     const { personId, userAccountId } = fields;
-    const roles = fields.roles.split(",").filter((value) => isOneOf(STAFF_ROLES, value));
+    const roles = rolesListed(fields.roles);
     if (!personId || !userAccountId || roles.length === 0) return land(page);
 
     const result = await restoreStaffMember(db, { shopId, personId, userAccountId, roles });

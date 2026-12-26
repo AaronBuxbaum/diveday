@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: which doors hold one primary button, and which dead links may name a shop, are rules over the door and token routes' own files; the drawn marks are rendered.
 // @vitest-environment jsdom
 
 import { existsSync, readFileSync, statSync } from "node:fs";

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { openPastTheHold } from "@/test/deck-hold";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { DeckFlow, type DeckPerson, DeckPersonChip, useDeckMutation } from "./DeckFlow";
 
 /**
@@ -94,7 +96,16 @@ describe("the Deck's home screen", () => {
   it("puts a report ahead of the complete line, and leads with Review", () => {
     deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.queryByText(t("manifest.deck.complete"))).toBeNull();
-    expect(screen.getByRole("button", { name: t("manifest.deck.review") })).toBeVisible();
+    const review = screen.getByRole("button", { name: t("manifest.deck.review") });
+    const start = screen.getByRole("button", { name: t("manifest.deck.start") });
+    expect(review).toBeVisible();
+    expect(start.className).not.toBe(review.className);
+    const lead = review.className;
+    cleanup();
+    deck([maya()]);
+    expect(screen.getByRole("button", { name: t("manifest.deck.start") }).className).toBe(lead);
+    cleanup();
+    deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 
@@ -273,6 +284,17 @@ describe("what a recorder tells the Deck", () => {
     expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedAboard"));
   });
 
+  it("gives the face's room on a short phone to Next person, only once the receipt says who", () => {
+    const { container } = saveFor([
+      withSaving("boarded", undefined, { photoPath: "/photo/maya" }),
+      jordan(),
+    ]);
+    const gaveWay = () => container.querySelector('[class*="max-height:640px)]:hidden"]');
+    expect(gaveWay()).toBeNull();
+    click("Save maya boarded");
+    expect(gaveWay()).not.toBeNull();
+  });
+
   it("says not back aboard after a dive, and staying ashore at the dock", () => {
     const { unmount } = saveFor([withSaving("not_boarded"), jordan()]);
     click("Save maya not_boarded");
@@ -408,4 +430,68 @@ describe("an observation time", () => {
     expect(screen.queryByText(/2026-08-01 09:05/)).toBeNull();
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent("-|-");
   });
+});
+
+function HoldProbe() {
+  return <output aria-label="record hold">{useDeckMutation()?.held ? "held" : "free"}</output>;
+}
+
+describe("the open person's own controls", () => {
+  it("shows the standing line only for somebody who has one", () => {
+    const { container } = deck([person("maya", "Maya Ruiz", { status: "Running late" }), jordan()]);
+    click(t("manifest.deck.start"));
+    expect(screen.getByText("Running late")).toBeVisible();
+    click(t("manifest.deck.later"));
+    expect(shown()).toBe("Jordan Lee");
+    expect(container.querySelector("p:empty")).toBeNull();
+  });
+
+  it("opens the details from a receipt that needs review", () => {
+    deck([person("maya", "Maya Ruiz", { requiresReview: true }), jordan()]);
+    click(t("manifest.deck.start"));
+    click("Save maya boarded");
+    expect(screen.queryByText("Maya Ruiz details")).toBeNull();
+    click(t("manifest.deck.review"));
+    expect(screen.getByText("Maya Ruiz details")).toBeVisible();
+  });
+
+  it("holds the next record after Later, and after a receipt", () => {
+    const people = [maya(), person("jordan", "Jordan Lee", { record: <HoldProbe /> })];
+    deck(people);
+    openPastTheHold(() => click(t("manifest.deck.start")));
+    click(t("manifest.deck.later"));
+    expect(screen.getByLabelText("record hold")).toHaveTextContent("held");
+    cleanup();
+    deck(people);
+    openPastTheHold(() => click(t("manifest.deck.start")));
+    click("Save maya boarded");
+    click(t("manifest.deck.next"));
+    expect(screen.getByLabelText("record hold")).toHaveTextContent("held");
+  });
+});
+
+it("offers nothing on the server's Deck until the page is live, then opens a person ready to record", async () => {
+  const ui = (
+    <DeckFlow
+      people={[maya(), person("jordan", "Jordan Lee", { attention: true })]}
+      t={t}
+      checkpoint="After dive 1"
+      progress="0 of 2"
+      complete={false}
+      timeZone="America/New_York"
+      locale="en-US"
+      homeNotice={<DeckPersonChip id="maya" label="Maya missing" className="chip" />}
+    />
+  );
+  const page = serverMarkup(ui);
+  const drawn = within(page).getAllByRole("button");
+  expect(drawn.length).toBeGreaterThanOrEqual(5);
+  for (const button of drawn) {
+    expect(button).toBeDisabled();
+    expect(button.className).toMatch(/disabled:opacity-70/);
+  }
+  await wake(page, ui);
+  for (const button of drawn) expect(button).toBeEnabled();
+  fireEvent.click(within(page).getByRole("button", { name: t("manifest.deck.start") }));
+  for (const button of within(page).getAllByRole("button")) expect(button).toBeEnabled();
 });

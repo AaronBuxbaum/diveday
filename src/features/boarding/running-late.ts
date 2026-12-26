@@ -4,7 +4,14 @@ import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
-import { bookings, includingDeleted, people, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/boarding/running-late";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
@@ -116,7 +123,7 @@ export async function markBookingRunningLate(
   );
 }
 
-async function pingWhenMarked(
+export async function pingWhenMarked(
   db: AppDb,
   shopId: string,
   outcome: RunningLateOutcome,
@@ -215,16 +222,22 @@ function openSeatsWhere(now: Date) {
     eq(bookings.status, "booked"),
     not(seatCheckedIn),
     eq(tripsWithDeleted.status, "scheduled"),
+    sailsNearWhere(now),
+  );
+}
+
+function sailsNearWhere(now: Date) {
+  return and(
     // `hasSailed`: the scheduled time plus the buffer.
     gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
     lte(tripsWithDeleted.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
   );
 }
 
-/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list. */
+/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. With an earlier `saidAt`, the soonest seat of that moment, so one closed since is not passed over for the next boat. It only adds a line to a list; the caller pings the crew (`pingWhenMarked`) once it is saved. */
 export async function markPersonRunningLate(
-  db: AppDb,
-  input: { shopId: string; personId: string; now: Date },
+  db: DbExecutor,
+  input: { shopId: string; personId: string; now: Date; saidAt?: Date },
 ): Promise<RunningLateOutcome> {
   const [next] = await db
     .select({ bookingId: bookings.id })
@@ -235,23 +248,19 @@ export async function markPersonRunningLate(
         eq(bookings.shopId, input.shopId),
         eq(tripsWithDeleted.shopId, input.shopId),
         eq(bookings.personId, input.personId),
-        openSeatsWhere(input.now),
+        input.saidAt ? sailsNearWhere(input.saidAt) : openSeatsWhere(input.now),
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
-  return pingWhenMarked(
-    db,
-    input.shopId,
-    await stampWithParty(db, input.shopId, next.bookingId, input.now),
-  );
+  return stampWithParty(db, input.shopId, next.bookingId, input.now, input.saidAt);
 }
 
 /**
  * A `LATE` text. With a shop sender, that shop's soonest open seat only; on the shared sender, the soonest
- * open seat under exactly that E.164 number in any shop, plus that departure's other seats under it. It
+ * open seat under exactly that E.164 number in any real shop, plus that departure's other seats under it. It
  * gates nothing, and the answer goes only to the phone that texted.
  */
 export async function markPhoneRunningLate(
@@ -263,13 +272,14 @@ export async function markPhoneRunningLate(
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
         eq(tripsWithDeleted.shopId, bookings.shopId),
         eq(people.shopId, bookings.shopId),
         eq(people.phone, input.phone),
         isNull(people.anonymizedAt),
-        input.shopId ? eq(bookings.shopId, input.shopId) : undefined,
+        input.shopId ? eq(bookings.shopId, input.shopId) : eq(shops.isDemo, false),
         openSeatsWhere(input.now),
         isNull(tripsWithDeleted.deletedAt),
       ),

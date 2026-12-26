@@ -2,9 +2,10 @@ import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, ne, not, or } f
 import { heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { previewPartyCancel, selfCancelBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
-import { getInboundMessage } from "@/db/messages/inbound-messages";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { type getInboundMessage, lockLiveMessage } from "@/db/messages/inbound-messages";
 import { sendStaffReply } from "@/db/messages/staff-reply";
+import type { InboundKeywordIntent } from "@/db/schema";
 import {
   bookings,
   inboundMessages,
@@ -13,7 +14,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { markPersonRunningLate } from "@/features/boarding/running-late";
+import { markPersonRunningLate, pingWhenMarked } from "@/features/boarding/running-late";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,
@@ -50,6 +51,7 @@ import {
 
 /** What the inbound path did with one message. Codes, for logs and tests. */
 export type ReplyKeywordOutcome =
+  | "already_handled"
   | "not_a_keyword"
   /** A keyword from an address nobody on the roster holds, or that no channel vouched for. */
   | "unknown_sender"
@@ -78,6 +80,7 @@ export type HandleReplyKeywordInput = {
   shopId: string;
   /** The message `recordInboundMessage` just filed. */
   inboundMessageId: string;
+  repeated?: boolean;
   now?: Date;
   provider?: NotificationProvider;
   sms?: SmsProvider;
@@ -105,7 +108,7 @@ type CandidateBooking = {
  * domain function would then refuse.
  */
 async function cancellableBookings(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   personId: string,
   now: Date,
@@ -151,7 +154,7 @@ async function cancellableBookings(
 
 /** Only ever used to pick among seats this diver can already cancel, never as authority. */
 async function bookingFromThread(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   deliveryId: string | null,
 ): Promise<string | null> {
@@ -167,7 +170,7 @@ async function bookingFromThread(
 }
 
 async function threadedCandidate(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   message: typeof inboundMessages.$inferSelect,
   candidates: CandidateBooking[],
@@ -182,7 +185,7 @@ async function threadedCandidate(
 
 /** Whether this diver has asked to cancel recently enough that a code is still live. */
 async function cancelPending(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   message: typeof inboundMessages.$inferSelect,
   now: Date,
@@ -213,7 +216,7 @@ async function cancelPending(
 }
 
 async function overKeywordCap(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   message: typeof inboundMessages.$inferSelect,
   now: Date,
@@ -234,10 +237,10 @@ async function overKeywordCap(
 }
 
 async function stampIntent(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   messageId: string,
-  intent: "cancel" | "move" | "confirm" | "late",
+  intent: InboundKeywordIntent,
 ): Promise<void> {
   await db
     .update(inboundMessages)
@@ -252,11 +255,13 @@ type CodeReply = {
   code: string;
   now: Date;
   answer: KeywordAnswerer;
+  send: KeywordSender;
+  afterCommit: AfterCommit[];
 };
 
 async function confirmCancellationByCode(
-  db: AppDb,
-  { input, personId, message, code, now, answer }: CodeReply,
+  db: DbExecutor,
+  { input, personId, message, code, now, answer, send, afterCommit }: CodeReply,
 ): Promise<ReplyKeywordOutcome> {
   if (!(await cancelPending(db, input.shopId, message, now))) return "not_a_keyword";
 
@@ -271,7 +276,7 @@ async function confirmCancellationByCode(
     confirmationCodeMatches(code, { ...sentTo, ...booking }, now.getTime()),
   );
   if (!matched) {
-    await answer({ code: "codeMismatch" }, false);
+    answer({ code: "codeMismatch" }, false);
     return "code_mismatch";
   }
 
@@ -284,10 +289,26 @@ async function confirmCancellationByCode(
   });
   if (!cancelled.ok) {
     // Never distinguished to the diver: the shop is who says what now.
-    await answer({ code: "cancelRefused" }, false);
+    answer({ code: "cancelRefused" }, false);
     return "cancel_refused";
   }
   await stampIntent(db, input.shopId, message.id, "confirm");
+  afterCommit.push((after) =>
+    settleCancelledSeat(after, input, matched, cancelled, now, (refunded) =>
+      send(after, { code: "cancelled", departure: matched, refunded }, true),
+    ),
+  );
+  return "cancelled";
+}
+
+async function settleCancelledSeat(
+  db: AppDb,
+  input: HandleReplyKeywordInput,
+  matched: CandidateBooking,
+  cancelled: Extract<Awaited<ReturnType<typeof selfCancelBooking>>, { ok: true }>,
+  now: Date,
+  answer: (refunded: boolean) => Promise<void>,
+): Promise<void> {
   await trackEvent({ name: "booking_cancelled", source: "diver" });
 
   // H-20260724-payment-deposit-cancellation-refund
@@ -313,10 +334,7 @@ async function confirmCancellationByCode(
     });
   }
 
-  await answer(
-    { code: "cancelled", departure: matched, refunded: refund.status === "refunded" },
-    true,
-  );
+  await answer(refund.status === "refunded");
   // To the address on record, as from `/ready`. Never throws.
   await sendBookingCancelledNotice(
     db,
@@ -336,16 +354,28 @@ async function confirmCancellationByCode(
     { shopId: input.shopId, leadBookingId: matched.bookingId, party: cancelled.party },
     { provider: input.provider, now },
   );
-  return "cancelled";
 }
 
+/** What the message asks is saved with the mark that it was done, so a failed delivery can be tried again and a landed one is not done twice. Sends and refunds follow the commit. */
 export async function handleInboundReplyKeyword(
   db: AppDb,
   input: HandleReplyKeywordInput,
 ): Promise<ReplyKeywordOutcome> {
+  const afterCommit: AfterCommit[] = [];
+  const outcome = await db.transaction((tx) => actOnReplyKeyword(tx, input, afterCommit));
+  for (const follow of afterCommit) await follow(db);
+  return outcome;
+}
+
+async function actOnReplyKeyword(
+  db: AppTransaction,
+  input: HandleReplyKeywordInput,
+  afterCommit: AfterCommit[],
+): Promise<ReplyKeywordOutcome> {
   const now = input.now ?? nowDate();
-  const message = await getInboundMessage(db, input.shopId, input.inboundMessageId);
+  const message = await lockLiveMessage(db, input.shopId, input.inboundMessageId);
   if (!message) return "not_a_keyword";
+  if (message.keywordIntent) return "already_handled";
   // The whole identity check, upstream of the parse: nothing about an
   // unattributed message is interpreted.
   const { personId } = message;
@@ -386,8 +416,8 @@ export async function handleInboundReplyKeyword(
   if (onFile !== message.fromAddress) return "unknown_sender";
 
   const locale = recipientLocale(person.locale, shop.defaultLocale);
-  const answer = async (reply: ReplyKeywordAnswer, marksAnswered: boolean) => {
-    const sent = await sendStaffReply(db, {
+  const send: KeywordSender = async (after, reply, marksAnswered) => {
+    const sent = await sendStaffReply(after, {
       shopId: input.shopId,
       personId,
       messageId: message.id,
@@ -410,6 +440,9 @@ export async function handleInboundReplyKeyword(
       });
     }
   };
+  const answer: KeywordAnswerer = (reply, marksAnswered) => {
+    afterCommit.push((after) => send(after, reply, marksAnswered));
+  };
 
   if (parsed.kind === "intent" && parsed.intent === "late") {
     return await handleLate(db, {
@@ -417,7 +450,9 @@ export async function handleInboundReplyKeyword(
       personId,
       messageId: message.id,
       now,
+      saidAt: input.repeated ? message.receivedAt : undefined,
       answer,
+      afterCommit,
     });
   }
   if (parsed.kind === "intent") {
@@ -439,33 +474,45 @@ export async function handleInboundReplyKeyword(
     code: parsed.code,
     now,
     answer,
+    send,
+    afterCommit,
   });
 }
 
+type AfterCommit = (db: AppDb) => Promise<unknown>;
+
 /** Sends one keyword answer; `marksAnswered` takes the message off the worklist. */
-type KeywordAnswerer = (reply: ReplyKeywordAnswer, marksAnswered: boolean) => Promise<void>;
+type KeywordSender = (
+  db: AppDb,
+  reply: ReplyKeywordAnswer,
+  marksAnswered: boolean,
+) => Promise<void>;
+
+type KeywordAnswerer = (reply: ReplyKeywordAnswer, marksAnswered: boolean) => void;
 
 async function handleMove(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   messageId: string,
   answer: KeywordAnswerer,
 ): Promise<ReplyKeywordOutcome> {
   await stampIntent(db, shopId, messageId, "move");
   // Left unanswered: a person still has to do this.
-  await answer({ code: "moveHandoff" }, false);
+  answer({ code: "moveHandoff" }, false);
   return "handed_off";
 }
 
 /** No confirmation code, unlike `C`: it releases and gates nothing. */
 async function handleLate(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     personId: string;
     messageId: string;
     now: Date;
+    saidAt?: Date;
     answer: KeywordAnswerer;
+    afterCommit: AfterCommit[];
   },
 ): Promise<ReplyKeywordOutcome> {
   const { shopId, messageId, answer } = input;
@@ -474,17 +521,19 @@ async function handleLate(
     shopId,
     personId: input.personId,
     now: input.now,
+    saidAt: input.saidAt,
   });
   if (marked.status === "closed") {
-    await answer({ code: "lateNothing" }, false);
+    answer({ code: "lateNothing" }, false);
     return "nothing_late";
   }
-  await answer({ code: "lateNoted" }, true);
+  input.afterCommit.push((after) => pingWhenMarked(after, shopId, marked));
+  answer({ code: "lateNoted" }, true);
   return "running_late";
 }
 
 async function handleCancelRequest(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     personId: string;
@@ -500,7 +549,7 @@ async function handleCancelRequest(
     await stampIntent(db, shopId, message.id, "cancel");
     // Left unanswered: a diver asking to cancel something we cannot find is a
     // person who needs a person.
-    await answer({ code: "nothingToCancel" }, false);
+    answer({ code: "nothingToCancel" }, false);
     return "nothing_to_cancel";
   }
 
@@ -510,7 +559,7 @@ async function handleCancelRequest(
     const fromThread = await threadedCandidate(db, shopId, message, candidates);
     if (!fromThread) {
       await stampIntent(db, shopId, message.id, "cancel");
-      await answer({ code: "ambiguous" }, false);
+      answer({ code: "ambiguous" }, false);
       return "ambiguous";
     }
     subject = fromThread;
@@ -528,8 +577,7 @@ async function handleCancelRequest(
     },
     now.getTime(),
   );
-  // Stamped before the answer goes out, so the pending state exists no matter
-  // what the send does. A code nobody received cancels nothing on its own.
+  // The pending state stands whatever the send does: a code nobody received cancels nothing.
   await stampIntent(db, shopId, message.id, "cancel");
   // The lead is told before confirming; `previewPartyCancel` reads what the
   // cancel itself will decide.
@@ -538,7 +586,7 @@ async function handleCancelRequest(
     leadBookingId: subject.bookingId,
     now,
   });
-  await answer(
+  answer(
     { code: "confirmCancel", departure: subject, confirmationCode: code, partySeats: party.goes },
     true,
   );

@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
-
 import {
-  addOxfordCommas,
-  BRITISH_SPELLINGS,
-  ENCRYPTION_ALLOWLIST,
   EXCLAMATION_ALLOWLIST,
   exclamations,
   findTells,
-  housePhrases,
+  inAPlaceName,
   judgeVoice,
   metadataStrings,
-  mirroredPairs,
-  oxfordCommas,
-  pageOf,
   proseDashes,
   RULES,
   scanBundles,
@@ -21,6 +14,9 @@ import {
   stringLiterals,
   threeDots,
 } from "./check-voice.mjs";
+import { addOxfordCommas, oxfordCommas } from "./voice/oxford.mjs";
+import { ENCRYPTION_ALLOWLIST, housePhrases, mirroredPairs, pageOf } from "./voice/shapes.mjs";
+import { BRITISH_SPELLINGS } from "./voice/spelling.mjs";
 
 const rules = (value, locale = "en-US") => findTells(value, locale).map((hit) => hit.rule);
 
@@ -845,25 +841,23 @@ describe("the Oxford comma", () => {
   });
 });
 
-describe("the tag", () => {
-  const counts = new Map([["src/content/x.ts", 1]]);
-  const details = new Map([
-    ["src/content/x.ts", [{ key: "literal", rule: "spelling", text: "x" }]],
-  ]);
-  const tag = "// voice-ok: the place's own name\n";
+describe("a file with a tell", () => {
+  const hits = [{ key: "literal", rule: "spelling", text: "colour" }];
 
-  it("refuses an untagged tell and a stale tag, and passes a tagged one", () => {
-    expect(judgeVoice(counts, details, new Map([["src/content/x.ts", ""]]))).toHaveLength(1);
-    expect(judgeVoice(counts, details, new Map([["src/content/x.ts", tag]]))).toEqual([]);
-    expect(
-      judgeVoice(
-        new Map([["src/content/x.ts", 2]]),
-        details,
-        new Map([["src/content/x.ts", tag]]),
-      )[0],
-    ).toContain("no tag allows more than 1");
-    expect(judgeVoice(new Map(), details, new Map([["src/a.ts", tag]]))[0]).toContain(
-      "nothing to excuse",
-    );
+  it("fails whatever comment the file carries, and a file with none is quiet", () => {
+    const file = "src/content/x.ts";
+    expect(judgeVoice(new Map([[file, 1]]), new Map([[file, hits]]))).toEqual([
+      expect.stringContaining("[spelling]  colour"),
+    ]);
+    expect(judgeVoice(new Map(), new Map())).toEqual([]);
+  });
+
+  it("knows a British word inside a place's name from the same word in a sentence", () => {
+    const named = (value, word) => inAPlaceName(value, value.indexOf(word));
+    expect(named("Eleuthera and Harbour Island", "Harbour")).toBe(true);
+    expect(named("Grey Ghost", "Grey")).toBe(true);
+    expect(named("Grey Angelfish cruise the wall", "Grey")).toBe(false);
+    expect(named("Harbour lights show the way in", "Harbour")).toBe(false);
+    expect(named("The Colour of the reef", "Colour")).toBe(false);
   });
 });

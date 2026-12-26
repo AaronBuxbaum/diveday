@@ -151,7 +151,7 @@ describe("notify", () => {
     for (const to of ["priya.sharma@mail.example", "a.visitor@gmail.com"]) {
       await expect(
         notify({ ...booking, to, sender: { demoShop: true } }, provider),
-      ).resolves.toEqual({ status: "failed", retryable: false, errorCode: "demo_shop_held" });
+      ).resolves.toEqual({ status: "withheld", reason: "demo_shop" });
     }
     expect(client.send).not.toHaveBeenCalled();
   });
@@ -296,6 +296,7 @@ describe("notificationIdempotencyKey", () => {
         to: "delivered+changed@dive.day",
         locale: "en-US",
         ownerName: "Pat Diver",
+        forgotPasswordUrl: "https://dive.day/forgot-password",
         changedAt: new Date("2026-07-26T13:00:00.000Z"),
       }),
     ).toBe("password-changed/00000000-0000-4000-8000-000000000020/2026-07-26T13:00:00.000Z");
@@ -803,31 +804,24 @@ describe("publicAppUrl", () => {
     expect(publicAppUrl({ APP_HOST: "https://diveday.example/" })).toBe("https://diveday.example");
   });
 
-  // The origin is compiled in now: an absent APP_HOST
-  // means "nobody overrode DiveDay's own", where it used to leave every
-  // bearer-token link relative. Only an explicit empty value still means off.
   it("falls back to DiveDay's own origin when nothing overrides it", () => {
     expect(publicAppUrl({})).toBe(APP_ORIGIN);
     expect(APP_ORIGIN).toBe("https://www.dive.day");
   });
 
-  it("treats an explicitly empty APP_HOST as unconfigured", () => {
-    expect(publicAppUrl({ APP_HOST: "" })).toBeNull();
-    expect(publicAppUrl({ APP_HOST: "   " })).toBeNull();
+  it.each(["", "   "])("reads a blank APP_HOST (%j) as DiveDay's own origin", (APP_HOST) => {
+    expect(publicAppUrl({ APP_HOST, NODE_ENV: "production" })).toBe(APP_ORIGIN);
   });
 
-  it("returns null for a malformed value instead of throwing", () => {
-    expect(publicAppUrl({ APP_HOST: "not a url", NODE_ENV: "production" })).toBeNull();
-    expect(publicAppUrl({ APP_HOST: "http://diveday.example", NODE_ENV: "production" })).toBeNull();
+  it.each([
+    ["not a url", /not_a_url/],
+    ["http://diveday.example", /not_https/],
+  ])("throws for a malformed override (%s)", (APP_HOST, reason) => {
+    expect(() => publicAppUrl({ APP_HOST, NODE_ENV: "production" })).toThrow(reason);
   });
 });
 
 describe("checkPublicHost", () => {
-  it("reports unset when APP_HOST is empty or missing", () => {
-    expect(checkPublicHost(undefined, true)).toEqual({ status: "unset" });
-    expect(checkPublicHost("  ", true)).toEqual({ status: "unset" });
-  });
-
   it("accepts a bare HTTPS origin and strips a trailing slash", () => {
     expect(checkPublicHost("https://diveday.example/", true)).toEqual({
       status: "valid",

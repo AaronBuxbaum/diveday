@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { and, eq, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import { z } from "zod";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
@@ -6,15 +8,22 @@ import type { AppDb } from "@/db/client";
 import { claimRow, holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import {
+  REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { setSeatSource } from "@/db/money/payments";
+import { recordSeatChange } from "@/db/platform/operations";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   bookingPayments,
   bookings,
   courseElearningCodes,
+  divePackageEntitlements,
+  includingDeleted,
   mediaDeletionAttempts,
+  orderLineItems,
+  orders,
   paymentOperationIntents,
   tripAssignments,
   tripsWithDeleted,
@@ -213,6 +222,18 @@ function fingerprintQuery(owned: Map<string, string>): SQL {
   return sql.raw(parts.join(" union all "));
 }
 
+const NO_ROWS = createHash("md5").update("").digest("hex");
+
+function rowLockQuery(owned: Map<string, string>): SQL {
+  const parts = [...owned].map(
+    ([table, predicate]) =>
+      `select '${table}' as t, string_agg(concat_ws(':', x.ctid, x.xmax), ',' order by x.ctid) as h from ${ident(table)} x where ${predicate}`,
+  );
+  return sql.raw(
+    `select md5(string_agg(concat(t, h), '|' order by t)) as rows, (select string_agg(concat_ws(':', l.classid, l.objid, l.objsubid), ',' order by l.classid, l.objid) from pg_locks l where l.locktype = 'advisory') as named from (${parts.join(" union all ")}) locks`,
+  );
+}
+
 /**
  * One count per foreign key from a table shop B owns rows in to a table shop A
  * owns rows in: B's rows whose key points at one of A's. A write that hands
@@ -233,9 +254,68 @@ function crossLinkQuery(
   return parts.length === 0 ? null : sql.raw(parts.join(" union all "));
 }
 
+export type LocksHeld = { rows: string; named: string };
+
+export type Caller = {
+  shop: Shop;
+  shopId: string;
+  staffId: string;
+  accountId: string;
+  now: Date;
+  startsAt: Date;
+  endsAt: Date;
+};
+
+const SHOP_A_IDS = [
+  "tripId",
+  "bookingId",
+  "personId",
+  "siteId",
+  "boatId",
+  "courseId",
+  "seriesId",
+  "orderId",
+  "certificationId",
+  "gearItemId",
+  "packageId",
+  "formId",
+  "interestId",
+  "blowoutId",
+  "blowoutDiverId",
+  "reservationId",
+  "waiverRecordId",
+  "refusedPersonId",
+  "noteId",
+  "promoId",
+  "checkoutId",
+  "checkoutBookingId",
+  "depositBookingId",
+  "gearTripId",
+  "messageId",
+  "credentialId",
+  "itemId",
+  "blockId",
+  "templateId",
+  "studentId",
+  "studentTripId",
+  "toTripId",
+  "toPersonId",
+  "email",
+  "phone",
+  "reportId",
+] as const;
+
+type ShopAIds = Record<(typeof SHOP_A_IDS)[number], string>;
+
+export type ShopA = Caller &
+  ShopAIds & { tripIds: string[]; bookingIds: string[]; personIds: string[]; siteIds: string[] };
+
 export type TwoShops = {
   a: Shop;
   b: Shop;
+  callerA: Caller;
+  callerB: Caller;
+  shopA: ShopA;
   fingerprint: ShopAFingerprint;
   markers: number;
   ownedTables: number;
@@ -254,6 +334,8 @@ export type TwoShops = {
   crossLinks(executor: AppDb): Promise<string[]>;
   /** How many foreign keys `crossLinks` watches. */
   watchedLinks: number;
+  locksHeld(executor: AppDb): Promise<LocksHeld>;
+  rebased(executor: AppDb): Promise<TwoShops>;
 };
 
 async function first(db: AppDb, query: SQL): Promise<string | undefined> {
@@ -508,6 +590,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     title: "Swept",
     name: "Swept",
     fullName: "Swept",
+    namePattern: "\\S",
+    replacement: "Swept",
     label: "Swept",
     // Who is acting, where a write asks: the staff door is the less guarded one.
     actor: "staff",
@@ -533,6 +617,33 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     sourceSizesChosen: true,
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
+}
+
+function callerOf(shop: Shop, values: Record<string, unknown>): Caller {
+  return {
+    shop,
+    shopId: shop.id,
+    staffId: text(values.actorPersonId),
+    accountId: text(values.userAccountId),
+    now: instance(values.now, Date),
+    startsAt: instance(values.startsAt, Date),
+    endsAt: instance(values.endsAt, Date),
+  };
+}
+
+function shopAFrom(caller: Caller, targets: Record<string, unknown>): ShopA {
+  const ids = z
+    .record(z.enum(SHOP_A_IDS), z.string())
+    .parse(Object.fromEntries(SHOP_A_IDS.map((name) => [name, targets[name]])));
+  const list = (name: string) => instance(targets[name], Array).map(text);
+  return {
+    ...caller,
+    ...ids,
+    tripIds: list("tripIds"),
+    bookingIds: list("bookingIds"),
+    personIds: list("personIds"),
+    siteIds: list("siteIds"),
+  };
 }
 
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
@@ -597,8 +708,22 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
+  const emptied = await parkRefundOnEmptiedCheckout(db, a, picked);
+  await db.transaction((tx) =>
+    recordSeatChange(tx, {
+      shopId: a.id,
+      tripId: emptied.emptiedTripId,
+      bookingId: emptied.emptiedBookingId,
+      actorPersonId: owner.person_id,
+      code: "booking_removed",
+    }),
+  );
+  const handedBack = await reopenSeatHandedBack(db, a, picked);
+  await spendDivesOnSeat(db, a, picked, handedBack.handedBackBookingId);
   return {
-    ...(await parkRefundOnEmptiedCheckout(db, a, picked)),
+    ...emptied,
+    ...handedBack,
+    gearOnlyBookingId: await payForGearAlone(db, a, picked, owner.person_id),
     backOnTripId: await putTripBackOn(db, a),
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
@@ -658,10 +783,10 @@ async function holdReceiptsOnCancelledSeat(
   return byCheckout.id;
 }
 
-async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+async function unpaidSeat(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const pickedIds = instance(picked.bookingIds, Array).map(text);
   const [seat] = await db
-    .select({ id: bookings.id })
+    .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
     .leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
     .where(
@@ -674,7 +799,83 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     )
     .orderBy(bookings.createdAt, bookings.id)
     .limit(1);
-  if (!seat) throw new Error("cross-shop fixture: no unpaid seat to empty a checkout for");
+  if (!seat) throw new Error("cross-shop fixture: no unpaid seat left in shop A");
+  return seat;
+}
+
+async function spendDivesOnSeat(
+  db: AppDb,
+  a: Shop,
+  picked: Record<string, unknown>,
+  bookingId: string,
+): Promise<void> {
+  const [seat] = await db
+    .select({ personId: bookings.personId, plannedDives: tripsWithDeleted.plannedDives })
+    .from(bookings)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(eq(bookings.id, bookingId));
+  if (!seat) throw new Error("cross-shop fixture: no seat to spend dives on in shop A");
+  const spent = {
+    shopId: a.id,
+    packageId: text(picked.packageId),
+    orderId: text(picked.orderId),
+    personId: seat.personId,
+    bookingId,
+    consumedAt: nowDate(),
+  };
+  await db
+    .insert(divePackageEntitlements)
+    .values(Array.from({ length: seat.plannedDives }, () => spent));
+}
+
+async function payForGearAlone(
+  db: AppDb,
+  a: Shop,
+  picked: Record<string, unknown>,
+  createdByPersonId: string,
+): Promise<string> {
+  const seat = await unpaidSeat(db, a, picked);
+  const invoice = { shopId: a.id, description: "Rental gear", currency: "usd" as const };
+  const [order] = await db
+    .insert(orders)
+    .values({
+      ...invoice,
+      bookingId: seat.id,
+      personId: seat.personId,
+      createdByPersonId,
+      status: "paid",
+      paidAt: nowDate(),
+      totalCents: FILLED_NUMBER,
+      amountPaidCents: FILLED_NUMBER,
+      stripeAccountId: "acct_swept_gear",
+      stripeCustomerId: "cus_swept_gear",
+      stripeInvoiceId: "in_swept_gear",
+    })
+    .returning({ id: orders.id });
+  if (!order) throw new Error("cross-shop fixture: no gear invoice in shop A");
+  await db.insert(orderLineItems).values({
+    shopId: a.id,
+    orderId: order.id,
+    kind: "rental",
+    description: "Rental gear",
+    quantity: 1,
+    unitAmountCents: FILLED_NUMBER,
+  });
+  await setBookingPayment(db, {
+    shopId: a.id,
+    bookingId: seat.id,
+    status: "deposit_paid",
+    amountCents: FILLED_NUMBER,
+    currency: "usd",
+    provider: "stripe",
+    providerRef: "in_swept_gear",
+    operation: "order_settled",
+  });
+  return seat.id;
+}
+
+async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const seat = await unpaidSeat(db, a, picked);
   const sessionId = "cs_swept_emptied";
   await setBookingPayment(db, {
     shopId: a.id,
@@ -709,9 +910,46 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     .where(eq(bookings.id, seat.id));
   return {
     emptiedBookingId: seat.id,
+    emptiedTripId: seat.tripId,
     emptiedCheckoutId: checkoutId,
     parkedRefundId: parked.id,
   };
+}
+
+async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const { id: handedBackBookingId } = await unpaidSeat(db, a, picked);
+  const seat = { shopId: a.id, bookingId: handedBackBookingId, currency: "usd" as const };
+  const sessionId = "cs_swept_handed_back";
+  await setBookingPayment(db, {
+    ...seat,
+    status: "paid",
+    amountCents: FILLED_NUMBER,
+    provider: "stripe",
+    providerRef: sessionId,
+  });
+  await setSeatSource(db, {
+    ...seat,
+    status: "refunded",
+    source: { from: "decision" },
+  });
+  await db
+    .update(bookings)
+    .set({ rebookedAt: nowDate() })
+    .where(eq(bookings.id, handedBackBookingId));
+  const handedBackCheckoutId = await first(
+    db,
+    sql`select id::text as v from booking_checkouts where stripe_session_id = ${sessionId}`,
+  );
+  if (!handedBackCheckoutId) throw new Error("cross-shop fixture: no checkout handed back");
+  await db.insert(paymentOperationIntents).values({
+    shopId: a.id,
+    checkoutId: handedBackCheckoutId,
+    kind: "refund",
+    amountCents: FILLED_NUMBER,
+    errorMessage: REFUND_FAILURE_ATTRIBUTION,
+    stripeObjectId: "re_swept_came_back",
+  });
+  return { handedBackBookingId, handedBackCheckoutId };
 }
 
 async function crewCourseInstructorsOnFunDives(db: AppDb, a: Shop, assignerId: string) {
@@ -762,20 +1000,16 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
 
   const owned = ownershipPredicates(a.id, columns, foreignKeys);
   const markers = await writeMarkers(db, owned, columns);
-  const ids = await collectIds(db, owned, columns, primaryKeys);
-
   const query = fingerprintQuery(owned);
-  const read = async (executor: AppDb) =>
-    new Map(
-      (await executor.execute<{ t: string; h: string }>(query)).rows.map((row) => [row.t, row.h]),
-    );
-  const baseline = await read(db);
-
   const linkQuery = crossLinkQuery(
     owned,
     ownershipPredicates(b.id, columns, foreignKeys),
     foreignKeys,
   );
+  const read = async (executor: AppDb) =>
+    new Map(
+      (await executor.execute<{ t: string; h: string }>(query)).rows.map((row) => [row.t, row.h]),
+    );
   const readLinks = async (executor: AppDb) =>
     new Map(
       linkQuery
@@ -785,35 +1019,56 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
           ])
         : [],
     );
-  const linkBaseline = await readLinks(db);
-
   const targets = { ...picked, ...signedIn };
-  return {
-    a,
-    b,
-    fingerprint: { ids },
-    markers,
-    ownedTables: owned.size,
-    asB: { shop: b, values: { ...targets, ...(await callerIn(db, b)) } },
-    asA: { shop: a, values: { ...targets, ...(await callerIn(db, a)) } },
-    async writeCount(executor) {
-      const counted = (
-        await executor.execute<{ n: string | number }>(
-          sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
-        )
-      ).rows;
-      return Number(counted[0]?.n ?? 0);
-    },
-    async changedTables(executor) {
-      const now = await read(executor);
-      return [...baseline].filter(([table, hash]) => now.get(table) !== hash).map(([t]) => t);
-    },
-    async crossLinks(executor) {
-      const now = await readLinks(executor);
-      return [...now].filter(([link, n]) => n > (linkBaseline.get(link) ?? 0)).map(([l]) => l);
-    },
-    watchedLinks: linkBaseline.size,
+  const valuesB = { ...targets, ...(await callerIn(db, b)) };
+  const valuesA = { ...targets, ...(await callerIn(db, a)) };
+  const callerA = callerOf(a, valuesA);
+  const callerB = callerOf(b, valuesB);
+  const shopA = shopAFrom(callerA, targets);
+
+  const settledAt = async (settled: AppDb): Promise<TwoShops> => {
+    const ids = await collectIds(settled, owned, columns, primaryKeys);
+    const baseline = await read(settled);
+    const locks = rowLockQuery(
+      new Map([...owned].filter(([table]) => baseline.get(table) !== NO_ROWS)),
+    );
+    const linkBaseline = await readLinks(settled);
+    return {
+      a,
+      b,
+      callerA,
+      callerB,
+      shopA,
+      fingerprint: { ids },
+      markers,
+      ownedTables: owned.size,
+      asB: { shop: b, values: valuesB },
+      asA: { shop: a, values: valuesA },
+      async writeCount(executor) {
+        const counted = (
+          await executor.execute<{ n: string | number }>(
+            sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
+          )
+        ).rows;
+        return Number(counted[0]?.n ?? 0);
+      },
+      async changedTables(executor) {
+        const now = await read(executor);
+        return [...baseline].filter(([table, hash]) => now.get(table) !== hash).map(([t]) => t);
+      },
+      async crossLinks(executor) {
+        const now = await readLinks(executor);
+        return [...now].filter(([link, n]) => n > (linkBaseline.get(link) ?? 0)).map(([l]) => l);
+      },
+      watchedLinks: linkBaseline.size,
+      async locksHeld(executor) {
+        const [row] = (await executor.execute<{ rows: string; named: string | null }>(locks)).rows;
+        return { rows: row?.rows ?? "", named: row?.named ?? "" };
+      },
+      rebased: settledAt,
+    };
   };
+  return settledAt(db);
 }
 
 /** Every parameter name the sweep fills; the sweep test checks each has a value. */
@@ -883,6 +1138,8 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "title",
   "name",
   "fullName",
+  "namePattern",
+  "replacement",
   "label",
   "actor",
   "change",

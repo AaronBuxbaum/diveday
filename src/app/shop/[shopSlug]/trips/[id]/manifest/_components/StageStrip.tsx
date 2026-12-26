@@ -6,8 +6,10 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { TapButton } from "@/components/ui/TapButton";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isHomewardStage } from "@/lib/boarding/checkpoint-gaps";
-import type { TripStage } from "@/lib/trips/trip-stages";
+import { STAGE_WORD_KEYS, TRIP_STAGES, type TripStage } from "@/lib/trips/trip-stages";
 import type { TripStageResult } from "../actions";
 import { useCountedAction } from "./use-counted-action";
 
@@ -30,72 +32,60 @@ export type StageStripAction = (
   formData: FormData,
 ) => Promise<TripStageResult>;
 
-export type StageStripCopy = {
-  // copy-type-ok: there when the rule was set
-  legend: string;
-  // copy-type-ok: there when the rule was set
-  errorRefusal: string;
-  /** The five taps, in the order the crew works through them. */
-  // copy-type-ok: there when the rule was set
-  taps: { stage: TripStage; label: string; shortLabel: string }[];
-  /** "Keiko Tanaka · 7:04 AM", composed server-side, or undefined if nobody has said anything. */
-  // copy-type-ok: there when the rule was set
+/** What the strip says beside the five words: names, times and counts from the server's read. */
+export type StageStripFacts = {
+  /** "Keiko Tanaka · 7:04 AM", or undefined if nobody has said anything. */
   recordedLine?: string;
   /** A tap saved before the departure's day: said so, with the day it starts to show. */
-  // copy-type-ok: there when the rule was set
   earlyLine?: string;
   /**
    * The last after-dive roll call still has somebody unmarked (batch 6, item
    * 4; `homewardCheckpointGap`): the line and the one tap to it. Said only
    * once the boat's word is "Heading in" or "Home" — before that, the count
-   * is simply not due yet.
+   * is simply not due yet. Until then Home asks first, naming the count.
    *
-   * `plan`: the last dive has no result for anybody and the one before is
+   * `planHref`: the last dive has no result for anybody and the one before is
    * closed (`not_counted`), so the line asks whether the dive was called off
    * and this is the way to the dive count, beside the roll call.
    */
-  rollCallOpen?: {
-    // copy-type-ok: there when the rule was set
-    line: string;
-    // copy-type-ok: there when the rule was set
-    openLabel: string;
-    // copy-type-ok: there when the rule was set
-    href: string;
-    // copy-type-ok: there when the rule was set
-    plan?: { label: string; href: string };
-  };
-  /**
-   * The last after-dive count is still open (`homewardCheckpointGap`), so Home asks first and names
-   * the count.
-   */
-  // copy-type-ok: there when the rule was set
-  homeConfirm?: { question: string; confirmLabel: string; backLabel: string };
-  /** The shown Home was said with people not counted: "Home with 2 not counted". */
-  // copy-type-ok: there when the rule was set
-  homeNotCounted?: string;
+  rollCallOpen?: { line: string; href: string; planHref?: string };
+  /** How many people were not counted when the shown Home was said. */
+  homeNotCounted?: number;
 };
+
+/** The word each stage takes on a phone, where five full words do not fit one row (B06). */
+const STAGE_SHORT_WORD_KEYS = {
+  boarding: "manifest.stage.shortBoarding",
+  underway: "manifest.stage.shortUnderway",
+  surface: "manifest.stage.shortSurface",
+  heading_in: "manifest.stage.shortHeadingIn",
+  home: "manifest.stage.shortHome",
+} as const satisfies Record<TripStage, string>;
 
 export function StageStrip({
   action,
-  copy,
   current,
-}: {
+  recordedLine,
+  earlyLine,
+  rollCallOpen: openCount,
+  homeNotCounted,
+}: StageStripFacts & {
   action: StageStripAction;
-  copy: StageStripCopy;
   current: TripStage | null;
 }) {
+  const t = useStaffTranslations();
   const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const [confirmingHome, setConfirmingHome] = useState(false);
-  const homeConfirm = current === "home" ? undefined : copy.homeConfirm;
+  const homeAsksFirst = current !== "home" && openCount !== undefined;
   // The server reports it with the tap and the page says it from its own read;
   // either is enough, so the warning does not wait on the re-render.
   const homeward =
     (current !== null && isHomewardStage(current)) || (result?.ok && result.rollCallOpen);
-  const rollCallOpen = homeward ? copy.rollCallOpen : undefined;
+  const rollCallOpen = homeward ? openCount : undefined;
   return (
     // Paper says the stage in a word, on the Boat tab's sheet (`PrintedStage`).
-    <section aria-label={copy.legend} className="mt-4">
-      <h2 className={groupLabelClass()}>{copy.legend}</h2>
+    <section aria-label={t("manifest.stage.legend")} className="mt-4">
+      <h2 className={groupLabelClass()}>{t("manifest.stage.legend")}</h2>
       {/* **One row of five, the checkpoint switch's own control** (`boat-segments.ts`). The words used to wrap
           3 + 2 as outline buttons above a differently drawn Dock / Dive 1 /
           Dive 2 track: two selectors one above the other in two idioms. A
@@ -111,40 +101,40 @@ export function StageStrip({
           and under the pressed one's edge; a phone's five short words read
           left to right without them. */}
       <div className={`mt-2 sm:gap-4 ${BOAT_SEGMENT_TRACK_CLASS}`}>
-        {copy.taps.map((tap, index) => (
-          <form action={formAction} key={tap.stage} className="relative flex">
-            <input type="hidden" name="stage" value={tap.stage} />
-            <button
-              type={tap.stage === "home" && homeConfirm ? "button" : "submit"}
+        {TRIP_STAGES.map((stage, index) => (
+          <form action={formAction} key={stage} className="relative flex">
+            <input type="hidden" name="stage" value={stage} />
+            <TapButton
+              type={stage === "home" && homeAsksFirst ? "button" : "submit"}
               onClick={
-                tap.stage === "home" && homeConfirm ? () => setConfirmingHome(true) : undefined
+                stage === "home" && homeAsksFirst ? () => setConfirmingHome(true) : undefined
               }
               disabled={isPending}
               aria-busy={isPending}
-              aria-pressed={current === tap.stage}
-              aria-expanded={tap.stage === "home" && homeConfirm ? confirmingHome : undefined}
-              className={`w-full tracking-tight ${boatSegmentClass(current === tap.stage)}`}
+              aria-pressed={current === stage}
+              aria-expanded={stage === "home" && homeAsksFirst ? confirmingHome : undefined}
+              className={`w-full tracking-tight ${boatSegmentClass(current === stage)}`}
             >
               <span aria-hidden="true" className="sm:hidden">
-                {tap.shortLabel}
+                {t(STAGE_SHORT_WORD_KEYS[stage])}
               </span>
-              <span className="max-sm:sr-only">{tap.label}</span>
-            </button>
-            {index < copy.taps.length - 1 ? (
+              <span className="max-sm:sr-only">{t(STAGE_WORD_KEYS[stage])}</span>
+            </TapButton>
+            {index < TRIP_STAGES.length - 1 ? (
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 -end-4 w-4 -translate-y-1/2 text-center text-base font-bold text-muted max-sm:hidden"
               >
-                {tap.stage === "underway" ? "↔" : "→"}
+                {stage === "underway" ? "↔" : "→"}
               </span>
             ) : null}
           </form>
         ))}
       </div>
-      {homeConfirm && confirmingHome ? (
+      {homeAsksFirst && confirmingHome ? (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p role="alert" className="text-base font-bold text-danger">
-            {homeConfirm.question}
+            {`${openCount.line} ${t("manifest.stage.homeConfirmQuestion")}`}
           </p>
           <form action={formAction} onSubmit={() => setConfirmingHome(false)} className="flex">
             <input type="hidden" name="stage" value="home" />
@@ -153,27 +143,26 @@ export function StageStrip({
               disabled={isPending}
               className={buttonClass({ variant: "danger", size: "boat" })}
             >
-              {homeConfirm.confirmLabel}
+              {t("manifest.stage.homeConfirm")}
             </button>
           </form>
-          <button
-            type="button"
+          <TapButton
             onClick={() => setConfirmingHome(false)}
             className={buttonClass({ variant: "secondary", size: "boat" })}
           >
-            {homeConfirm.backLabel}
-          </button>
+            {t("manifest.stage.homeConfirmBack")}
+          </TapButton>
         </div>
       ) : null}
-      {copy.homeNotCounted && current === "home" ? (
-        <p className="mt-2 text-sm font-semibold text-danger">{copy.homeNotCounted}</p>
+      {homeNotCounted && current === "home" ? (
+        <p className="mt-2 text-sm font-semibold text-danger">
+          {t("manifest.stage.homeNotCounted", { count: homeNotCounted })}
+        </p>
       ) : null}
-      {copy.recordedLine ? (
-        <p className="mt-2 text-sm text-muted tabular-nums">{copy.recordedLine}</p>
-      ) : null}
-      {copy.earlyLine ? (
+      {recordedLine ? <p className="mt-2 text-sm text-muted tabular-nums">{recordedLine}</p> : null}
+      {earlyLine ? (
         <p role="status" className="mt-2 text-sm text-muted">
-          {copy.earlyLine}
+          {earlyLine}
         </p>
       ) : null}
       {rollCallOpen ? (
@@ -186,20 +175,25 @@ export function StageStrip({
             scroll={false}
             className={buttonClass({ variant: "primary", size: "boat" })}
           >
-            {rollCallOpen.openLabel}
+            {t("manifest.stage.openRollCall")}
           </Link>
-          {rollCallOpen.plan ? (
+          {rollCallOpen.planHref ? (
             <Link
-              href={rollCallOpen.plan.href}
+              href={rollCallOpen.planHref}
               className={buttonClass({ variant: "secondary", size: "boat" })}
             >
-              {rollCallOpen.plan.label}
+              {t("manifest.checkpointGap.setPlan")}
             </Link>
           ) : null}
         </div>
       ) : null}
       {result && !result.ok ? (
-        <ErrorToast key={attempts} message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} still />
+        <ErrorToast
+          key={attempts}
+          message={t("manifest.stage.errorRefusal")}
+          durationMs={SAFETY_TOAST_MS}
+          still
+        />
       ) : null}
     </section>
   );

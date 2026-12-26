@@ -22,6 +22,8 @@ import {
   FormStatus,
   StickyFormActions,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -271,7 +273,7 @@ function TankFillField({
       label={t("counterRentals.new.fillLabel")}
       error={error ? <span className="text-base">{error}</span> : undefined}
     >
-      <select
+      <Select
         name={`${FILL_FIELD_PREFIX}${unit.id}`}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
@@ -287,7 +289,7 @@ function TankFillField({
               {option.label}
             </option>
           ))}
-      </select>
+      </Select>
     </Field>
   );
   return (
@@ -422,8 +424,7 @@ function CounterRentalPickedItem({
             className={PRICE_BOX_CLASS}
           />
         )}
-        <button
-          type="button"
+        <TapButton
           aria-label={unit.removeAria}
           onClick={onRemove}
           className={buttonClass({ variant: "ghost", size: "icon" })}
@@ -439,7 +440,7 @@ function CounterRentalPickedItem({
           >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
-        </button>
+        </TapButton>
       </div>
       {unit.blocked ? (
         <FormStatus tone="danger">
@@ -546,9 +547,9 @@ function CartActions({
       </p>
       {notice}
       {needsReview ? (
-        <button type="button" disabled={blocked} className={buttonClass()} onClick={goToReview}>
+        <TapButton disabled={blocked} className={buttonClass()} onClick={goToReview}>
           {t("counterRentals.new.review")}
-        </button>
+        </TapButton>
       ) : (
         <SubmitButton
           pendingLabel={t("counterRentals.new.submitting")}

@@ -1,22 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails, openDeckPerson, openOnThisPhone } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, settleAddPanel, signedInAs, signedInAsOwner, test } from "./fixtures";
-import {
-  bookASeatAndOpenThread,
-  choosePartySize,
-  offlineCopySaved,
-  openDeckDetails,
-  openDeckPerson,
-  openOnThisPhone,
-  openThreadStep,
-  openTripTab,
-  threadStatus,
-  tripPathByTitle,
-} from "./helpers";
+import { bookASeatAndOpenThread, choosePartySize, openThreadStep, threadStatus } from "./helpers";
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
 import { seedFacts } from "./shop-facts";
+import { openTripTab, tripPathByTitle } from "./trip-page-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 
 const diver = diverTranslator("en-US");

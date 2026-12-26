@@ -15,7 +15,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { countRefundToSeat } from "@/db/money/checkout-shares";
 import { allOf, anyOf } from "@/db/platform/conditions";
 import { asInteger } from "@/db/platform/sql-values";
@@ -51,6 +51,15 @@ export function stopsHandMarks(): SQL {
       isNull(paymentOperationIntents.errorMessage),
       ne(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
     ),
+  );
+}
+
+export function cameBackToNoSeatYet(): SQL {
+  return allOf(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    eq(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
+    gt(paymentOperationIntents.amountCents, 0),
   );
 }
 
@@ -99,6 +108,43 @@ export async function hasUndrawnSettlementHold(
   return rows.length > 0;
 }
 
+async function heldForTheDesk(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+  still?: SQL,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        holdOnSource(source),
+        inArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+        still,
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function everWaitedForTheDesk(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+  source: HeldSource,
+): Promise<boolean> {
+  return heldForTheDesk(db, shopId, source, eq(paymentOperationIntents.bookingId, bookingId));
+}
+
+export async function waitsForTheDesk(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+): Promise<boolean> {
+  return heldForTheDesk(db, shopId, source, eq(paymentOperationIntents.status, "started"));
+}
+
 export async function markReconciliationHoldHandled(
   db: AppDb,
   input: { shopId: string; holdId: string; actorPersonId: string },
@@ -122,7 +168,7 @@ export async function markReconciliationHoldHandled(
       .returning({ bookingId: paymentOperationIntents.bookingId });
     if (!handled) return "not_found";
     if (handled.bookingId)
-      await recordShopActivityWithin(tx, {
+      await recordShopActivity(tx, {
         shopId: input.shopId,
         actorPersonId: input.actorPersonId,
         write: { code: "payment_hold_handled", bookingId: handled.bookingId },

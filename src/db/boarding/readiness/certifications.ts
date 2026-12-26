@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
 import { cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { firstRow } from "@/lib/platform/must-exist";
 import { CARD_RULES, type CardKind, type CardOfKind } from "./card-rules";
 
 /** What a card certifies: the column its kind carries, and no other (`cards_kind_shape`). */
@@ -67,31 +68,29 @@ export async function createCard<K extends CardKind>(
   input: NewCard & { kind: K },
 ): Promise<CardOfKind[K] | null> {
   const rule = CARD_RULES[input.kind];
-  const capture = async (executor: DbExecutor) => {
-    const person = executor
-      .select({ id: peopleWithRemoved.id })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-      )
-      .limit(1);
-    const [found] = await (rule.createLocksPerson ? person.for("no key update") : person); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
-    if (!found) return null;
-    const [row] = await executor
-      .insert(cards)
-      .values({
-        ...subjectColumns(input),
-        shopId: input.shopId,
-        personId: input.personId,
-        agency: input.agency,
-        identifier: input.identifier.trim(),
-        selfDeclaredAt: input.selfDeclaredAt,
-      })
-      .returning();
-    return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
-  };
   try {
-    return await (rule.createLocksPerson ? db.transaction(capture) : capture(db)); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
+    return await db.transaction(async (tx) => {
+      const [person] = await tx
+        .select({ id: peopleWithRemoved.id })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+        )
+        .for("no key update");
+      if (!person) return null;
+      const inserted = await tx
+        .insert(cards)
+        .values({
+          ...subjectColumns(input),
+          shopId: input.shopId,
+          personId: input.personId,
+          agency: input.agency,
+          identifier: input.identifier.trim(),
+          selfDeclaredAt: input.selfDeclaredAt,
+        })
+        .returning();
+      return rule.asCard(firstRow(inserted, "the card just captured"));
+    });
   } catch (error) {
     if (violatesUniqueIndex(error, rule.liveNumberIndex)) return null;
     throw error;

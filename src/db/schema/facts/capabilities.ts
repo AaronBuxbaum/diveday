@@ -5,6 +5,7 @@ export const capabilitiesFacts = {
   capabilities: {
     retention: "window",
     export: { excluded: "a bearer credential, never exported" },
+    erasure: "swept",
     // Merge follows `CAPABILITY_POLICY`; diver sign-in links and sessions stay behind and are erased (ADR 20261125-diver-sign-in).
     people: {
       personId: {

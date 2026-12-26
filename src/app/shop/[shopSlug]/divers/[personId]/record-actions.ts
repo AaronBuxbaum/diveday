@@ -1,11 +1,7 @@
 "use server";
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
-import {
-  DIVER_MERGE_FIELDS,
-  type DiverMergeChoices,
-  mergeDiverRecords,
-} from "@/db/people/diver-merge";
+import { type DiverMergeChoices, mergeDiverRecords } from "@/db/people/diver-merge";
+import { DIVER_MERGE_FIELDS } from "@/db/people/diver-merge-preview";
 import { getMergedIntoPersonId } from "@/db/people/people";
 import { countCrewDeparturesNotHome } from "@/db/trips/trips";
 import { deleteDiver, getDiverProfile } from "@/features/people/divers";
@@ -17,7 +13,13 @@ import { eraseGuardianEmail } from "@/features/records/guardian-erasure";
 import { toEmail } from "@/lib/people/email";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
-import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
+import {
+  deleteDiverGate,
+  eraseDiverGate,
+  eraseGuardianEmailGate,
+  mergeDiverGate,
+} from "../diver-gates";
+import { backTo, diverBound, refuseAt, requireDiverActionContext } from "./action-helpers";
 
 /**
  * Merge the route's diver into the record posted as `survivorId`, from the side-by-side preview
@@ -30,6 +32,7 @@ const guardianEmailForm = z.object({ email: trimmedText(), confirmEmail: trimmed
 
 export const mergeDiverAction = defineAction({
   gate: "staff",
+  asks: mergeDiverGate,
   bound: diverBound,
   input: mergeForm,
   run: async (ctx, form, rawPersonId) => {
@@ -40,9 +43,7 @@ export const mergeDiverAction = defineAction({
       "merge",
     );
     const { base, db, staff, personId } = context;
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "mergeDiver"))) {
-      return land(backTo(base, "not-authorized-merge"));
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(base);
     const survivorId = uuidParam(form.survivorId);
     if (!survivorId || survivorId === personId) {
       return land(backTo(base, "merge-invalid", "merge"));
@@ -88,6 +89,7 @@ export const mergeDiverAction = defineAction({
 
 export const deletePersonAction = defineAction({
   gate: "staff",
+  asks: deleteDiverGate,
   bound: diverBound,
   run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(
@@ -99,9 +101,7 @@ export const deletePersonAction = defineAction({
     const { base, db, staff, personId } = context;
     // Soft-deleting a person frees their email and pulls them from shop work —
     // owner/manager only (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "deleteDiver"))) {
-      return land(backTo(base, "not-authorized-delete", "remove"));
-    }
+    if (!(await ctx.allowed())) return refuseAt(ctx, base, "remove");
     // Someone who also works here and is crew on a boat ahead or still out would stay on that
     // manifest, and in its crew ratio, after leaving every picker and sign-in, and could no longer
     // be counted back in at roll call.
@@ -126,6 +126,7 @@ export const deletePersonAction = defineAction({
 /** Erase a diver's personal and medical data (ADR 20260802-diver-data-erasure). */
 export const erasePersonAction = defineAction({
   gate: "staff",
+  asks: eraseDiverGate,
   bound: diverBound,
   run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(
@@ -135,9 +136,7 @@ export const erasePersonAction = defineAction({
       "erase",
     );
     const { base, db, staff, personId } = context;
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
-      return land(backTo(base, "not-authorized-erase", "erase"));
-    }
+    if (!(await ctx.allowed())) return refuseAt(ctx, base, "erase");
     // `includeRemoved`: a diver already off the active roster is exactly who an
     // erasure request tends to name, and without this the name check reads null
     // and reports a mismatch against a record that is right there on screen.
@@ -194,6 +193,7 @@ export const erasePersonAction = defineAction({
  */
 export const eraseGuardianEmailAction = defineAction({
   gate: "staff",
+  asks: eraseGuardianEmailGate,
   bound: diverBound,
   input: guardianEmailForm,
   run: async (ctx, { email, confirmEmail: typed }, rawPersonId) => {
@@ -204,9 +204,7 @@ export const eraseGuardianEmailAction = defineAction({
       "guardian-email",
     );
     const { base, db, staff, personId } = context;
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
-      return land(backTo(base, "not-authorized-guardian-email", "guardian-email"));
-    }
+    if (!(await ctx.allowed())) return refuseAt(ctx, base, "guardian-email");
     if (!email || toEmail(typed) !== toEmail(email)) {
       return land(backTo(base, "guardian-email-mismatch", "guardian-email"));
     }

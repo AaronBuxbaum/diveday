@@ -8,8 +8,6 @@ import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   bookings,
-  buddyTeamEvents,
-  buddyTeamMembers,
   cards,
   crewMarks,
   diveSites,
@@ -19,8 +17,6 @@ import {
   people,
   peopleWithRemoved,
   personRoles,
-  preDepartureCheckEvents,
-  preDepartureChecklistItems,
   seatMarks,
   shops,
   type TripAssignmentRole,
@@ -32,19 +28,22 @@ import {
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
-import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import { readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
+import {
+  type AtSeaDiver,
+  LAST_PAIR_UP_AFTER_LAST_COUNT_MIN,
+  writeAtSeaRecord,
+} from "./boat-at-sea-record";
 import { LEAD_INSTRUCTOR_NAME, OWNER_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import {
   DEMO_SHOP_TIMEZONE,
   type DemoAtSeaDeparture,
-  type DemoFinishedDuskDeparture,
   demoAtSeaDeparture,
   demoFinishedDuskDeparture,
   withinDeskHours,
@@ -76,28 +75,6 @@ export const AT_SEA_STILL_DOWN = 2;
  * three weeks out, a couple the week before, the walk-ups the day before.
  */
 const BOOKED_DAYS_AHEAD = [21, 14, 14, 9, 7, 6, 4, 3, 2, 1, 1] as const;
-
-/**
- * The buddy teams the guides formed at the dock, by seat: four pairs and a
- * trio. The last pair is the one still down.
- */
-const TEAMS: readonly (readonly number[])[] = [
-  [0, 1],
-  [2, 3],
-  [4, 5],
-  [6, 7, 8],
-  [9, 10],
-];
-
-/** Minutes before `now` each team of dive 2 was counted back aboard; the last is still down. */
-const SURFACED_BEFORE_NOW_MIN = [12, 9, 6, 3] as const;
-
-/**
- * How many teams the first guide leads: the first three, six divers at the
- * shop's six to one. She surfaces with the third; the trio and the last pair
- * are the second guide's five, the trio sent up ahead of her.
- */
-const FIRST_GUIDE_TEAMS = 3;
 
 /**
  * **A boat at sea during booth hours, a finished dusk roll call after hours**
@@ -216,7 +193,8 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
   if (divers.length < AT_SEA_ABOARD) {
     throw new Error(`seed: only ${divers.length} divers are free and ready for the boat at sea`);
   }
-  await writeTheRecord(db, shopId, {
+  await writeAtSeaRecord(db, {
+    shopId,
     trip,
     plan,
     divers,
@@ -292,8 +270,6 @@ async function atSeaCrew(
   });
 }
 
-type Diver = { personId: string; fullName: string; bookingId: string };
-
 /**
  * Eleven regulars, booked ahead the way a reef boat sells, each with a paid
  * seat and a release signed at the desk; only those the boarding gate clears
@@ -305,7 +281,7 @@ async function seatTheDivers(
   trip: typeof tripsWithDeleted.$inferSelect,
   plan: DemoAtSeaDeparture,
   recorderId: string,
-): Promise<Diver[]> {
+): Promise<AtSeaDiver[]> {
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seed: waiver template missing before the boat at sea");
   const today = shopDayBounds(nowDate(), DEMO_SHOP_TIMEZONE);
@@ -375,7 +351,7 @@ async function writeSeats(
   recorderId: string,
   template: NonNullable<Awaited<ReturnType<typeof getCurrentWaiverTemplate>>>,
   divers: readonly { personId: string; fullName: string }[],
-): Promise<Diver[]> {
+): Promise<AtSeaDiver[]> {
   if (divers.length === 0) return [];
   const booked = divers.map((diver, seat) => ({
     ...diver,
@@ -448,207 +424,6 @@ async function writeSeats(
   return seated.map(({ personId, fullName, bookingId }) => ({ personId, fullName, bookingId }));
 }
 
-/**
- * What the crew has written by now: the dock check, the buddy teams, the
- * counts at the dock and after dive 1, dive 1's log, and dive 2's count as far
- * as it has got, the last pair still to surface.
- */
-// length-ok: over the limit when the rule was set
-async function writeTheRecord(
-  db: DbExecutor,
-  shopId: string,
-  ctx: {
-    trip: typeof tripsWithDeleted.$inferSelect;
-    plan: DemoAtSeaDeparture | DemoFinishedDuskDeparture;
-    divers: Diver[];
-    crew: { personId: string; tripRole: TripAssignmentRole }[];
-    captainId: string;
-    depthOf: (depth: { feet: number; meters: number }) => number;
-    dives: { site: string; maxDepth: { feet: number; meters: number } }[];
-    diveOneSiteId: string | null;
-  },
-): Promise<void> {
-  const { trip, plan, divers, crew, captainId } = ctx;
-  const minute = 60_000;
-  const now = nowDate();
-  const guideId = crew.find((member) => member.tripRole === "divemaster")?.personId ?? captainId;
-
-  // The skipper's safety check, a quarter of an hour before the lines came off.
-  const items = await db
-    .select({ id: preDepartureChecklistItems.id })
-    .from(preDepartureChecklistItems)
-    .where(
-      and(
-        eq(preDepartureChecklistItems.shopId, shopId),
-        isNull(preDepartureChecklistItems.deletedAt),
-      ),
-    )
-    .orderBy(preDepartureChecklistItems.sortOrder);
-  if (items.length > 0) {
-    await db.insert(preDepartureCheckEvents).values(
-      items.map((item, index) => ({
-        shopId,
-        tripId: trip.id,
-        checklistItemId: item.id,
-        recordedByPersonId: captainId,
-        status: "checked" as const,
-        occurredAt: new Date(plan.startsAt.getTime() - (15 - index) * minute),
-      })),
-    );
-  }
-
-  // The guides pair the boat at the dock, ten minutes before she sails.
-  const [guide] = await db
-    .select({ fullName: peopleWithRemoved.fullName })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, guideId));
-  for (const [index, seats] of TEAMS.entries()) {
-    const members = seats.flatMap((seat) => (divers[seat] ? [divers[seat]] : []));
-    if (members.length < 2) continue;
-    const formedAt = new Date(plan.startsAt.getTime() - (10 + TEAMS.length - index) * minute);
-    const pairId = crypto.randomUUID();
-    await db.insert(buddyTeamMembers).values(
-      members.map((member) => ({
-        shopId,
-        tripId: trip.id,
-        pairId,
-        bookingId: member.bookingId,
-        pairedByPersonId: guideId,
-        createdAt: formedAt,
-      })),
-    );
-    await db.insert(buddyTeamEvents).values({
-      shopId,
-      tripId: trip.id,
-      pairId,
-      action: "formed",
-      memberNames: members.map((member) => member.fullName).sort((a, b) => a.localeCompare(b)),
-      recordedByPersonId: guide ? guideId : captainId,
-      occurredAt: formedAt,
-    });
-  }
-
-  // The skipper counts every head as it comes up the ladder: everyone at the
-  // dock, everyone after dive 1, and dive 2's count as far as it has got.
-  const surfacedAt = new Map<number, Date>();
-  if ("finishedAt" in plan) {
-    TEAMS.forEach((seats, index) => {
-      const minutesBeforeClose = (TEAMS.length - 1 - index) * 5;
-      const teamCountAt = new Date(
-        plan.finishedAt.getTime() - minutesBeforeClose * minute - 10_000,
-      );
-      for (const seat of seats) surfacedAt.set(seat, teamCountAt);
-    });
-  } else {
-    TEAMS.forEach((seats, index) => {
-      const before = SURFACED_BEFORE_NOW_MIN[index];
-      if (before === undefined) return;
-      for (const seat of seats) surfacedAt.set(seat, new Date(now.getTime() - before * minute));
-    });
-  }
-  const diverRows = divers.flatMap((diver, seat) => {
-    const mark = (checkpoint: RollCallCheckpoint, occurredAt: Date) => ({
-      shopId,
-      tripId: trip.id,
-      bookingId: diver.bookingId,
-      recordedByPersonId: captainId,
-      status: "boarded" as const,
-      checkpoint,
-      source: "live" as const,
-      occurredAt: new Date(occurredAt.getTime() + seat * 1_000),
-    });
-    const back = surfacedAt.get(seat);
-    return [
-      mark("departure", plan.startsAt),
-      mark("after_dive_1", plan.diveOne.countedAt),
-      ...(back ? [mark("after_dive_2", back)] : []),
-    ];
-  });
-  await seedRollCallEvidence(db, diverRows, { observesPrevious: false });
-
-  // The crew counted at the same checkpoints. The skipper never left the
-  // boat and the first guide came up with the last of her six; the second
-  // guide is still down with the last pair, so a pair is never left in the
-  // water unguided, and her own count stays open beside theirs.
-  const firstGuideBack =
-    "finishedAt" in plan
-      ? new Date(plan.finishedAt.getTime() - 30_000)
-      : new Date(now.getTime() - (SURFACED_BEFORE_NOW_MIN[FIRST_GUIDE_TEAMS - 1] ?? 6) * minute);
-  const lastGuideId = crew.filter((member) => member.tripRole === "divemaster").at(-1)?.personId;
-  await seedRollCallEvidence(
-    db,
-    await withDemoCrewEvidence(
-      db,
-      shopId,
-      crew.flatMap((member, index) => {
-        const counts: { checkpoint: RollCallCheckpoint; occurredAt: Date }[] = [
-          { checkpoint: "departure", occurredAt: plan.startsAt },
-          { checkpoint: "after_dive_1", occurredAt: plan.diveOne.countedAt },
-          ...(member.personId === lastGuideId && !("finishedAt" in plan)
-            ? []
-            : [
-                {
-                  checkpoint: "after_dive_2" as const,
-                  occurredAt:
-                    "finishedAt" in plan && member.personId === lastGuideId
-                      ? new Date(plan.finishedAt.getTime() - 15_000)
-                      : firstGuideBack,
-                },
-              ]),
-        ];
-        return counts.map(({ checkpoint, occurredAt }) => ({
-          shopId,
-          tripId: trip.id,
-          subjectKind: "crew" as const,
-          crewPersonId: member.personId,
-          recordedByPersonId: captainId,
-          status: "boarded" as const,
-          checkpoint,
-          source: "live" as const,
-          occurredAt: new Date(occurredAt.getTime() + (divers.length + index) * 1_000),
-        }));
-      }),
-    ),
-    { observesPrevious: false },
-  );
-
-  // Dive 1 is logged in both versions. A finished dusk departure also has the
-  // second dive in its record; the active boat keeps it open until homecoming.
-  const firstDive = ctx.dives[0];
-  const executed = [
-    {
-      shopId,
-      tripId: trip.id,
-      diveNumber: 1,
-      actualSiteId: ctx.diveOneSiteId,
-      enteredAt: plan.diveOne.enteredAt,
-      exitedAt: plan.diveOne.exitedAt,
-      maxDepthMeters: firstDive ? ctx.depthOf(firstDive.maxDepth) : null,
-      recordedByPersonId: captainId,
-    },
-  ];
-  if ("finishedAt" in plan) {
-    const secondDive = ctx.dives[1];
-    const [plannedSecond] = await db
-      .select({ diveSiteId: tripDives.diveSiteId })
-      .from(tripDives)
-      .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)));
-    executed.push({
-      shopId,
-      tripId: trip.id,
-      diveNumber: 2,
-      actualSiteId: plannedSecond?.diveSiteId ?? null,
-      enteredAt: plan.diveTwoEnteredAt,
-      exitedAt: new Date(plan.finishedAt.getTime() - LAST_PAIR_UP_AFTER_LAST_COUNT_MIN * minute),
-      maxDepthMeters: secondDive ? ctx.depthOf(secondDive.maxDepth) : null,
-      recordedByPersonId: captainId,
-    });
-  }
-  await db.insert(executedDives).values(executed);
-}
-
-/** How long after the last count the last pair and their guide come up the ladder. */
-const LAST_PAIR_UP_AFTER_LAST_COUNT_MIN = 4;
 /** How long dive 2 ran, from going in to the last diver up. */
 const DIVE_TWO_RAN_MIN = 55;
 
@@ -791,9 +566,17 @@ async function bringBoatHome(
       !countedBack(crew.filter((row) => row.personId === personId)),
   );
   if (stillDown.length > 0) {
+    const readiness = new Map(
+      (await listTripReadiness(db, trip.shopId, trip.id)).map((seat) => [
+        seat.booking.id,
+        readinessSnapshotOf(seat.readiness),
+      ]),
+    );
     await seedRollCallEvidence(
       db,
       stillDown.map((bookingId, index) => ({
+        readinessStatus: readiness.get(bookingId)?.status,
+        readinessBlockers: readiness.get(bookingId)?.blockers,
         shopId: trip.shopId,
         tripId: trip.id,
         bookingId,

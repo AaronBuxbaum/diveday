@@ -12,10 +12,8 @@ import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
-import {
-  OFFLINE_MANIFEST_RECORD_VERSION,
-  serializeManifests,
-} from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import { OFFLINE_MANIFEST_RECORD_VERSION } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";

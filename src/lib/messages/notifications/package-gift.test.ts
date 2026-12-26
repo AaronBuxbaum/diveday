@@ -20,9 +20,8 @@ describe("packageGiftEmail (#4629)", () => {
     expect(email.html).toContain('href="https://dive.day/s/blue-mantis"');
   });
 
-  it("speaks Spanish, and leaves the link out when there is no public origin", () => {
-    const email = packageGiftEmail({ ...input, locale: "es-ES", bookUrl: undefined });
+  it("speaks Spanish", () => {
+    const email = packageGiftEmail({ ...input, locale: "es-ES" });
     expect(email.subject).toBe("Gil te regaló 10 inmersiones en Blue Mantis");
-    expect(email.html).not.toContain("<a ");
   });
 });

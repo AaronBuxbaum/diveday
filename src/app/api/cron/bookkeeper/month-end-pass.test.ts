@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { capabilities, personRoles, shops } from "@/db/schema";
 import {
@@ -13,7 +13,7 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import { messageFor } from "@/lib/messages/notifications/render";
 import { toEmail } from "@/lib/people/email";
 import { mustExist } from "@/lib/platform/must-exist";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
@@ -51,8 +51,8 @@ const SECOND = new Date("2026-11-02T15:00:00Z");
 const BOOKS = "books@example.com";
 const ORIGIN = "https://diveday.example";
 
-async function shopWithBookkeeper({ confirm = true } = {}) {
-  const { db, shop } = ctx;
+async function shopWithBookkeeper({ confirm = true, own = ctx } = {}) {
+  const { db, shop } = own;
   await db
     .update(shops)
     .set({ isDemo: false, name: "Blue Mantis Divers", timezone: "America/New_York" })
@@ -72,7 +72,7 @@ async function shopWithBookkeeper({ confirm = true } = {}) {
       email: BOOKS,
       now: at,
     });
-    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at, origin: null });
+    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at });
   }
   return { db, shopId: shop.id, owner };
 }
@@ -175,6 +175,36 @@ describe("sendDueMonthEndEmails", () => {
       setterLapsed: 1,
     });
     expect(sent).toEqual([]);
+  });
+
+  it("keeps the month once its files have gone, even when a later step fails", async () => {
+    const own = await seededShopContext();
+    const { db, shopId } = await shopWithBookkeeper({ own });
+    const { sent, provider } = capturing();
+    const breaking: NotificationProvider = {
+      async send(notification) {
+        const delivery = await provider.send(notification);
+        await db.execute(
+          sql`create function refuse_links() returns trigger language plpgsql as $$ begin raise exception 'lost the database'; end $$`,
+        );
+        await db.execute(
+          sql`create trigger refuse_links before update or delete on capabilities for each statement execute function refuse_links()`,
+        );
+        return delivery;
+      },
+    };
+    expect(
+      await sendDueMonthEndEmails(db, { now: SECOND, provider: breaking, origin: ORIGIN }),
+    ).toMatchObject({ sent: 1, failed: 1 });
+    await db.execute(sql`drop function refuse_links() cascade`);
+    const [row] = await db.select().from(shops).where(eq(shops.id, shopId));
+    expect(row?.bookkeeperSentMonth).toBe("2026-10");
+    await sendDueMonthEndEmails(db, {
+      now: new Date("2026-11-03T15:00:00Z"),
+      provider,
+      origin: ORIGIN,
+    });
+    expect(ofKind(sent, "bookkeeper_month_end")).toHaveLength(1);
   });
 
   it("gives the month back when the send fails, so the next pass tries again", async () => {
@@ -320,19 +350,6 @@ describe("sendDueMonthEndEmails", () => {
     const [row] = await db.select().from(shops).where(eq(shops.id, shopId));
     expect(row?.bookkeeperEmail).toBe("new@example.com");
   });
-
-  it("sends nothing, and claims nothing, without an origin to build the stop link from", async () => {
-    const { db, shopId } = await shopWithBookkeeper();
-    const { sent, provider } = capturing();
-    expect(await sendDueMonthEndEmails(db, { now: SECOND, provider, origin: null })).toMatchObject({
-      due: 1,
-      sent: 0,
-      failed: 1,
-    });
-    expect(sent).toEqual([]);
-    const [row] = await db.select().from(shops).where(eq(shops.id, shopId));
-    expect(row?.bookkeeperSentMonth).toBe("2026-09");
-  });
 });
 
 describe("a month-end send that bounced (issue #2798)", () => {
@@ -470,7 +487,6 @@ describe("a month-end send that bounced (issue #2798)", () => {
     await consumeBookkeeperConfirmation(db, {
       token: issued?.token ?? "",
       now: setAt,
-      origin: null,
     });
 
     const { sent, provider } = capturing();

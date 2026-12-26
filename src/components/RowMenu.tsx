@@ -13,6 +13,8 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
+import { useHydrated } from "@/components/use-hydrated";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
 /**
@@ -80,6 +82,7 @@ export function RowMenu({
   }, [setOpen]);
   useMenuDismissal({ open, close, inside: [rootRef], returnFocus: triggerRef });
   const panelRef = useRef<HTMLDivElement>(null);
+  const placePanel = useRef(() => {});
   const [upward, setUpward] = useState(false);
   const openedUpward = useRef(false);
   const [inlineEnd, setInlineEnd] = useState(0);
@@ -88,7 +91,6 @@ export function RowMenu({
   // Measured before paint, so a list near the foot never flashes downward
   // first. The tab bar is fixed over the foot below `lg` (`--tabbar-h`), and a
   // list that opened under it would hide its last act — Delete, on the Inbox.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the panel's content can change its height
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) {
@@ -125,7 +127,7 @@ export function RowMenu({
       );
       setInlineEnd(rtl ? containedLeft - root.left : root.right - containedLeft - width);
     };
-    positionPanel();
+    placePanel.current = positionPanel;
     // A scroll moves the "⋯" against the fixed tab bar as surely as a resize
     // does: a list that opened downward mid-page slid under the bar as the
     // reader scrolled on, hiding every act but the last
@@ -141,19 +143,22 @@ export function RowMenu({
       window.removeEventListener("resize", positionPanel);
       window.removeEventListener("scroll", positionPanel, scrollOptions);
       observer?.disconnect();
+      placePanel.current = () => {};
     };
-  }, [open, children]);
+  }, [open]);
+  useLayoutEffect(() => placePanel.current());
 
   // The first act takes focus as the list opens, so a keyboard reader lands in
   // the list they opened, and Escape hands it back to the "⋯".
+  const live = useHydrated();
   useEffect(() => {
-    if (!open) return;
+    if (!open || !live) return;
     panelRef.current
       ?.querySelector<HTMLElement>(
         "button:not(:disabled), a[href], select:not(:disabled), input:not([type='hidden']):not(:disabled), textarea:not(:disabled)",
       )
       ?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, live]);
 
   return (
     // The trigger and the panel share one root, so a tap on the "⋯" counts as
@@ -165,9 +170,8 @@ export function RowMenu({
       data-row-menu-open={open ? "" : undefined}
       className={`relative ${open ? "z-20" : ""}`.trim()}
     >
-      <button
+      <TapButton
         ref={triggerRef}
-        type="button"
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -182,7 +186,7 @@ export function RowMenu({
         ) : (
           <DiveDayIcon name="more" className="size-4" />
         )}
-      </button>
+      </TapButton>
       {open ? (
         <div
           hidden={!open}

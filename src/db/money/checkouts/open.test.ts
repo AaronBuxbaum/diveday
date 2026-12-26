@@ -16,11 +16,11 @@ beforeEach(async () => {
 });
 
 const claim = () =>
-  claimCheckoutAttempt(ctx.db, {
-    shopId: ctx.shop.id,
-    tripId: ctx.reef.id,
-    bookingIds: ctx.bookingIds,
-  });
+  claimCheckoutAttempt(
+    ctx.db,
+    { shopId: ctx.shop.id, tripId: ctx.reef.id, bookingIds: ctx.bookingIds },
+    async () => true,
+  );
 
 async function claimed() {
   const attempt = await claim();
@@ -78,6 +78,17 @@ const operations = () =>
     .where(eq(paymentOperationIntents.tripId, ctx.reef.id));
 
 describe("a checkout attempt", () => {
+  it("opens nothing for seats paid while it was starting, and lets them go", async () => {
+    const attempt = await claimCheckoutAttempt(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.reef.id, bookingIds: ctx.bookingIds },
+      async () => false,
+    );
+    expect(attempt).toEqual({ ok: false, reason: "already_paid" });
+    expect(await claimsHeld()).toEqual(ctx.bookingIds.map(() => null));
+    expect((await operations()).map((operation) => operation.status)).toEqual(["failed"]);
+  });
+
   it("records the page, its seats and Stripe's session, then lets the seats go", async () => {
     const intentId = await claimed();
     const opened = await open(intentId, fakeCheckout());

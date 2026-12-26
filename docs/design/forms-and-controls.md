@@ -719,6 +719,13 @@ instead of centered in it — most visible on button-shaped `<Link>`s, which are
 `buttonClass()` is `inline-flex items-center justify-center` in every variant, so centering is
 structural rather than remembered.
 
+**A button whose tap is JavaScript is a `TapButton`** (`src/components/ui/TapButton.tsx`). The server
+draws it before its code arrives, and a tap then would be lost, so it is `disabled`, and dimmed, until
+the page is live. One mounted later is live from its first paint. It dims itself, so its class need
+not. A submit button in a form posts without the code and stays a plain button; one that changes
+between the two is a `TapButton`, held only while it is not a submit. Biome rule `rawTap` holds
+every component under `src`.
+
 ```tsx
 import { buttonClass } from "@/components/ui/button";
 

@@ -1,9 +1,11 @@
-import { RECAP_LINE_SYSTEM, recapLineFixture } from "@/features/after-the-dive/recap-line";
+import { RECAP_LINE_SYSTEM } from "@/features/after-the-dive/recap-line";
+import { recapLineFixture } from "@/features/after-the-dive/recap-line-fixtures";
 import { REVIEW_FLAGS_SYSTEM, reviewFlagsFixture } from "@/features/after-the-dive/review-flags";
 import { REVIEW_THEMES_SYSTEM, reviewThemesFixture } from "@/features/after-the-dive/review-themes";
 import { DESCRIPTION_DRAFT_SYSTEM, descriptionDraftFixture } from "@/features/ai/description-draft";
 import { CERT_SCAN_SYSTEM, certScanFixture } from "@/features/certifications/cert-scan";
-import { BENCH_NOTE_SYSTEM, benchNoteFixture } from "@/features/gear/bench-note";
+import { BENCH_NOTE_SYSTEM } from "@/features/gear/bench-note";
+import { benchNoteFixture } from "@/features/gear/bench-note-fixtures";
 import { RENTAL_NOTE_SYSTEM, rentalNoteFixture } from "@/features/gear/rental-note";
 import { SAME_PERSON_SYSTEM, samePersonFixture } from "@/features/people/same-person";
 import { MONDAY_READ_SYSTEM, mondayReadFixture } from "@/features/reports/monday-summary";

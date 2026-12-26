@@ -1,9 +1,7 @@
 import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import {
-  hasLiveDeliveredReadinessLink,
-  issueBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { hasLiveDeliveredReadinessLink } from "@/db/bookings/booking-capability-stale";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { recordTripActivity } from "@/db/platform/operations";
@@ -161,12 +159,16 @@ export async function sendFindMyBookingLinks(
       if (!result) continue;
       // Best-effort trail line, never why a sent link looks unsent.
       if (result?.status === "sent") {
-        await recordTripActivity(db, {
-          shopId: input.shopId,
-          tripId: row.tripId,
-          actorPersonId: row.personId,
-          entry: { code: "booking_link_requested" },
-        }).catch(() => null);
+        await db
+          .transaction((tx) =>
+            recordTripActivity(tx, {
+              shopId: input.shopId,
+              tripId: row.tripId,
+              actorPersonId: row.personId,
+              entry: { code: "booking_link_requested" },
+            }),
+          )
+          .catch(() => null);
       }
     } catch (error) {
       log("find_my_booking.resend_failed", "error", {

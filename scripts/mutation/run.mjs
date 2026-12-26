@@ -148,7 +148,9 @@ export function planTargets(root, { mode, base, files }) {
   // in scope (a split's old file) still excuses its copy. A renamed file brings its old path from
   // wherever it was, so git diffs it against that path and a move breaks only its edited lines.
   const sources = gitChangedFiles(root, base)
-    .filter(({ path: file }) => /^src\/(?:lib|db|features)\//.test(file))
+    .filter(
+      ({ path: file }) => /^src\/(?:lib|db|features)\//.test(file) || classifyScope(file) !== null,
+    )
     .flatMap(({ path: file, from }) => (from ? [from, file] : [file]));
   const changed = changedLines(gitDiff(root, base, sources));
   return [...changed.entries()]
@@ -178,7 +180,6 @@ function emptyReport({ mode, base, head, policy }) {
       killed: 0,
       survived: 0,
       uncompilable: 0,
-      accepted: 0,
       notTried: 0,
     },
     files: [],
@@ -224,11 +225,6 @@ export async function runDrills({
     const found = mutantsFor(target.file, source, {
       lines: target.lines ?? undefined,
     });
-    if (found.refused.length > 0) {
-      const at = found.refused.map((entry) => `${target.file}:${entry.line}`).join(", ");
-      report.notRun = `A bare \`// mutation-ok\` at ${at}: give the reason, at least 8 characters, after a colon.`;
-      return { report, outcomes: [] };
-    }
     const selected = select(target.file);
     const entry = {
       path: target.file,
@@ -237,13 +233,11 @@ export async function runDrills({
       testFiles: selected.files,
       killed: 0,
       survivors: [],
-      accepted: found.accepted,
       uncompilable: found.unparsable,
     };
     entries.set(target.file, { entry, selected });
     byFile.set(target.file, found.mutants);
     report.totals.uncompilable += found.unparsable;
-    report.totals.accepted += found.accepted.length;
   }
 
   const all = [...byFile.values()].flat();
@@ -251,7 +245,7 @@ export async function runDrills({
   const chosen = chooseMutants(byFile, maxMutants, head);
   report.capped = chosen.length < all.length;
   report.files = [...entries.values()].map(({ entry }) => entry);
-  if (all.length === 0 && report.totals.accepted === 0) {
+  if (all.length === 0) {
     report.notRun = NOTHING_CHANGED;
     return { report, outcomes: [] };
   }
@@ -262,38 +256,52 @@ export async function runDrills({
   const outcomes = [];
   try {
     // Every baseline before any mutant: a red baseline claims no result at all.
-    for (const { entry, selected } of entries.values()) {
-      if (selected.files.length === 0 || !byFile.get(entry.path).some((m) => chosen.includes(m)))
-        continue;
-      log(
-        `baseline: ${entry.path} (${selected.files.length} test files` +
-          (selected.narrowedFrom
-            ? `, the ones named after it; ${selected.narrowedFrom} import it, too many to run per break)`
-            : ")"),
-      );
-      const run = await vitest(root, workDir, "baseline", selected.files, {
-        timeoutMs: SUBPROCESS_TIMEOUTS.mutationBaseline,
-        workers: availableParallelism(),
-      });
-      if (run.status !== 0) {
-        report.notRun = `baseline red: ${firstFailingFile(run.log) ?? entry.path}`;
-        report.files = [];
-        report.eligible = 0;
-        report.capped = false;
-        report.totals = {
-          killed: 0,
-          survived: 0,
-          uncompilable: 0,
-          accepted: 0,
-          notTried: 0,
-        };
-        log(run.log.split("\n").slice(-30).join("\n"));
-        return { report, outcomes: [] };
-      }
+    const baselineDeadline = started + budgetMs / 2;
+    const baselines = [...entries.values()]
+      .filter(
+        ({ entry, selected }) =>
+          selected.files.length > 0 && byFile.get(entry.path).some((m) => chosen.includes(m)),
+      )
+      .toSorted((a, b) => a.selected.files.length - b.selected.files.length);
+    const unproved = new Set(baselines.map(({ entry }) => entry.path));
+    let red = null;
+    const baselined = await pool(
+      baselines,
+      parallel,
+      async ({ entry, selected }, index) => {
+        if (red) return;
+        log(
+          `baseline: ${entry.path} (${selected.files.length} test files` +
+            (selected.narrowedFrom
+              ? `, the ones named after it; ${selected.narrowedFrom} import it, too many to run per break)`
+              : ")"),
+        );
+        const run = await vitest(root, workDir, `baseline-${index}`, selected.files, {
+          timeoutMs: SUBPROCESS_TIMEOUTS.mutationBaseline,
+          workers,
+        });
+        if (run.status === 0) unproved.delete(entry.path);
+        else red ??= { log: run.log, file: firstFailingFile(run.log) ?? entry.path };
+      },
+      { deadline: baselineDeadline },
+    );
+    if (red) {
+      report.notRun = `baseline red: ${red.file}`;
+      report.files = [];
+      report.eligible = 0;
+      report.capped = false;
+      report.totals = {
+        killed: 0,
+        survived: 0,
+        uncompilable: 0,
+        notTried: 0,
+      };
+      log(red.log.split("\n").slice(-30).join("\n"));
+      return { report, outcomes: [] };
     }
 
     const { stopped } = await pool(
-      chosen,
+      chosen.filter((mutant) => !unproved.has(mutant.file)),
       parallel,
       async (mutant, index) => {
         const { entry, selected } = entries.get(mutant.file);
@@ -356,7 +364,7 @@ export async function runDrills({
       },
       { deadline },
     );
-    report.timeBoxed = stopped;
+    report.timeBoxed = stopped || baselined.stopped;
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
@@ -374,14 +382,12 @@ export function describe(report) {
     lines.push(`Breakage drills: ${report.notRun}`);
     return {
       lines,
-      blocking:
-        report.mode === "file" || /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun),
+      blocking: report.mode === "file" || /^baseline red/.test(report.notRun),
     };
   }
   const t = report.totals;
   lines.push(
     `Breakage drills: tried ${report.tried} of ${report.eligible} breaks; tests caught ${t.killed}, missed ${t.survived}.` +
-      (t.accepted ? ` ${t.accepted} line(s) marked mutation-ok.` : "") +
       (report.capped ? " Capped: the rest were not tried." : "") +
       (report.timeBoxed ? " Out of time: the rest were not tried." : ""),
   );
@@ -389,7 +395,9 @@ export function describe(report) {
   for (const file of report.files) {
     const protectedNote =
       file.survivors.length === 0
-        ? "every drilled line is protected"
+        ? file.killed === 0
+          ? "no break tried"
+          : "every drilled line is protected"
         : `${file.survivors.length} break(s) no test noticed`;
     lines.push(
       `${file.path} (${file.class ?? "unclassified"}): ${file.killed} caught, ${protectedNote}`,
@@ -398,7 +406,6 @@ export function describe(report) {
       lines.push(`${file.path}:${s.line}  ${s.operator}: ${s.was} -> ${s.became}  | ${s.snippet}`);
       lines.push(`  ${s.reason ? `${s.reason}. ` : ""}${INSTRUCTION}`);
     }
-    for (const a of file.accepted) lines.push(`${file.path}:${a.line}  accepted: ${a.reason}`);
     if (
       file.survivors.length > 0 &&
       (report.mode === "file" || report.policy[file.class] === "block")

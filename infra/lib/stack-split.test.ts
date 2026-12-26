@@ -96,14 +96,16 @@ describe("the stack split", () => {
 
   it("receives divers' replies beside the identity that makes receiving legal", () => {
     const { email } = stacks();
-    // SES receives only for a domain verified in the *receiving* region. The
-    // rule set was in the main stack until the estate moved, which was correct
-    // only while the two regions were the same one; left there it would deploy
-    // cleanly and receive nothing, with no error anywhere -- every diver's
-    // reply bouncing at their own mail server.
-    email.resourceCountIs("AWS::SES::ReceiptRuleSet", 1);
-    email.hasResourceProperties("AWS::SNS::Topic", { TopicName: SES_INBOUND_TOPIC_NAME });
-    email.resourceCountIs("AWS::S3::Bucket", 1);
+    expect(() => {
+      // SES receives only for a domain verified in the *receiving* region. The
+      // rule set was in the main stack until the estate moved, which was correct
+      // only while the two regions were the same one; left there it would deploy
+      // cleanly and receive nothing, with no error anywhere -- every diver's
+      // reply bouncing at their own mail server.
+      email.resourceCountIs("AWS::SES::ReceiptRuleSet", 1);
+      email.hasResourceProperties("AWS::SNS::Topic", { TopicName: SES_INBOUND_TOPIC_NAME });
+      email.resourceCountIs("AWS::S3::Bucket", 1);
+    }).not.toThrow();
   });
 
   it("keeps the health-check alarms in the region that publishes their metric", () => {
@@ -123,11 +125,13 @@ describe("the stack split", () => {
 
   it("creates them in the SES region instead", () => {
     const { email } = stacks();
-    email.resourceCountIs("AWS::SES::EmailIdentity", 1);
-    email.hasResourceProperties("AWS::SES::ConfigurationSet", {
-      Name: SES_CONFIGURATION_SET_NAME,
-    });
-    email.hasResourceProperties("AWS::SNS::Topic", { TopicName: SES_EVENT_TOPIC_NAME });
+    expect(() => {
+      email.resourceCountIs("AWS::SES::EmailIdentity", 1);
+      email.hasResourceProperties("AWS::SES::ConfigurationSet", {
+        Name: SES_CONFIGURATION_SET_NAME,
+      });
+      email.hasResourceProperties("AWS::SNS::Topic", { TopicName: SES_EVENT_TOPIC_NAME });
+    }).not.toThrow();
   });
 
   it("authorizes the sender against both SES ARNs, in the region the identity is in", () => {

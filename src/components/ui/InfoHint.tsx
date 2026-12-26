@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** Gap to the trigger, and margin to the viewport edge. */
 const PANEL_GAP = 8;
@@ -77,9 +78,8 @@ export function InfoHint({ label, detail }: { label: string; detail: string }) {
 
   return (
     <span className="inline-flex align-middle">
-      <button
+      <TapButton
         ref={triggerRef}
-        type="button"
         aria-label={label}
         aria-describedby={id}
         aria-controls={id}
@@ -93,7 +93,7 @@ export function InfoHint({ label, detail }: { label: string; detail: string }) {
       >
         {/* An icon, not a "?": a text marker would be copy. */}
         <DiveDayIcon name="info" className="size-5 shrink-0" />
-      </button>
+      </TapButton>
       {portalled ? createPortal(panel, document.body) : panel}
     </span>
   );

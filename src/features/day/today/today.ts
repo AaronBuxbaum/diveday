@@ -1,3 +1,4 @@
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { type TodayUrgency, urgencyFor } from "@/features/day/today-urgency";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import {
@@ -17,7 +18,7 @@ import {
   owedRefundGroupDetailText,
   owedRefundGroupSubjectText,
 } from "@/i18n/today-office-labels";
-import type { Role } from "@/lib/accounts/authz";
+import { can, type Role } from "@/lib/accounts/authz";
 import { blockerDestination, isWaiverCode, primaryBlocker } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
@@ -43,7 +44,7 @@ export function filterActionsForRoles(
   actions: readonly TodayAction[],
   roles?: readonly Role[],
 ): TodayAction[] {
-  if (!roles || roles.length === 0 || roles.includes("owner") || roles.includes("manager")) {
+  if (!roles || roles.length === 0 || can(roles, "seeWholeToday")) {
     return [...actions];
   }
   const roleSet = new Set(roles);
@@ -373,7 +374,7 @@ export type EmailDeliveryIssueInput = {
   personId?: string;
   fullName: string;
   isWaiver: boolean;
-  status: "sent" | "failed" | "not_configured";
+  status: NotificationDeliveryStatus;
   trip: { id: string; startsAt: Date; label: string };
 };
 
@@ -518,16 +519,16 @@ export function collapseOwedRefunds(
 
 export type RoleLens = "boat" | "sessions" | null;
 
+const LENS_PRECEDENCE: readonly (readonly [Role, RoleLens])[] = [
+  ["owner", null],
+  ["manager", null],
+  ["instructor", "sessions"],
+  ["assistant_instructor", "boat"],
+  ["divemaster", "boat"],
+  ["captain", "boat"],
+];
+
 /** Lens per role (20260721-role-aware-landing): owners and managers none; instructors their sessions; assistant instructors, divemasters and captains their boat. Instructor wins when both. */
 export function roleLensFor(roles: readonly Role[]): RoleLens {
-  if (roles.includes("owner") || roles.includes("manager")) return null;
-  if (roles.includes("instructor")) return "sessions";
-  if (
-    roles.includes("assistant_instructor") ||
-    roles.includes("divemaster") ||
-    roles.includes("captain")
-  ) {
-    return "boat";
-  }
-  return null;
+  return LENS_PRECEDENCE.find(([held]) => roles.includes(held))?.[1] ?? null;
 }

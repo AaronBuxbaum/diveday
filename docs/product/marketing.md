@@ -12,7 +12,7 @@ procedure is the `marketing-page` skill.
 
 **These pages are product surface.** DiveDay is developed exclusively by AI sessions, so marketing
 has no separate team, tooling, or CMS: copy is code, reviewed like code, tested like code
-(`e2e/marketing.spec.ts`, and the marketing captures in `e2e/visual-front-door.spec.ts`), and governed by this doc the same way
+(`e2e/marketing*.spec.ts`, and the captures in `e2e/visual-marketing.spec.ts`), and governed by this doc the same way
 `schema.ts` is governed by the schema-change skill. A session editing these pages carries both
 jobs — marketer and maintainer — and must leave both the pages and this rulebook consistent.
 
@@ -548,7 +548,7 @@ a lawyer or a mascot) applies, plus marketing-specific rules:
   reading as insistence. It sits with the *first* demo button a reader meets — the homepage hero,
   not the homepage close — because that is where the decision is made; a reader who scrolls past it
   has already read it. Deleting it from a page entirely is a different change and not an allowed
-  one: `e2e/marketing.spec.ts` asserts it on `/`.
+  one: `e2e/marketing-home.spec.ts` asserts it on `/`.
   On `/about`, the demo note stands under the first pair in the operational standards band,
   exactly once in `<main>`, without a price footnote. The closing band repeats the doors, not the
   note. The feature-page note also names the screen and role the demo opens.
@@ -580,14 +580,14 @@ a lawyer or a mascot) applies, plus marketing-specific rules:
   link-weight submit and spends none of the screen's budget; the spec asserts it carries no primary
   fill, the way it asserts `/about`'s support door does not.
   The Product hub and About each keep two demo positions, hero or standards and close.
-  `e2e/marketing.spec.ts` counts primary actions in each band so an additional section cannot
+  `e2e/marketing-product.spec.ts` counts primary actions in each band so an additional section cannot
   quietly add another competing door.
   **The homepage hero is the scarcest screen on the site and is capped at one primary plus one
   secondary** — it once offered around nine choices (a five-chip role picker, a diver-preview link,
   demo, trial), which is a menu, not an ask. Cutting a hero control never means deleting the
   destination: the roles moved into the in-demo switcher, the diver preview into the band of
   annotated screens it illustrates (since 2026-09-24 each screen there has its own role door), and
-  both are still reachable and still tagged. `e2e/marketing.spec.ts` counts
+  both are still reachable and still tagged. `e2e/marketing-home.spec.ts` counts
   the hero’s doors separately from the two controls inside the sample group chat.
   **One line under the doors is a diver's, and sits outside the budget** (fourth review, item 50):
   "Booked a dive? Find your booking", a sentence for the diver who followed a shop footer here, not a
@@ -821,7 +821,7 @@ The nine feature-page screens live in `src/components/MarketingFeatureScreens.ts
 (`src/lib/public-site/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
 
 **A mockup is a claim, so it mirrors a real screen element for element.**
-A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:repo mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
+A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:repo mockup-mirrors` fails when one of them no longer exists. When one of them changes how it looks, compare the drawing with it in both locales ([mockup-mirrors](../agents/repo-checks/mockup-mirrors.md)).
 `ImportPreviewFallback` exists because "we show you exactly what comes across" was the switching
 surface's whole promise and was being made only in prose; it reproduces the wizard's mapped-column
 chips, its "Not recognized, so ignored" line, three of its eight stat tiles, and its row table with
@@ -962,7 +962,7 @@ at the dock, the blocker queue, the no-login diver arc.
 - **A claim is invalidated** (feature removed, behavior changed) → fix the page in the same PR
   that invalidates it. If code and copy disagree, one of them is the bug.
 - **Verification is the product bar**: the local gate green (`pnpm check:repo`, `pnpm lint`,
-  `pnpm typecheck`) and CI's `pnpm check`; `pnpm e2e marketing.spec.ts`;
+  `pnpm typecheck`) and CI's `pnpm check`; `pnpm e2e marketing`;
   screenshots of every touched page in light, desktop + phone, actually looked at (dark also
   for color work), following the design-review skill; visual triage after push (visual-triage skill).
 - Copy changes update the e2e assertions that pin headlines/price visibility — deliberately: a

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * **Ask, then read** (the `dupes` assist): a quiet button whose answer is a
@@ -34,15 +35,14 @@ export function AssistReadButton({
   return (
     <div>
       {answer ? null : (
-        <button
-          type="button"
+        <TapButton
           onClick={run}
           disabled={pending}
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
           {pending ? pendingLabel : label}
-        </button>
+        </TapButton>
       )}
       <div aria-live="polite">
         {answer ? (

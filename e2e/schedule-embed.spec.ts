@@ -1,7 +1,8 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { acceptAgeAttestation, e2eNow, openTripInEmbed, threadStatus } from "./helpers";
+import { acceptAgeAttestation, e2eNow, threadStatus } from "./helpers";
+import { openTripInEmbed } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

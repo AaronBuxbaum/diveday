@@ -10,6 +10,12 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import {
+  type BusyRow,
+  type DeviceWriteEvent,
+  deviceWritesReducer,
+  NO_DEVICE_WRITES,
+} from "./device-writes";
 import { offlineRecorders } from "./recorders";
 import { savedCopy } from "./section-fixtures.test-support";
 
@@ -38,10 +44,7 @@ function recorders({
 } = {}) {
   const spies = {
     setNoteDrafts: vi.fn(),
-    setBusyBooking: vi.fn(),
-    setBusyChecklistItem: vi.fn(),
-    setBusyArrival: vi.fn(),
-    setActiveWrites: vi.fn(),
+    dispatchWrites: vi.fn<(event: DeviceWriteEvent) => void>(),
     dispatchSaved: vi.fn(),
     setMessage: vi.fn(),
     reconcile: vi.fn(async () => {}),
@@ -58,16 +61,18 @@ function recorders({
   return { taps, spies };
 }
 
-/** Every value a setter held, starting from `initial`, as React would apply its updates. */
-function history<T>(setter: ReturnType<typeof vi.fn>, initial: T): T[] {
-  const values: T[] = [];
-  let current = initial;
-  for (const [update] of setter.mock.calls) {
-    current = typeof update === "function" ? update(current) : update;
-    values.push(current);
-  }
-  return values;
+/** What this phone was writing after each of the tap's events, as the page's reducer applies them. */
+function writesDuring(dispatch: { mock: { calls: [DeviceWriteEvent][] } }) {
+  let writes = NO_DEVICE_WRITES;
+  return dispatch.mock.calls.map(([event]) => {
+    writes = deviceWritesReducer(writes, event);
+    return writes;
+  });
 }
+const heldThenFreed = (row: BusyRow, id: string) => [
+  { busy: { ...NO_DEVICE_WRITES.busy, [row]: id }, active: 1 },
+  NO_DEVICE_WRITES,
+];
 
 function rollCallEvent(clientEventId: string, syncStatus: OfflineRollCallEvent["syncStatus"]) {
   return {
@@ -102,8 +107,7 @@ describe("a roll-call tap", () => {
     const { taps, spies } = recorders({ expired: true });
     expect(await taps.record({ bookingId: "b-priya" }, { status: "boarded" })).toBe(false);
     expect(spies.setMessage).toHaveBeenCalledWith(EXPIRED);
-    expect(spies.setBusyBooking).not.toHaveBeenCalled();
-    expect(spies.setActiveWrites).not.toHaveBeenCalled();
+    expect(spies.dispatchWrites).not.toHaveBeenCalled();
   });
 
   it("hands back the receipt of the tap it just queued, the newest event", async () => {
@@ -133,8 +137,7 @@ describe("a roll-call tap", () => {
     appendRollCall.mockResolvedValue(afterTap([rollCallEvent("a", "pending")]));
     const { taps, spies } = recorders();
     await taps.record({ crewPersonId: "crew-dana" }, { status: "boarded" });
-    expect(history(spies.setBusyBooking, null)).toEqual(["crew-dana", null]);
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("booking", "crew-dana"));
   });
 
   it("does not ask for a sync with no signal", async () => {
@@ -167,7 +170,7 @@ describe("a roll-call tap", () => {
     const { taps, spies } = recorders();
     expect(await taps.record({ bookingId: "b-priya" }, { status: "boarded" })).toBe(false);
     expect(spies.setMessage).toHaveBeenLastCalledWith(EXPIRED);
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("booking", "b-priya"));
   });
 
   it.each([
@@ -199,7 +202,7 @@ describe("a checklist tap", () => {
     await taps.recordChecklistCheck("item-1", "checked");
     expect(appendCheck).not.toHaveBeenCalled();
     expect(spies.setMessage).toHaveBeenCalledWith(EXPIRED);
-    expect(spies.setBusyChecklistItem).not.toHaveBeenCalled();
+    expect(spies.dispatchWrites).not.toHaveBeenCalled();
   });
 
   it("takes back the tick it names when cleared, and names nothing when checking", async () => {
@@ -232,10 +235,7 @@ describe("a checklist tap", () => {
     expect(spies.dispatchSaved).toHaveBeenCalledWith({ type: "loaded", envelope: next });
     expect(spies.setMessage).toHaveBeenLastCalledWith(SAVED);
     expect(spies.reconcile).toHaveBeenCalledTimes(1);
-    expect(history(spies.setBusyChecklistItem, null)).toEqual(["item-1", null]);
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
-    const release = spies.setBusyChecklistItem.mock.calls.at(-1)?.[0];
-    expect(release("item-2")).toBe("item-2");
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("checklistItem", "item-1"));
   });
 
   it("does not sync with no signal", async () => {
@@ -252,8 +252,7 @@ describe("a checklist tap", () => {
     expect(spies.setMessage).toHaveBeenLastCalledWith(
       t("shared.offlineManifest.single.record.notAllowed"),
     );
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
-    expect(history(spies.setBusyChecklistItem, null)).toEqual(["item-1", null]);
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("checklistItem", "item-1"));
   });
 });
 
@@ -274,7 +273,7 @@ describe("a counter tap", () => {
     await taps.recordArrival("b-priya", "arrived");
     expect(appendArrival).not.toHaveBeenCalled();
     expect(spies.setMessage).toHaveBeenCalledWith(EXPIRED);
-    expect(spies.setBusyArrival).not.toHaveBeenCalled();
+    expect(spies.dispatchWrites).not.toHaveBeenCalled();
   });
 
   it("takes back the arrival it names when cleared, and names nothing when arriving", async () => {
@@ -305,10 +304,7 @@ describe("a counter tap", () => {
     expect(spies.dispatchSaved).toHaveBeenCalledWith({ type: "loaded", envelope: next });
     expect(spies.setMessage).toHaveBeenLastCalledWith(SAVED);
     expect(spies.reconcile).toHaveBeenCalledTimes(1);
-    expect(history(spies.setBusyArrival, null)).toEqual(["b-priya", null]);
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
-    const release = spies.setBusyArrival.mock.calls.at(-1)?.[0];
-    expect(release("b-ben")).toBe("b-ben");
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("arrival", "b-priya"));
   });
 
   it("does not sync with no signal", async () => {
@@ -323,7 +319,6 @@ describe("a counter tap", () => {
     const { taps, spies } = recorders();
     await taps.recordArrival("b-priya", "arrived");
     expect(spies.setMessage).toHaveBeenLastCalledWith(EXPIRED);
-    expect(history(spies.setActiveWrites, 0)).toEqual([1, 0]);
-    expect(history(spies.setBusyArrival, null)).toEqual(["b-priya", null]);
+    expect(writesDuring(spies.dispatchWrites)).toEqual(heldThenFreed("arrival", "b-priya"));
   });
 });

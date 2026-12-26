@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useKeptReadyCopy } from "@/components/use-ready-page-copy";
 
 /**
@@ -25,13 +26,12 @@ export function ReadyOfflineCopy() {
   return copy === "kept" && online ? (
     <p className="mt-2 text-sm text-muted">
       {`${t("saved")} `}
-      <button
-        type="button"
+      <TapButton
         onClick={remove}
         className={buttonClass({ variant: "link", size: "sm", flush: true })}
       >
         {t("remove")}
-      </button>
+      </TapButton>
     </p>
   ) : copy === "removed" ? (
     <p role="status" className="mt-2 text-sm text-muted">

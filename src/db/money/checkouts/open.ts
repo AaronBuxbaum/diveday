@@ -38,7 +38,10 @@ export type StartCheckoutOutcome =
 export async function claimCheckoutAttempt(
   db: AppDb,
   input: { shopId: string; tripId: string; bookingIds: string[] },
-): Promise<{ ok: true; intentId: string } | { ok: false; reason: "checkout_unavailable" }> {
+  stillOwed: () => Promise<boolean>,
+): Promise<
+  { ok: true; intentId: string } | { ok: false; reason: "checkout_unavailable" | "already_paid" }
+> {
   const intent = await startPaymentOperation(db, {
     shopId: input.shopId,
     kind: "checkout_session",
@@ -57,6 +60,14 @@ export async function claimCheckoutAttempt(
     return { ok: false, reason: "checkout_unavailable" };
   }
   await retireOverlappingPendingCheckouts(db, input.shopId, input.bookingIds);
+  if (!(await stillOwed())) {
+    await resolvePaymentOperation(db, intent.id, {
+      status: "failed",
+      errorMessage: "seat paid while the checkout was starting",
+    });
+    await releaseBookingCheckoutClaim(db, { ...input, intentId: intent.id });
+    return { ok: false, reason: "already_paid" };
+  }
   return { ok: true, intentId: intent.id };
 }
 

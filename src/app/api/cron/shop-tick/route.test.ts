@@ -10,6 +10,7 @@ vi.mock("@/db/seed/boat-at-sea", () => ({ bringDemoBoatsAtSeaHome: vi.fn() }));
 vi.mock("@/db/trips/trips", () => ({
   cancelDeparturesBelowMinimum: vi.fn(),
   listMinimumNotMetRecipients: vi.fn(),
+  listUntoldMinimumCallOffs: vi.fn(async () => []),
 }));
 vi.mock("@/features/messages/reminders", () => ({ sendDueReminders: vi.fn() }));
 vi.mock("@/features/money/checkout-recovery/store", () => ({

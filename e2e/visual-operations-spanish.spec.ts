@@ -6,8 +6,9 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { escapeRegExp } from "../src/lib/platform/escape-regexp";
 import { formatMoneyCents } from "../src/lib/time/format";
 import { expect, test } from "./fixtures";
-import { openTripTab, tripPathByTitle } from "./helpers";
-import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard, SPANISH } from "./visual-harness";
+import { openTripTab, tripPathByTitle } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, SPANISH } from "./visual-harness";
 
 const staff = staffTranslator("en-US");
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,7 +11,10 @@ import {
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
+import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
@@ -61,8 +65,12 @@ beforeEach(() => {
   );
 });
 
+let language: { mockRestore: () => void } | undefined;
+
 afterEach(() => {
   cleanup();
+  language?.mockRestore();
+  language = undefined;
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -83,7 +91,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
       snapshot: {
         ...envelope.snapshot,
         checklist: { items: [{ id: "item-o2", label: "Emergency oxygen aboard" }] },
-        manifests: envelope.snapshot.manifests.map((manifest) => ({
+        manifests: mapNonEmpty(envelope.snapshot.manifests, (manifest) => ({
           ...manifest,
           crew: manifest.crew.map((member, index) =>
             index === 0 ? { ...member, buddyTeamNames: ["Diego Alvarez", "June Park"] } : member,
@@ -99,6 +107,23 @@ describe("OfflineManifestView — Deck and saved reference", () => {
     render(<OfflineManifestView />);
     await screen.findByRole("heading", { name: t("manifest.deck.title") });
   }
+
+  it("says the pull hint in the language of the phone", async () => {
+    language = vi.spyOn(navigator, "language", "get").mockReturnValue("es-ES");
+    vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
+    const { container } = render(<OfflineManifestView />);
+    const es = staffTranslator("es-ES");
+    await screen.findByRole("heading", { name: es("manifest.deck.title") });
+    const list = instance(
+      container.querySelector("[data-roll-call-surface] > div")?.firstElementChild,
+      HTMLElement,
+    );
+    fireEvent.pointerDown(list, { button: 0, clientY: 10 });
+    fireEvent.pointerMove(list, { clientY: 60 });
+    expect(screen.getByText("Desliza hacia abajo para sincronizar…")).toBeInTheDocument();
+    fireEvent.pointerMove(list, { clientY: 200 });
+    expect(screen.getByText("Suelta para sincronizar")).toBeInTheDocument();
+  });
 
   it("warns when this device has an unsent roll-call update", async () => {
     const envelope = richEnvelope("trip-1");
@@ -125,7 +150,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
 
   function selectPerson(name: string) {
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    });
     expect(screen.getByRole("heading", { level: 2, name })).toBeVisible();
   }
 

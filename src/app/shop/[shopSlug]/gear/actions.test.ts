@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { SENTINEL_DB } from "@/test/sentinel-db";
+import { setGearItemStatusAction } from "./[id]/actions";
 import {
   checkOutGearReservationAction,
   createGearItemAction,
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   releaseGearReservation: vi.fn(),
   createGearItem: vi.fn(),
   restoreGearItem: vi.fn(),
+  setGearItemStatus: vi.fn(),
 }));
 
 vi.mock("@/db/gear/gear", () => mocks);
@@ -69,6 +71,29 @@ describe("a reservation verb", () => {
       await redirectedTo(() => releaseGearReservationAction(form({ reservationId: "nope" }))),
     ).toBe("/shop/reef/gear?notice=invalid");
     expect(mocks.releaseGearReservation).not.toHaveBeenCalled();
+  });
+});
+
+describe("moving a unit on or off the bench", () => {
+  const seenAt = "2026-07-21T13:30:00.000Z";
+  const reinstate = { gearItemId: UNIT, status: "in_service" };
+
+  it("sends when the page was read, and says so when the unit changed since", async () => {
+    mocks.setGearItemStatus.mockResolvedValue({ ok: false, reason: "changed" });
+    expect(await redirectedTo(() => setGearItemStatusAction(form({ ...reinstate, seenAt })))).toBe(
+      `/shop/reef/gear/${UNIT}?notice=changed`,
+    );
+    expect(mocks.setGearItemStatus).toHaveBeenCalledWith(
+      SENTINEL_DB,
+      expect.objectContaining({ ...reinstate, seenAt: new Date(seenAt) }),
+    );
+  });
+
+  it("moves nothing for a form that does not say when it was read", async () => {
+    expect(await redirectedTo(() => setGearItemStatusAction(form(reinstate)))).toBe(
+      `/shop/reef/gear/${UNIT}?notice=invalid`,
+    );
+    expect(mocks.setGearItemStatus).not.toHaveBeenCalled();
   });
 });
 

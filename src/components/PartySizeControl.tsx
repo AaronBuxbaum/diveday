@@ -3,12 +3,15 @@
 import { useTranslations } from "next-intl";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { heldChoice } from "@/components/ui/held-choice";
+import { Select } from "@/components/ui/Select";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { TapButton } from "@/components/ui/TapButton";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /**
  * The largest party that still reads as a row of choices rather than a list.
- * Above it the control falls back to the `<select>` — see the comment at the
+ * Above it the control falls back to the `<Select>` — see the comment at the
  * branch below (ADR 20260827-the-divers-thread, decision 2).
  */
 const SEGMENTED_PARTY_LIMIT = 6;
@@ -35,30 +38,28 @@ function PartySizeStepper({
         className="mt-2 flex w-fit items-center gap-3"
         data-hydrated={hydrated ? "true" : "false"}
       >
-        <button
-          type="button"
+        <TapButton
           aria-label={t("party.fewerPeople")}
           disabled={size <= 1}
           onClick={() => onChange(Math.max(1, size - 1))}
           className={buttonClass({ variant: "secondary", size: "icon" })}
         >
           <span aria-hidden="true">-</span>
-        </button>
+        </TapButton>
         <output
           aria-live="polite"
           className="min-w-11 text-center text-base font-semibold tabular-nums"
         >
           {t("party.diverCountOption", { count: size })}
         </output>
-        <button
-          type="button"
+        <TapButton
           aria-label={t("party.morePeople")}
           disabled={size >= limit}
           onClick={() => onChange(Math.min(limit, size + 1))}
           className={buttonClass({ variant: "secondary", size: "icon" })}
         >
           <span aria-hidden="true">+</span>
-        </button>
+        </TapButton>
         <input type="hidden" name="partySize" value={size} />
       </fieldset>
     </div>
@@ -94,7 +95,7 @@ export function PartySizeControl({
     <>
       {/* A party of six or fewer is a row of choices a thumb can hit; past that
           it is a list to pick from. `MAX_PUBLIC_PARTY_SIZE` is 20, and a
-          twenty-segment track fits no phone at any label size, so the `<select>`
+          twenty-segment track fits no phone at any label size, so the `<Select>`
           stays the honest control above the fold-out point (ADR
           20260827-the-divers-thread, decision 2 — the party count as a segmented
           row up to six, falling back to the select). Both shapes carry the same
@@ -144,6 +145,7 @@ export function PartySizeControl({
                   type="radio"
                   name="partySize"
                   value={count}
+                  ref={heldChoice(size === count)}
                   checked={size === count}
                   onChange={() => onChange(count)}
                   aria-label={t("party.diverCountOption", { count })}
@@ -157,7 +159,7 @@ export function PartySizeControl({
       ) : (
         <FieldGrid columns={1} className="max-w-48">
           <Field label={t("party.numberOfDivers")} className="text-base">
-            <select
+            <Select
               name="partySize"
               value={size}
               data-hydrated={hydrated ? "true" : "false"}
@@ -169,7 +171,7 @@ export function PartySizeControl({
                   {t("party.diverCountOption", { count })}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </FieldGrid>
       )}

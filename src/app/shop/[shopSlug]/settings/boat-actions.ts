@@ -89,17 +89,20 @@ export const saveEmergencyReferenceAction = defineAction({
       shoreContact: form.emergencyShoreContact.slice(0, 160),
       plan: form.emergencyPlan.slice(0, 2000),
     });
-    const shop = await setShopEmergencyReference(db, shopId, reference);
     // An unchanged address is left alone rather than written back: a write of
     // what this request read would undo a confirmation that landed meanwhile.
-    if (shore.change === "unchanged") return land(page, "emergency-saved");
-
-    await setShopShoreAlertContact(db, shopId, shore.value);
-    await recordShopActivity(db, {
-      shopId,
-      actorPersonId: personId,
-      write: { code: `shore_alert_contact_${shore.change}` },
+    const shop = await db.transaction(async (tx) => {
+      const saved = await setShopEmergencyReference(tx, shopId, reference);
+      if (shore.change === "unchanged") return saved;
+      await setShopShoreAlertContact(tx, shopId, shore.value);
+      await recordShopActivity(tx, {
+        shopId,
+        actorPersonId: personId,
+        write: { code: `shore_alert_contact_${shore.change}` },
+      });
+      return saved;
     });
+    if (shore.change === "unchanged") return land(page, "emergency-saved");
     if (shore.change === "cleared") return land(page, "shore-alert-cleared");
     const named = shop ?? current;
     return land(
@@ -160,7 +163,6 @@ async function sendShoreAlertConfirmation(shop: {
   shoreAlertEmail: string;
 }): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   const [byShop, byRecipient] = await Promise.all([
     checkRateLimit(
       rateLimitKey("shore-alert-confirmation", "shop", shop.id),

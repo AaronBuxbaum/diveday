@@ -1,8 +1,8 @@
+import { verifyStrandedBookingCapability } from "@/db/bookings/booking-capabilities";
 import {
   resolveRevokedBookingCapability,
   staleBookingCapabilityForToken,
-  verifyStrandedBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+} from "@/db/bookings/booking-capability-stale";
 import type { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getReadyPageData } from "@/features/boarding/ready";

@@ -27,6 +27,7 @@ describe("classifyScope", () => {
   });
   it("names safety files from the coverage list", () => {
     for (const file of [
+      "src/components/use-page-answering.ts",
       "src/lib/boarding/readiness/calculate.ts",
       "src/lib/bookings/trip-admission.ts",
       "src/lib/accounts/authz.ts",

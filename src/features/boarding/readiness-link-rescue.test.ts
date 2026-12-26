@@ -1,11 +1,9 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-  staleReadinessBookingForResend,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
+import { staleReadinessBookingForResend } from "@/db/bookings/booking-capability-stale";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
@@ -258,6 +256,27 @@ describe("emailFreshReadinessLink", () => {
     expect(await sendPlannedReadinessLink(db, plan, now)).toBe("sent");
     expect(await sendPlannedReadinessLink(db, plan, now)).toBe("current_link_live");
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("mails nothing when the booking is canceled between the plan and the send", async () => {
+    const { db, shop, bookingId, token } = await bookingWithDeadLink();
+    const plan = await planReadinessLinkRescue(db, token);
+    if (!plan.ok) throw new Error("expected a plan");
+    await cancelBooking(db, shop.id, bookingId);
+    expect(await sendPlannedReadinessLink(db, plan)).toBe("unavailable");
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("mails nothing when a party lead turns out to have typed a minor's address", async () => {
+    const { db, bookingId, token } = await bookingWithDeadLink();
+    const plan = await planReadinessLinkRescue(db, token);
+    if (!plan.ok) throw new Error("expected a plan");
+    await db
+      .update(bookings)
+      .set({ contactTypedByLeadAt: nowDate(), claimedAt: null })
+      .where(eq(bookings.id, bookingId));
+    expect(await sendPlannedReadinessLink(db, plan)).toBe("unavailable");
+    expect(sent).not.toHaveBeenCalled();
   });
 
   /** The action rate-limits between the plan and the send, so a refusal the plan reaches costs nothing. */

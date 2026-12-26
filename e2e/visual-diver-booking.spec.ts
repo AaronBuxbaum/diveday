@@ -12,15 +12,11 @@ import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
   choosePartySize,
-  createTrip,
   daysFromNow,
   e2eNow,
   openThreadStep,
-  openTripAbout,
-  openTripAboutRow,
   publicTripUrl,
   saveDiveIntent,
-  seededTripId,
   signInAsOwner,
   signOut,
   threadStatus,
@@ -28,19 +24,15 @@ import {
 import { openDrysuitRentalFit } from "./rental-fit-helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { createTrip, openTripAbout, openTripAboutRow, seededTripId } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, diverCopy, installVisualBuildGuard, staffCopy } from "./visual-harness";
 import {
   bookAVisualRegressionSeat,
-  capture,
-  diverCopy,
   EASING_BACK_TRIP,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
   publicReefCard,
   REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staffText = staffTranslator("en-US");

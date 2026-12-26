@@ -121,53 +121,41 @@ async function seedRecapComputerDive(
   });
 }
 
-/**
- * Who is booked on what, and everything that follows from a seat being taken:
- * the payment or deposit against it, the waiver request it triggers, the recap
- * material for the trip that already sailed, and the shop's discount codes.
- *
- * The spread is the point — a busy reef trip, a quiet night dive, a sold-out
- * wreck, and a fresh listing with nobody on it yet — and so are the holdouts:
- * one diver whose waiver request quietly never went out, and one seat the
- * counter matched off its name prompt under a different name, which the
- * roster shows as a fail-closed "Confirm identity" gate.
- */
-// length-ok: over the limit when the rule was set
-export async function seedBookings(
-  db: DbExecutor,
-  shopId: string,
-  ctx: {
-    cast: Cast<typeof peopleWithRemoved.$inferSelect>;
-    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
-    pinRecapBooking: boolean;
-    /** The staffer who took the paper releases at the counter. */
-    recordedById: string;
-  },
-) {
-  const { cast, tripRows, pinRecapBooking, recordedById } = ctx;
-  const customers = cast.all;
-  // Booking spread: busy reef trip, quiet night dive, sold-out wreck, fresh listing.
-  const [reef, night, wreck] = tripRows;
-  if (!reef || !night || !wreck) throw new Error("seed: failed to insert demo trips");
+type Seat = typeof bookings.$inferSelect;
+type Trip = typeof tripsWithDeleted.$inferSelect;
+type Customer = typeof peopleWithRemoved.$inferSelect;
 
-  /**
-   * Later sailings carry their own regulars — divers 10 and up, never the ten
-   * who crew today's boat. Today's roster and its readiness counts are asserted
-   * exactly; a name added to it changes what the departure board says.
-   *
-   * The remaining-seat counts these produce are load-bearing too. "N spots
-   * left" is how e2e picks a trip out of the schedule, so no seeded trip may
-   * leave six seats (a spec creates its own six-seat boat), only the reef trip
-   * may leave three, and only the wreck charter may read Full.
-   */
-  const laterRosters: Array<[string, number[]]> = [
-    ["Two-Tank Reef — Benwood & Elbow", [10, 11, 12]],
-    ["Afternoon Two-Tank — French Reef", [13, 14, 15]],
-    ["Nitrox Diver — classroom & two dives", [16, 17]],
-    ["Night Diver — two evenings", [13]],
-    ["Deep Diver — Spiegel Grove & the wall", [17]],
-  ];
-  const bookingRows = [
+type SeatPayment = {
+  booking: Seat | undefined;
+  status: "paid" | "deposit_paid";
+  amountCents: number;
+};
+
+/**
+ * Later sailings carry their own regulars — divers 10 and up, never the ten
+ * who crew today's boat. Today's roster and its readiness counts are asserted
+ * exactly; a name added to it changes what the departure board says.
+ *
+ * The remaining-seat counts these produce are load-bearing too. "N spots
+ * left" is how e2e picks a trip out of the schedule, so no seeded trip may
+ * leave six seats (a spec creates its own six-seat boat), only the reef trip
+ * may leave three, and only the wreck charter may read Full.
+ */
+const LATER_ROSTERS: Array<[string, number[]]> = [
+  ["Two-Tank Reef — Benwood & Elbow", [10, 11, 12]],
+  ["Afternoon Two-Tank — French Reef", [13, 14, 15]],
+  ["Nitrox Diver — classroom & two dives", [16, 17]],
+  ["Night Diver — two evenings", [13]],
+  ["Deep Diver — Spiegel Grove & the wall", [17]],
+];
+
+function rosterSeats(
+  customers: readonly Customer[],
+  tripRows: readonly Trip[],
+  { reef, night, wreck }: { reef: Trip; night: Trip; wreck: Trip },
+  pinRecapBooking: boolean,
+) {
+  return [
     // The first reef booking is pinned (canonical demo only) so a recap link can
     // be minted deterministically for the visual tests.
     ...DEMO_REEF_DIVER_INDEXES.map((customerIndex) => customers[customerIndex])
@@ -179,7 +167,7 @@ export async function seedBookings(
       })),
     ...customers.slice(4, 7).map((c) => ({ tripId: night.id, personId: c.id })),
     ...customers.slice(0, 10).map((c) => ({ tripId: wreck.id, personId: c.id })),
-    ...laterRosters.flatMap(([title, indexes]) => {
+    ...LATER_ROSTERS.flatMap(([title, indexes]) => {
       const trip = tripRows.find((row) => row.title === title);
       if (!trip) return [];
       return indexes
@@ -188,124 +176,118 @@ export async function seedBookings(
         .map((person) => ({ tripId: trip.id, personId: person.id }));
     }),
   ];
-  const bookingRows_ = await db
-    .insert(bookings)
-    .values(
-      bookingRows.map((row) => ({
-        bookedAs: "diver" as const,
-        shopId,
-        status: "booked" as const,
-        createdAt: nextCreatedAt(),
-        ...row,
-      })),
-    )
-    .returning();
+}
 
-  const recapBooking = bookingRows_.find((b) => b.id === DEMO_RECAP_BOOKING_ID);
-  if (recapBooking) await seedRecapComputerDive(db, shopId, recapBooking.personId, reef.startsAt);
-
-  // H-20260724-one-person-per-email demo: the counter seated one night-trip
-  // diver off its name prompt under a different name than the record it
-  // picked, so the seat carries the identity-unconfirmed flag. The roster shows
-  // the fail-closed "Confirm identity" gate until staff vouch for it — the
-  // diver can't board on the matched person's evidence. Reuses the booking's own createdAt so nothing new
-  // is stamped against the clock. The diver is already blocked (no Night
-  // specialty), so this adds a blocker rather than flipping a ready seat.
-  const nightIdentityBooking = bookingRows_.find(
-    (b) => b.tripId === night.id && b.personId === cast.june.id,
-  );
-  if (nightIdentityBooking) {
-    await db
-      .update(bookings)
-      .set({
-        identityUnconfirmedAt: nightIdentityBooking.createdAt,
-        // The name the counter typed, which the staff check shows beside the
-        // record it was matched to.
-        identityBookedAs: "Hana Park",
-      })
-      .where(eq(bookings.id, nightIdentityBooking.id));
-  }
-
-  // Payment demo, spread across the boats a visitor actually looks at — not
-  // just the pay-to-board wreck charter. Reef and Night don't require payment
-  // to board (requiresPayment is wreck-only), so these rows never change who
-  // can board; they exist so Reports shows real revenue for the current month
-  // instead of $0, including on a freshly minted "try the demo" shop, which
-  // never runs seedHistory's back-fill.
-  const wreckBookings = bookingRows_.filter((b) => b.tripId === wreck.id);
-  const reefBookings = bookingRows_.filter((b) => b.tripId === reef.id);
-  const nightBookings = bookingRows_.filter((b) => b.tripId === night.id);
-  const findBooking = (rows: typeof bookingRows_, personIndex: number) =>
-    rows.find((b) => b.personId === customers[personIndex]?.id);
-  const bookingByTripTitle = (tripTitle: string, personIndex: number) => {
-    const trip = tripRows.find((row) => row.title === tripTitle);
-    if (!trip) return undefined;
-    return findBooking(
-      bookingRows_.filter((b) => b.tripId === trip.id),
-      personIndex,
-    );
+function seatFinder(
+  seats: readonly Seat[],
+  tripRows: readonly Trip[],
+  customers: readonly Customer[],
+) {
+  const onTrip = (trip: Trip | undefined, personIndex: number) =>
+    seats.find((seat) => seat.tripId === trip?.id && seat.personId === customers[personIndex]?.id);
+  return {
+    onTrip,
+    titled: (tripTitle: string, personIndex: number) =>
+      onTrip(
+        tripRows.find((row) => row.title === tripTitle),
+        personIndex,
+      ),
   };
-  const paidBooking = findBooking(wreckBookings, 1);
-  const depositBooking = findBooking(wreckBookings, 0);
+}
 
-  const paymentPlan: Array<{
-    booking: (typeof bookingRows_)[number] | undefined;
-    status: "paid" | "deposit_paid";
-    amountCents: number;
-  }> = [
+type SeatFinder = ReturnType<typeof seatFinder>;
+
+// H-20260724-one-person-per-email demo: the counter seated one night-trip
+// diver off its name prompt under a different name than the record it
+// picked, so the seat carries the identity-unconfirmed flag. The roster shows
+// the fail-closed "Confirm identity" gate until staff vouch for it — the
+// diver can't board on the matched person's evidence. Reuses the booking's own createdAt so nothing new
+// is stamped against the clock. The diver is already blocked (no Night
+// specialty), so this adds a blocker rather than flipping a ready seat.
+async function flagUnconfirmedIdentity(db: DbExecutor, seat: Seat): Promise<void> {
+  await db
+    .update(bookings)
+    .set({
+      identityUnconfirmedAt: seat.createdAt,
+      // The name the counter typed, which the staff check shows beside the
+      // record it was matched to.
+      identityBookedAs: "Hana Park",
+    })
+    .where(eq(bookings.id, seat.id));
+}
+
+// Payment demo, spread across the boats a visitor actually looks at — not
+// just the pay-to-board wreck charter. Reef and Night don't require payment
+// to board (requiresPayment is wreck-only), so these rows never change who
+// can board; they exist so Reports shows real revenue for the current month
+// instead of $0, including on a freshly minted "try the demo" shop, which
+// never runs seedHistory's back-fill.
+function headlineAndLaterPayments(
+  findSeat: SeatFinder,
+  { reef, night, wreck }: { reef: Trip; night: Trip; wreck: Trip },
+): SeatPayment[] {
+  return [
     // Wreck: a solid majority paid or on deposit, a few still owing 5 days out.
-    { booking: paidBooking, status: "paid", amountCents: 18_000 },
-    { booking: depositBooking, status: "deposit_paid", amountCents: 6_000 },
-    { booking: findBooking(wreckBookings, 2), status: "paid", amountCents: 18_000 },
-    { booking: findBooking(wreckBookings, 5), status: "paid", amountCents: 18_000 },
-    { booking: findBooking(wreckBookings, 6), status: "deposit_paid", amountCents: 6_000 },
+    { booking: findSeat.onTrip(wreck, 1), status: "paid", amountCents: 18_000 },
+    { booking: findSeat.onTrip(wreck, 0), status: "deposit_paid", amountCents: 6_000 },
+    { booking: findSeat.onTrip(wreck, 2), status: "paid", amountCents: 18_000 },
+    { booking: findSeat.onTrip(wreck, 5), status: "paid", amountCents: 18_000 },
+    { booking: findSeat.onTrip(wreck, 6), status: "deposit_paid", amountCents: 6_000 },
     // Reef: today's busy boat, paid ahead of the dock like a real morning.
-    { booking: findBooking(reefBookings, 1), status: "paid", amountCents: 12_000 },
-    { booking: findBooking(reefBookings, 2), status: "paid", amountCents: 12_000 },
-    { booking: findBooking(reefBookings, 3), status: "paid", amountCents: 12_000 },
-    { booking: findBooking(reefBookings, 5), status: "deposit_paid", amountCents: 4_000 },
-    { booking: findBooking(reefBookings, 6), status: "paid", amountCents: 12_000 },
-    { booking: findBooking(reefBookings, 7), status: "paid", amountCents: 12_000 },
+    { booking: findSeat.onTrip(reef, 1), status: "paid", amountCents: 12_000 },
+    { booking: findSeat.onTrip(reef, 2), status: "paid", amountCents: 12_000 },
+    { booking: findSeat.onTrip(reef, 3), status: "paid", amountCents: 12_000 },
+    { booking: findSeat.onTrip(reef, 5), status: "deposit_paid", amountCents: 4_000 },
+    { booking: findSeat.onTrip(reef, 6), status: "paid", amountCents: 12_000 },
+    { booking: findSeat.onTrip(reef, 7), status: "paid", amountCents: 12_000 },
     // Night: quiet boat, still a couple of paid seats.
-    { booking: findBooking(nightBookings, 5), status: "paid", amountCents: 9_500 },
-    { booking: findBooking(nightBookings, 6), status: "deposit_paid", amountCents: 3_500 },
+    { booking: findSeat.onTrip(night, 5), status: "paid", amountCents: 9_500 },
+    { booking: findSeat.onTrip(night, 6), status: "deposit_paid", amountCents: 3_500 },
     // Later sailings this month.
     {
-      booking: bookingByTripTitle("Two-Tank Reef — Benwood & Elbow", 10),
+      booking: findSeat.titled("Two-Tank Reef — Benwood & Elbow", 10),
       status: "paid",
       amountCents: 12_000,
     },
     {
-      booking: bookingByTripTitle("Two-Tank Reef — Benwood & Elbow", 11),
+      booking: findSeat.titled("Two-Tank Reef — Benwood & Elbow", 11),
       status: "deposit_paid",
       amountCents: 4_000,
     },
     {
-      booking: bookingByTripTitle("Afternoon Two-Tank — French Reef", 13),
+      booking: findSeat.titled("Afternoon Two-Tank — French Reef", 13),
       status: "paid",
       amountCents: 11_000,
     },
     {
-      booking: bookingByTripTitle("Afternoon Two-Tank — French Reef", 15),
+      booking: findSeat.titled("Afternoon Two-Tank — French Reef", 15),
       status: "deposit_paid",
       amountCents: 3_500,
     },
     {
-      booking: bookingByTripTitle("Nitrox Diver — classroom & two dives", 16),
+      booking: findSeat.titled("Nitrox Diver — classroom & two dives", 16),
       status: "paid",
       amountCents: 19_500,
     },
     {
-      booking: bookingByTripTitle("Night Diver — two evenings", 13),
+      booking: findSeat.titled("Night Diver — two evenings", 13),
       status: "paid",
       amountCents: 9_500,
     },
     {
-      booking: bookingByTripTitle("Deep Diver — Spiegel Grove & the wall", 17),
+      booking: findSeat.titled("Deep Diver — Spiegel Grove & the wall", 17),
       status: "deposit_paid",
       amountCents: 5_000,
     },
   ];
+}
+
+async function seedSeatPayments(
+  db: DbExecutor,
+  shopId: string,
+  tripRows: readonly Trip[],
+  paymentPlan: readonly SeatPayment[],
+): Promise<void> {
   // A course seat for a session in a later month than this one is not paid
   // yet: money taken this month on a course that sails next month put
   // "Courses $340" under Money in by line beside "Courses $195" by kind of
@@ -328,7 +310,14 @@ export async function seedBookings(
       .insert(bookingPaymentEvents)
       .values(paymentEntries(paymentSeed.map((row) => ({ shopId, currency: "usd", ...row }))));
   }
+}
 
+async function seedReefRecap(
+  db: DbExecutor,
+  shopId: string,
+  reefTripId: string,
+  recapBookingId: string | undefined,
+): Promise<void> {
   // Post-trip recap demo: a crew shout-out on the pinned reef trip and a couple
   // of diver photos on the pinned recap booking, so /recap/[token] shows the
   // shout-out block and the photo strip out of the box.
@@ -343,12 +332,7 @@ export async function seedBookings(
       recapShoutout:
         "What a day on the water — glassy surface and a curious green turtle on the second tank. Thanks for diving with us, and tag us in your shots!",
     })
-    .where(eq(tripsWithDeleted.id, reef.id));
-  // The first reef booking carries the recap photos. On the canonical demo this
-  // is the pinned id; on a minted demo it's whatever random id that booking got.
-  const recapBookingId = bookingRows_.find(
-    (b) => b.tripId === reef.id && b.personId === cast.priya.id,
-  )?.id;
+    .where(eq(tripsWithDeleted.id, reefTripId));
   if (!recapBookingId) throw new Error("seed: recap booking missing from reef roster");
   // Two photos uploaded in one statement would share one `createdAt`, and
   // every reader orders by it alone, so the recap page (newest first) and the
@@ -360,7 +344,7 @@ export async function seedBookings(
     {
       shopId,
       bookingId: recapBookingId,
-      tripId: reef.id,
+      tripId: reefTripId,
       imageUrl: commonsImage("French Angelfish Molasses Reef 20080309.jpg"),
       caption: "French angelfish cruising the coral",
       createdAt: new Date(photoUploadedAt - 2 * 60_000),
@@ -368,105 +352,194 @@ export async function seedBookings(
     {
       shopId,
       bookingId: recapBookingId,
-      tripId: reef.id,
+      tripId: reefTripId,
       imageUrl: commonsImage("Blue Parrotfish on Molasses Outer Reef, Key Largo (15274849398).jpg"),
       caption: "A whole squad of blue tangs",
       createdAt: new Date(photoUploadedAt - 60_000),
     },
   ]);
+}
 
-  // A real booking never sits with zero waiver activity: the live
-  // booking-creation flow issues a waiver request the instant a diver joins a
-  // trip (issueWaiverOnJoin). The seed mirrors that so every upcoming booking
-  // already has a waiver on file — except the reef trip's first-booked diver
-  // (the pinned recap booking above), who stays genuinely unsent. That one
-  // holdout is the shop's real-world straggler — a request that quietly never
-  // went out — and it's what keeps the "click Send waiver" flows (staff UI,
-  // e2e) demonstrable.
-  //
-  // Most divers fill out their waiver before the boat leaves — that's the
-  // norm at a real front desk, not the exception — so the seed signs it for
-  // the large majority of upcoming bookings. A signature is effective for the
-  // *person*, not just the one booking (effectiveWaiverForBooking in
-  // src/lib/waivers/waivers.ts reuses a diver's latest completed waiver across every
-  // trip they're on), so today's reef roster (customers 1-8; customer[0]
-  // Priya is the deliberate holdout above) gets signed too. That still leaves
-  // today's boat with one diver flagged "Readiness needs attention" — a
-  // realistic morning, not an empty one (see e2e/manifest.spec.ts and
-  // e2e/check-in.spec.ts, both keyed on Priya specifically). Wreck and Night
-  // stay genuinely mixed regardless: wreck also gates on AOW + Deep +
-  // verified nitrox + payment, and night on the Night specialty, so signing a
-  // waiver alone clears at most one wreck seat (customer[1], already fully
-  // carded and paid) and never touches night's specialty gate.
-  const waiverTemplate = await getCurrentWaiverTemplate(db, shopId);
-  if (!waiverTemplate) throw new Error("seed: waiver template missing before upcoming waivers");
-  const signedWaiverBookingIds = new Set(
+// A real booking never sits with zero waiver activity: the live
+// booking-creation flow issues a waiver request the instant a diver joins a
+// trip (issueWaiverOnJoin). The seed mirrors that so every upcoming booking
+// already has a waiver on file — except the reef trip's first-booked diver
+// (the pinned recap booking above), who stays genuinely unsent. That one
+// holdout is the shop's real-world straggler — a request that quietly never
+// went out — and it's what keeps the "click Send waiver" flows (staff UI,
+// e2e) demonstrable.
+//
+// Most divers fill out their waiver before the boat leaves — that's the
+// norm at a real front desk, not the exception — so the seed signs it for
+// the large majority of upcoming bookings. A signature is effective for the
+// *person*, not just the one booking (effectiveWaiverForBooking in
+// src/lib/waivers/waivers.ts reuses a diver's latest completed waiver across every
+// trip they're on), so today's reef roster (customers 1-8; customer[0]
+// Priya is the deliberate holdout above) gets signed too. That still leaves
+// today's boat with one diver flagged "Readiness needs attention" — a
+// realistic morning, not an empty one (see e2e/manifest.spec.ts and
+// e2e/check-in.spec.ts, both keyed on Priya specifically). Wreck and Night
+// stay genuinely mixed regardless: wreck also gates on AOW + Deep +
+// verified nitrox + payment, and night on the Night specialty, so signing a
+// waiver alone clears at most one wreck seat (customer[1], already fully
+// carded and paid) and never touches night's specialty gate.
+function signedAtTheDesk(
+  findSeat: SeatFinder,
+  { reef, wreck }: { reef: Trip; wreck: Trip },
+): Set<string> {
+  return new Set(
     [
-      ...[1, 2, 3, 4, 5, 6, 7, 8].map((index) => findBooking(reefBookings, index)?.id),
-      findBooking(wreckBookings, 9)?.id,
-      bookingByTripTitle("Two-Tank Reef — Benwood & Elbow", 10)?.id,
-      bookingByTripTitle("Afternoon Two-Tank — French Reef", 13)?.id,
-      bookingByTripTitle("Nitrox Diver — classroom & two dives", 16)?.id,
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((index) => findSeat.onTrip(reef, index)?.id),
+      findSeat.onTrip(wreck, 9)?.id,
+      findSeat.titled("Two-Tank Reef — Benwood & Elbow", 10)?.id,
+      findSeat.titled("Afternoon Two-Tank — French Reef", 13)?.id,
+      findSeat.titled("Nitrox Diver — classroom & two dives", 16)?.id,
     ].filter((id): id is string => id !== undefined),
   );
-  /**
-   * The guardian half of a seeded release, for the divers the rule asks it of
-   * (`src/lib/people/guardian.ts`) — and nothing at all for everybody else.
-   */
-  const guardianColumns = (personId: string, signedAt: Date) => {
-    const person = customers.find((customer) => customer.id === personId);
-    // The zone is the canonical demo's; a minted shop may sit elsewhere, and a
-    // day either way cannot turn a thirteen-year-old into an adult.
-    if (
-      !guardianSignatureRequired(
-        person?.dateOfBirth,
-        signingDate(signedAt, DEMO_SHOP_TIMEZONE),
-        false,
-      )
-    ) {
-      return {};
-    }
-    const guardian = person && DEMO_GUARDIANS[person.fullName];
-    if (!guardian) {
-      throw new Error(
-        `seed: ${person?.fullName ?? personId} is a minor with a signed release and no guardian in DEMO_GUARDIANS`,
-      );
-    }
-    return {
-      guardianName: guardian.name,
-      guardianRelationship: guardian.relationship,
-      guardianEmail: demoEmail(guardian.name),
-      guardianSignatureMethod: "in_person_attested" as const,
-      guardianConsentedAt: signedAt,
-      guardianSignedAt: signedAt,
-    };
-  };
+}
 
+/**
+ * The guardian half of a seeded release, for the divers the rule asks it of
+ * (`src/lib/people/guardian.ts`) — and nothing at all for everybody else.
+ */
+function guardianColumns(customers: readonly Customer[], personId: string, signedAt: Date) {
+  const person = customers.find((customer) => customer.id === personId);
+  // The zone is the canonical demo's; a minted shop may sit elsewhere, and a
+  // day either way cannot turn a thirteen-year-old into an adult.
+  if (
+    !guardianSignatureRequired(
+      person?.dateOfBirth,
+      signingDate(signedAt, DEMO_SHOP_TIMEZONE),
+      false,
+    )
+  ) {
+    return {};
+  }
+  const guardian = person && DEMO_GUARDIANS[person.fullName];
+  if (!guardian) {
+    throw new Error(
+      `seed: ${person?.fullName ?? personId} is a minor with a signed release and no guardian in DEMO_GUARDIANS`,
+    );
+  }
+  return {
+    guardianName: guardian.name,
+    guardianRelationship: guardian.relationship,
+    guardianEmail: demoEmail(guardian.name),
+    guardianSignatureMethod: "in_person_attested" as const,
+    guardianConsentedAt: signedAt,
+    guardianSignedAt: signedAt,
+  };
+}
+
+async function seedUpcomingWaivers(
+  db: DbExecutor,
+  shopId: string,
+  ctx: {
+    seats: readonly Seat[];
+    signedSeatIds: ReadonlySet<string>;
+    customers: readonly Customer[];
+    recordedById: string;
+  },
+) {
+  const { seats, signedSeatIds, customers, recordedById } = ctx;
+  const waiverTemplate = await getCurrentWaiverTemplate(db, shopId);
+  if (!waiverTemplate) throw new Error("seed: waiver template missing before upcoming waivers");
   const signedName = await signingNames(db, shopId);
-  const upcomingWaiverRows = bookingRows_
-    .filter((booking) => booking.id !== recapBookingId)
-    .map((booking) => {
-      const createdAt = nextCreatedAt();
-      const signed = signedWaiverBookingIds.has(booking.id);
-      return {
-        shopId,
-        bookingId: booking.id,
-        personId: booking.personId,
-        templateId: waiverTemplate.id,
-        templateTitle: waiverTemplate.title,
-        templateVersion: waiverTemplate.version,
-        templateGeneration: waiverTemplate.materialGeneration,
-        templateBody: waiverTemplate.body,
-        createdAt,
-        ...(signed
-          ? {
-              ...paperRelease(createdAt, recordedById, signedName(booking.personId)),
-              ...guardianColumns(booking.personId, createdAt),
-            }
-          : {}),
-      };
-    });
+  const upcomingWaiverRows = seats.map((booking) => {
+    const createdAt = nextCreatedAt();
+    const signed = signedSeatIds.has(booking.id);
+    return {
+      shopId,
+      bookingId: booking.id,
+      personId: booking.personId,
+      templateId: waiverTemplate.id,
+      templateTitle: waiverTemplate.title,
+      templateVersion: waiverTemplate.version,
+      templateGeneration: waiverTemplate.materialGeneration,
+      templateBody: waiverTemplate.body,
+      createdAt,
+      ...(signed
+        ? {
+            ...paperRelease(createdAt, recordedById, signedName(booking.personId)),
+            ...guardianColumns(customers, booking.personId, createdAt),
+          }
+        : {}),
+    };
+  });
   if (upcomingWaiverRows.length > 0) await db.insert(waiverRecords).values(upcomingWaiverRows);
+  return waiverTemplate;
+}
+
+/**
+ * Who is booked on what, and everything that follows from a seat being taken:
+ * the payment or deposit against it, the waiver request it triggers, the recap
+ * material for the trip that already sailed, and the shop's discount codes.
+ *
+ * The spread is the point — a busy reef trip, a quiet night dive, a sold-out
+ * wreck, and a fresh listing with nobody on it yet — and so are the holdouts:
+ * one diver whose waiver request quietly never went out, and one seat the
+ * counter matched off its name prompt under a different name, which the
+ * roster shows as a fail-closed "Confirm identity" gate.
+ */
+export async function seedBookings(
+  db: DbExecutor,
+  shopId: string,
+  ctx: {
+    cast: Cast<typeof peopleWithRemoved.$inferSelect>;
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
+    pinRecapBooking: boolean;
+    /** The staffer who took the paper releases at the counter. */
+    recordedById: string;
+  },
+) {
+  const { cast, tripRows, pinRecapBooking, recordedById } = ctx;
+  const customers = cast.all;
+  // Booking spread: busy reef trip, quiet night dive, sold-out wreck, fresh listing.
+  const [reef, night, wreck] = tripRows;
+  if (!reef || !night || !wreck) throw new Error("seed: failed to insert demo trips");
+
+  const bookingRows_ = await db
+    .insert(bookings)
+    .values(
+      rosterSeats(customers, tripRows, { reef, night, wreck }, pinRecapBooking).map((row) => ({
+        bookedAs: "diver" as const,
+        shopId,
+        status: "booked" as const,
+        createdAt: nextCreatedAt(),
+        ...row,
+      })),
+    )
+    .returning();
+
+  const recapBooking = bookingRows_.find((b) => b.id === DEMO_RECAP_BOOKING_ID);
+  if (recapBooking) await seedRecapComputerDive(db, shopId, recapBooking.personId, reef.startsAt);
+
+  const nightIdentityBooking = bookingRows_.find(
+    (b) => b.tripId === night.id && b.personId === cast.june.id,
+  );
+  if (nightIdentityBooking) await flagUnconfirmedIdentity(db, nightIdentityBooking);
+
+  const findSeat = seatFinder(bookingRows_, tripRows, customers);
+  await seedSeatPayments(
+    db,
+    shopId,
+    tripRows,
+    headlineAndLaterPayments(findSeat, { reef, night, wreck }),
+  );
+
+  // The first reef booking carries the recap photos. On the canonical demo this
+  // is the pinned id; on a minted demo it's whatever random id that booking got.
+  const recapBookingId = bookingRows_.find(
+    (b) => b.tripId === reef.id && b.personId === cast.priya.id,
+  )?.id;
+  await seedReefRecap(db, shopId, reef.id, recapBookingId);
+
+  const waiverTemplate = await seedUpcomingWaivers(db, shopId, {
+    seats: bookingRows_.filter((booking) => booking.id !== recapBookingId),
+    signedSeatIds: signedAtTheDesk(findSeat, { reef, wreck }),
+    customers,
+    recordedById,
+  });
 
   return {
     bookingRows: bookingRows_,
@@ -474,6 +547,6 @@ export async function seedBookings(
     waiverTemplate,
     // A fully paid booking, available to the promo scenario so its seeded
     // redemption agrees with the booking's payment state.
-    promoRedemptionBooking: paidBooking ?? bookingRows_[0],
+    promoRedemptionBooking: findSeat.onTrip(wreck, 1) ?? bookingRows_[0],
   };
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { NextIntlClientProvider } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
-import type { ErrorBoundaryMessagesByLocale } from "./error-boundary-messages";
-import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./settings";
+import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
+import type {
+  ErrorBoundaryMessages,
+  ErrorBoundaryMessagesByLocale,
+} from "./error-boundary-messages";
+import { DEFAULT_DIVER_LOCALE, isDiverLocale } from "./settings";
 
 /**
  * Puts the `errorBoundary` namespace above an `error.tsx` **without making the
@@ -27,20 +29,32 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./setting
  * 20260803-error-boundary-copy-bridge decided it should do; only *where* that
  * choice is made has moved.
  *
- * The pick runs in an effect rather than during render so the server render and
- * the first client render agree on {@link DEFAULT_DIVER_LOCALE} and nothing
- * hydration-mismatches. In practice nothing under this provider reads copy
- * unless the boundary is showing, so the one-frame default is invisible.
+ * The boundary reads that attribute when it shows, so it also follows the language a staff member
+ * picked: `DocumentLanguage` in the staff shell writes their choice there.
  *
- * `timeZone` and `now` are fixed, and that is safe rather than sloppy: the
- * `errorBoundary` namespace holds no date, time, or money key, so nothing under
- * this provider formats against either. They are passed at all for the reason
- * `DiverIntlProvider`'s doc comment gives — leaving *any* config prop off
- * `NextIntlClientProvider` makes it reach for a `getRequestConfig` module
- * DiveDay does not install, which throws during the server render and degrades
- * the whole page to a blank client-only 200.
+ * The words go down a plain context rather than next-intl's own provider. They take no values, and
+ * this sits above every staff page: the message formatter is 14 KB of script on Today and the manifest.
  */
-const NO_TIME_REFERENCE = new Date(0);
+const ErrorBoundaryCopy = createContext<ErrorBoundaryMessagesByLocale | null>(null);
+
+const languageHoldsStill = () => () => {};
+
+/**
+ * `useTranslations("errorBoundary")` for an `error.tsx`, without the formatter. It names the namespace
+ * so that every reader of a key can still be found by searching for it.
+ */
+export function useBoundaryTranslations(_namespace: "errorBoundary") {
+  const byLocale = useContext(ErrorBoundaryCopy);
+  const lang = useSyncExternalStore(
+    languageHoldsStill,
+    () => document.documentElement.lang,
+    () => DEFAULT_DIVER_LOCALE,
+  );
+  if (!byLocale)
+    throw new Error("useBoundaryTranslations needs an ErrorBoundaryIntlProvider above it");
+  const copy = byLocale[isDiverLocale(lang) ? lang : DEFAULT_DIVER_LOCALE];
+  return (key: keyof ErrorBoundaryMessages): string => copy[key];
+}
 
 export function ErrorBoundaryIntlProvider({
   messagesByLocale,
@@ -49,22 +63,5 @@ export function ErrorBoundaryIntlProvider({
   messagesByLocale: ErrorBoundaryMessagesByLocale;
   children: ReactNode;
 }) {
-  const [locale, setLocale] = useState<DiverLocale>(DEFAULT_DIVER_LOCALE);
-
-  useEffect(() => {
-    const lang = document.documentElement.lang;
-    if (isDiverLocale(lang)) setLocale(lang);
-  }, []);
-
-  return (
-    <NextIntlClientProvider
-      locale={locale}
-      messages={{ errorBoundary: messagesByLocale[locale] }}
-      timeZone="UTC"
-      now={NO_TIME_REFERENCE}
-      formats={{}}
-    >
-      {children}
-    </NextIntlClientProvider>
-  );
+  return <ErrorBoundaryCopy value={messagesByLocale}>{children}</ErrorBoundaryCopy>;
 }

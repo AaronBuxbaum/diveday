@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { anExecutedDive } from "@/test/executed-dive";
 import { t } from "./diver-roll-call.test-support";
-import { executedDiveLabels, executedDiveLogView, executedDiveSummary } from "./executed-dive-copy";
+import { executedDiveLogView, executedDiveSummary } from "./executed-dive-copy";
 
 const recorded = {
   executed: anExecutedDive({
@@ -56,7 +56,7 @@ describe("executedDiveSummary", () => {
 });
 
 describe("executedDiveLogView", () => {
-  it("hands the dive log its plan, its sites and its words", () => {
+  it("hands the dive log its plan and its sites", () => {
     const view = executedDiveLogView({
       plannedDives: [
         {
@@ -76,7 +76,6 @@ describe("executedDiveLogView", () => {
     expect(view.planned).toHaveLength(1);
     expect(view.planned[0]?.diveLabel).toBe(t("manifest.executedDive.dive", { number: 1 }));
     expect(view.liveDiveSites).toEqual([{ id: "site-reef", name: "Molasses Reef" }]);
-    expect(view.labels).toEqual(executedDiveLabels(t, "meters"));
   });
 
   it("offers every counted dive for logging, planned site or not", () => {

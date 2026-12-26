@@ -7,6 +7,7 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import { purchaseAmount } from "@/lib/money/purchase-lines";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { isUuid } from "@/lib/platform/uuid";
+import { voidLocalOrderGate } from "./_lib/order-gates";
 
 export type LocalReceiptState = { error: "invalid" | null };
 const receiptFields = z.object({
@@ -54,12 +55,14 @@ export const recordLocalReceiptAction = defineAnswer({
 });
 export const voidLocalOrderAction = defineAction({
   gate: "staff",
+  asks: voidLocalOrderGate,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const value = ctx.form.get("orderId");
     const index = shopPath(session.user.shopSlug, "orders");
     if (typeof value !== "string" || !isUuid(value)) return land(index, "local-order-invalid");
     const back = shopPath(session.user.shopSlug, "orders", value);
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     const result = await voidLocalOrder(ctx.db, {
       shopId: session.user.shopId,
       orderId: value,

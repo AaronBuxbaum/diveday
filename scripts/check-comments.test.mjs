@@ -43,6 +43,12 @@ describe("which comment lines count", () => {
     expect(countComments("// effect-ok", DECISIONS, "src/app/a/page.tsx")).toBe(1);
   });
 
+  it("leaves a guard the one-line sentence the rules index reads", () => {
+    const header = "/**\n * Refuses a thing.\n *\n * More about it.\n *\n * @guard a\n */\n";
+    expect(countComments(header, DECISIONS, "scripts/check-a.mjs")).toBe(1);
+    expect(countComments(header, DECISIONS, "scripts/helper.mjs")).toBe(3);
+  });
+
   it("leaves a check script's own registration lines uncounted, and nothing else like them", () => {
     const header = "// @guard comments\n// @rule domain\n// @guard-off the runner";
     expect(countComments(header, DECISIONS, "scripts/check-comments.mjs")).toBe(0);
@@ -56,15 +62,6 @@ describe("which comment lines count", () => {
     expect(countComments(tag, DECISIONS, "src/db/trips/trips.ts")).toBe(1);
     expect(countComments(tag, DECISIONS, "src/app/a/page.test.tsx")).toBe(1);
     expect(countComments("// english-ok: a name", DECISIONS, "src/app/a/page.tsx")).toBe(1);
-  });
-
-  it("leaves a mutation-ok line with its reason uncounted, and counts one without", () => {
-    expect(countComments("// mutation-ok: nothing reads the copy's id", DECISIONS)).toBe(0);
-    expect(countComments("// mutation-ok", DECISIONS)).toBe(1);
-    expect(countComments("// mutation-ok: tiny", DECISIONS)).toBe(1);
-    expect(countComments("/* mutation-ok: nothing reads the copy's id */", DECISIONS)).toBe(1);
-    expect(countComments("/**\n * mutation-ok: nothing reads it\n */", DECISIONS)).toBe(1);
-    expect(countComments("// this is mutation-ok: a reason in passing", DECISIONS)).toBe(1);
   });
 
   it("counts a line citing a decision id that does not exist", () => {

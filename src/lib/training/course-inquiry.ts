@@ -10,14 +10,8 @@ import type { DiverMessageKey } from "@/i18n/messages";
  * Reported course experience; keys resolve to localized message copy when the
  * inquiry email is composed.
  */
-export type CourseInquiryExperience = "never" | "tried" | "certified" | "lapsed";
-
-export const COURSE_INQUIRY_EXPERIENCE: readonly CourseInquiryExperience[] = [
-  "never",
-  "tried",
-  "certified",
-  "lapsed",
-] as const;
+export const COURSE_INQUIRY_EXPERIENCE = ["never", "tried", "certified", "lapsed"] as const;
+export type CourseInquiryExperience = (typeof COURSE_INQUIRY_EXPERIENCE)[number];
 
 /** Where each experience code's sentence lives in the diver bundle. */
 export const COURSE_INQUIRY_EXPERIENCE_KEYS: Record<CourseInquiryExperience, DiverMessageKey> = {

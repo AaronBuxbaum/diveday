@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
@@ -129,7 +129,7 @@ async function answerFindMyBooking(
   // Always scheduled, matched or not, throttled or not — only what happens
   // inside varies, and that happens after the response is already sent.
   after(async () => {
-    if (!send || !shop || !origin) return;
+    if (!send || !shop) return;
     await recovered({ action: "find_my_booking_links", shopId: shop.id }, undefined, () =>
       sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }),
     );

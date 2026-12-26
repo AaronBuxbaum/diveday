@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
 import { rendersFlush } from "@/test/button-flush";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { Copyable } from "./Copyable";
 
 afterEach(cleanup);
@@ -122,3 +123,15 @@ describe("Copyable inline", () => {
     );
   });
 });
+
+it.each(["panel", "inline"] as const)(
+  "waits for the page's code before the %s copies",
+  async (layout) => {
+    const ui = <Copyable layout={layout} value="SPRING10" {...labels} />;
+    const page = serverMarkup(ui);
+    const button = within(page).getByRole("button", { name: "Copy" });
+    expect(button).toBeDisabled();
+    await wake(page, ui);
+    expect(button).toBeEnabled();
+  },
+);

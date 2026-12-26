@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import {
   givenAnswers,
@@ -21,6 +21,8 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { telHref } from "@/lib/messages/contact-links";
 import {
@@ -31,30 +33,10 @@ import {
 } from "@/lib/training/course-inquiry";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
-/**
- * A diver's request for a date nobody scheduled, recorded as an interest the
- * desk can act on (grouped on /shop/<shop>/requests). On a course page and on
- * the schedule page; with no course, `askInterest` asks what it is about
- * (`interests_scope_columns` refuses a row naming neither). Rare answers sit
- * behind "More details" and still submit from the closed `<details>`.
- * Called through `useTransition`, not `<form action>`, so the required-field
- * guards run first; `submitRequest` is bound by the page.
- */
-// length-ok: over the limit when the rule was set
-export function DateRequestForm({
-  submitRequest,
-  askInterest = false,
-  sectionId = "get-in-touch",
-  contactEmail,
-  contactPhone,
-  collapsible = false,
-  className = "",
-  headingClassName = LEAD_TITLE_CLASS,
-  offerCharter = false,
-  copy,
-  recoveryActivity,
-}: {
-  submitRequest: (prevState: InquiryFormState, formData: FormData) => Promise<InquiryFormState>;
+type SubmitRequest = (prevState: InquiryFormState, formData: FormData) => Promise<InquiryFormState>;
+
+type DateRequestFormProps = {
+  submitRequest: SubmitRequest;
   /** True on the schedule page, where there is no course to be about. */
   askInterest?: boolean;
   sectionId?: string;
@@ -74,47 +56,47 @@ export function DateRequestForm({
   offerCharter?: boolean;
   copy: DateRequestCopy;
   recoveryActivity?: { id: string; title: string };
-}) {
+};
+
+/**
+ * A diver's request for a date nobody scheduled, recorded as an interest the
+ * desk can act on (grouped on /shop/<shop>/requests). On a course page and on
+ * the schedule page; with no course, `askInterest` asks what it is about
+ * (`interests_scope_columns` refuses a row naming neither). Rare answers sit
+ * behind "More details" and still submit from the closed `<details>`.
+ * Called through `useTransition`, not `<form action>`, so the required-field
+ * guards run first; `submitRequest` is bound by the page.
+ */
+export function DateRequestForm({
+  submitRequest,
+  askInterest = false,
+  sectionId = "get-in-touch",
+  contactEmail,
+  contactPhone,
+  collapsible = false,
+  className = "",
+  headingClassName = LEAD_TITLE_CLASS,
+  offerCharter = false,
+  copy,
+  recoveryActivity,
+}: DateRequestFormProps) {
   const t = useTranslations();
-  const [pending, startTransition] = useTransition();
-  const [state, setState] = useState<InquiryFormState>({});
-  const [missing, setMissing] = useState<readonly MissingAnswer[]>([]);
-  const composer = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!askInterest || recoveryActivity || !composer.current) return;
-    const fields = groupRequestFields(window.location.search, offerCharter);
-    if (fields) applyFormFields(composer.current, fields);
-  }, [askInterest, offerCharter, recoveryActivity]);
+  const { composer, pending, state, missing, answered, sendRequest } = useDateRequest({
+    submitRequest,
+    askInterest,
+    offerCharter,
+    recoveryActivity,
+  });
 
   const headingId = `${sectionId}-heading`;
   const contactMissing = missing.includes("contact");
-
-  function answered(answer: MissingAnswer) {
-    setMissing((current) => current.filter((gap) => gap !== answer));
-  }
-
-  function sendRequest() {
-    if (!composer.current) return;
-    const answers = givenAnswers(new FormData(composer.current));
-    const gaps = missingAnswers(answers, askInterest);
-    setMissing(gaps);
-    if (gaps.length > 0) return;
-    if (recoveryActivity) answers.set("recoveryActivityId", recoveryActivity.id);
-    startTransition(async () => {
-      setState(await submitRequest({}, answers));
-    });
-  }
 
   const contactLine = (
     <DateRequestContactLine contactEmail={contactEmail} contactPhone={contactPhone} copy={copy} />
   );
 
   const body = state.success ? (
-    <div className="rise-in mt-6 rounded-panel border border-border bg-surface-sunken p-6">
-      <p className="font-semibold">{copy.sentHeading}</p>
-      <p className="mt-2 text-sm text-muted">{copy.sentBody}</p>
-      {contactLine}
-    </div>
+    <RequestSent copy={copy} contactLine={contactLine} />
   ) : (
     <>
       <p className="mt-3 max-w-2xl text-muted">{copy.intro}</p>
@@ -123,21 +105,11 @@ export function DateRequestForm({
       <form ref={composer} className="mt-6 max-w-3xl">
         <FieldGrid columns={2} className="content-start gap-y-5">
           {askInterest ? (
-            <Field
-              label={copy.whatToDive}
-              className="sm:col-span-2"
-              error={missing.includes("interest") ? t("inquiry.errors.interestRequired") : null}
-            >
-              {/* Native `required` draws the asterisk; the `type="button"` send means `missingAnswers` stays the gate. */}
-              <input
-                name="interest"
-                required
-                maxLength={200}
-                onChange={() => answered("interest")}
-                placeholder={copy.whatToDivePlaceholder}
-                className={controlClass}
-              />
-            </Field>
+            <InterestField
+              copy={copy}
+              missing={missing.includes("interest")}
+              onAnswered={() => answered("interest")}
+            />
           ) : null}
           {recoveryActivity ? null : <DateOptions copy={copy} />}
           <Field label={copy.yourName} hint={t("common.optional")}>
@@ -149,36 +121,11 @@ export function DateRequestForm({
               className={controlClass}
             />
           </Field>
-          {/* `description`, not `hint`: a caption-slot sentence knocks this box out of line with the phone. */}
-          <Field
-            label={copy.yourEmail}
-            hint={t("common.optional")}
-            description={copy.contactHint}
-            error={contactMissing ? t("inquiry.errors.contactRequired") : null}
-          >
-            <input
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              maxLength={200}
-              onChange={() => answered("contact")}
-              placeholder={copy.emailPlaceholder}
-              className={controlClass}
-            />
-          </Field>
-          <Field label={copy.yourPhone} hint={t("common.optional")}>
-            <input
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              maxLength={30}
-              aria-invalid={contactMissing}
-              onChange={() => answered("contact")}
-              placeholder={copy.phonePlaceholder}
-              className={controlClass}
-            />
-          </Field>
+          <ContactFields
+            copy={copy}
+            missing={contactMissing}
+            onAnswered={() => answered("contact")}
+          />
           <Field label={copy.howManyDivers} hint={t("common.optional")}>
             <input
               name="divers"
@@ -203,51 +150,17 @@ export function DateRequestForm({
         ) : null}
 
         {/* The rare path, collapsed (principle 8); closed, these still submit. */}
-        <details className="group/more mt-6">
-          <summary className="-mx-2 inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted select-none transition-brand [&::-webkit-details-marker]:hidden hover:text-primary">
-            <DisclosureCaret className="group-open/more:rotate-90" />
-            {copy.moreDetails}
-          </summary>
-          <FieldGrid columns={2} className="mt-4 content-start gap-y-5">
-            {recoveryActivity ? null : (
-              <Field label={copy.alternateDate} hint={t("common.optional")}>
-                <DateField name="alternateDate" />
-              </Field>
-            )}
-            {recoveryActivity ? null : (
-              <Field label={copy.whereYouAreUpTo}>
-                <select name="experience" className={controlClass}>
-                  <option value="">{copy.chooseOne}</option>
-                  {COURSE_INQUIRY_EXPERIENCE.map((option) => (
-                    <option key={option} value={option}>
-                      {t(COURSE_INQUIRY_EXPERIENCE_KEYS[option])}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            <Field label={copy.anythingElse} hint={t("common.optional")} className="sm:col-span-2">
-              <textarea
-                name="message"
-                rows={4}
-                maxLength={1500}
-                placeholder={copy.messagePlaceholder}
-                className={textareaClassFor(4)}
-              />
-            </Field>
-          </FieldGrid>
-        </details>
+        <MoreDetails copy={copy} aboutActivity={recoveryActivity !== undefined} />
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+          <TapButton
             disabled={pending}
             aria-busy={pending}
             onClick={sendRequest}
             className={buttonClass()}
           >
             {pending ? copy.sending : copy.send}
-          </button>
+          </TapButton>
         </div>
         {contactLine}
       </form>
@@ -352,4 +265,169 @@ function DateRequestContactLine({
       .
     </p>
   ) : null;
+}
+
+function RequestSent({ copy, contactLine }: { copy: DateRequestCopy; contactLine: ReactNode }) {
+  return (
+    <div className="rise-in mt-6 rounded-panel border border-border bg-surface-sunken p-6">
+      <p className="font-semibold">{copy.sentHeading}</p>
+      <p className="mt-2 text-sm text-muted">{copy.sentBody}</p>
+      {contactLine}
+    </div>
+  );
+}
+
+function ContactFields({
+  copy,
+  missing,
+  onAnswered,
+}: {
+  copy: DateRequestCopy;
+  missing: boolean;
+  onAnswered: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <>
+      {/* `description`, not `hint`: a caption-slot sentence knocks this box out of line with the phone. */}
+      <Field
+        label={copy.yourEmail}
+        hint={t("common.optional")}
+        description={copy.contactHint}
+        error={missing ? t("inquiry.errors.contactRequired") : null}
+      >
+        <input
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          maxLength={200}
+          onChange={onAnswered}
+          placeholder={copy.emailPlaceholder}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={copy.yourPhone} hint={t("common.optional")}>
+        <input
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          maxLength={30}
+          aria-invalid={missing}
+          onChange={onAnswered}
+          placeholder={copy.phonePlaceholder}
+          className={controlClass}
+        />
+      </Field>
+    </>
+  );
+}
+
+function MoreDetails({ copy, aboutActivity }: { copy: DateRequestCopy; aboutActivity: boolean }) {
+  const t = useTranslations();
+  return (
+    <details className="group/more mt-6">
+      <summary className="-mx-2 inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted select-none transition-brand [&::-webkit-details-marker]:hidden hover:text-primary">
+        <DisclosureCaret className="group-open/more:rotate-90" />
+        {copy.moreDetails}
+      </summary>
+      <FieldGrid columns={2} className="mt-4 content-start gap-y-5">
+        {aboutActivity ? null : (
+          <Field label={copy.alternateDate} hint={t("common.optional")}>
+            <DateField name="alternateDate" />
+          </Field>
+        )}
+        {aboutActivity ? null : (
+          <Field label={copy.whereYouAreUpTo}>
+            <Select name="experience" className={controlClass}>
+              <option value="">{copy.chooseOne}</option>
+              {COURSE_INQUIRY_EXPERIENCE.map((option) => (
+                <option key={option} value={option}>
+                  {t(COURSE_INQUIRY_EXPERIENCE_KEYS[option])}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label={copy.anythingElse} hint={t("common.optional")} className="sm:col-span-2">
+          <textarea
+            name="message"
+            rows={4}
+            maxLength={1500}
+            placeholder={copy.messagePlaceholder}
+            className={textareaClassFor(4)}
+          />
+        </Field>
+      </FieldGrid>
+    </details>
+  );
+}
+
+function useDateRequest({
+  submitRequest,
+  askInterest,
+  offerCharter,
+  recoveryActivity,
+}: {
+  submitRequest: SubmitRequest;
+  askInterest: boolean;
+  offerCharter: boolean;
+  recoveryActivity: { id: string; title: string } | undefined;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<InquiryFormState>({});
+  const [missing, setMissing] = useState<readonly MissingAnswer[]>([]);
+  const composer = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!askInterest || recoveryActivity || !composer.current) return;
+    const fields = groupRequestFields(window.location.search, offerCharter);
+    if (fields) applyFormFields(composer.current, fields);
+  }, [askInterest, offerCharter, recoveryActivity]);
+
+  function answered(answer: MissingAnswer) {
+    setMissing((current) => current.filter((gap) => gap !== answer));
+  }
+
+  function sendRequest() {
+    if (!composer.current) return;
+    const answers = givenAnswers(new FormData(composer.current));
+    const gaps = missingAnswers(answers, askInterest);
+    setMissing(gaps);
+    if (gaps.length > 0) return;
+    if (recoveryActivity) answers.set("recoveryActivityId", recoveryActivity.id);
+    startTransition(async () => {
+      setState(await submitRequest({}, answers));
+    });
+  }
+
+  return { composer, pending, state, missing, answered, sendRequest };
+}
+
+function InterestField({
+  copy,
+  missing,
+  onAnswered,
+}: {
+  copy: DateRequestCopy;
+  missing: boolean;
+  onAnswered: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <Field
+      label={copy.whatToDive}
+      className="sm:col-span-2"
+      error={missing ? t("inquiry.errors.interestRequired") : null}
+    >
+      {/* Native `required` draws the asterisk; the `type="button"` send means `missingAnswers` stays the gate. */}
+      <input
+        name="interest"
+        required
+        maxLength={200}
+        onChange={onAnswered}
+        placeholder={copy.whatToDivePlaceholder}
+        className={controlClass}
+      />
+    </Field>
+  );
 }

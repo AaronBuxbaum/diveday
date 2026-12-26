@@ -5,7 +5,9 @@ import { useFormStatus } from "react-dom";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 import { fill } from "@/i18n/fill";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/platform/form-drafts";
 import { applyFormFields } from "./apply-form-fields";
 import {
@@ -15,13 +17,7 @@ import {
   rememberFormDraft,
 } from "./form-draft-memory";
 
-export type FormDraftCopy = {
-  /** "Picked up from the desk, {time}." */
-  // copy-type-ok: there when the rule was set
-  pickedUp: string;
-  // copy-type-ok: there when the rule was set
-  startOver: string;
-};
+export type FormDraftCopy = Omit<StaffMessages["shared"]["formDraft"], "unsavedSection">;
 
 /**
  * The two server actions a draft needs, handed in by the page — a component
@@ -53,21 +49,103 @@ function snapshot(element: HTMLFormElement): Array<[string, string]> {
   );
 }
 
-/**
- * Nothing you typed is lost (ADR 20260906-before-you-ask, decision 3).
- *
- * Mounted inside a staff form. On mount it applies the draft on file to the
- * form's own fields and says so in one line, with Start over as the one act;
- * from then on it keeps a draft of what is typed, written after edits and on
- * internal navigation, and stops while the form is submitted. Renders nothing at all
- * when there is no draft — the line is the only thing it adds to a surface.
- *
- * Applying goes through `applyFormFields`, so a React-managed control sees the
- * change the way it sees a keystroke; fields on the never-list are neither
- * saved nor applied.
- */
-// length-ok: over the limit when the rule was set
-export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
+type FormWatch = {
+  capture: () => void;
+  save: () => Promise<void>;
+  forget: () => void;
+  timer: { current: ReturnType<typeof setTimeout> | null };
+  revision: { readonly current: number };
+  submitted: { current: boolean };
+  discarding: { readonly current: boolean };
+  dispatchedSubmit: { current: boolean };
+};
+
+function watchForm(
+  element: HTMLFormElement,
+  { capture, save, forget, timer, revision, submitted, discarding, dispatchedSubmit }: FormWatch,
+) {
+  let mounted = true;
+  let replayingSubmit = false;
+  const cancelTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const onEdit = () => {
+    capture();
+    cancelTimer();
+    timer.current = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
+  };
+  const onHidden = () => {
+    if (document.visibilityState === "hidden") {
+      capture();
+      cancelTimer();
+      void save();
+    }
+  };
+  const onSubmit = (event: SubmitEvent) => {
+    if (replayingSubmit) {
+      dispatchedSubmit.current = true;
+      return;
+    }
+    if (submitted.current || discarding.current) {
+      event.preventDefault();
+      return;
+    }
+    capture();
+    cancelTimer();
+    const settled = save();
+    submitted.current = true;
+    // The successful server mutation discards its draft. Let every older
+    // save finish before that mutation can run, so none can resurrect it.
+    event.preventDefault();
+    const submitter = event.submitter;
+    const version = revision.current;
+    const submitEventOver = new Promise<void>((resolve) => setTimeout(resolve, 0));
+    void (async () => {
+      let submittedVersion = version;
+      await submitEventOver;
+      await settled;
+      while (mounted) {
+        capture();
+        if (revision.current === submittedVersion) break;
+        submittedVersion = revision.current;
+        submitted.current = false;
+        const newest = save();
+        submitted.current = true;
+        await newest;
+      }
+      if (!mounted) return;
+      dispatchedSubmit.current = false;
+      replayingSubmit = true;
+      element.requestSubmit(submitter);
+      replayingSubmit = false;
+      // Edits made while waiting may now fail native constraint validation.
+      if (!dispatchedSubmit.current) submitted.current = false;
+    })();
+  };
+  element.addEventListener("input", onEdit);
+  element.addEventListener("change", onEdit);
+  element.addEventListener("focusout", onEdit);
+  element.addEventListener("submit", onSubmit);
+  document.addEventListener("visibilitychange", onHidden);
+  return () => {
+    mounted = false;
+    element.removeEventListener("input", onEdit);
+    element.removeEventListener("change", onEdit);
+    element.removeEventListener("focusout", onEdit);
+    element.removeEventListener("submit", onSubmit);
+    document.removeEventListener("visibilitychange", onHidden);
+    cancelTimer();
+    // Retain the last input snapshot: React may already have removed the
+    // form's fields by passive-effect cleanup. No browser storage is used.
+    // A submission that navigated away succeeded: nothing is left to recover.
+    if (dispatchedSubmit.current) forget();
+    if (!dispatchedSubmit.current) submitted.current = false;
+    void save();
+  };
+}
+
+function useFormDraft({ form, draft, actions }: Omit<FormDraftProps, "copy">) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [applied, setApplied] = useState(false);
   // Drawn as `data-hydrated` on the anchor so a spec can wait for React to own this form before
@@ -98,7 +176,6 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
    */
   const [openingDraft] = useState(draft);
   const key = useRef("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on mount — the whole point of this effect (see above).
   useEffect(() => {
     key.current = formDraftMemoryKey(form);
     setHydrated(true);
@@ -109,7 +186,7 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
       applyFormFields(element, Object.fromEntries(remembered));
       if (openingDraft) setApplied(true);
     } else if (openingDraft && applyFormFields(element, openingDraft.fields)) setApplied(true);
-  }, []);
+  }, [form, openingDraft]);
 
   // A server refresh can replace the action references without rebinding the
   // listeners or cancelling their timer. Each queued write keeps its own copy.
@@ -156,85 +233,16 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
     const element = anchor.current?.closest("form");
     if (!element) return;
     latest.current = snapshot(element);
-    let mounted = true;
-    let replayingSubmit = false;
-    const cancelTimer = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-    };
-    const onEdit = () => {
-      capture(element);
-      cancelTimer();
-      timer.current = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
-    };
-    const onHidden = () => {
-      if (document.visibilityState === "hidden") {
-        capture(element);
-        cancelTimer();
-        void save();
-      }
-    };
-    const onSubmit = (event: SubmitEvent) => {
-      if (replayingSubmit) {
-        dispatchedSubmit.current = true;
-        return;
-      }
-      if (submitted.current || discarding.current) {
-        event.preventDefault();
-        return;
-      }
-      capture(element);
-      cancelTimer();
-      const settled = save();
-      submitted.current = true;
-      // The successful server mutation discards its draft. Let every older
-      // save finish before that mutation can run, so none can resurrect it.
-      event.preventDefault();
-      const submitter = event.submitter;
-      const version = revision.current;
-      const submitEventOver = new Promise<void>((resolve) => setTimeout(resolve, 0));
-      void (async () => {
-        let submittedVersion = version;
-        await submitEventOver;
-        await settled;
-        while (mounted) {
-          capture(element);
-          if (revision.current === submittedVersion) break;
-          submittedVersion = revision.current;
-          submitted.current = false;
-          const newest = save();
-          submitted.current = true;
-          await newest;
-        }
-        if (!mounted) return;
-        dispatchedSubmit.current = false;
-        replayingSubmit = true;
-        element.requestSubmit(submitter);
-        replayingSubmit = false;
-        // Edits made while waiting may now fail native constraint validation.
-        if (!dispatchedSubmit.current) submitted.current = false;
-      })();
-    };
-    element.addEventListener("input", onEdit);
-    element.addEventListener("change", onEdit);
-    element.addEventListener("focusout", onEdit);
-    element.addEventListener("submit", onSubmit);
-    document.addEventListener("visibilitychange", onHidden);
-    return () => {
-      mounted = false;
-      element.removeEventListener("input", onEdit);
-      element.removeEventListener("change", onEdit);
-      element.removeEventListener("focusout", onEdit);
-      element.removeEventListener("submit", onSubmit);
-      document.removeEventListener("visibilitychange", onHidden);
-      cancelTimer();
-      // Retain the last input snapshot: React may already have removed the
-      // form's fields by passive-effect cleanup. No browser storage is used.
-      // A submission that navigated away succeeded: nothing is left to recover.
-      if (dispatchedSubmit.current) forgetFormDraft(key.current);
-      if (!dispatchedSubmit.current) submitted.current = false;
-      void save();
-    };
+    return watchForm(element, {
+      capture: () => capture(element),
+      save: () => save(),
+      forget: () => forgetFormDraft(key.current),
+      timer,
+      revision,
+      submitted,
+      discarding,
+      dispatchedSubmit,
+    });
   }, []);
 
   async function startOver() {
@@ -263,6 +271,28 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
     }
   }
 
+  return { anchor, hydrated, applied, openingDraft, discardPending, startOver };
+}
+
+/**
+ * Nothing you typed is lost (ADR 20260906-before-you-ask, decision 3).
+ *
+ * Mounted inside a staff form. On mount it applies the draft on file to the
+ * form's own fields and says so in one line, with Start over as the one act;
+ * from then on it keeps a draft of what is typed, written after edits and on
+ * internal navigation, and stops while the form is submitted. Renders nothing at all
+ * when there is no draft — the line is the only thing it adds to a surface.
+ *
+ * Applying goes through `applyFormFields`, so a React-managed control sees the
+ * change the way it sees a keystroke; fields on the never-list are neither
+ * saved nor applied.
+ */
+export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
+  const { anchor, hydrated, applied, openingDraft, discardPending, startOver } = useFormDraft({
+    form,
+    draft,
+    actions,
+  });
   return (
     <span
       ref={anchor}
@@ -276,14 +306,13 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
           className={`col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 ${INSET_NOTE_BOX} bg-surface-sunken`}
         >
           <span>{fill(copy.pickedUp, { time: openingDraft.savedAtLabel })}</span>
-          <button
-            type="button"
+          <TapButton
             onClick={startOver}
             disabled={discardPending}
             className={buttonClass({ variant: "link", size: "sm", flush: true })}
           >
             {copy.startOver}
-          </button>
+          </TapButton>
         </p>
       ) : null}
     </span>

@@ -243,7 +243,9 @@ export const stripeWebhookHandlers = {
   "account.application.deauthorized": accountDeauthorized,
   "charge.refunded": chargeRefunded,
   "charge.refund.updated": async ({ db, event, occurredAt, sourceLookup, logOutcome }) => {
-    logOutcome(await handleRefundUpdated(db, event, occurredAt, sourceLookup));
+    const outcome = await handleRefundUpdated(db, event, occurredAt, sourceLookup);
+    if (outcome === "refund_failure_deferred") return "deferred";
+    logOutcome(outcome);
     return "handled";
   },
   "charge.dispute.created": disputeChanged,

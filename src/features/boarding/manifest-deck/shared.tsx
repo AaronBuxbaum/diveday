@@ -4,14 +4,13 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
 import { StatusMark, type StatusMarkVariant } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import type { DiscardedOfflineRecord } from "@/features/boarding/offline";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
-import {
-  OFFLINE_MANIFEST_SIGN_IN_PATH,
-  type OfflineRollCallResult,
-  offlineManifestAge,
-} from "@/lib/boarding/offline-manifests";
+import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifest-identity";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
+import { offlineManifestAge } from "@/lib/boarding/offline-manifests";
 import { cachedFormatter, cachedListFormat } from "@/lib/time/intl-cache";
 import type { LivePerson } from "./controls";
 import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
@@ -183,13 +182,12 @@ export function DiscardedRecordsNotice({
           </li>
         ))}
       </ul>
-      <button
-        type="button"
+      <TapButton
         onClick={onAcknowledge}
         className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
       >
         {t("shared.offlineManifest.discarded.acknowledge")}
-      </button>
+      </TapButton>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { bookings, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { firstRow } from "@/lib/platform/must-exist";
@@ -59,7 +59,7 @@ export async function getBookingForTrip(
  * opposite case, so this is its own narrow read rather than a loosened filter
  * on that one.
  */
-export async function bookingDiverName(db: AppDb, shopId: string, bookingId: string) {
+export async function bookingDiverName(db: DbExecutor, shopId: string, bookingId: string) {
   const named = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(bookings)

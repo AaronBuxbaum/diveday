@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { MarkCertifiedResult } from "../card-actions";
 
 function refusalText(result: MarkCertifiedResult, t: StaffTranslator): string | undefined {
@@ -31,7 +32,7 @@ export function MarkCertifiedControl({
   /** `markCertifiedAction` bound to this shop and diver, on the server. */
   action: (previous: MarkCertifiedResult, formData: FormData) => Promise<MarkCertifiedResult>;
   certificationId: string;
-  cardType: "level" | "specialty" | "nitrox";
+  cardType: CardKind;
   /**
    * What this row is offering: promoting a pending card, confirming an
    * imported one, or — once it is settled — nothing but the toast.

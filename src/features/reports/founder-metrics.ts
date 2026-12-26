@@ -4,6 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { asText } from "@/db/platform/sql-values";
 import { seatMarks } from "@/db/schema";
 import {
+  bookings,
   includingDeleted,
   includingRemoved,
   notificationRateLimitState,
@@ -14,7 +15,7 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
-import { notRehearsal } from "@/db/trips/trips";
+import { noDepartureOrNotRehearsal, notRehearsal } from "@/db/trips/trips";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
@@ -69,7 +70,7 @@ export async function departureRollCallEvents(
         createdAt: seatMarks.createdAt,
         seq: seatMarks.seq,
       })
-      // biome-ignore lint/plugin/eventScope: founder metrics read every real shop's departure roll calls at once, by design; shopId is projected per row
+      // biome-ignore lint/plugin/eventScope: the founder's count reads every real shop at once; each row carries its shopId
       .from(seatMarks)
       .innerJoin(
         tripsWithDeleted,
@@ -135,9 +136,21 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
         .select({ shopId: waiverRecords.shopId, reachedAt: min(waiverRecords.signedAt) })
         .from(waiverRecords)
         .innerJoin(shops, eq(shops.id, waiverRecords.shopId))
+        .leftJoin(
+          bookings,
+          and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, waiverRecords.shopId)),
+        )
+        .leftJoin(
+          includingDeleted(tripsWithDeleted),
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .where(
           and(
             realShop(),
+            noDepartureOrNotRehearsal(tripsWithDeleted),
             isNotNull(waiverRecords.signedAt),
             isNull(waiverRecords.recordedByPersonId),
             ne(waiverRecords.signatureMethod, "imported"),
@@ -152,7 +165,14 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
         // biome-ignore lint/plugin/eventScope: each real shop's first boarding, every shop in one pass, grouped by shop
         .from(seatMarks)
         .innerJoin(shops, eq(shops.id, seatMarks.shopId))
-        .where(and(realShop(), eq(seatMarks.status, "boarded")))
+        .innerJoin(
+          includingDeleted(tripsWithDeleted),
+          and(
+            eq(tripsWithDeleted.id, seatMarks.tripId),
+            eq(tripsWithDeleted.shopId, seatMarks.shopId),
+          ),
+        )
+        .where(and(realShop(), notRehearsal(tripsWithDeleted), eq(seatMarks.status, "boarded")))
         .groupBy(seatMarks.shopId),
     },
   ];

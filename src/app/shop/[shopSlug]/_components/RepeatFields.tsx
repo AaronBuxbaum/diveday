@@ -3,6 +3,9 @@
 import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
+import { heldChoice } from "@/components/ui/held-choice";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
 
@@ -56,7 +59,8 @@ export function RepeatFields({
 }) {
   const t = useStaffTranslations();
   const editing = initial !== undefined;
-  const [repeats, setRepeats] = useState(editing);
+  const [intervalWeeks, setIntervalWeeks] = useState(String(initial?.intervalWeeks ?? 0));
+  const repeats = intervalWeeks !== "0";
   const [endsOnDate, setEndsOnDate] = useState(initial?.endsOn != null);
   const startWeekday = isValidCalendarDate(startDate) ? calendarDateWeekday(startDate) : null;
   const [chosen, setChosen] = useState<readonly number[]>(initial?.weekdays ?? []);
@@ -86,13 +90,12 @@ export function RepeatFields({
     <div className="flex flex-col gap-5">
       <FieldGrid columns={2} className="gap-y-5">
         <Field label={t("schedule.builder.howOftenLabel")}>
-          <select
+          <Select
             name="repeatIntervalWeeks"
-            defaultValue={String(initial?.intervalWeeks ?? 0)}
+            value={intervalWeeks}
             onChange={(event) => {
-              const nextRepeats = event.currentTarget.value !== "0";
-              setRepeats(nextRepeats);
-              if (!nextRepeats) {
+              setIntervalWeeks(event.currentTarget.value);
+              if (event.currentTarget.value === "0") {
                 setTouched(false);
                 setEndsOnDate(false);
               }
@@ -107,10 +110,10 @@ export function RepeatFields({
             <option value="1">{t("schedule.builder.everyWeek")}</option>
             <option value="2">{t("schedule.builder.every2Weeks")}</option>
             <option value="4">{t("schedule.builder.every4Weeks")}</option>
-          </select>
+          </Select>
         </Field>
         <Field label={t("schedule.builder.endsLabel")}>
-          <select
+          <Select
             value={endsOnDate ? "on" : "never"}
             disabled={!repeats}
             onChange={(event) => setEndsOnDate(event.currentTarget.value === "on")}
@@ -118,7 +121,7 @@ export function RepeatFields({
           >
             <option value="never">{t("schedule.builder.endsNever")}</option>
             <option value="on">{t("schedule.builder.endsOnChoice")}</option>
-          </select>
+          </Select>
         </Field>
       </FieldGrid>
 
@@ -151,6 +154,7 @@ export function RepeatFields({
                   type="checkbox"
                   name="repeatWeekday"
                   value={day}
+                  ref={heldChoice(on)}
                   checked={on}
                   onChange={() => toggleWeekday(day)}
                   className="sr-only"
@@ -159,8 +163,7 @@ export function RepeatFields({
               </label>
             );
           })}
-          <button
-            type="button"
+          <TapButton
             aria-pressed={everyDay}
             onClick={() => {
               setTouched(true);
@@ -169,7 +172,7 @@ export function RepeatFields({
             className={buttonClass({ variant: "ghost", size: "sm", shape: "pill" })}
           >
             {t("schedule.builder.everyDay")}
-          </button>
+          </TapButton>
         </div>
       </fieldset>
 

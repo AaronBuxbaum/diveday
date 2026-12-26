@@ -51,8 +51,162 @@ function diverSubtitle(diver: TripManifest["divers"][number], t: StaffTranslator
   return words ? <span className="block text-base text-muted">{words}</span> : null;
 }
 
-/** One person opened (ADR 20260827-the-departure-is-two-working-surfaces). */
-// length-ok: over the limit when the rule was set
+type Diver = TripManifest["divers"][number];
+
+function liveDiver(
+  diver: Diver,
+  divers: Diver[],
+  context: DiverRollCallContext,
+  alerted: ReadonlySet<string>,
+): LivePerson {
+  const { checkpoint, isDeparture, shopSlug, tripId, locale, timezone, t } = context;
+  const id = diver.bookingId;
+  const state = diverRowState(diver, checkpoint, isDeparture, timezone);
+  const flags = (
+    <>
+      {diverSubtitle(diver, t)}
+      <DiverDeckFlags
+        diver={diver}
+        capsule={diverCapsule(diver, state, t)}
+        typeBadge={diverTypeBadge(diver, t)}
+        lateAt={state.lateAt}
+        checkedInAtDesk={state.checkedInAtDesk}
+        locale={locale}
+        timezone={timezone}
+        t={t}
+      />
+      {carriedNotBack(checkpoint, diver.rollCall, t)}
+    </>
+  );
+  const facts = (
+    <div className="mt-2 space-y-4">
+      <PersonToday
+        trail={personTrailWithCurrentRecord({
+          trail: context.todayTrailByBooking?.get(id) ?? [],
+          checkpoint,
+          rollCall: diver.rollCall,
+          locale,
+          timezone,
+          t,
+        })}
+        buddy={
+          diver.buddyTeam ? (
+            <PersonBuddyList
+              teammates={diver.buddyTeam.others}
+              divers={divers}
+              crew={context.crew}
+              checkpoint={checkpoint}
+              t={t}
+            />
+          ) : null
+        }
+        t={t}
+      />
+      <DiverRowPanel
+        context={context}
+        diver={diver}
+        state={state}
+        bookingNotes={context.notesByBooking.get(id) ?? []}
+      />
+    </div>
+  );
+  const missing = (
+    <MissingDiverControls
+      actions={context.missingDiver}
+      notBackAboard={isNotBackAboard(checkpoint, diver.rollCall)}
+      subject={{ field: "bookingId", id }}
+      name={diver.fullName}
+      checkpoint={checkpoint}
+      t={t}
+    />
+  );
+  const fix = (
+    <Link
+      href={`${shopPath(shopSlug, "trips", tripId)}?booking=${id}#booking-${id}`}
+      className={buttonClass({ variant: "link", flush: true, className: "min-h-11" })}
+    >
+      {t("manifest.deck.return")}
+    </Link>
+  );
+  return {
+    photoPath: diver.photoPath,
+    alerted: alerted.has(id),
+    eventId: standingEventId(diver.rollCall),
+    flags,
+    facts,
+    missing,
+    fix,
+  };
+}
+
+function liveCrewMember(
+  member: TripManifest["crew"][number],
+  divers: Diver[],
+  crewContext: CrewRollCallContext,
+  { checkpoint, isDeparture, locale, timezone, t }: DiverRollCallContext,
+  alerted: ReadonlySet<string>,
+): LivePerson {
+  const teammates = (member.buddyTeams ?? []).flatMap((team) => team.others);
+  const flags = (
+    <>
+      <span className="block text-base text-muted">
+        {staffJobWithRatings(t, member.roles, member.standingRatings)}
+      </span>
+      {crewCapsule(member, t)}
+      {crewClashLine(member, isDeparture, locale, t)}
+      {carriedNotBack(checkpoint, member.rollCall, t)}
+    </>
+  );
+  const facts = (
+    <div className="mt-3 space-y-4">
+      <PersonToday
+        trail={personTrailWithCurrentRecord({
+          trail: crewContext.todayTrailBySubject?.get(member.id) ?? [],
+          checkpoint,
+          rollCall: member.rollCall,
+          locale,
+          timezone,
+          t,
+        })}
+        buddy={
+          teammates.length > 0 ? (
+            <PersonBuddyList
+              teammates={teammates}
+              divers={divers}
+              crew={crewContext.crew}
+              checkpoint={checkpoint}
+              t={t}
+            />
+          ) : null
+        }
+        t={t}
+      />
+      <div className={ROW_DISCLOSURE_PANEL_CLASS}>
+        <CrewFacts member={member} textDraft={crewContext.emergencyText} t={t} />
+      </div>
+    </div>
+  );
+  const missing = (
+    <MissingDiverControls
+      actions={crewContext.missingDiver}
+      notBackAboard={isNotBackAboard(checkpoint, member.rollCall)}
+      subject={{ field: "personId", id: member.id }}
+      name={member.fullName}
+      checkpoint={checkpoint}
+      t={t}
+    />
+  );
+  return {
+    photoPath: member.photoPath,
+    alerted: alerted.has(member.id),
+    eventId: standingEventId(member.rollCall),
+    flags,
+    facts,
+    missing,
+  };
+}
+
+/** Everyone aboard, opened (ADR 20260827-the-departure-is-two-working-surfaces). */
 export function livePeople({
   divers: context,
   crew: crewContext,
@@ -63,147 +217,12 @@ export function livePeople({
   /** People whose owners were told they are missing. */
   alerted: ReadonlySet<string>;
 }): Record<string, LivePerson> {
-  const { checkpoint, isDeparture, shopSlug, tripId, locale, timezone, t } = context;
   const divers = context.divers.map(withholdHeldSeatParticulars);
-  const people: Record<string, LivePerson> = {};
-  for (const diver of divers) {
-    const id = diver.bookingId;
-    const state = diverRowState(diver, checkpoint, isDeparture, timezone);
-    const flags = (
-      <>
-        {diverSubtitle(diver, t)}
-        <DiverDeckFlags
-          diver={diver}
-          capsule={diverCapsule(diver, state, t)}
-          typeBadge={diverTypeBadge(diver, t)}
-          lateAt={state.lateAt}
-          checkedInAtDesk={state.checkedInAtDesk}
-          locale={locale}
-          timezone={timezone}
-          t={t}
-        />
-        {carriedNotBack(checkpoint, diver.rollCall, t)}
-      </>
-    );
-    const facts = (
-      <div className="mt-2 space-y-4">
-        <PersonToday
-          trail={personTrailWithCurrentRecord({
-            trail: context.todayTrailByBooking?.get(id) ?? [],
-            checkpoint,
-            rollCall: diver.rollCall,
-            locale,
-            timezone,
-            t,
-          })}
-          buddy={
-            diver.buddyTeam ? (
-              <PersonBuddyList
-                teammates={diver.buddyTeam.others}
-                divers={divers}
-                crew={context.crew}
-                checkpoint={checkpoint}
-                t={t}
-              />
-            ) : null
-          }
-          t={t}
-        />
-        <DiverRowPanel
-          context={context}
-          diver={diver}
-          state={state}
-          bookingNotes={context.notesByBooking.get(id) ?? []}
-        />
-      </div>
-    );
-    const missing = (
-      <MissingDiverControls
-        actions={context.missingDiver}
-        notBackAboard={isNotBackAboard(checkpoint, diver.rollCall)}
-        subject={{ field: "bookingId", id }}
-        name={diver.fullName}
-        checkpoint={checkpoint}
-        t={t}
-      />
-    );
-    const fix = (
-      <Link
-        href={`${shopPath(shopSlug, "trips", tripId)}?booking=${id}#booking-${id}`}
-        className={buttonClass({ variant: "link", flush: true, className: "min-h-11" })}
-      >
-        {t("manifest.deck.return")}
-      </Link>
-    );
-    people[id] = {
-      photoPath: diver.photoPath,
-      alerted: alerted.has(id),
-      eventId: standingEventId(diver.rollCall),
-      flags,
-      facts,
-      missing,
-      fix,
-    };
-  }
-  for (const member of crewContext.crew) {
-    const teammates = (member.buddyTeams ?? []).flatMap((team) => team.others);
-    const flags = (
-      <>
-        <span className="block text-base text-muted">
-          {staffJobWithRatings(t, member.roles, member.standingRatings)}
-        </span>
-        {crewCapsule(member, t)}
-        {crewClashLine(member, isDeparture, locale, t)}
-        {carriedNotBack(checkpoint, member.rollCall, t)}
-      </>
-    );
-    const facts = (
-      <div className="mt-3 space-y-4">
-        <PersonToday
-          trail={personTrailWithCurrentRecord({
-            trail: crewContext.todayTrailBySubject?.get(member.id) ?? [],
-            checkpoint,
-            rollCall: member.rollCall,
-            locale,
-            timezone,
-            t,
-          })}
-          buddy={
-            teammates.length > 0 ? (
-              <PersonBuddyList
-                teammates={teammates}
-                divers={divers}
-                crew={crewContext.crew}
-                checkpoint={checkpoint}
-                t={t}
-              />
-            ) : null
-          }
-          t={t}
-        />
-        <div className={ROW_DISCLOSURE_PANEL_CLASS}>
-          <CrewFacts member={member} textDraft={crewContext.emergencyText} t={t} />
-        </div>
-      </div>
-    );
-    const missing = (
-      <MissingDiverControls
-        actions={crewContext.missingDiver}
-        notBackAboard={isNotBackAboard(checkpoint, member.rollCall)}
-        subject={{ field: "personId", id: member.id }}
-        name={member.fullName}
-        checkpoint={checkpoint}
-        t={t}
-      />
-    );
-    people[member.id] = {
-      photoPath: member.photoPath,
-      alerted: alerted.has(member.id),
-      eventId: standingEventId(member.rollCall),
-      flags,
-      facts,
-      missing,
-    };
-  }
-  return people;
+  return Object.fromEntries([
+    ...divers.map((diver) => [diver.bookingId, liveDiver(diver, divers, context, alerted)]),
+    ...crewContext.crew.map((member) => [
+      member.id,
+      liveCrewMember(member, divers, crewContext, context, alerted),
+    ]),
+  ]);
 }

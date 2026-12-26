@@ -75,6 +75,8 @@ export function makeActivitySafe(page: Page): Page {
   return page;
 }
 
+const STREAMED_BUT_NOT_SHOWN = 'template[id^="B:"]:not([hidden][id^="S:"] template)';
+
 /** The staff header's Search trigger; it draws `data-hydrated="true"` once React has attached its listener. */
 export const STAFF_HYDRATION_PROBE = '[aria-keyshortcuts="Meta+K Control+K"]';
 
@@ -131,6 +133,10 @@ export async function settleStaffHydration(
       `${pathname} loaded, but neither its Trip body nor its not-found page appeared`,
     ).toBeVisible();
   }
+  await expect(
+    page.locator(STREAMED_BUT_NOT_SHOWN),
+    `${pathname} loaded, but React never put a streamed part of it on screen`,
+  ).toHaveCount(0);
   await expect(
     page.locator(`${PAGE_BODY_PROBE}:not([data-hydrated="true"]):visible`),
     `${pathname} loaded, but React never took over its page body`,
@@ -664,8 +670,7 @@ export const test = base.extend<
 
   // Playwright reads fixture dependencies from the first argument's pattern, so it stays an object pattern.
   workerBaseURL: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring pattern.
-    async ({}, use, workerInfo) => {
+    async ({ playwright: _ }, use, workerInfo) => {
       await use(e2eBaseURL(workerInfo.parallelIndex));
     },
     { scope: "worker" },

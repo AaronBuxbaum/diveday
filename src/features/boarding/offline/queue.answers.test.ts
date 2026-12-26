@@ -4,7 +4,13 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import { appendOfflineRollCall, syncOfflineManifest } from "./queue";
+import {
+  appendOfflineArrival,
+  appendOfflineChecklistCheck,
+  appendOfflineRollCall,
+  settleOfflineRollCall,
+  syncOfflineManifest,
+} from "./queue";
 import { loadOfflineManifest, saveOfflineManifest } from "./storage";
 
 const server = setupServer();
@@ -144,6 +150,26 @@ it("keeps the reason a tap was refused", async () => {
   ]);
 });
 
+it.each([
+  ["applied", 7],
+  ["rejected", undefined],
+])("notes the shop's revision only on a tap it took: %s", async (status, syncedAtRevision) => {
+  const { clientEventId } = await queuedTap();
+  server.use(
+    http.post("/api/offline-manifests/sync", () =>
+      HttpResponse.json({
+        results: [{ clientEventId, status, reason: "stale_snapshot" }],
+        snapshotRevisions: { [tripId]: 7 },
+        refreshedManifests: refreshedCopy(),
+      }),
+    ),
+  );
+
+  const [event] = (await syncOfflineManifest(tripId))?.events ?? [];
+  expect(event?.syncStatus).toBe(status);
+  expect(event?.syncedAtRevision).toBe(syncedAtRevision);
+});
+
 it("keeps a refusal's reason only when it is text", async () => {
   const { clientEventId } = await queuedTap();
   answerWith({ clientEventId, status: "rejected", reason: { code: 5 } });
@@ -166,5 +192,102 @@ it.each([
   );
 
   await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code });
+  expect((await loadOfflineManifest(tripId))?.events).toMatchObject([{ syncStatus: "pending" }]);
+});
+
+function answerAfter(meanwhile: () => Promise<unknown>, results: object[]) {
+  server.use(
+    http.post("/api/offline-manifests/sync", async () => {
+      await meanwhile();
+      return HttpResponse.json({ results, refreshedManifests: refreshedCopy() });
+    }),
+  );
+}
+
+it("leaves a mark alone that was settled while the send was out", async () => {
+  const { clientEventId } = await queuedTap();
+  answerAfter(
+    () => settleOfflineRollCall(tripId, clientEventId, { ok: true }),
+    [{ clientEventId, status: "rejected", reason: "stale_snapshot" }],
+  );
+
+  const [event] = (await syncOfflineManifest(tripId))?.events ?? [];
+  expect(event?.syncStatus).toBe("applied");
+  expect(event).not.toHaveProperty("rejectionReason");
+});
+
+it("keeps a tap made while the send was out waiting, with nothing to review", async () => {
+  const { clientEventId } = await queuedTap();
+  answerAfter(
+    () =>
+      appendOfflineRollCall(tripId, {
+        bookingId: "blocked",
+        checkpoint: "departure",
+        status: "not_boarded",
+      }),
+    [{ clientEventId, status: "applied" }],
+  );
+
+  const [sent, since] = (await syncOfflineManifest(tripId))?.events ?? [];
+  expect(sent?.syncStatus).toBe("applied");
+  expect(since?.syncStatus).toBe("pending");
+  expect(since).not.toHaveProperty("reviewRequired");
+});
+
+it("keeps an unanswered check or arrival waiting, with nothing to review", async () => {
+  await saveOfflineManifest({
+    ...copyAt(1),
+    checklist: { items: [{ id: "oxygen", label: "Oxygen kit" }] },
+  });
+  await appendOfflineChecklistCheck(tripId, {
+    checklistItemId: "oxygen",
+    status: "checked",
+    note: null,
+  });
+  await appendOfflineArrival(tripId, { bookingId: "ready", status: "arrived" });
+  answerAfter(async () => {}, []);
+
+  const synced = await syncOfflineManifest(tripId);
+  for (const queued of [synced?.checklistEvents, synced?.arrivalEvents]) {
+    expect(queued).toMatchObject([{ syncStatus: "pending" }]);
+    expect(queued?.[0]).not.toHaveProperty("reviewRequired");
+  }
+});
+
+it.each([
+  ["rejected", { syncStatus: "pending", reviewRequired: true }],
+  ["applied", { syncStatus: "applied" }],
+])("holds a tap the shop asks to review only when it refused it: %s", async (status, kept) => {
+  const { clientEventId } = await queuedTap();
+  answerWith({ clientEventId, status, reason: "review_required" });
+
+  const [event] = (await syncOfflineManifest(tripId))?.events ?? [];
+  expect(event).toMatchObject(kept);
+  expect(event?.reviewRequired).toBe("reviewRequired" in kept ? true : undefined);
+});
+
+it("says it could not reach the shop when the network drops the send", async () => {
+  await queuedTap();
+  server.use(http.post("/api/offline-manifests/sync", () => HttpResponse.error()));
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "sync_unreachable" });
+});
+
+it.each([
+  ["the answer", { shop: { ...snapshot().shop, slug: "reef-raiders" } }],
+  [
+    "the copy inside it",
+    { payloads: [{ ...copyAt(2), shop: { ...snapshot().shop, slug: "reef-raiders" } }] },
+  ],
+])("refuses a refreshed copy when %s is another shop's", async (_what, foreign) => {
+  const { clientEventId } = await queuedTap();
+  server.use(
+    http.post("/api/offline-manifests/sync", () =>
+      HttpResponse.json({
+        results: [{ clientEventId, status: "applied" }],
+        refreshedManifests: { ...refreshedCopy(), ...foreign },
+      }),
+    ),
+  );
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "shop_changed" });
   expect((await loadOfflineManifest(tripId))?.events).toMatchObject([{ syncStatus: "pending" }]);
 });

@@ -13,6 +13,7 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
@@ -68,8 +69,16 @@ const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   });
 
+function openPerson(name: string) {
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
 function openNora() {
-  fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  });
 }
 
 describe("the live Deck", () => {
@@ -101,7 +110,7 @@ describe("the live Deck", () => {
     await click("Record Nora Quinn aboard");
     expect(await screen.findByText(t("manifest.deck.pendingReceipt"))).toBeVisible();
     await click(t("manifest.deck.find"));
-    await click("Nora Quinn");
+    openPerson("Nora Quinn");
     await waitFor(() =>
       expect(document.querySelector("#deck-flow")).toHaveTextContent(
         t("manifest.deck.pendingReceipt"),
@@ -167,11 +176,6 @@ describe("the live Deck", () => {
     expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
   });
 
-  it("draws nothing without a departure to count", () => {
-    render(live(refused("error"), { payload: { ...payload, manifests: [] } }));
-    expect(document.querySelector("#deck-flow")).toBeNull();
-  });
-
   it("sends a crew member's tap to the crew's own record", async () => {
     const settled = vi.fn();
     const hear = (event: Event) => settled(instance(event, CustomEvent).detail);
@@ -189,7 +193,7 @@ describe("the live Deck", () => {
       };
       render(live(rollCall, { actions: { rollCall, crewRollCall }, contexts: { [sal]: context } }));
       await click(t("manifest.deck.find"));
-      await click("Sal Moretti");
+      openPerson("Sal Moretti");
       await click("Record Sal Moretti aboard");
       await waitFor(() => expect(settled).toHaveBeenCalled());
     } finally {
@@ -215,7 +219,10 @@ describe("the live Deck", () => {
     const [manifest] = payload.manifests;
     const [diver] = manifest.divers;
     const buddy = { ...diver, bookingId: crypto.randomUUID(), fullName: "Omar Haddad" };
-    const withBuddy = { ...payload, manifests: [{ ...manifest, divers: [diver, buddy] }] };
+    const withBuddy: typeof payload = {
+      ...payload,
+      manifests: [{ ...manifest, divers: [diver, buddy] }],
+    };
     render(live(refused("not_ready"), { payload: withBuddy }));
     openNora();
     await click("Record Nora Quinn aboard");
@@ -300,14 +307,14 @@ describe("the live Deck", () => {
   describe("a note typed after a dive", () => {
     const NOTE = "Last seen at the mooring line";
 
-    async function typeNote(action: RollCallAction) {
+    async function typeNote(action: RollCallAction, note = NOTE) {
       const page = structuredClone(payload);
       page.manifests[0].checkpoint = "after_dive_1";
       render(live(action, { payload: page, checkpoint: "after_dive_1" }));
       openNora();
       await click(t("manifest.deck.exception"));
       fireEvent.change(screen.getByLabelText(t("manifest.rollCallNoteLabel")), {
-        target: { value: NOTE },
+        target: { value: note },
       });
     }
 
@@ -325,10 +332,18 @@ describe("the live Deck", () => {
         expect(screen.getByRole("button", { name: t("manifest.deck.find") })).toBeEnabled(),
       );
       await click(t("manifest.deck.find"));
-      await click("Nora Quinn");
+      openPerson("Nora Quinn");
       if (!screen.queryByLabelText(t("manifest.rollCallNoteLabel")))
         await click(t("manifest.deck.exception"));
       expect(screen.getByLabelText(t("manifest.rollCallNoteLabel"))).toHaveValue("");
+    });
+
+    it("sends no note when only spaces were typed", async () => {
+      const action = refused("error");
+      await typeNote(action, "   ");
+      await click(t("shared.offlineManifest.single.markNotBackAboard"));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(callArgs(action)[1].get("note")).toBeFalsy();
     });
 
     it("never goes with an aboard, which takes no note", async () => {
@@ -382,7 +397,7 @@ describe("the live Deck", () => {
       }),
     );
     await click(t("manifest.deck.find"));
-    await click("Nora Quinn");
+    openPerson("Nora Quinn");
     await click(t("manifest.deck.exception"));
     await click(t("manifest.boardedCheckAriaLabel"));
     await waitFor(() => expect(action).toHaveBeenCalled());

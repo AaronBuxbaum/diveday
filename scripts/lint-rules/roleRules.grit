@@ -1,0 +1,58 @@
+// Every role rule lives in the permissions table (src/lib/accounts/authz.ts), which authz.matrix.test.ts proves. owner, manager and desk are refused under any name; the other role names are also jobs and kinds of booking, so only beside a value named for the asker's roles.
+// @rule surfaces
+language js
+
+or {
+  JsBinaryExpression(left=$subject, right=$name) as $test where {
+    or {
+      $name <: r"[\"'](?:owner|manager|desk)[\"']",
+      and {
+        $name <: r"[\"'](?:instructor|assistant_instructor|divemaster|captain|crew|diver)[\"']",
+        $subject <: r"(?:role|roles|(?:actor|held|live|staff|user|viewer)Roles?|(?:[\w.?!]*\b(?:actor|input|session|user|viewer)\??\.)roles?)(?:\[\d+\])?"
+      }
+    },
+    $test <: r"(?s).*[!=]==?\s*[\"'][a-z_]+[\"']",
+    register_diagnostic(span=$test, message="roleRules: a role rule is not written where it is asked. Add a row to PERMISSIONS in @/lib/accounts/authz and ask can(roles, 'row'); a list of who is told is a row of AUDIENCES, asked with isAmong().", severity="error")
+  },
+  JsBinaryExpression(left=$name, right=$subject) as $test where {
+    or {
+      $name <: r"[\"'](?:owner|manager|desk)[\"']",
+      and {
+        $name <: r"[\"'](?:instructor|assistant_instructor|divemaster|captain|crew|diver)[\"']",
+        $subject <: r"(?:role|roles|(?:actor|held|live|staff|user|viewer)Roles?|(?:[\w.?!]*\b(?:actor|input|session|user|viewer)\??\.)roles?)(?:\[\d+\])?"
+      }
+    },
+    $test <: r"(?s)[\"'][a-z_]+[\"']\s*[!=]==?.*",
+    register_diagnostic(span=$test, message="roleRules: a role rule is not written where it is asked. Add a row to PERMISSIONS in @/lib/accounts/authz and ask can(roles, 'row'); a list of who is told is a row of AUDIENCES, asked with isAmong().", severity="error")
+  },
+  JsCallExpression(callee=JsStaticMemberExpression(object=$receiver, member=$method), arguments=$args) as $test where {
+    or {
+      and {
+        $method <: r"includes|indexOf|has",
+        or {
+          $args <: r"(?s)\(\s*[\"'](?:owner|manager|desk)[\"']\s*,?\s*\)",
+          and {
+            $args <: r"(?s)\(\s*[\"'](?:instructor|assistant_instructor|divemaster|captain|crew|diver)[\"']\s*,?\s*\)",
+            $receiver <: r"(?s)(?:\(\s*)?(?:role|roles|(?:actor|held|live|staff|user|viewer)Roles?|(?:[\w.?!]*\b(?:actor|input|session|user|viewer)\??\.)roles?)(?:\s*\?\?\s*\[\]\s*\))?"
+          }
+        }
+      },
+      and {
+        $method <: r"includes|indexOf|some|every|find|findIndex",
+        or {
+          $receiver <: r"(?s)\(?\s*\[[^\]]*[\"'](?:owner|manager|desk)[\"'][^\]]*\].*",
+          and {
+            $receiver <: r"(?s)\(?\s*\[[^\]]*[\"'](?:instructor|assistant_instructor|divemaster|captain|crew|diver)[\"'][^\]]*\].*",
+            $args <: r"(?s).*(?:\brole\b|\broles\b|Roles\b).*"
+          }
+        }
+      },
+      and {
+        $method <: r"some|every|find|findIndex|filter",
+        $receiver <: r"(?s)(?:\(\s*)?(?:role|roles|(?:actor|held|live|staff|user|viewer)Roles?|(?:[\w.?!]*\b(?:actor|input|session|user|viewer)\??\.)roles?)(?:\s*\?\?\s*\[\]\s*\))?",
+        $args <: r"(?s).*(?:[!=]==?\s*[\"'](?:owner|manager|desk|instructor|assistant_instructor|divemaster|captain|crew|diver)[\"']|[\"'](?:owner|manager|desk|instructor|assistant_instructor|divemaster|captain|crew|diver)[\"']\s*[!=]==?).*"
+      }
+    },
+    register_diagnostic(span=$test, message="roleRules: a role rule is not written where it is asked. Add a row to PERMISSIONS in @/lib/accounts/authz and ask can(roles, 'row'); a list of who is told is a row of AUDIENCES, asked with isAmong().", severity="error")
+  }
+}

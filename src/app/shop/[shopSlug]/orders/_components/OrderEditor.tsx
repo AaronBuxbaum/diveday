@@ -6,6 +6,8 @@ import { keptTypedKey } from "@/components/kept-typed-scope";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useForgetOnLanding, useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { majorToMinor } from "@/lib/money/money";
@@ -133,8 +135,7 @@ export function OrderEditor({
             }
           />
         ))}
-        <button
-          type="button"
+        <TapButton
           disabled={rows.length >= MAX_LINE_ITEMS_PER_ORDER}
           className={buttonClass({ variant: "secondary", className: "self-start" })}
           onClick={() => {
@@ -144,7 +145,7 @@ export function OrderEditor({
           }}
         >
           {t("orders.new.addItem")}
-        </button>
+        </TapButton>
       </ChoiceFieldset>
       <div className="flex flex-wrap items-center gap-3">
         <p className="me-auto tabular-nums" aria-live="polite">
@@ -187,7 +188,7 @@ function InvoiceLineFields({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]">
         <Field label={t("orders.new.lineItemKindLabel")}>
-          <select
+          <Select
             name={`kind-${index}`}
             value={row.kind}
             onChange={(event) => change("kind", event.currentTarget.value)}
@@ -198,7 +199,7 @@ function InvoiceLineFields({
                 {kind.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("orders.new.lineItemDescriptionLabel")}>
           <input
@@ -241,14 +242,13 @@ function InvoiceLineFields({
         </Field>
       </div>
       {remove ? (
-        <button
-          type="button"
+        <TapButton
           aria-label={t("orders.new.removeItemAria", { number: index + 1 })}
           className={buttonClass({ variant: "link", size: "sm", className: "mt-2" })}
           onClick={remove}
         >
           {t("orders.new.removeItem")}
-        </button>
+        </TapButton>
       ) : null}
     </fieldset>
   );

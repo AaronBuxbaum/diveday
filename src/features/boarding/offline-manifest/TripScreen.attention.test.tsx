@@ -35,7 +35,6 @@ it.each(["unassigned", "ashore"] as const)(
         tripId="trip-1"
         foreignPendingChanges={false}
         noteLossMessage=""
-        shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
         discardNotice={null}
         reconcile={async () => {}}
       />,
@@ -96,7 +95,6 @@ it.each(["capacity", "prior missing"] as const)(
         tripId="trip-1"
         foreignPendingChanges={false}
         noteLossMessage=""
-        shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
         discardNotice={null}
         reconcile={async () => {}}
       />,
@@ -134,7 +132,6 @@ it("raises no safety attention for a prior count that was left open but lost nob
       tripId="trip-1"
       foreignPendingChanges={false}
       noteLossMessage=""
-      shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
       discardNotice={null}
       reconcile={async () => {}}
     />,

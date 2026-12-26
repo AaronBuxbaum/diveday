@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LIVE_RETRY_MS } from "@/components/use-page-answering";
 import {
   appendOfflineArrival,
   appendOfflineRollCall,
@@ -11,9 +13,9 @@ import {
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { LIVE_RETRY_MS } from "./use-live-return";
 import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
 const staff = staffTranslator("en-US");
@@ -191,7 +193,9 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
     await act(() => vi.advanceTimersByTimeAsync(LIVE_RETRY_MS * 3));
     expect(liveOffer()).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" }));
     expect(liveOffer()).toBeNull();
     await act(async () =>
@@ -209,7 +213,9 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
     await act(() => vi.advanceTimersByTimeAsync(LIVE_RETRY_MS * 3));
     expect(liveOffer()).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
+    });
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
     const panel = document.querySelector<HTMLDetailsElement>("details[data-roll-call-exception]");
     if (!panel) throw new Error("Missing exception panel");

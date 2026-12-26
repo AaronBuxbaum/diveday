@@ -1,6 +1,6 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   activityEvents,
   bookings,
@@ -12,7 +12,9 @@ import {
 } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
+import { isAmong } from "@/lib/accounts/authz";
 import {
+  type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
@@ -75,10 +77,6 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
     .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id);
 }
 
-function seatSoldRecipient(roles: readonly string[]): boolean {
-  return roles.includes("owner") || roles.includes("manager");
-}
-
 function seatSoldEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
@@ -106,7 +104,7 @@ export async function readSeatSoldEmailChoice(
   const person = (await staffLogins(db, input.shopId)).find(
     (login) => login.personId === input.personId,
   );
-  if (!person || !seatSoldRecipient(person.roles)) return null;
+  if (!person || !isAmong(person.roles, "seatSold")) return null;
   const [row] = await db
     .select({ choice: userAccounts.seatSoldEmail })
     .from(userAccounts)
@@ -136,12 +134,11 @@ export async function setSeatSoldEmailChoice(
 
 export async function sendSeatSoldAlerts(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<SeatSoldSummary> {
   const now = input.now ?? nowDate();
   const summary: SeatSoldSummary = { shops: 0, sent: 0, failed: 0, seats: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const { origin = publicAppUrl() } = input;
   const candidates = await db
     .select({
       id: shops.id,
@@ -177,46 +174,48 @@ export async function sendSeatSoldAlerts(
 
     const declined = await seatSoldDeclined(db, shop.id);
     const recipients = (await staffLogins(db, shop.id)).filter(
-      (person) => seatSoldRecipient(person.roles) && !declined.has(person.personId),
+      (person) => isAmong(person.roles, "seatSold") && !declined.has(person.personId),
     );
     const shown = sold.slice(0, SHOWN_DEPARTURES);
     const moreSeats = sold.slice(SHOWN_DEPARTURES).reduce((sum, row) => sum + Number(row.seats), 0);
     let sent = 0;
     let failed = 0;
-    for (const person of recipients) {
-      const delivery = await sendNotification(
-        db,
-        {
-          kind: "seat_sold_digest",
-          shopId: shop.id,
-          personId: person.personId,
-          to: person.email,
-          locale: recipientLocale(person.locale, shop.defaultLocale),
-          recipientName: person.fullName,
-          shopName: shop.name,
-          timezone: shop.timezone,
-          departures: shown.map((row) => ({
-            title: row.title,
-            startsAt: row.startsAt,
-            seats: Number(row.seats),
-          })),
-          moreSeats,
-          boardUrl: `${origin}${shopPath(shop.slug, "schedule")}`,
-          settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
-          throughAt: now,
-        },
-        input.provider,
-      );
-      if (delivery.status === "sent") sent += 1;
-      else failed += 1;
-    }
-    // Nobody got it: give the batch back.
-    if (sent === 0 && failed > 0) {
-      await db
+    const giveBack = () =>
+      db
         .update(shops)
         .set({ seatSoldAlertedThrough: shop.cursor })
         .where(and(eq(shops.id, shop.id), eq(shops.seatSoldAlertedThrough, now)));
-    }
+    const tellAll = async (noteDelivery: (delivery: NotificationDelivery) => void) => {
+      for (const person of recipients) {
+        const delivery = await sendNotification(
+          db,
+          {
+            kind: "seat_sold_digest",
+            shopId: shop.id,
+            personId: person.personId,
+            to: person.email,
+            locale: recipientLocale(person.locale, shop.defaultLocale),
+            recipientName: person.fullName,
+            shopName: shop.name,
+            timezone: shop.timezone,
+            departures: shown.map((row) => ({
+              title: row.title,
+              startsAt: row.startsAt,
+              seats: Number(row.seats),
+            })),
+            moreSeats,
+            boardUrl: `${origin}${shopPath(shop.slug, "schedule")}`,
+            settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
+            throughAt: now,
+          },
+          input.provider,
+        );
+        noteDelivery(delivery);
+        if (delivery.status === "sent") sent += 1;
+        else failed += 1;
+      }
+    };
+    if (recipients.length > 0) await sendUnderClaim(giveBack, tellAll);
     summary.shops += 1;
     summary.sent += sent;
     summary.failed += failed;

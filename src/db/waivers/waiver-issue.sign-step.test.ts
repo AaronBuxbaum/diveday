@@ -6,7 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "./waiver-issue";
+import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "./waiver-join-send";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest, threadWaiverKey } from "./waivers";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
@@ -70,15 +70,6 @@ describe("openJoinSignStep and settleJoinWaiverDelivery", () => {
     // The join rule still holds: a second ask finds the release already out.
     expect(await openJoinSignStep(db, shop.id, bookingId)).toBeNull();
     expect(await issueWaiverOnJoin(db, shop.id, bookingId)).toBeNull();
-  });
-
-  it("opens nothing when there is no origin for the readiness link it rides on", async () => {
-    vi.stubEnv("APP_HOST", "");
-    const { db, shop, bookingId } = await seededBooking();
-    expect(await openJoinSignStep(db, shop.id, bookingId)).toBeNull();
-    expect(
-      await db.select().from(waiverRecords).where(eq(waiverRecords.bookingId, bookingId)),
-    ).toEqual([]);
   });
 
   it("opens nothing for a diver whose signature still covers the trip", async () => {

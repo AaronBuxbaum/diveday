@@ -19,6 +19,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/trips/dive-days";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
@@ -247,9 +248,10 @@ async function sailedByRollCall(
 }
 
 /** Subjects whose standing result (first row per subject and checkpoint) means they sailed; `cleared` drops it. */
-function standingSailedSubjects<
-  Row extends { checkpoint: string; status: "boarded" | "not_boarded" | "cleared" },
->(rows: readonly Row[], subjectOf: (row: Row) => string): Set<string> {
+function standingSailedSubjects<Row extends { checkpoint: string; status: RollCallEventStatus }>(
+  rows: readonly Row[],
+  subjectOf: (row: Row) => string,
+): Set<string> {
   const seen = new Set<string>();
   const sailed = new Set<string>();
   for (const row of rows) {

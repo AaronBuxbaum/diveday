@@ -3,13 +3,14 @@
  * money, read from what is already recorded, no new state. Each seat's
  * current payment (`booking_payments`, the newest entry), what it still owes
  * (`paymentMarkFactsForTrip`, the roster's own arithmetic), and the rental
- * gear it paid for: a completed checkout's gear subtotal and a paid order's
- * rental lines, each less its share of what was refunded. Shop-scoped on
+ * gear it paid for: a completed checkout's gear subtotal and the rental lines
+ * of an order that holds money, each less its share of what was refunded. Shop-scoped on
  * every table.
  */
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, not, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { handedBackSince } from "@/db/money/checkout-shares";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
@@ -22,6 +23,7 @@ import {
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
 import { netOfRefund, type TripMoney, tallyTripMoney } from "./rules";
 
 export async function getTripMoney(
@@ -65,7 +67,16 @@ export async function getTripMoney(
             eq(fareCheckouts.status, "completed"),
           ),
         )
-        .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId)),
+        .innerJoin(
+          bookings,
+          and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), ofTrip),
+        )
+        .where(
+          and(
+            eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+            not(handedBackSince(sql`${fareCheckouts.id}`)),
+          ),
+        ),
     () =>
       db
         .select({
@@ -82,11 +93,17 @@ export async function getTripMoney(
           and(
             eq(orders.id, orderLineItems.orderId),
             eq(orders.shopId, shopId),
-            eq(orders.status, "paid"),
+            inArray(orders.status, orderStatusesHoldingMoney),
           ),
         )
         .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), ofTrip))
-        .where(and(eq(orderLineItems.shopId, shopId), inArray(orderLineItems.kind, ["rental"])))
+        .where(
+          and(
+            eq(orderLineItems.shopId, shopId),
+            inArray(orderLineItems.kind, ["rental"]),
+            not(handedBackSince(sql`${orders.id}`)),
+          ),
+        )
         .groupBy(orders.id),
   ]);
   const rental = new Map<string, number>();

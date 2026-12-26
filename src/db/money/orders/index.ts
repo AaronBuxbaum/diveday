@@ -26,7 +26,6 @@ export {
   recordDemoPaymentOnOpenOrder,
   recordPaymentOnOpenOrder,
   voidCounterOrder,
-  voidPaidCounterOrder,
 } from "./counter";
 export {
   type CreateOrderOutcome,

@@ -75,7 +75,6 @@ export function notificationProviderFromEnvironment(
 
 export {
   APP_ORIGIN,
-  appHost,
   checkPublicHost,
   publicAppUrl,
 } from "./app-url";
@@ -87,8 +86,9 @@ export {
   type CourtesyProvider,
   type CourtesyProviders,
   type CourtesyResult,
-  type PlainTextProvider,
+  type ShopTexts,
   sendCourtesyMessage,
+  shopTexts,
 } from "./courtesy";
 export {
   type DepartureCall,
@@ -122,9 +122,14 @@ export {
   textOwnersOnce,
 } from "./missing-diver-text";
 export {
+  DEMO_SHOP_HELD_DELIVERY,
+  deliveryAsStored,
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
+  type StoredDelivery,
+  WITHHELD_ERROR_CODES,
+  type WithheldDelivery,
 } from "./provider";
 export { recapText } from "./recap-text";
 export { reminderForecast } from "./reminder-text";

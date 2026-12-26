@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import { useForgetOnLanding, useRestoreOnRefusal } from "@/components/use-kept-form";
 import type { OrderableCustomer } from "@/db/money/orders";
@@ -149,13 +150,12 @@ export function CustomerPicker({
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-medium">{chosen.fullName}</span>
             {chosen.email ? <span className="text-sm text-muted">{chosen.email}</span> : null}
-            <button
-              type="button"
+            <TapButton
               className={buttonClass({ variant: "link", flush: "padded" })}
               onClick={() => choose(null)}
             >
               {t("orders.new.changeCustomer")}
-            </button>
+            </TapButton>
           </div>
         </Field>
       ) : (
@@ -184,8 +184,7 @@ export function CustomerPicker({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {answer.customers.map((customer) => (
                 <li key={customer.id}>
-                  <button
-                    type="button"
+                  <TapButton
                     className="flex min-h-11 w-full flex-col items-start px-3 py-2 text-start hover:bg-foreground/5"
                     onClick={() => choose(customer)}
                   >
@@ -193,7 +192,7 @@ export function CustomerPicker({
                     {customer.email ? (
                       <span className="text-sm text-muted">{customer.email}</span>
                     ) : null}
-                  </button>
+                  </TapButton>
                 </li>
               ))}
             </ul>

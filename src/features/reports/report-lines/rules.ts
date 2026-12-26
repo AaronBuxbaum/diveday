@@ -16,6 +16,8 @@
  */
 
 /** The lines, in the order the page reads them. */
+import type { OrderLineItemKind } from "@/db/schema";
+
 const REVENUE_LINES = [
   "courses",
   "funDives",
@@ -28,17 +30,7 @@ const REVENUE_LINES = [
 export type RevenueLine = (typeof REVENUE_LINES)[number];
 
 /** An order line's kind, as `order_line_items.kind` stores it. */
-export type OrderLineKind =
-  | "trip_fee"
-  | "course_fee"
-  | "e_learning_fee"
-  | "rental"
-  | "nitrox"
-  | "deposit"
-  | "dive_package"
-  | "pass_through_fee"
-  | "merchandise"
-  | "other";
+export type OrderLineKind = OrderLineItemKind;
 
 /**
  * Which line one invoice line lands on, or null for money that is not the

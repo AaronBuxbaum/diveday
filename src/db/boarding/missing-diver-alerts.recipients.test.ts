@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
-import { raiseMissingDiverAlert } from "@/db/safety/incident-reports";
+import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
 import { incidentReports, peopleWithRemoved, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
@@ -31,13 +31,6 @@ import {
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
 } from "./missing-diver-alerts";
-
-// The push goes to web-push, never sent here.
-// db-mock-ok: the push half is a provider call, and these tests count emails and texts
-vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/messages/push-subscriptions")>()),
-  pushTripAlert: async () => 0,
-}));
 
 /** What the alarm writes down about each owner, and what each written fact makes the next pass do. */
 const ctx = fileScopedShopContext();
@@ -326,6 +319,40 @@ describe("one text per owner", () => {
   });
 });
 
+describe("how long the hourly pass keeps trying", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("tries an untold report again up to six hours after the raise", async () => {
+    const { db } = await untold();
+    const raisedAt = nowDate().getTime();
+    const pass = (ms: number) =>
+      sendMissingDiverAlerts(db, {
+        now: new Date(raisedAt + ms),
+        provider: recorder().provider,
+      });
+    expect(await pass(6 * HOUR + 1)).toMatchObject({ checked: 0 });
+    expect(await pass(6 * HOUR)).toMatchObject({ checked: 1, alerted: 1 });
+  });
+
+  it("tries an all-clear still owed again up to a day after the diver was found", async () => {
+    const { db, f, reportId, ownerEmail } = await untold();
+    await writeAlertFact(db, reportId, "reached", f.owner.id);
+    await markFound(db, reportId, f.crew.id);
+    const foundAt = nowDate().getTime();
+    const failed = recorder("failed").provider;
+    expect(
+      await sendMissingDiverAllClear(db, { shopId: ctx.shop.id, reportId, provider: failed }),
+    ).toBe("partial");
+    const mail = recorder();
+    const pass = (ms: number) =>
+      sendMissingDiverAlerts(db, { now: new Date(foundAt + ms), provider: mail.provider });
+    expect(await pass(24 * HOUR + 1)).toMatchObject({ allClearsRetried: 0 });
+    expect(mail.sent).toEqual([]);
+    expect(await pass(24 * HOUR)).toMatchObject({ allClearsRetried: 1 });
+    expect(to(mail.sent, CLEAR)).toEqual([ownerEmail]);
+  });
+});
+
 describe("the two leases", () => {
   it("frees the alarm ten minutes after a dead pass took it, not a millisecond sooner", async () => {
     const { db, reportId } = await untold();
@@ -364,6 +391,29 @@ describe("the two leases", () => {
     expect(await sendMissingDiverAllClear(db, { ...target, now: free })).toBe("sent");
     expect(to(mail.sent, CLEAR)).toEqual([ownerEmail]);
     expect((await alertLeasesOf(db, reportId)).allClear).toBe(false);
+  });
+
+  it("holds each for ten minutes from the pass that takes it", async () => {
+    const { db, f, reportId } = await untold();
+    const held: unknown[] = [];
+    const during = watching(async () => {
+      const [row] = await db
+        .select({
+          alarm: incidentReports.missingAlertLeaseUntil,
+          allClear: incidentReports.missingAllClearLeaseUntil,
+        })
+        .from(incidentReports)
+        .where(eq(incidentReports.id, reportId));
+      held.push(row);
+    });
+    const now = nowDate();
+    const until = new Date(now.getTime() + 10 * 60 * 1000);
+    await sendMissingDiverAlerts(db, { now, provider: during });
+    await markFound(db, reportId, f.crew.id);
+    await sendMissingDiverAllClear(db, { shopId: ctx.shop.id, reportId, now, provider: during });
+    const alarm = { alarm: until, allClear: null };
+    const allClear = { alarm: null, allClear: until };
+    expect(held).toEqual([alarm, alarm, allClear, allClear]);
   });
 
   it("holds the alarm while it sends, so a second pass finds nothing to do", async () => {

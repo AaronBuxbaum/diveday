@@ -7,25 +7,26 @@ import {
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
-  expectSignedOnThread,
   manifestRow,
   openBoatCheck,
   openDeckDetails,
   openDiveLog,
-  openDiverFileGroup,
-  openedGuestName,
-  openFirstRosterRowWith,
   openManifestPerson,
   openOnThisPhone,
+  personPanel,
+} from "./deck-helpers";
+import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+import { openDiverFileGroup } from "./helpers";
+import {
+  openedGuestName,
+  openFirstRosterRowWith,
   openTripAbout,
   openTripFromBoard,
   openTripTab,
-  personPanel,
   tripIdFromUrl,
-  waiverRequestLinkAfterSend,
-} from "./helpers";
+} from "./trip-page-helpers";
+import { expectSignedOnThread, waiverRequestLinkAfterSend } from "./waiver-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");

@@ -1,3 +1,4 @@
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { factValue } from "./fact-values";
 /**
  * Visual captures: a boat's certificate and safety kit, each on a shop of its own.
@@ -6,13 +7,9 @@ import { factValue } from "./fact-values";
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import { test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, openTripAbout } from "./helpers";
-import {
-  capture,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openTripAbout } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

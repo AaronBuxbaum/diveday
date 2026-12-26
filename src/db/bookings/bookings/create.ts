@@ -1,9 +1,9 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
+import { and, eq, inArray } from "drizzle-orm";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, trips, tripsWithDeleted } from "@/db/schema";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { recordSeatChange, recordTripActivity } from "@/db/platform/operations";
+import { bookings, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
 import { firstRow, mustExist } from "@/lib/platform/must-exist";
@@ -30,9 +30,19 @@ export async function createBooking(db: AppDb, req: BookingRequest): Promise<Boo
   return db.transaction(async (tx) => {
     const pending: PendingDeclaration[] = [];
     const outcome = await createBookingRecord(tx, req, pending);
-    if (outcome.ok) await flushDeclarations(tx, pending);
+    if (outcome.ok) {
+      await flushDeclarations(tx, pending);
+      await recordSeating(tx, req, outcome.bookingId);
+    }
     return outcome;
   });
+}
+
+async function recordSeating(tx: AppTransaction, req: BookingRequest, bookingId: string) {
+  const { shopId, tripId, trail } = req;
+  if (!trail) return;
+  const { actorPersonId, code } = trail;
+  await recordSeatChange(tx, { shopId, tripId, actorPersonId, bookingId, code });
 }
 
 /** Books every named diver as one all-or-nothing party reservation. */
@@ -97,6 +107,10 @@ export async function createBookingParty(
           );
       }
       await flushDeclarations(tx, pending);
+      for (const [index, request] of requests.entries()) {
+        const seat = mustExist(created[index], "the seat written for this request");
+        await recordSeating(tx, request, seat.bookingId);
+      }
       return { ok: true as const, bookings: created };
     })
     .catch((error: unknown): BookingPartyOutcome => {
@@ -147,25 +161,10 @@ export async function addPartySeat(
   input: { shopId: string; leadBookingId: string; seatName: string },
 ): Promise<AddPartySeatOutcome> {
   return db.transaction(async (tx): Promise<AddPartySeatOutcome> => {
-    const [departure] = await tx
-      .select({ tripId: bookings.tripId })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
-      .limit(1);
-    if (!departure) return { ok: false, reason: "lead_unavailable" };
-    // Match capacity/expiry lock order: departure first, then the organizer.
-    await tx
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(
-        and(
-          eq(tripsWithDeleted.id, departure.tripId),
-          eq(tripsWithDeleted.shopId, input.shopId),
-          isNull(tripsWithDeleted.deletedAt),
-        ),
-      )
-      .for("no key update");
-    const [lead] = await lockSeatRows(
+    // A lead moved while this waited is refused, not chased onto the other departure.
+    const held = await lockSeat(tx, { shopId: input.shopId, bookingId: input.leadBookingId });
+    if (!held) return { ok: false, reason: "lead_unavailable" };
+    const [lead] = await held.seatRows(
       tx
         .select({
           id: bookings.id,

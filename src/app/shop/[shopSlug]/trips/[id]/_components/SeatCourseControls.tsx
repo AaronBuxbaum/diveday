@@ -1,8 +1,10 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { ReferralPaper } from "@/features/training/referral-student";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
 import {
   CERTIFICATION_LEVELS,
@@ -19,8 +21,17 @@ export type ReferralControls = {
   papers: { paper: ReferralPaper; label: string; doneLine: string | null }[];
 };
 
+type CourseStep = { title: string; doneLine: string | null };
+
+type ProcessedCard = {
+  kind: CardKind;
+  certificationId: string;
+  agency: string;
+  doneLine: string | null;
+  processing: ProcessingQuery | null;
+};
+
 /** The course session's two acts of teaching: certify this student, and what they do next. */
-// length-ok: over the limit when the rule was set
 export function SeatCourseControls({
   bookingId,
   personId,
@@ -52,7 +63,7 @@ export function SeatCourseControls({
   /** Tick one outline step done, or take it back (ADR 20261120-course-session-progress). */
   setCourseStepDoneAction?: (formData: FormData) => void;
   /** The course outline's steps for this student, each with "Nov 5 · Ana" once ticked. */
-  progress?: readonly { title: string; doneLine: string | null }[];
+  progress?: readonly CourseStep[];
   /** Hand a student an eLearning code, or take it back (ADR 20261120-course-elearning-codes). */
   setElearningCodeAction?: (formData: FormData) => void;
   /** The code this seat holds, and how many the course has left. */
@@ -64,13 +75,7 @@ export function SeatCourseControls({
   /** Tick the card this session issued processed with its agency. */
   markCardProcessedAction?: (formData: FormData) => void;
   /** The card Certify issued here: its agency's name, and "Processed with PADI · Oct 25" once ticked. */
-  processedCard?: {
-    kind: "level" | "nitrox" | "specialty";
-    certificationId: string;
-    agency: string;
-    doneLine: string | null;
-    processing: ProcessingQuery | null;
-  } | null;
+  processedCard?: ProcessedCard | null;
   /** Mark a referral student or tick a paper; only on a course session. */
   referralStudentAction?: (formData: FormData) => void;
   /** Null while the seat is not a referral. */
@@ -83,70 +88,24 @@ export function SeatCourseControls({
           line's capsule and the date line here, so the button only names
           what it will do. */}
       {setCourseMaterialsDoneAction ? (
-        <form
+        <MaterialsTick
           action={setCourseMaterialsDoneAction}
-          className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
-        >
-          <input type="hidden" name="bookingId" value={bookingId} />
-          <input type="hidden" name="done" value={materialsDoneLine ? "false" : "true"} />
-          {materialsDoneLine ? (
-            <span className="text-sm text-muted">{materialsDoneLine}</span>
-          ) : null}
-          <SubmitButton
-            pendingLabel={t("words.busy.saving")}
-            className={
-              materialsDoneLine
-                ? buttonClass({ variant: "link", size: "sm", flush: true })
-                : buttonClass({ variant: "secondary", size: "sm" })
-            }
-          >
-            {materialsDoneLine
-              ? t("trips.roster.materialsMarkNotDone")
-              : t("trips.roster.materialsMarkDone")}
-          </SubmitButton>
-        </form>
+          bookingId={bookingId}
+          doneLine={materialsDoneLine}
+          t={t}
+        />
       ) : null}
 
       {/* **Course progress** (ADR 20261120-course-session-progress): which sessions of the
           outline this student has been through, carried across the course's departures. The
           shop's own word; nothing in boarding or Certify reads it. */}
       {setCourseStepDoneAction && progress.length > 0 ? (
-        <details className="mt-3">
-          <summary
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "cursor-pointer list-none",
-            })}
-          >
-            {t("trips.roster.progressSummary", {
-              done: progress.filter((step) => step.doneLine).length,
-              total: progress.length,
-            })}
-          </summary>
-          <ul className="mt-2 space-y-1 text-sm">
-            {progress.map(({ title, doneLine }) => (
-              <li key={title}>
-                <form
-                  action={setCourseStepDoneAction}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                >
-                  <input type="hidden" name="bookingId" value={bookingId} />
-                  <input type="hidden" name="step" value={title} />
-                  <input type="hidden" name="done" value={doneLine ? "false" : "true"} />
-                  <span className={doneLine ? "text-muted" : "font-medium"}>{title}</span>
-                  {doneLine ? <span className="text-muted">{doneLine}</span> : null}
-                  <SubmitButton
-                    pendingLabel={t("words.busy.saving")}
-                    className={buttonClass({ variant: "link", size: "sm", flush: true })}
-                  >
-                    {doneLine ? t("trips.roster.progressUndo") : t("trips.roster.progressMark")}
-                  </SubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </details>
+        <CourseProgress
+          action={setCourseStepDoneAction}
+          bookingId={bookingId}
+          progress={progress}
+          t={t}
+        />
       ) : null}
 
       {setElearningCodeAction && elearningCode ? (
@@ -168,65 +127,13 @@ export function SeatCourseControls({
       ) : null}
 
       {certifyDiverAction ? (
-        <details className="mt-3">
-          <summary
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "cursor-pointer list-none",
-            })}
-          >
-            {t("trips.roster.certifyDiver")}
-          </summary>
-          <FieldGrid
-            as="form"
-            action={certifyDiverAction}
-            columns={1}
-            className="mt-2 gap-y-3 sm:w-72"
-          >
-            <input type="hidden" name="bookingId" value={bookingId} />
-            <input type="hidden" name="personId" value={personId} />
-            {certifyMaterialsNote ? (
-              <p className="text-sm text-muted">{certifyMaterialsNote}</p>
-            ) : null}
-            <Field
-              label={t("trips.roster.certifyLevel")}
-              description={t("trips.roster.certifyLevelHint")}
-            >
-              <select
-                name="award"
-                required
-                className={controlClass}
-                defaultValue={certifyDefaultLevel ?? ""}
-              >
-                <option value="" disabled>
-                  {t("trips.roster.certifyChoose")}
-                </option>
-                <optgroup label={t("trips.roster.certifyLevelGroup")}>
-                  {CERTIFICATION_LEVELS.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`shared.readiness.certificationLevels.${value}`)}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label={t("trips.roster.certifySpecialtyGroup")}>
-                  {DIVE_SPECIALTIES.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`shared.readiness.specialties.${value}`)}
-                    </option>
-                  ))}
-                  <option value="nitrox">{t("trips.roster.certifyNitrox")}</option>
-                </optgroup>
-              </select>
-            </Field>
-            <SubmitButton
-              pendingLabel={t("trips.roster.certifying")}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              {t("trips.roster.certifyConfirm")}
-            </SubmitButton>
-          </FieldGrid>
-        </details>
+        <CertifyDiver
+          action={certifyDiverAction}
+          seat={{ bookingId, personId }}
+          defaultLevel={certifyDefaultLevel}
+          materialsNote={certifyMaterialsNote}
+          t={t}
+        />
       ) : null}
 
       {markCardProcessedAction && processedCard?.processing ? (
@@ -238,73 +145,243 @@ export function SeatCourseControls({
       ) : null}
 
       {markCardProcessedAction && processedCard ? (
-        <form
-          data-mark-processed={processedCard.certificationId}
-          action={markCardProcessedAction}
-          className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
-        >
-          <input type="hidden" name="cardKind" value={processedCard.kind} />
-          <input type="hidden" name="certificationId" value={processedCard.certificationId} />
-          <input type="hidden" name="done" value={processedCard.doneLine ? "false" : "true"} />
-          {processedCard.doneLine ? (
-            <span className="text-sm text-muted">{processedCard.doneLine}</span>
-          ) : null}
-          <SubmitButton
-            pendingLabel={t("words.busy.saving")}
-            className={
-              processedCard.doneLine
-                ? buttonClass({ variant: "link", size: "sm", flush: true })
-                : buttonClass({ variant: "secondary", size: "sm" })
-            }
-          >
-            {processedCard.doneLine
-              ? t("trips.roster.processedUndo")
-              : t("trips.roster.processedMark", { agency: processedCard.agency })}
-          </SubmitButton>
-        </form>
+        <ProcessedCardTick action={markCardProcessedAction} card={processedCard} t={t} />
       ) : null}
 
       {saveCourseNextStepAction ? (
-        <details className="mt-3">
-          <summary
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "cursor-pointer list-none",
-            })}
-          >
-            {t("trips.roster.nextStepSummary")}
-          </summary>
-          <FieldGrid
-            as="form"
-            action={saveCourseNextStepAction}
-            columns={1}
-            className="mt-2 gap-y-3 sm:w-72"
-          >
-            <input type="hidden" name="bookingId" value={bookingId} />
-            <Field
-              label={t("trips.roster.nextStepLabel")}
-              description={t("trips.roster.nextStepDescription")}
-              hint={t("trips.details.optionalHint")}
-            >
-              <textarea
-                name="note"
-                rows={2}
-                maxLength={280}
-                defaultValue={nextStep}
-                className={textareaClassFor(2)}
-              />
-            </Field>
-            <SubmitButton
-              pendingLabel={t("words.busy.saving")}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              {t("trips.roster.nextStepSave")}
-            </SubmitButton>
-          </FieldGrid>
-        </details>
+        <NextStepNote
+          action={saveCourseNextStepAction}
+          bookingId={bookingId}
+          nextStep={nextStep}
+          t={t}
+        />
       ) : null}
     </>
+  );
+}
+
+function MaterialsTick({
+  action,
+  bookingId,
+  doneLine,
+  t,
+}: {
+  action: (formData: FormData) => void;
+  bookingId: string;
+  doneLine: string | null;
+  t: StaffTranslator;
+}) {
+  return (
+    <form action={action} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <input type="hidden" name="done" value={doneLine ? "false" : "true"} />
+      {doneLine ? <span className="text-sm text-muted">{doneLine}</span> : null}
+      <SubmitButton
+        pendingLabel={t("words.busy.saving")}
+        className={
+          doneLine
+            ? buttonClass({ variant: "link", size: "sm", flush: true })
+            : buttonClass({ variant: "secondary", size: "sm" })
+        }
+      >
+        {doneLine ? t("trips.roster.materialsMarkNotDone") : t("trips.roster.materialsMarkDone")}
+      </SubmitButton>
+    </form>
+  );
+}
+
+function CourseProgress({
+  action,
+  bookingId,
+  progress,
+  t,
+}: {
+  action: (formData: FormData) => void;
+  bookingId: string;
+  progress: readonly CourseStep[];
+  t: StaffTranslator;
+}) {
+  return (
+    <details className="mt-3">
+      <summary
+        className={buttonClass({
+          variant: "secondary",
+          size: "sm",
+          className: "cursor-pointer list-none",
+        })}
+      >
+        {t("trips.roster.progressSummary", {
+          done: progress.filter((step) => step.doneLine).length,
+          total: progress.length,
+        })}
+      </summary>
+      <ul className="mt-2 space-y-1 text-sm">
+        {progress.map(({ title, doneLine }) => (
+          <li key={title}>
+            <form action={action} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <input type="hidden" name="bookingId" value={bookingId} />
+              <input type="hidden" name="step" value={title} />
+              <input type="hidden" name="done" value={doneLine ? "false" : "true"} />
+              <span className={doneLine ? "text-muted" : "font-medium"}>{title}</span>
+              {doneLine ? <span className="text-muted">{doneLine}</span> : null}
+              <SubmitButton
+                pendingLabel={t("words.busy.saving")}
+                className={buttonClass({ variant: "link", size: "sm", flush: true })}
+              >
+                {doneLine ? t("trips.roster.progressUndo") : t("trips.roster.progressMark")}
+              </SubmitButton>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function CertifyDiver({
+  action,
+  seat,
+  defaultLevel,
+  materialsNote,
+  t,
+}: {
+  action: (formData: FormData) => void;
+  seat: { bookingId: string; personId: string };
+  defaultLevel: CertificationLevel | null;
+  materialsNote: string | null;
+  t: StaffTranslator;
+}) {
+  return (
+    <details className="mt-3">
+      <summary
+        className={buttonClass({
+          variant: "secondary",
+          size: "sm",
+          className: "cursor-pointer list-none",
+        })}
+      >
+        {t("trips.roster.certifyDiver")}
+      </summary>
+      <FieldGrid as="form" action={action} columns={1} className="mt-2 gap-y-3 sm:w-72">
+        <input type="hidden" name="bookingId" value={seat.bookingId} />
+        <input type="hidden" name="personId" value={seat.personId} />
+        {materialsNote ? <p className="text-sm text-muted">{materialsNote}</p> : null}
+        <Field
+          label={t("trips.roster.certifyLevel")}
+          description={t("trips.roster.certifyLevelHint")}
+        >
+          <Select name="award" required className={controlClass} defaultValue={defaultLevel ?? ""}>
+            <option value="" disabled>
+              {t("trips.roster.certifyChoose")}
+            </option>
+            <optgroup label={t("trips.roster.certifyLevelGroup")}>
+              {CERTIFICATION_LEVELS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`shared.readiness.certificationLevels.${value}`)}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label={t("trips.roster.certifySpecialtyGroup")}>
+              {DIVE_SPECIALTIES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`shared.readiness.specialties.${value}`)}
+                </option>
+              ))}
+              <option value="nitrox">{t("trips.roster.certifyNitrox")}</option>
+            </optgroup>
+          </Select>
+        </Field>
+        <SubmitButton
+          pendingLabel={t("trips.roster.certifying")}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("trips.roster.certifyConfirm")}
+        </SubmitButton>
+      </FieldGrid>
+    </details>
+  );
+}
+
+function ProcessedCardTick({
+  action,
+  card,
+  t,
+}: {
+  action: (formData: FormData) => void;
+  card: ProcessedCard;
+  t: StaffTranslator;
+}) {
+  return (
+    <form
+      data-mark-processed={card.certificationId}
+      action={action}
+      className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <input type="hidden" name="cardKind" value={card.kind} />
+      <input type="hidden" name="certificationId" value={card.certificationId} />
+      <input type="hidden" name="done" value={card.doneLine ? "false" : "true"} />
+      {card.doneLine ? <span className="text-sm text-muted">{card.doneLine}</span> : null}
+      <SubmitButton
+        pendingLabel={t("words.busy.saving")}
+        className={
+          card.doneLine
+            ? buttonClass({ variant: "link", size: "sm", flush: true })
+            : buttonClass({ variant: "secondary", size: "sm" })
+        }
+      >
+        {card.doneLine
+          ? t("trips.roster.processedUndo")
+          : t("trips.roster.processedMark", { agency: card.agency })}
+      </SubmitButton>
+    </form>
+  );
+}
+
+function NextStepNote({
+  action,
+  bookingId,
+  nextStep,
+  t,
+}: {
+  action: (formData: FormData) => void;
+  bookingId: string;
+  nextStep: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <details className="mt-3">
+      <summary
+        className={buttonClass({
+          variant: "secondary",
+          size: "sm",
+          className: "cursor-pointer list-none",
+        })}
+      >
+        {t("trips.roster.nextStepSummary")}
+      </summary>
+      <FieldGrid as="form" action={action} columns={1} className="mt-2 gap-y-3 sm:w-72">
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <Field
+          label={t("trips.roster.nextStepLabel")}
+          description={t("trips.roster.nextStepDescription")}
+          hint={t("trips.details.optionalHint")}
+        >
+          <textarea
+            name="note"
+            rows={2}
+            maxLength={280}
+            defaultValue={nextStep}
+            className={textareaClassFor(2)}
+          />
+        </Field>
+        <SubmitButton
+          pendingLabel={t("words.busy.saving")}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("trips.roster.nextStepSave")}
+        </SubmitButton>
+      </FieldGrid>
+    </details>
   );
 }
 

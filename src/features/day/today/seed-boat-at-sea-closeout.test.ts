@@ -63,7 +63,7 @@ describe("the boat at sea", () => {
       diveNumber: 2,
     });
   });
-  it("shows the finished prior-evening dusk roll call before the dawn boat at 5 AM", async () => {
+  it("shows the finished prior-evening dusk roll call at 5 AM, and no dawn boat still ahead", async () => {
     const fiveAmOffset = -4.5 * 60 * 60 * 1000; // Fixture clock is 9:30 AM shop time.
     advanceClock(fiveAmOffset);
     const db = await unseededTestDb();
@@ -89,8 +89,7 @@ describe("the boat at sea", () => {
     });
     expect(state.carryover?.startsAt.getTime()).toBeLessThan(now.getTime());
     expect(state.carryover?.endsAt.getTime()).toBeLessThan(now.getTime());
-    expect(dawn).toBeDefined();
-    expect(state.carryover?.endsAt.getTime()).toBeLessThan(dawn?.startsAt.getTime() ?? 0);
+    expect(dawn).toBeUndefined();
 
     await db.update(shops).set({ timezone: "Pacific/Honolulu" }).where(eq(shops.id, shop.id));
     const afterTimezoneEdit = await getDayCloseout(db, {

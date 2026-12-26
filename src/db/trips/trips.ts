@@ -48,15 +48,18 @@ export {
 export {
   createTrip,
   createTripOrRefusal,
+  type NewTrip,
   type TripDiveDraft,
 } from "./trips-create";
 export {
+  applyTripCrewChange,
   changeTripCrew,
   changeTripCrewOutcome,
   listCrewMoveTargets,
   moveTripCrewMember,
   setTripCrew,
   type TripCrewChange,
+  type TripCrewMemberInput,
 } from "./trips-crew";
 export {
   type CrewClash,
@@ -69,12 +72,19 @@ export {
   countCrewDeparturesNotHome,
   getTripCrewAssignments,
   getTripCrewAssignmentsByTrip,
+  listCrewableStaff,
   listStaff,
   type StaffPerson,
   tripCrewByTrip,
 } from "./trips-crew-reads";
-export { swapTripCrew } from "./trips-crew-swap";
-export { livePublicTripForShop, notRehearsal } from "./trips-live";
+export { applyCrewSwap, swapTripCrew } from "./trips-crew-swap";
+export {
+  livePublicTripForShop,
+  noDepartureOrNotRehearsal,
+  notRehearsal,
+  type RealDepartures,
+  realDepartures,
+} from "./trips-live";
 export {
   getTripRoster,
   listTripDiverContacts,
@@ -84,7 +94,9 @@ export {
 export {
   cancelDeparturesBelowMinimum,
   listMinimumNotMetRecipients,
+  listUntoldMinimumCallOffs,
   reinstateTrip,
+  type SweptDeparture,
 } from "./trips-minimum";
 export {
   bookedDiversCount,
@@ -141,25 +153,27 @@ export {
   moveTrip,
 } from "./trips-schedule";
 export {
+  createTripSeries,
+  createTripSeriesOrRefusal,
+  isSeriesBoatOutOfService,
+  type NewTripSeries,
+} from "./trips-series";
+export {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
   cancelOffCadenceSeriesTrips,
-  createTripSeries,
-  createTripSeriesOrRefusal,
   editSeriesCadence,
-  getSeriesStandingCrew,
-  getTripSeriesById,
-  getTripSeriesSummary,
-  isSeriesBoatOutOfService,
-  listOffCadenceSeriesTrips,
-  listRunningPublicSeries,
-  type NewTripSeries,
-  type RunningPublicSeries,
-  rollAllSeriesForward,
-  rollSeriesForward,
   setSeriesRepeat,
   setSeriesStandingCrew,
-} from "./trips-series";
+} from "./trips-series-edit";
+export { getSeriesStandingCrew, getTripSeriesSummary } from "./trips-series-materialize";
+export {
+  getTripSeriesById,
+  listOffCadenceSeriesTrips,
+  listRunningPublicSeries,
+  type RunningPublicSeries,
+} from "./trips-series-reads";
+export { rollAllSeriesForward, rollSeriesForward } from "./trips-series-roll";
 export {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,

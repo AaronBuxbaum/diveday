@@ -2,6 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { ShopNotice } from "@/components/ui/outcome";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFormPutBack } from "@/components/use-form-put-back";
 import {
   controlsWithSnapshots,
@@ -56,13 +57,12 @@ export function ConflictGuardedForm({
           // is the one thing that changed.
           <ShopNotice tone="warning" role="alert">
             {conflictMessage}{" "}
-            <button
-              type="button"
+            <TapButton
               onClick={() => window.location.reload()}
               className="font-medium text-primary underline underline-offset-2"
             >
               {reloadLabel}
-            </button>
+            </TapButton>
           </ShopNotice>
         ) : null}
       </div>

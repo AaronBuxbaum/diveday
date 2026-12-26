@@ -72,3 +72,44 @@ describe("check-stories", () => {
     expect(text).toContain("also used");
   });
 });
+
+describe("a marker on a test that does not run", () => {
+  const declared = (...lines) => spec(...lines).map((marker) => marker.declared);
+  const body = ['test("x", async () => {', "  await go();", "});"];
+
+  it.each([
+    ["a skipped suite", ['test.describe.skip("s", () => {', "// story: DESK-01", ...body, "});"]],
+    ["a skip in the body", ["// story: DESK-01", body[0], '  test.skip(true, "later");', "});"]],
+    ["a quarantine tag", ["// story: DESK-01", 'test("x @quarantine", async () => {});']],
+    [
+      "a skipping hook",
+      ['test.beforeEach(() => test.skip(true, "no"));', "// story: DESK-01", ...body],
+    ],
+    ["it.todo", ["// story: DESK-01", 'it.todo("x");']],
+    ["it.skip", ["// story: DESK-01", 'it.skip("x", () => {});']],
+    [
+      "describe.skip",
+      ['describe.skip("s", () => {', "// story: DESK-01", 'it("x", () => {});', "});"],
+    ],
+    ["it.skipIf", ["// story: DESK-01", 'it.skipIf(slow)("x", () => {});']],
+    [
+      "describe.skipIf",
+      ['describe.skipIf(slow)("s", () => {', "// story: DESK-01", 'it("x", () => {});', "});"],
+    ],
+    ["it.runIf", ["// story: DESK-01", 'it.runIf(fast)("x", () => {});']],
+  ])("refuses %s", (_, lines) => {
+    expect(declared(...lines)).toEqual(["disabled"]);
+  });
+
+  it("leaves a running test beside a skipped one alone", () => {
+    expect(
+      declared(
+        'describe("s", () => {',
+        '  it.skip("other", () => {});',
+        "  // story: DESK-01",
+        '  it.each([1])("x %s", () => {});',
+        "});",
+      ),
+    ).toEqual(["test"]);
+  });
+});

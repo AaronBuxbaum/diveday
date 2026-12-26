@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import {
   createCourseForm,
   deleteCourseForm,
@@ -25,6 +24,7 @@ import {
   COURSE_FORM_TITLE_MAX,
 } from "@/lib/training/course-forms";
 import { readPostedShopQuestions, type ShopQuestion } from "@/lib/waivers/waiver-questions";
+import { WAIVER_TEMPLATE_GATES } from "../action-gates";
 import {
   type ReleaseFormRefusal,
   type ReleaseFormState,
@@ -75,16 +75,11 @@ function readQuestions(
  * with its `?notice=`.
  */
 export const saveWaiverAction = defineAnswer({
-  gate: "staff",
+  gate: WAIVER_TEMPLATE_GATES,
   takes: "state",
   run: async (ctx, _input): Promise<ReleaseFormState> => {
     const staff = ctx.session;
     const editor = ctx.db;
-    if (
-      !(await canPerson(editor, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))
-    ) {
-      arrive(land(shopPath(staff.user.shopSlug), "waivers-not-authorized"));
-    }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");
     const materialValue = readForm(materialField, ctx.form).material;
     const rawBody = ctx.form.get("body");
@@ -195,13 +190,10 @@ const materialField = z.object({ material: formValue() });
  * signature log.
  */
 export const saveCourseFormAction = defineAction({
-  gate: "staff",
+  gate: WAIVER_TEMPLATE_GATES,
   run: async (ctx, _input) => {
     const staff = ctx.session;
     const db = ctx.db;
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))) {
-      return land(shopPath(staff.user.shopSlug), "waivers-not-authorized");
-    }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");
     const postedId = readForm(formIdField, ctx.form).formId;
     const anchorFor = (id: string) => `${waivers}#course-form-${id}`;
@@ -241,13 +233,10 @@ export const saveCourseFormAction = defineAction({
 
 /** Delete a course form (soft). */
 export const deleteCourseFormAction = defineAction({
-  gate: "staff",
+  gate: WAIVER_TEMPLATE_GATES,
   run: async (ctx, _input) => {
     const staff = ctx.session;
     const db = ctx.db;
-    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))) {
-      return land(shopPath(staff.user.shopSlug), "waivers-not-authorized");
-    }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");
     const formId = parseForm(z.object({ formId: single(z.uuid()) }), ctx.form);
     const deleted = formId.ok

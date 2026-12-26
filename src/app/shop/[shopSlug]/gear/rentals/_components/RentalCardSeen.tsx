@@ -1,6 +1,9 @@
+import { AutoOpenDetails } from "@/components/AutoOpenDetails";
+import { KeepTypedOnRefusal } from "@/components/KeepTypedOnRefusal";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
@@ -22,6 +25,8 @@ export function RentalCardSeen({
   summary,
   minor,
   drysuitOnOffer,
+  refused,
+  keptScope,
 }: {
   t: StaffTranslator;
   personId: string;
@@ -31,6 +36,8 @@ export function RentalCardSeen({
   minor: boolean;
   /** A drysuit is free for these days, so a missing drysuit card is worth offering to record. */
   drysuitOnOffer: boolean;
+  refused: boolean;
+  keptScope: string;
 }) {
   const facts = [
     summary.verifiedLevel
@@ -52,7 +59,7 @@ export function RentalCardSeen({
         {facts.join(" · ")}
       </p>
       {offer ? (
-        <details className="group">
+        <AutoOpenDetails id="card-seen" openOnHash="card-seen" open={refused} className="group">
           <summary
             className={buttonClass({
               variant: "link",
@@ -64,12 +71,13 @@ export function RentalCardSeen({
             {t("counterRentals.new.cards.seen")}
           </summary>
           <FieldGrid as="form" action={recordCounterRentalCardAction} columns={2} className="mt-3">
+            <KeepTypedOnRefusal form="rental-card-seen" scope={keptScope} restore={refused} />
             <input type="hidden" name="personId" value={personId} />
             <input type="hidden" name="from" value={from} />
             <input type="hidden" name="until" value={until} />
             <Field label={t("divers.certifications.cardLabel")}>
-              <select
-                name="card"
+              <Select
+                name="certification"
                 className={controlClass}
                 defaultValue={summary.verifiedLevel ? "specialty:drysuit" : "level:open_water"}
               >
@@ -81,16 +89,16 @@ export function RentalCardSeen({
                 <option value="specialty:drysuit">
                   {t("shared.readiness.specialties.drysuit")}
                 </option>
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.agency")}>
-              <select name="agency" className={controlClass}>
+              <Select name="agency" className={controlClass}>
                 {Object.entries(AGENCY_KEYS).map(([value, key]) => (
                   <option key={value} value={value}>
                     {t(key)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.cardNumber")}>
               <input name="identifier" required maxLength={120} className={controlClass} />
@@ -104,7 +112,7 @@ export function RentalCardSeen({
               </SubmitButton>
             </FieldActions>
           </FieldGrid>
-        </details>
+        </AutoOpenDetails>
       ) : null}
     </div>
   );

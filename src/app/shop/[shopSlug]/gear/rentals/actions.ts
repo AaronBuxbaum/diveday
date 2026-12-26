@@ -1,12 +1,15 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
-import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/money/orders";
+import { createOrder, type NewOrderLineItem } from "@/db/money/orders";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { getCounterRentalTicket } from "@/features/gear/counter-rental-reads";
+import {
+  type CounterRentalUnit,
+  getCounterRentalTicket,
+} from "@/features/gear/counter-rental-reads";
+import { createPaidCounterRental } from "@/features/gear/counter-rental-sale";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
@@ -41,6 +44,7 @@ import {
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { rentalInvoiceGate } from "../gear-gates";
 import {
   CONFIRM_FIELD_PREFIX,
   counterRentalFormPath,
@@ -92,6 +96,7 @@ const cardSeenLanding = z.object({ personId: text(), from: text(), until: text()
  */
 export const createCounterRentalAction = defineAction({
   gate: "staff",
+  asks: rentalInvoiceGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const { session } = ctx;
@@ -117,9 +122,7 @@ export const createCounterRentalAction = defineAction({
     if (!payment) return land(form, "needs-payment");
     const wantsInvoice = payment === "invoice";
     if (wantsInvoice) {
-      if (!(await canPerson(db, shop.id, session.user.personId, "manageOrders"))) {
-        return land(form, "not-authorized");
-      }
+      if (!(await ctx.allowed())) return ctx.refuse(form);
       if (!canAcceptPayments(await getShopStripeAccount(db, shop.id))) {
         return land(form, "payment-not-connected");
       }
@@ -154,7 +157,7 @@ export const createCounterRentalAction = defineAction({
       if (fill !== null) tankFills[unitId] = fill;
     }
 
-    const outcome = await createCounterRental(db, {
+    const rental = {
       shopId: shop.id,
       personId,
       gearItemIds: units,
@@ -167,7 +170,59 @@ export const createCounterRentalAction = defineAction({
       ),
       tankFills,
       fillRecordedByPersonId: session.user.personId,
-    });
+    };
+    // The invoice's words come from the staffer's bundle, as on the new-order form, and are frozen
+    // onto the invoice by `createOrder`.
+    const t = staffTranslator(await requestLocale(shop.defaultLocale));
+    const days = counterRentalDays(from, until);
+    const coreKinds = counterRentalCoreKinds(shop.rentalItems);
+    const linesFor = (rented: readonly CounterRentalUnit[]): NewOrderLineItem[] => {
+      const asSet =
+        setCents !== null &&
+        isOneCoreSet(
+          coreKinds,
+          rented.map((unit) => unit.kind),
+        );
+      const setLine: NewOrderLineItem[] =
+        asSet && setCents !== null && setCents > 0
+          ? [
+              {
+                kind: "rental",
+                description: t("counterRentals.setLine", { days }),
+                quantity: 1,
+                unitAmountCents: setCents,
+              },
+            ]
+          : [];
+      return [
+        ...setLine,
+        ...rented.flatMap((unit): NewOrderLineItem[] => {
+          if (asSet && coreKinds.includes(unit.kind)) return [];
+          const cents = lineCents.get(unit.gearItemId) ?? 0;
+          if (cents <= 0) return [];
+          return [
+            {
+              kind: "rental",
+              description: t("counterRentals.invoiceLine", { label: unit.label, days }),
+              quantity: 1,
+              unitAmountCents: cents,
+            },
+          ];
+        }),
+      ];
+    };
+
+    // **Cash or the shop's own card machine**: the money already changed hands
+    // at the counter, so the order is written paid, with no Stripe call and no
+    // owner/manager gate (taking cash is day work, like the rental itself).
+    const outcome =
+      payment === "cash" || payment === "card_machine"
+        ? await createPaidCounterRental(db, rental, {
+            collection: payment,
+            createdByPersonId: session.user.personId,
+            linesFor,
+          })
+        : await createCounterRental(db, rental);
     if (!outcome.ok) {
       // The unit travels by id, never by name: the page looks its label up in
       // this shop, so a URL cannot put words of its own on the screen.
@@ -178,71 +233,18 @@ export const createCounterRentalAction = defineAction({
 
     const ticket = shopPath(slug, "gear", "rentals", outcome.ticketId);
     const gear = shopPath(slug, "gear");
-    const billed = [...lineCents.values(), setCents ?? 0].some((cents) => cents > 0);
-    if (payment === "none" || !billed) return land(ticket, "rented", { also: [gear] });
-
-    // The invoice's words come from the staffer's bundle, as on the new-order form, and are frozen
-    // onto the invoice by `createOrder`.
-    const rental = await getCounterRentalTicket(db, shop.id, outcome.ticketId);
-    const t = staffTranslator(await requestLocale(shop.defaultLocale));
-    const days = counterRentalDays(from, until);
-    const rented = rental?.units ?? [];
-    const coreKinds = counterRentalCoreKinds(shop.rentalItems);
-    const asSet =
-      setCents !== null &&
-      isOneCoreSet(
-        coreKinds,
-        rented.map((unit) => unit.kind),
-      );
-    const setLine: NewOrderLineItem[] =
-      asSet && setCents !== null && setCents > 0
-        ? [
-            {
-              kind: "rental",
-              description: t("counterRentals.setLine", { days }),
-              quantity: 1,
-              unitAmountCents: setCents,
-            },
-          ]
-        : [];
-    const lineItems: NewOrderLineItem[] = [
-      ...setLine,
-      ...rented.flatMap((unit): NewOrderLineItem[] => {
-        if (asSet && coreKinds.includes(unit.kind)) return [];
-        const cents = lineCents.get(unit.gearItemId) ?? 0;
-        if (cents <= 0) return [];
-        return [
-          {
-            kind: "rental",
-            description: t("counterRentals.invoiceLine", { label: unit.label, days }),
-            quantity: 1,
-            unitAmountCents: cents,
-          },
-        ];
-      }),
-    ];
-    if (lineItems.length === 0) return land(ticket, "rented", { also: [gear] });
-
-    // **Cash or the shop's own card machine**: the money already changed hands
-    // at the counter, so the order is written paid, with no Stripe call and no
-    // owner/manager gate (taking cash is day work, like the rental itself).
-    if (payment === "cash" || payment === "card_machine") {
-      const recorded = await recordCounterOrder(db, {
-        shopId: shop.id,
-        personId,
-        createdByPersonId: session.user.personId,
-        collection: payment,
-        lineItems,
-      });
-      if (!recorded.ok) return land(ticket, "rented-not-recorded", { also: [gear] });
-      await linkCounterRentalOrder(db, {
-        shopId: shop.id,
-        reservationIds: outcome.reservationIds,
-        orderId: recorded.order.id,
-      });
+    if ("payment" in outcome) {
+      if (outcome.payment === "none") return land(ticket, "rented", { also: [gear] });
+      if (outcome.payment === "refused") {
+        return land(ticket, "rented-not-recorded", { also: [gear] });
+      }
       dispatchIntegrationsAfterResponse();
       return land(ticket, "rented-paid", { also: [gear] });
     }
+    if (payment === "none") return land(ticket, "rented", { also: [gear] });
+    const lent = await getCounterRentalTicket(db, shop.id, outcome.ticketId);
+    const lineItems = linesFor(lent?.units ?? []);
+    if (lineItems.length === 0) return land(ticket, "rented", { also: [gear] });
 
     const order = await createOrder(db, {
       shopId: shop.id,
@@ -296,7 +298,7 @@ const cardSeenSchema = z.object({
   personId: z.uuid(),
   from: dateSchema,
   until: dateSchema,
-  card: z.union([
+  certification: z.union([
     z.literal("specialty:drysuit").transform(() => ({ card: "drysuit" as const })),
     z
       .string()
@@ -328,7 +330,7 @@ export const recordCounterRentalCardAction = defineAction({
         : counterRentalFormPath(slug);
       return land(back, "card-invalid");
     }
-    const { personId, from, until, card, agency, identifier } = parsed.data;
+    const { personId, from, until, certification, agency, identifier } = parsed.data;
     const form = counterRentalFormPath(slug, { personId, from, until });
     const outcome = await recordCounterRentalCardSighting(ctx.db, {
       shopId: session.user.shopId,
@@ -336,7 +338,7 @@ export const recordCounterRentalCardAction = defineAction({
       seenByPersonId: session.user.personId,
       agency,
       identifier,
-      sighting: card,
+      sighting: certification,
     });
     return land(
       form,

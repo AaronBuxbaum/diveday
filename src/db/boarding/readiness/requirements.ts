@@ -6,6 +6,8 @@ import { diveSites, tripDives, tripRequirements, trips, tripsWithDeleted } from 
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import { combineSiteRequirements } from "@/lib/boarding/readiness";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import {
   parseRequirement,
@@ -22,7 +24,7 @@ export async function getTripRequirements(db: DbExecutor, shopId: string, tripId
   return requirement ?? null;
 }
 
-type CertLevel = "open_water" | "advanced_open_water" | "rescue" | "divemaster" | "instructor";
+type CertLevel = CertificationLevel;
 
 export async function upsertTripRequirements(
   db: DbExecutor,
@@ -59,7 +61,7 @@ export async function upsertTripRequirements(
     // The default stays the default only while the level is unchanged: the
     // form re-sends the select with every save, so ticking payment is not
     // choosing a level, and changing it is. Read against the stored row, inside the one statement.
-    const [requirement] = await tx
+    const saved = await tx
       .insert(tripRequirements)
       .values({ ...requirementInput, minimumCertificationIsDefault: false })
       .onConflictDoUpdate({
@@ -77,7 +79,7 @@ export async function upsertTripRequirements(
         },
       })
       .returning();
-    return requirement ?? null;
+    return firstRow(saved, "the requirements just saved");
   });
 }
 
@@ -149,8 +151,6 @@ export async function tripRequirementsFor(
   own: Map<string, typeof tripRequirements.$inferSelect>;
   site: Map<string, SiteCertRequirement>;
 }> {
-  // mutation-ok: no ids match no departure; this only saves the reads
-  if (tripIds.length === 0) return { own: new Map(), site: new Map() };
   const [ownRows, siteRows] = await queryAll(db, [
     () =>
       db

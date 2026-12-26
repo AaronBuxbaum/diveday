@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
-  canRecordOfflineStatus,
-  isOfflineManifestExpired,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
+} from "./offline-manifest-latest-records";
+import {
+  canRecordOfflineStatus,
+  isOfflineManifestExpired,
   offlineManifestAge,
   offlineManifestExpiresAt,
   offlineManifestFreshness,
+  offlineRollCallReference,
 } from "./offline-manifests";
 
 describe("offline manifest policy", () => {
@@ -17,6 +20,17 @@ describe("offline manifest policy", () => {
     expect(offlineManifestFreshness(saved, new Date("2026-07-20T11:10:00.000Z"))).toBe("current");
     expect(offlineManifestFreshness(saved, new Date("2026-07-20T13:00:00.000Z"))).toBe("aging");
     expect(offlineManifestFreshness(saved, new Date("2026-07-20T20:00:00.000Z"))).toBe("stale");
+  });
+
+  it("turns from current to aging after 15 minutes, and stale after four hours", () => {
+    const saved = new Date("2026-07-20T11:00:00.000Z");
+    const minute = 60_000;
+    const at = (ms: number) => offlineManifestFreshness(saved, new Date(saved.getTime() + ms));
+    expect(at(15 * minute)).toBe("current");
+    expect(at(15 * minute + 1)).toBe("aging");
+    expect(at(240 * minute)).toBe("aging");
+    expect(at(240 * minute + 1)).toBe("stale");
+    expect(at(-minute)).toBe("current");
   });
 
   it("reports an age as a unit and a magnitude, floored the way an '… ago' reads", () => {
@@ -29,6 +43,9 @@ describe("offline manifest policy", () => {
     expect(at("2026-07-20T15:00:00.000Z")).toEqual({ unit: "hour", value: 4 });
     // 1h59m floors down to one hour, never up to two.
     expect(at("2026-07-20T12:59:00.000Z")).toEqual({ unit: "hour", value: 1 });
+    expect(at("2026-07-20T12:00:00.000Z")).toEqual({ unit: "hour", value: 1 });
+    expect(at("2026-07-21T10:59:59.000Z")).toEqual({ unit: "hour", value: 23 });
+    expect(at("2026-07-21T11:00:00.000Z")).toEqual({ unit: "day", value: 1 });
     expect(at("2026-07-23T11:00:00.000Z")).toEqual({ unit: "day", value: 3 });
     // A clock that has gone backwards on the device reports no age at all
     // rather than a negative one the formatter would render as the future.
@@ -39,6 +56,9 @@ describe("offline manifest policy", () => {
     const saved = new Date("2026-07-20T11:00:00.000Z");
     expect(offlineManifestExpiresAt(saved, new Date("2026-07-20T16:00:00.000Z"))).toEqual(
       new Date("2026-07-27T16:00:00.000Z"),
+    );
+    expect(offlineManifestExpiresAt(saved, new Date("2026-09-20T16:00:00.000Z"))).toEqual(
+      new Date("2026-08-03T11:00:00.000Z"),
     );
   });
 
@@ -752,5 +772,15 @@ describe("offline manifest policy", () => {
       "departure",
     );
     expect(latest?.implied).toBe(false);
+  });
+});
+
+describe("offlineRollCallReference", () => {
+  it.each([
+    ["the seat", { bookingId: "seat-1", crewPersonId: "crew-1" }, "seat-1"],
+    ["the crew member", { crewPersonId: "crew-1" }, "crew-1"],
+    ["the mark itself when it names nobody", {}, "mark-1"],
+  ])("quotes %s", (_case, subject, reference) => {
+    expect(offlineRollCallReference({ clientEventId: "mark-1", ...subject })).toBe(reference);
   });
 });

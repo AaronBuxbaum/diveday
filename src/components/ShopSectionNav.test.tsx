@@ -144,9 +144,12 @@ it("keeps More open when its first click hydrates the tab bar", async () => {
   const container = document.createElement("div");
   container.innerHTML = renderToString(<ShopTabBar {...props} />);
   document.body.append(container);
+  expect(container.querySelector("button")).toBeDisabled();
   await act(async () => {
     hydrateRoot(container, <ShopTabBar {...props} />);
-    container.querySelector("button")?.click();
+    const more = container.querySelector("button");
+    more?.dispatchEvent(new Event("touchstart", { bubbles: true, cancelable: true }));
+    more?.click();
   });
   expect(container.querySelector("button")).toHaveAttribute("aria-expanded", "true");
 });

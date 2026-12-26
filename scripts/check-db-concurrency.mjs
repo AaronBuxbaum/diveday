@@ -13,7 +13,7 @@ import { repoFiles } from "./source-tree.mjs";
  *
  * The rule is narrow on purpose. A function that only receives `AppDb` runs on the pool, where
  * the fan-out is real; the hazard is a function that can receive a transaction, meaning a
- * parameter typed `DbExecutor` or `AppTransaction`. The fix is `queryAll`
+ * parameter typed `DbExecutor` or `AppTransaction`, or a `.transaction(` callback. The fix is `queryAll`
  * (`src/db/platform/query-helpers.ts`), which asks the executor and fans out only when that is real.
  *
  * Token-accurate: this walks TypeScript's own scanner, so a `Promise.all` in a string, comment or
@@ -42,17 +42,27 @@ const TRANSACTION_TYPES = new Set(["DbExecutor", "AppTransaction"]);
 /** The two ways to fan out. `Promise.race`/`any` are not this hazard: they still queue, but nothing here uses them and a rule nobody can violate is noise. */
 const FAN_OUT_MEMBERS = new Set(["all", "allSettled"]);
 
-/** For a `Promise.all` that is genuinely not over queries on that executor (HTTP, say); a check with no way out gets deleted the first time it is wrong. */
-const ESCAPE_HATCH = /diveday:allow-db-concurrency:\s*\S/;
-
 /** `src/db/platform/query-helpers.ts` is where `queryAll` decides this, so it is where the fan-out lives. */
 const ALLOWED_FILES = new Set([path.normalize("src/db/platform/query-helpers.ts")]);
 
 const isSource = (name) => SOURCE_EXTENSIONS.has(path.extname(name));
 
+const MEMBER_ACCESS = new Set([SyntaxKind.DotToken, SyntaxKind.QuestionDotToken]);
+
+function opensTransaction(tokens, open) {
+  let at = open - 1;
+  let angles = 0;
+  while (at >= 0 && (angles > 0 || tokens[at].kind === SyntaxKind.GreaterThanToken)) {
+    if (tokens[at].kind === SyntaxKind.GreaterThanToken) angles += 1;
+    else if (tokens[at].kind === SyntaxKind.LessThanToken) angles -= 1;
+    at -= 1;
+  }
+  return tokens[at]?.text === "transaction" && MEMBER_ACCESS.has(tokens[at - 1]?.kind);
+}
+
 /**
- * Every `Promise.all`/`allSettled` reachable from a parameter that can be a transaction, as
- * `{ line, text }`. State: which paren groups have seen a transaction type, whether the next `{`
+ * Every `Promise.all`/`allSettled` reachable from a parameter that can be a transaction or written
+ * in a `.transaction(` call, as `{ line, text }`. State: which paren groups have seen a transaction type, whether the next `{`
  * is a transaction-taking body, and a stack of brace frames that inherit the flag downward.
  */
 export function findTransactionFanOut(contents, { jsx = false } = {}) {
@@ -139,7 +149,7 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
     return low + 1;
   };
 
-  /** One entry per open `(`; true once its group has named a transaction type. */
+  /** One entry per open `(`: whether it named a transaction type, and whether it opens `.transaction(`. */
   const parenGroups = [];
   /** Set when a transaction-taking parameter list just closed, so the body brace can claim it. */
   let armed = false;
@@ -153,16 +163,17 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
   let returnTypeAngles = 0;
   /** Brace frames, outermost first. The file itself is not a transaction. */
   const frames = [false];
-  const inTransaction = () => frames[frames.length - 1];
+  const inTransaction = () =>
+    frames[frames.length - 1] || parenGroups.some((group) => group.transaction);
 
   const findings = [];
   for (const [index, token] of tokens.entries()) {
     switch (token.kind) {
       case SyntaxKind.OpenParenToken:
-        parenGroups.push(false);
+        parenGroups.push({ typed: false, transaction: opensTransaction(tokens, index) });
         break;
       case SyntaxKind.CloseParenToken:
-        if (parenGroups.pop()) {
+        if (parenGroups.pop()?.typed) {
           armed = true;
           returnTypeAngles = 0;
         }
@@ -197,14 +208,13 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
 
     if (token.kind !== SyntaxKind.Identifier) continue;
     if (parenGroups.length > 0 && TRANSACTION_TYPES.has(token.text)) {
-      parenGroups[parenGroups.length - 1] = true;
+      parenGroups[parenGroups.length - 1].typed = true;
     }
     if (token.text !== "Promise" || !inTransaction()) continue;
     if (tokens[index + 1]?.kind !== SyntaxKind.DotToken) continue;
     if (!FAN_OUT_MEMBERS.has(tokens[index + 2]?.text ?? "")) continue;
     const line = lineOf(token.start);
     const text = (lines[line - 1] ?? "").trim();
-    if (ESCAPE_HATCH.test(text)) continue;
     findings.push({ line, text });
   }
 
@@ -341,7 +351,7 @@ async function main() {
       "Use `queryAll(db, [...])` from src/db/platform/query-helpers.ts, which fans out on the pool and runs sequentially in a transaction — do not serialize a hot roster read by hand.",
     );
     console.error(
-      "If the Promise.all is genuinely not over queries on that executor, say so on the line: `diveday:allow-db-concurrency: <why>`.",
+      "A Promise.all over something else (HTTP, hashing) belongs in a function that takes no executor.",
     );
   }
   if (violations.length > 0 || misplaced.length > 0 || parentLocks.length > 0) process.exit(1);

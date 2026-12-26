@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { TripRows } from "@/db/schema";
 
 /**
@@ -9,11 +9,26 @@ import type { TripRows } from "@/db/schema";
  * export, the availability answer, a message about to be sent, an integration
  * — carries this. Staff operations reads do not: a
  * rehearsal is meant to be seated, checked in and rolled-called like the real
- * thing. `src/db/money/rehearsal-coverage.test.ts` walks the outward modules and
- * fails any read of `trips` in them that carries neither this nor a
- * `diveday:allow-rehearsal: <why>` comment.
+ * thing. `src/db/money/rehearsal-coverage.test.ts` walks the outward folders and
+ * fails any read of a table tied to a departure that carries neither this nor
+ * `includingRehearsals()`.
  */
 export const notRehearsal = (trip: TripRows) => eq(trip.isRehearsal, false);
+
+export const noDepartureOrNotRehearsal = (leftJoined: TripRows) =>
+  or(isNull(leftJoined.id), notRehearsal(leftJoined));
+
+const REHEARSALS_LEFT_OUT = Symbol("rehearsals left out");
+
+export type RealDepartures = SQL & { readonly [REHEARSALS_LEFT_OUT]: true };
+
+export const realDepartures = (
+  trip: TripRows,
+  ...conditions: (SQL | undefined)[]
+): RealDepartures =>
+  Object.assign(sql`(${and(notRehearsal(trip), ...conditions)})`, {
+    [REHEARSALS_LEFT_OUT]: true as const,
+  });
 
 /**
  * The shop-owned, live, non-private trip scope shared by public reef reads.

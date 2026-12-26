@@ -60,11 +60,6 @@
   "sendFailed": "No se envió. Toca la fila otra vez.",
   "sendFailedButton": "No se envió. Tócalo otra vez.",
   "offlineLabel": "Sin conexión: este listado puede estar desactualizado",
-  "pullToRefresh": {
-    "pulling": "Desliza hacia abajo para sincronizar…",
-    "release": "Suelta para sincronizar",
-    "refreshing": "Sincronizando…"
-  },
   "undoAriaLabel": "Deshacer el check-in de {name}",
   "notice": {
     "offerUnavailable": "No se envió nada: esa salida ya no existe o está completa, o no puede reservarla.",
@@ -78,10 +73,6 @@
     "notFound": "No se encontró esa reserva.",
     "staffNotFound": "No se pudo confirmar tu acceso de personal.",
     "invalid": "Elige un buceador de la lista antes de registrarlo.",
-    "waiverMedicalAttestation": "Confirma que revisaste el cuestionario médico antes de registrar una exención en papel, o envía el enlace digital para que el buceador lo responda.",
-    "waiverGuardianName": "El nombre de la madre, padre o tutor es el mismo del buceador, así que esta exención mostraría a una sola persona firmando dos veces. Escribe ese nombre tal como aparece en su propia identificación, y si el registro del buceador es más corto que su identificación, corrige el registro. Si las dos de verdad son idénticas, marca la confirmación en este formulario y registra la exención.",
-    "waiverIdentityUnconfirmed": "Esta plaza queda retenida hasta que alguien confirme de quién se trata, así que todavía no se puede registrar una exención en papel en su ficha. Confírmalo en su fila y luego registra la exención.",
-    "waiverError": "No se pudo registrar esa exención en papel. Inténtalo de nuevo.",
     "noShowAlreadyBoarded": "La tripulación embarcó a ese buceador, así que no se puede marcar que no buceó. Abre el manifiesto de la salida.",
     "presenceUncertain": "Hay una observación sin conexión que se debe revisar antes de liberar esta plaza. Contacta al barco y abre el manifiesto.",
     "noShowAlreadyMissingAfterDive": "La tripulación registró que ese buceador no volvió a bordo después de una inmersión. Llama al barco y abre el manifiesto de la salida.",

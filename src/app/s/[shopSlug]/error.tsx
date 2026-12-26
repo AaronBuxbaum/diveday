@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /**
  * The diver-side backstop. These pages inherited `/shop/[shopSlug]/error.tsx`
@@ -16,7 +16,7 @@ import { ErrorPage } from "@/components/ErrorPage";
  * Component has to reach it (ADR 20260803-error-boundary-copy-bridge).
  */
 export default function PublicShopError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage
       title={t("title")}

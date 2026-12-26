@@ -3,15 +3,10 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { openIfClosed } from "./dom-helpers";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
-import {
-  acceptAgeAttestation,
-  e2eNow,
-  findTripOnBoard,
-  openThreadStep,
-  openTripTab,
-} from "./helpers";
+import { acceptAgeAttestation, e2eNow, openThreadStep } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { findTripOnBoard, openTripTab } from "./trip-page-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

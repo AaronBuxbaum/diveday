@@ -10,7 +10,8 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken } from "./waivers-completion";
+import { getWaiverForToken } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,
@@ -76,6 +77,7 @@ async function openedForm() {
       shopId: shop.id,
       personId: person.id,
       recordId: record.id,
+      sentAt: later,
       actorPersonId: staff.id,
     });
   return { db, staff, record, answer, turnAway };

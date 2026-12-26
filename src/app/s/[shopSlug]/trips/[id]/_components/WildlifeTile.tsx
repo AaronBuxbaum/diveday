@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { TapButton } from "@/components/ui/TapButton";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 
 /** The same note opens on pointer hover, focus, or a tap. */
@@ -41,8 +42,7 @@ export function WildlifeTile({
         if (event.key === "Escape") setOpen(false);
       }}
     >
-      <button
-        type="button"
+      <TapButton
         className="w-full rounded-inset text-start focus-visible:focus-ring-inset"
         aria-expanded={open}
         aria-describedby={id}
@@ -63,7 +63,7 @@ export function WildlifeTile({
           <DiveDayIcon name="info" className="size-4 shrink-0 text-muted" aria-hidden="true" />
         </span>
         {seen ? <span className="mt-1 block text-xs text-muted">{seenLabel}</span> : null}
-      </button>
+      </TapButton>
       <div
         id={id}
         role="tooltip"

@@ -3,6 +3,7 @@ import {
   FORGET_ANSWER_TIMEOUT_MS,
   forgetReadyPageCopy,
   forgetThisReadyPage,
+  keepReadyPageOnDevice,
   parseReadySnapshot,
   READY_CACHE_NAME,
   READY_FORGOTTEN_CACHE_NAME,
@@ -139,6 +140,14 @@ describe("forgetReadyPageCopy", () => {
     });
     expect(await forgetReadyPageCopy()).toBe(false);
     expect(deleted).toEqual([READY_CACHE_NAME, READY_FORGOTTEN_CACHE_NAME]);
+  });
+
+  it("answers true when there was no worker to unregister", async () => {
+    vi.stubGlobal("caches", { delete: async () => true });
+    vi.stubGlobal("navigator", {});
+    expect(await forgetReadyPageCopy()).toBe(true);
+    vi.stubGlobal("navigator", undefined);
+    expect(await forgetReadyPageCopy()).toBe(true);
   });
 
   it("answers false, and throws nothing, in a browser with no Cache Storage", async () => {
@@ -288,6 +297,15 @@ describe("forgetThisReadyPage", () => {
     expect(deletedCaches).toEqual([]);
   });
 
+  it("answers false with no worker and no Cache Storage, since nothing was removed", async () => {
+    stubPage("/ready/mine");
+    vi.stubGlobal("caches", undefined);
+    vi.stubGlobal("navigator", undefined);
+    expect(await forgetThisReadyPage()).toBe(false);
+    vi.stubGlobal("caches", null);
+    expect(await forgetThisReadyPage()).toBe(false);
+  });
+
   it("answers false when neither the worker nor the page could remove the copy", async () => {
     stubPage("/ready/mine");
     vi.stubGlobal("caches", {
@@ -299,6 +317,105 @@ describe("forgetThisReadyPage", () => {
       serviceWorker: { controller: null, getRegistration: async () => undefined },
     });
     expect(await forgetThisReadyPage()).toBe(false);
+  });
+});
+
+describe("keepReadyPageOnDevice", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const answering = (ok: unknown) => ({
+    postMessage: vi.fn((_: unknown, [port]: MessagePort[]) => port?.postMessage({ ok })),
+  });
+  const stubRegistration = (registration: object) => {
+    const register = vi.fn(async () => registration);
+    vi.stubGlobal("navigator", { serviceWorker: { register } });
+    return register;
+  };
+  function startingWorker(ok: unknown) {
+    const worker = Object.assign(new EventTarget(), answering(ok), { state: "installing" });
+    const reach = (state: string) => {
+      worker.state = state;
+      worker.dispatchEvent(new Event("statechange"));
+    };
+    return { worker, reach };
+  }
+
+  it("asks the diver's own worker to keep the page, and passes on its answer", async () => {
+    const active = answering(true);
+    const register = stubRegistration({ active });
+    expect(await keepReadyPageOnDevice()).toBe(true);
+    expect(register).toHaveBeenCalledWith("/manifest-sw.js", { scope: "/ready/" });
+    expect(active.postMessage).toHaveBeenCalledWith({ type: "KEEP_READY_PAGE" }, [
+      expect.anything(),
+    ]);
+    stubRegistration({ active: answering(false) });
+    expect(await keepReadyPageOnDevice()).toBe(false);
+  });
+
+  it("answers false with no worker to ask, and when registering fails", async () => {
+    vi.stubGlobal("navigator", {});
+    expect(await keepReadyPageOnDevice()).toBe(false);
+    vi.stubGlobal("navigator", undefined);
+    expect(await keepReadyPageOnDevice()).toBe(false);
+    stubRegistration({ active: null, installing: null, waiting: null });
+    expect(await keepReadyPageOnDevice()).toBe(false);
+    vi.stubGlobal("navigator", {
+      serviceWorker: { register: () => Promise.reject(new Error("insecure")) },
+    });
+    expect(await keepReadyPageOnDevice()).toBe(false);
+  });
+
+  it.each(["installing", "waiting"])("waits for an %s worker to start", async (slot) => {
+    vi.useFakeTimers();
+    const { worker, reach } = startingWorker(true);
+    stubRegistration({ active: null, installing: null, waiting: null, [slot]: worker });
+    const kept = keepReadyPageOnDevice();
+    await vi.advanceTimersByTimeAsync(0);
+    reach("installed");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(worker.postMessage).not.toHaveBeenCalled();
+    reach("activated");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(worker.postMessage).toHaveBeenCalledTimes(1);
+    expect(await kept).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives up on a worker that is replaced before it starts", async () => {
+    vi.useFakeTimers();
+    const { worker, reach } = startingWorker(true);
+    stubRegistration({ active: null, installing: worker });
+    const kept = keepReadyPageOnDevice();
+    await vi.advanceTimersByTimeAsync(0);
+    reach("redundant");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await kept).toBe(false);
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("gives up on a worker that never starts, and on one that never answers", async () => {
+    vi.useFakeTimers();
+    const { worker } = startingWorker(true);
+    const silent = { postMessage: vi.fn() };
+    for (const registration of [{ active: null, installing: worker }, { active: silent }]) {
+      stubRegistration(registration);
+      const kept = keepReadyPageOnDevice();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await kept).toBe(false);
+    }
+    expect(worker.postMessage).not.toHaveBeenCalled();
+    expect(silent.postMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readyPathHash", () => {
+  it("is the path's plain SHA-256, two hex digits a byte", async () => {
+    expect(await readyPathHash("/ready/mine")).toBe(
+      "68de899e0ae851171a1d0c4c4d0ef2afd60d519ddbbed529c3e402e20b5ef2ec",
+    );
   });
 });
 

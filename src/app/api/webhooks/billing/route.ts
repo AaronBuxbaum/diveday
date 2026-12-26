@@ -1,4 +1,4 @@
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { getDb } from "@/db/client";
 import {
   BILLING_LEDGER_PREFIX,
@@ -9,10 +9,7 @@ import {
 import { STRIPE_MAX_BODY_BYTES, verifyStripeWebhook } from "@/features/money/payments";
 import { applyBillingEffect } from "@/features/money/shop-subscriptions";
 import { sentry } from "@/features/platform/sentry-server";
-import {
-  claimStripeWebhookEvent,
-  releaseStripeWebhookEventClaim,
-} from "@/features/platform/webhook-events";
+import { handleStripeEventOnce } from "@/features/platform/stripe-event-once";
 import { WebhookRefusal, webhookRoute } from "@/features/platform/webhook-route";
 import { type LogContext, log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -32,9 +29,9 @@ import { nowDate } from "@/lib/time/clock";
  * 3. An event whose `livemode` disagrees with the configured key is
  *    acknowledged and ignored — a correctly signed test event must never
  *    move a live subscription.
- * 4. The event id is claimed in the ledger before anything is handled, so a
- *    replay is a no-op; a handler that throws gives the claim back and answers
- *    500, so Stripe's retry really retries.
+ * 4. The event id is claimed in the ledger in the transaction that handles it,
+ *    so a replay is a no-op and a failed or stopped delivery answers 500 and
+ *    keeps no claim, so Stripe's retry really retries.
  * 5. Every outcome, including every refusal, is one log line.
  */
 export const POST = webhookRoute({
@@ -70,59 +67,41 @@ export const POST = webhookRoute({
     const db = await getDb();
     const receivedAt = nowDate();
     const ledgerId = `${BILLING_LEDGER_PREFIX}${event.id}`;
-    const claimed = await claimStripeWebhookEvent(db, {
-      id: ledgerId,
-      type: event.type,
-      account: null,
-      occurredAt: event.created !== undefined ? new Date(event.created * 1000) : receivedAt,
-    });
-    if (!claimed) {
+    const delivery = await handleStripeEventOnce(
+      db,
+      {
+        id: ledgerId,
+        type: event.type,
+        account: null,
+        occurredAt: event.created !== undefined ? new Date(event.created * 1000) : receivedAt,
+      },
+      // A paid invoice that beat its own subscription's events here is not an
+      // error: Stripe delivers it again once the subscription is linked.
+      async (tx) =>
+        (await handle(tx, event, receivedAt, logOutcome)) === "subscription_not_linked"
+          ? "deferred"
+          : "handled",
+      (error) => reportBillingFailure(error, event, "claim_release"),
+    );
+    if (delivery.kind === "duplicate") {
       logOutcome("duplicate_event");
       return new Response(null, { status: 200 });
     }
-
-    let outcome: string;
-    try {
-      outcome = await handle(db, event, receivedAt, logOutcome);
-    } catch (error) {
-      const released = await releaseClaim(db, ledgerId, event);
-      await reportBillingFailure(error, event, "handler");
-      logOutcome("handler_failed", { claimReleased: released });
+    if (delivery.kind === "failed") {
+      await reportBillingFailure(delivery.error, event, "handler");
+      logOutcome("handler_failed");
       return new Response(null, { status: 500 });
     }
-    if (outcome === "subscription_not_linked") {
-      // A paid invoice that beat its own subscription's events here. Not an
-      // error: give the claim back and ask Stripe to deliver it again later,
-      // by which time the subscription is linked and the invoice can count.
-      const released = await releaseClaim(db, ledgerId, event);
-      logOutcome("retry_later", { claimReleased: released });
+    if (delivery.kind === "deferred") {
+      logOutcome("retry_later");
       return new Response(null, { status: 503 });
     }
     return new Response(null, { status: 200 });
   },
 });
 
-/**
- * Give the claim back so Stripe's retry is handled, not read as a duplicate. A
- * release that throws is reported and answered as not released: it must never
- * replace the response Stripe is waiting on, and it is the one case a retry
- * cannot heal.
- */
-async function releaseClaim(
-  db: AppDb,
-  ledgerId: string,
-  event: { id: string; type: string },
-): Promise<boolean> {
-  try {
-    return await releaseStripeWebhookEventClaim(db, ledgerId);
-  } catch (releaseError) {
-    await reportBillingFailure(releaseError, event, "claim_release");
-    return false;
-  }
-}
-
 async function handle(
-  db: AppDb,
+  db: DbExecutor,
   event: Parameters<typeof readBillingEvent>[0],
   receivedAt: Date,
   logOutcome: (outcome: string, extra?: LogContext) => void,

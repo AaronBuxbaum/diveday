@@ -7,6 +7,7 @@ import {
   diveSiteCreatures,
   diveSites,
   executedDives,
+  includingRehearsals,
   people,
   tripSightings,
   trips,
@@ -94,9 +95,7 @@ export async function recordTripSighting(
   return db.transaction(async (tx): Promise<RecordTripSightingResult> => {
     const [trip] = await tx
       .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
-      // diveday:allow-rehearsal: staff log a sighting on a rehearsal for practice;
-      // every public read of sightings leaves rehearsals out.
+      .from(includingRehearsals(trips, "staff log a sighting for practice"))
       .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!trip) return { ok: false, reason: "unknown_trip" };
@@ -212,7 +211,7 @@ export async function listTripSightings(db: DbExecutor, shopId: string, tripId: 
       count: tripSightings.count,
       recordedAt: tripSightings.recordedAt,
     })
-    .from(tripSightings)
+    .from(includingRehearsals(tripSightings, "one departure's own log, on its own page"))
     .where(
       and(
         eq(tripSightings.shopId, shopId),

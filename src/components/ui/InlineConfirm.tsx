@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { SubmitButton } from "@/components/SubmitButton";
 import { type ButtonSize, buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 type SharedProps = {
   triggerLabel: React.ReactNode;
@@ -106,15 +107,14 @@ export function InlineConfirm(props: InlineConfirmProps) {
   if (message !== undefined) {
     if (!armed) {
       return (
-        <button
+        <TapButton
           ref={triggerRef}
-          type="button"
           onClick={() => setArmed(true)}
           className={triggerClassName}
           aria-label={ariaLabel}
         >
           {triggerLabel}
-        </button>
+        </TapButton>
       );
     }
     return (
@@ -134,13 +134,12 @@ export function InlineConfirm(props: InlineConfirmProps) {
           >
             {confirmLabel}
           </SubmitButton>
-          <button
-            type="button"
+          <TapButton
             onClick={() => setArmed(false)}
             className={buttonClass({ variant: "secondary", size })}
           >
             {cancelLabel}
-          </button>
+          </TapButton>
         </div>
       </div>
     );
@@ -153,7 +152,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
             <input key={name} type="hidden" name={name} value={value} />
           ))
         : null}
-      <button
+      <TapButton
         ref={triggerRef}
         // The arming tap must never fire the form's action.
         type={armed ? "submit" : "button"}
@@ -176,7 +175,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
         }}
       >
         {pending ? pendingLabel : armed ? confirmLabel : triggerLabel}
-      </button>
+      </TapButton>
     </>
   );
 }

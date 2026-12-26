@@ -2,7 +2,8 @@ import type { APIRequestContext } from "@playwright/test";
 import { z } from "zod";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { createTrip, daysFromNow, e2eNow, openTripAbout, tripPathByTitle } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { createTrip, openTripAbout, tripPathByTitle } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

@@ -2,23 +2,25 @@
 
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import type { IncidentWriteRefusal } from "@/db/safety/incident-report-access";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   addIncidentAddendum,
   addIncidentPerson,
   discardIncidentDraft,
   fileIncidentReport,
   type IncidentSubject,
-  type IncidentWriteRefusal,
   type MissingSubject,
-  markMissingDiverFound,
-  markMissingSubjectFound,
-  raiseMissingDiverAlert,
   recordIncidentDraft,
   removeIncidentPerson,
   setIncidentLegalHold,
-  startIncidentReport,
-  startMissingDiverReport,
 } from "@/db/safety/incident-reports";
+import {
+  markMissingDiverFound,
+  markMissingSubjectFound,
+  raiseMissingDiverAlert,
+  startMissingDiverReport,
+} from "@/db/safety/missing-diver-report";
 import { recovered } from "@/features/platform/action-failure";
 import { formValue } from "@/features/platform/form-parse";
 import {
@@ -38,6 +40,7 @@ import {
 } from "@/lib/safety/incident-reports";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { manifestCheckpointParam } from "./[reportId]/_components/manifest-return";
+import { startIncidentGate } from "./start-gate";
 
 /** The incident report's writes (ADR 20261012-incident-reports). */
 
@@ -138,15 +141,16 @@ const incidentPersonForm = z.object({ who: typed(), involvement: typed(), outsid
 export const startIncidentReportAction = defineAction({
   gate: "staff",
   bound: tripBound,
+  asks: startIncidentGate,
   async run(ctx, _input, { tripId }) {
     const tripPage = `${ctx.path("trips", tripId)}?phase=wrapped`;
-    if (!uuidParam(tripId)) return land(tripPage, "not-authorized");
+    if (!uuidParam(tripId) || !(await ctx.allowed())) return ctx.refuse(tripPage);
     const result = await startIncidentReport(ctx.db, {
       shopId: ctx.shopId,
       tripId,
       actorPersonId: ctx.personId,
     });
-    if (!result.ok) return land(tripPage, "not-authorized");
+    if (!result.ok) return ctx.refuse(tripPage);
     return land(reportPath(ctx, tripId, result.reportId), undefined, {
       also: [ctx.path("trips", tripId)],
     });

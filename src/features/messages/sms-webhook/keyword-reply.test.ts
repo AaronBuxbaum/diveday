@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import {
@@ -15,7 +15,7 @@ import { fakeSms } from "@/test/fakes";
 import { insertTrip } from "@/test/rows";
 import { handleSmsKeyword } from "./keyword-reply";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const PHONE = "+13055550707";
 const STRANGER = "+13055550808";
 
@@ -174,6 +174,59 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
         .from(staffReplies)
         .where(and(eq(staffReplies.shopId, shop.id), eq(staffReplies.channel, "sms"))),
     ).toHaveLength(1);
+  });
+
+  describe("a delivery that fails before acting", () => {
+    async function codeThatFails() {
+      const seat = await seatWithPhone();
+      const { db, now } = seat;
+      const sms = fakeSms();
+      await handleSmsKeyword(db, text(PHONE, "C", now), { now, sms: sms.provider });
+      const code = sms.sent[0]?.body.match(CODE)?.[0] ?? "";
+      const reply = text(PHONE, code, new Date(now.getTime() + 60_000));
+      await db.execute(
+        sql`create function refuse_cancel() returns trigger language plpgsql as $$ begin raise exception 'lost the database'; end $$`,
+      );
+      await db.execute(
+        sql`create trigger refuse_cancel before update on inbound_messages for each row when (new.keyword_intent = 'confirm') execute function refuse_cancel()`,
+      );
+      await expect(handleSmsKeyword(db, reply, { now, sms: sms.provider })).rejects.toThrow();
+      await db.execute(sql`drop function refuse_cancel() cascade`);
+      const filed = await db
+        .select({ body: inboundMessages.body, answeredAt: inboundMessages.answeredAt })
+        .from(inboundMessages)
+        .where(eq(inboundMessages.providerMessageId, reply.providerMessageId));
+      expect(filed).toEqual([{ body: code, answeredAt: null }]);
+      expect(await statusOf(seat.bookingId)).toBe("booked");
+      return { ...seat, sms, reply };
+    }
+
+    it("is finished by the next one, once", async () => {
+      const { db, now, bookingId, sms, reply } = await codeThatFails();
+      expect(await handleSmsKeyword(db, reply, { now, sms: sms.provider })).toBe("cancelled");
+      expect(await statusOf(bookingId)).toBe("cancelled");
+      expect(await handleSmsKeyword(db, reply, { now, sms: sms.provider })).toBe("duplicate");
+      expect(sms.sent).toHaveLength(2);
+    });
+
+    it("is left to the shop once somebody answered it, or more than an hour on", async () => {
+      const { db, shop, now, bookingId, sms, reply } = await codeThatFails();
+      const late = new Date(now.getTime() + 2 * HOUR_MS);
+      const same = { ...reply, senderShopId: shop.id };
+      expect(await handleSmsKeyword(db, same, { now: late, sms: sms.provider })).toBe("duplicate");
+      await db
+        .update(inboundMessages)
+        .set({ answeredAt: now })
+        .where(
+          and(
+            eq(inboundMessages.shopId, shop.id),
+            eq(inboundMessages.providerMessageId, reply.providerMessageId),
+          ),
+        );
+      expect(await handleSmsKeyword(db, reply, { now, sms: sms.provider })).toBe("duplicate");
+      expect(await statusOf(bookingId)).toBe("booked");
+      expect(sms.sent).toHaveLength(1);
+    });
   });
 
   describe("from a diver holding two departures", () => {

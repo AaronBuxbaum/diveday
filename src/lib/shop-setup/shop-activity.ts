@@ -1,3 +1,4 @@
+import type { TripChangeEventKind } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
 import type { ActivityCode } from "@/lib/records/activity";
@@ -114,6 +115,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   departure_deleted: "departures",
   departure_retitled_by_erasure: "departures",
   series_cancelled: "departures",
+  series_date_dropped: "departures",
   departure_called_off_automatically: "departures",
   review_replied: "reviews",
   review_reply_edited: "reviews",
@@ -166,24 +168,6 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   // A hold kept governing over a release the merge brought in: the safety filter.
   diver_merge_import_set_aside: "safety",
   redacted: "records",
-  demo_charter_confirmed: "departures",
-  demo_second_dive_moved: "departures",
-  demo_tanks_counted: "departures",
-  demo_crew_briefed: "departures",
-  demo_deposit_taken: "money",
-  demo_release_sent: "seats",
-  demo_release_returned: "seats",
-  demo_card_checked: "safety",
-  demo_kit_reserved: "seats",
-  demo_called_about_time: "seats",
-  demo_moved_to_second_boat: "seats",
-  demo_briefing_walked: "seats",
-  demo_balance_taken: "money",
-  demo_driving_noted: "seats",
-  demo_bcd_swapped: "seats",
-  demo_nitrox_logged: "safety",
-  demo_own_computer_confirmed: "seats",
-  demo_paper_card_reminded: "seats",
 };
 
 /** The `activity_events` codes one kind covers, for the reader's `code in (…)`. */
@@ -200,12 +184,8 @@ export type ShopActivitySource = "activity" | "review" | "trip_change";
 /** A review moderation act, as `review_moderation_events.action` stores it. */
 export type ReviewModerationLineCode = "published" | "hidden";
 
-/**
- * A departure plan change, as `trip_change_events.kind` stores it. Every
- * value of that enum, which `activity-labels.test.ts` holds this to, so a
- * kind added there cannot reach the log as "unknown".
- */
-export type TripChangeLineCode = "meeting_point" | "conditions" | "site_change";
+/** A departure plan change, as `trip_change_events.kind` stores it. */
+export type TripChangeLineCode = TripChangeEventKind;
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 

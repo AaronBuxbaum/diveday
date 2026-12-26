@@ -80,7 +80,7 @@ export async function seedDawnPayments(
       .where(and(eq(bookings.shopId, shopId), eq(bookings.id, seat.id)));
   }
   if (!paid.length) return;
-  const paidAt = at(-1, 16);
+  const paidAt = new Date(trip.startsAt.getTime() - 13.5 * 60 * 60_000);
   await db.insert(bookingPaymentEvents).values(
     paymentEntries(
       paid.map((seat) => ({
@@ -88,7 +88,6 @@ export async function seedDawnPayments(
         bookingId: seat.id,
         status: "paid" as const,
         amountCents: trip.priceCents,
-        manualHeldCents: trip.priceCents ?? 0,
         currency: "usd",
         method: "cash" as const,
         recordedByPersonId: actorId,

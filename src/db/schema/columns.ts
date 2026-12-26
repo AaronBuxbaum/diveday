@@ -62,3 +62,11 @@ export function seatOnItsTrip(
     foreignColumns: [seat.shopId, seat.tripId, seat.id],
   });
 }
+
+export function accentBlind(value: PgColumn | string) {
+  return sql`immutable_unaccent(${value})`;
+}
+
+export function digitsOnly(column: PgColumn) {
+  return sql`regexp_replace(coalesce(${column}, ''), '[^0-9]', '', 'g')`;
+}

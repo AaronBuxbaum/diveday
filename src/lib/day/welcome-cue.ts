@@ -1,4 +1,3 @@
-import type { welcomeHello } from "@/db/schema";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -14,17 +13,10 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
  * Framework-free and code-only — the words are `src/i18n/welcome-cue-labels.ts`.
  */
 /** What a first-timer chose to add to the hello: a fixed choice, never free text. */
-export type WelcomeHello = (typeof welcomeHello.enumValues)[number];
+export type WelcomeHello = (typeof WELCOME_HELLOS)[number];
 
-/**
- * The choices in the order `/ready` offers them. A tuple with a `satisfies`,
- * like `DIVE_INTENTS`: a value here that the pgEnum lacks is a compile error.
- */
-export const WELCOME_HELLOS = [
-  "first_ocean_dive",
-  "celebrating",
-  "nervous",
-] as const satisfies readonly WelcomeHello[];
+/** The choices in the order `/ready` offers them. */
+export const WELCOME_HELLOS = ["first_ocean_dive", "celebrating", "nervous"] as const;
 
 export type WelcomeCue =
   /** `nonDiver`: a snorkeler's or a rider's first seat, which is not a "first dive". */
@@ -59,7 +51,7 @@ type CueInput = {
    * predicate the reminder sweep once used, so "first-timer" keeps one meaning
    * across the app.
    */
-  lastDivedAt: Date | null;
+  lastDivedAt: Date | null | undefined;
   /** This seat is a snorkeler's or a rider's, so its first time is not a first dive. */
   nonDiver?: boolean;
   /**
@@ -113,12 +105,12 @@ export function welcomeCueFor({
   sharedAt,
   ...input
 }: CueInput & {
-  sharedAt: Date | null;
+  sharedAt: Date | null | undefined;
   /**
    * Required here, though optional on the diver's own offer: a staff caller
    * that forgot it would silently never say a milestone (H-20261014-boat-count-milestones).
    */
-  diveDayCount: number | null;
+  diveDayCount: number | null | undefined;
 }): WelcomeCue | null {
   if (!sharedAt) return null;
   return milestoneCue(input) ?? offerableWelcomeCue(input);

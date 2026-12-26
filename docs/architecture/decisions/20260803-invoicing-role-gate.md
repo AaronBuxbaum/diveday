@@ -1,6 +1,6 @@
 # 20260803-invoicing-role-gate — Raising an invoice is owner/manager work
 
-- **Status:** Accepted (amended 2026-12-23: the front desk raises invoices too, and voiding a paid counter order needs `refund`; [20260724-role-authorization](20260724-role-authorization.md))
+- **Status:** Accepted (amended 2026-12-23: the front desk raises invoices too, and voiding a paid counter order needs `refund`; amended 2026-12-25: voiding an open invoice needs `manageOrders`, [H-20261225-void-and-certify-roles](../../product/human-decisions/H-20261225-void-and-certify-roles.md); [20260724-role-authorization](20260724-role-authorization.md))
 - **Date:** 2026-08-03
 
 ## Context

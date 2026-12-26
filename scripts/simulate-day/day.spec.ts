@@ -11,22 +11,19 @@ import {
 } from "@playwright/test";
 import { z } from "zod";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "../../e2e/browser-clock";
-import { makeActivitySafe } from "../../e2e/fixtures";
 import {
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
-  openThreadStep,
   personPanel,
-  STAFF_DAY_HEADING,
-  signInAs,
-  threadStatus,
-  tripPathByTitle,
-} from "../../e2e/helpers";
+} from "../../e2e/deck-helpers";
+import { makeActivitySafe } from "../../e2e/fixtures";
+import { openThreadStep, STAFF_DAY_HEADING, signInAs, threadStatus } from "../../e2e/helpers";
 import { rosterRow } from "../../e2e/roster-helpers";
 import { E2E_CRON_SECRET, E2E_TEST_ROUTE_SECRET } from "../../e2e/servers";
+import { tripPathByTitle } from "../../e2e/trip-page-helpers";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "../../src/db/seed/clock";
 import { diverTranslator } from "../../src/i18n/messages";
 import { DAY_STATES, dayTimeline, renderTranscript, screenshotName } from "./lib.mjs";

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -224,14 +226,13 @@ export function ShopQuestionsEditor({
         ))}
       </ol>
       <div>
-        <button
-          type="button"
+        <TapButton
           onClick={add}
           disabled={rows.length >= SHOP_QUESTIONS_MAX}
           className={buttonClass({ variant: "secondary" })}
         >
           {t("waiversStaff.questions.add")}
-        </button>
+        </TapButton>
         {rows.length >= SHOP_QUESTIONS_MAX ? (
           <p className="mt-2 text-sm text-muted">
             {t("waiversStaff.questions.full", { max: SHOP_QUESTIONS_MAX })}
@@ -298,7 +299,7 @@ function QuestionRow({
           />
         </Field>
         <Field label={t("waiversStaff.questions.kindLabel")}>
-          <select
+          <Select
             value={row.kind}
             onChange={(event) => {
               const kind = event.target.value;
@@ -311,7 +312,7 @@ function QuestionRow({
                 {t(KIND_WORDS[kind])}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {row.kind === "choice" ? (
           <Field
@@ -341,29 +342,26 @@ function QuestionRow({
         {t("waiversStaff.questions.requiredLabel")}
       </ChoiceRow>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
+        <TapButton
           onClick={() => onMove(-1)}
           disabled={index === 0}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("waiversStaff.questions.moveUp")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => onMove(1)}
           disabled={last}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("waiversStaff.questions.moveDown")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={onDelete}
           className={buttonClass({ variant: "danger-ghost", size: "sm" })}
         >
           {t("waiversStaff.questions.delete")}
-        </button>
+        </TapButton>
       </div>
     </li>
   );

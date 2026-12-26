@@ -5,8 +5,8 @@ import {
   claimOfflineManifestSnapshot,
   fetchOfflineManifestShopSlug,
   OFFLINE_MANIFEST_STALE_READ,
-  type OfflineManifestPayload,
-} from "./offline-manifests";
+} from "./offline-manifest-identity";
+import type { OfflineManifestPayload } from "./offline-manifests";
 import { ROLL_CALL_PROTOCOL, ROLL_CALL_PROTOCOL_HEADER } from "./roll-call-protocol";
 
 const issued = {
@@ -72,13 +72,6 @@ it("does not claim a page read while the radio is offline", async () => {
   const fetcher = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetcher);
   expect(await claimOfflineManifestSnapshot(pagePayload())).toBeNull();
-  expect(fetcher).not.toHaveBeenCalled();
-});
-
-it("does not issue a claim for a payload that names no departure", async () => {
-  const fetcher = vi.fn<typeof fetch>();
-  vi.stubGlobal("fetch", fetcher);
-  expect(await claimOfflineManifestSnapshot({ ...pagePayload(), manifests: [] })).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
 });
 
@@ -228,4 +221,19 @@ it("withdraws freshness at the 409 headers without waiting for its body", async 
     OFFLINE_MANIFEST_STALE_READ,
   );
   expect(onStale).toHaveBeenCalledOnce();
+});
+
+it("takes no copy and no shop from a refusal, whatever its body says", async () => {
+  radio(true);
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(issued, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ shop: { slug: "reef-runners" } }, { status: 503 })),
+  );
+  expect(await claimOfflineManifestSnapshot(pagePayload())).toBeNull();
+  expect(await fetchOfflineManifestShopSlug()).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
 });

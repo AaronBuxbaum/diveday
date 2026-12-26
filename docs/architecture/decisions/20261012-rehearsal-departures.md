@@ -5,8 +5,7 @@
 
 ## Context
 
-Training day needs a departure to practice on. A private one still sends, charges, counts and
-stays. "Never sends, never counts" spans dozens of reads and senders, true only while each new one
+Training day needs a practice departure. A private one still sends, charges, counts and stays. "Never sends, never counts" spans dozens of reads and senders, true only while each new one
 remembers it.
 
 ## Decision
@@ -20,9 +19,9 @@ remembers it.
 - **Nothing sent.** Every email is held at the send chokepoint (`notificationHeldForRehearsal`,
   recorded `failed / rehearsal_departure`). Other paths close where they start: reminders, recaps,
   waiver links (hand-over only), crew news, manifest push.
-- **Counted nowhere.** Reports, digest, metrics, calendar feed and public sightings read with
-  `notRehearsal()`. The export drops it and its seats from every file by `trip_id` / `booking_id`
-  after building (`withoutRehearsals`). Evidence stays with its trip and seat ids blanked: signed
+- **Counted nowhere**, except a filed incident, whose injury is real. Reports, digest, metrics,
+  calendar feed and public sightings read with `notRehearsal()`. The export drops its rows from
+  every file by `trip_id` / `booking_id` after building (`withoutRehearsals`). Evidence stays with its trip and seat ids blanked: signed
   releases, course forms and the roll call.
 - **Still a dive day** for the fly-safe advisory: a rehearsal in the water is real nitrogen.
 - **Deleted by the nightly trip-series cron** (`clearFinishedRehearsals`, rule in
@@ -30,19 +29,19 @@ remembers it.
   and the fly-safe look-back plus a day has passed, so no later boat counts its divers' day.
   Soft-deleted; seats cancelled silently; prepaid dives and unclaimed gear returned.
   **Never one with evidence**: a diver or crew boarding, an after-dive count, a logged dive or an
-  incident report. That one stays live; its banner says why.
+  incident report. It stays live; its banner says why.
 - **A warning panel** on every trip surface; "Rehearsal" printed beside souls on board.
 
 ### Where it is honored
 
-`src/db/money/rehearsal-coverage.test.ts` is the list, and walks it: every `trips` read in an outward
-module carries `notRehearsal()` or `diveday:allow-rehearsal: <why>`; each gate holds its line;
-every sender is classified with its reason; and a real rehearsal is read back through those doors.
+`src/db/money/rehearsal-coverage.test.ts` walks it: in outward folders, every read of a table tied to a
+departure carries `notRehearsal()` or `includingRehearsals(…, why)`; each gate holds; every sender is
+classified; a real rehearsal is read back. `NOT_DECIDED` names what nobody has ruled on.
 
 ## Alternatives considered
 
 - **A filter at every sender instead of the chokepoint.** More places to forget; the chokepoint
-  covers senders not yet written.
+  covers future senders.
 - **Filtering each export read.** Forty files today and more later; filtering the finished tables
   by column covers files not yet written.
 - **Hard delete after the day.** Breaks the rule that every delete is soft

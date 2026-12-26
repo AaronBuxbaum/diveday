@@ -1,6 +1,9 @@
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
-import { courseFormListRefusal, setCourseFormRequirements } from "@/db/training/course-forms";
+import type { AppDb, DbExecutor } from "@/db/client";
+import {
+  courseFormListRefusal,
+  setCourseFormRequirements,
+} from "@/db/training/course-forms-requirements";
 import { readForm, text, trimmedText } from "@/features/platform/form-parse";
 
 /** Each form's place in the order is posted as `order-<formId>`. */
@@ -75,7 +78,7 @@ export async function planCourseFormRequirements(
 
 /** Write a planned list; a refusal the database still has is answered as a notice. */
 export async function writeCourseFormRequirements(
-  db: AppDb,
+  db: DbExecutor,
   write: CourseFormsWrite,
 ): Promise<CourseFormsRefusal | null> {
   const result = await setCourseFormRequirements(db, write);

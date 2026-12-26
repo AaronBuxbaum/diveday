@@ -2,9 +2,10 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { aTrip } from "@/test/trip";
-import { DetailsSection } from "./DetailsSection";
+import { DetailsSection, type DetailsSectionContext } from "./DetailsSection";
 import type { Trip } from "./types";
 
 afterEach(cleanup);
@@ -36,6 +37,8 @@ const trip = aTrip({
   isPrivate: false,
   selfGuided: false,
 });
+
+const staff = staffTranslator("en-US");
 
 const wall = { year: 2026, month: 10, day: 3, hour: 8, minute: 0 };
 
@@ -191,5 +194,74 @@ describe("each departure editor saves one object", () => {
     expect(site?.closest("details")).toBeNull();
     expect(description?.closest("details")).not.toHaveAttribute("open");
     expect(description).not.toBeDisabled();
+  });
+});
+
+describe("the choices a shop's own setup adds", () => {
+  const drawn = (section: "boat" | "departure" | "plan", over: Partial<DetailsSectionContext>) =>
+    render(
+      <DetailsSection
+        section={section}
+        context={{
+          action: () => {},
+          trip,
+          diveSiteList: [],
+          tripDiveList: [],
+          startWall: wall,
+          endWall: { ...wall, hour: 12 },
+          dayCount: 1,
+          laterDates: [],
+          laterHours: [],
+          locale: "en-US",
+          timeZone: "America/New_York",
+          currency: "USD",
+          boats: [],
+          lenses: [],
+          hasBoatDiving: true,
+          hasShoreDiving: false,
+          hasPoolDiving: false,
+          rentalItems: [],
+          ...over,
+        }}
+      />,
+    ).container;
+  const options = (container: HTMLElement, name: string) =>
+    [...container.querySelectorAll(`select[name="${name}"] option`)].map((o) => o.textContent);
+
+  it("offers only the kinds of diving the shop runs, and no choice of one", () => {
+    expect(options(drawn("boat", {}), "diveMode")).toEqual([]);
+    cleanup();
+    expect(options(drawn("boat", { hasPoolDiving: true }), "diveMode")).toEqual([
+      staff("boats.modeBoat"),
+      staff("boats.modePool"),
+    ]);
+  });
+
+  it("lists the fleet for a boat-diving shop, and self-guided on a dive but not a course", () => {
+    const boats = [{ id: "b1", name: "Mantis", capacity: 12 }];
+    const open = drawn("boat", { boats });
+    expect(options(open, "boatId")).toContain("Mantis");
+    expect(open.querySelector('[name="selfGuided"]')).not.toBeNull();
+    cleanup();
+    const course = drawn("boat", {
+      boats,
+      hasBoatDiving: false,
+      trip: aTrip({ ...trip, courseId: "course-1" }),
+    });
+    expect(options(course, "boatId")).toEqual([]);
+    expect(course.querySelector('[name="selfGuided"]')).toBeNull();
+  });
+
+  it("offers the shop's own words for the day, and a wetsuit thickness when it rents them", () => {
+    expect(options(drawn("departure", {}), "lensId")).toEqual([]);
+    cleanup();
+    const lenses = [{ id: "l1", name: "Reef morning" }];
+    expect(options(drawn("departure", { lenses }), "lensId")).toContain("Reef morning");
+    cleanup();
+    expect(drawn("plan", {}).querySelector('[name="wetsuitThicknessMm"]')).toBeNull();
+    cleanup();
+    expect(
+      drawn("plan", { rentalItems: ["wetsuit"] }).querySelector('[name="wetsuitThicknessMm"]'),
+    ).not.toBeNull();
   });
 });

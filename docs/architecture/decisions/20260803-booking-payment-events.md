@@ -2,7 +2,8 @@
 
 - **Status:** Accepted; amended 2026-11-03 (issue #2716): the entries are now the only store, and
   `booking_payments` is a view that folds them. See "Amendment 2026-11-03" below. Amended
-  2026-12-23: each entry also names the payment it is about. See "Amendment 2026-12-23".
+  2026-12-23: each entry also names the payment it is about. See "Amendment 2026-12-23". Amended
+  2026-12-25: every total and every report is read from those payments. See "Amendment 2026-12-25".
 - **Date:** 2026-08-03
 
 ## Context
@@ -176,10 +177,60 @@ and most of December's money faults were that step missing one.
 - **A receipt that `holds` an amount writes the seat's total as the sum.** `setSeatSource` adds up the
   seat's sources, the new one included, and ignores the total the caller gives. The sum is stored by
   that one writer, not computed by the `booking_payments` view, so no screen's read got slower.
-  Refunds, hand money, packages and trip credit still write a total their caller worked out; the
-  money tests compare it with the sum after every test, except where a named fault makes it wrong.
+  Refunds and failed refunds do the same: the source they name goes down or back up, and nothing
+  works out what the seat's other payments hold. Hand money, packages and trip credit still write a
+  total their caller worked out; the money tests compare it with the sum after every test, except
+  where a named fault makes it wrong.
+- **A group refund made again after it failed takes the money that came back, not a seat's.** When the
+  amount is the one that failed, it uses up that returned money and no seat moves. When the amount
+  differs and a seat still holds money, it waits for staff to match it, to a seat or to the refund
+  that failed. Matching it to the failed refund uses up the returned money and moves no seat. It
+  never falls on a diver because theirs is the only seat holding money.
+- **A receipt handed back by hand no longer counts toward the fare.** After such a return and a new
+  booking of the seat, a new Stripe payment lands on it instead of waiting for staff. An older refund
+  of that receipt that fails later pays nothing toward the new booking: the diver is owed it, and the
+  seat stays as it was.
+  The same holds when the money went back to the card, in one refund or several: once the seat held
+  nothing and was booked again after a cancel, no refund from before then puts money on it
+  (`bookings.rebooked_at`). A day change, a move or a corrected name is not a new
+  booking for that check. New money is asked separately: after a return by hand, a new Stripe payment
+  also lands once the seat has been given a new day, departure or name (`bookings.seat_reopened_at`).
+- **A payment that ever waited for staff never pays a seat by itself.** That is asked of the seat's
+  own share: one diver's share of a shared checkout waiting for staff holds back no other diver's. Marking it handled settles it
+  with the diver, so a repeated message or a later check of the same payment changes no seat.
+- **A refund that fails after a cancel marks the seat owed** (`refund_failed`), so it joins the list
+  staff already pay from.
 - **The columns are nullable, and an older entry has none.** The sum counts money on such an entry as
   nothing. DiveDay has no users yet, so nothing is converted: demo data is seeded again, and any
   other database with older entries needs a reset or a backfill first.
 - **DiveDay's own seat refund now locks the seat, then the checkout, before it writes.** Naming the
   checkout takes a share lock on it, and two seats of one party refunded together would deadlock.
+
+## Amendment 2026-12-25: the payments are the only account of the money
+
+The amendment above left three older ways of saying what a seat holds: hand money, packages and trip
+credit wrote a total their caller worked out, `manual_held_cents` repeated what the hand payment's own
+entry says, and a seat paid both ways had the made-up provider `mixed`. Reports still found a payment
+by matching the seat's one Stripe reference.
+
+- **No caller states a total.** `setSeatSource` adds up the seat's payments on every entry. Staff
+  marking money by hand state only what the shop holds by hand after the mark.
+- **`manual_held_cents` is gone.** The `booking_payments` view reads `hand_held_cents` from the newest
+  hand entry since the last `decision`.
+- **`mixed` is gone.** `provider` names who took the newest receipt, and the view's `also_by_hand` says
+  staff also took or settled money beside it. Screens show the same words as before.
+- **Reports takes off a payment's tax and pass-through fee while the seat still holds money from that
+  payment.** It asks the payment's own newest entry. Matching the reference missed one of two payments
+  whose refunds both failed after cash was taken, so its tax was counted as revenue.
+- **Cash stays in the month it was taken.** The money lines count what each hand entry added, at that
+  entry's own time. They used the seat's newest entry, so any payment or mark in July moved June's cash
+  into July. Cash given back comes off the newest cash first, in the month that cash was taken.
+- **An invoice settled at the desk joins a seat paid by card and by hand** as its own payment. It was
+  dropped without a word, so the seat read part-paid and Reports were short. A seat with money already
+  refunded still misses one; the model tests name that fault.
+- **Weather refunds compare each payment with its own previous entry,** and a refund that failed is
+  taken off again even when the seat stays partly refunded.
+- **A seat paid by hand with no amount** still reads "not recorded", never $0.
+
+This replaces two sentences above: that hand money, packages and trip credit write a total their caller
+worked out, and that a receipt is what makes the total a sum.

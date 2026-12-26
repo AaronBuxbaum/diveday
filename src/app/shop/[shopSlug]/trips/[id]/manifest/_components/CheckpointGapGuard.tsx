@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * **Opening the next after-dive roll call asks first while the one before it
@@ -32,6 +33,8 @@ export type CheckpointGapPrompt = {
   backHref: string;
 };
 
+const focusLine = (line: HTMLParagraphElement | null) => line?.focus({ preventScroll: true });
+
 export function CheckpointGapGuard({
   prompts,
   current,
@@ -43,11 +46,6 @@ export function CheckpointGapGuard({
   children: ReactNode;
 }) {
   const [armed, setArmed] = useState<string | null>(null);
-  const lineRef = useRef<HTMLParagraphElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (armed) lineRef.current?.focus({ preventScroll: true });
-  }, [armed]);
   const prompt = prompts.find((entry) => entry.key === armed) ?? null;
   return (
     <div
@@ -73,18 +71,23 @@ export function CheckpointGapGuard({
       {children}
       {prompt ? (
         <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
-          <p ref={lineRef} tabIndex={-1} role="alert" className="text-base font-bold text-danger">
+          <p
+            key={prompt.key}
+            ref={focusLine}
+            tabIndex={-1}
+            role="alert"
+            className="text-base font-bold text-danger"
+          >
             {prompt.line}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {prompt.backKey === current ? (
-              <button
-                type="button"
+              <TapButton
                 onClick={() => setArmed(null)}
                 className={buttonClass({ variant: "primary", size: "boat" })}
               >
                 {prompt.back}
-              </button>
+              </TapButton>
             ) : (
               <Link
                 href={prompt.backHref}

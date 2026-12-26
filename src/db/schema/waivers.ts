@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { WAIVER_DELIVERY_CHANNELS } from "@/lib/waivers/delivery-channels";
 import { draftShopAnswers, shopAnswers, shopQuestions } from "@/lib/waivers/waiver-shapes";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -83,7 +84,7 @@ export const waiverMaterialityDecisions = pgTable(
  * How a waiver link was handed over. `link` sent nothing, but records that the staffer passed it
  * on, so the record never reads "never sent".
  */
-export const waiverDeliveryChannel = pgEnum("waiver_delivery_channel", ["email", "sms", "link"]);
+export const waiverDeliveryChannel = pgEnum("waiver_delivery_channel", WAIVER_DELIVERY_CHANNELS);
 
 export const waiverRecordStatus = pgEnum("waiver_record_status", [
   "pending",

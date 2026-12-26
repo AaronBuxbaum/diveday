@@ -15,15 +15,19 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { allOf } from "@/db/platform/conditions";
 import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import {
+  bookings,
   divePackageEntitlements,
   divePackages,
+  includingDeleted,
   orderLineItems,
   orders,
   packageGifts,
   paymentDisputes,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type DivePackageDefinition,
   entitlementExpiry,
@@ -36,6 +40,7 @@ import {
   spendableCount,
   spendableCountForTrip,
 } from "@/lib/money/dive-packages";
+import { orderStatusesHoldingMoney } from "@/lib/money/order-status";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -177,25 +182,16 @@ export async function grantPackageEntitlements(
 }
 
 /**
- * The order statuses under which a package's unspent dives still stand: the
- * money is held, or part of it is. A full refund (`refunded`) takes the unspent
- * dives back with it; a partial one leaves them, because a goodwill refund is
- * not a cancellation and the desk decides which it was. Reports' "dives owed"
- * reads the same list, so the liability and what a diver can spend agree.
- */
-const BACKED_PACKAGE_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
-
-/**
- * Whether the order an entitlement was bought on still backs it: paid or
- * partly refunded, and no card dispute on it lost. A lost dispute is money
- * Stripe took back without touching the order's status (ADR
- * 20261009-stripe-reversals-reach-diveday), so it is asked of the dispute rows;
- * an open one is not enough, since the shop may yet win it. Needs `orders`
- * joined on the entitlement's `order_id`.
+ * Whether the order an entitlement was bought on still backs it: it holds money, all of
+ * it or part (a goodwill refund is not a cancellation, and the desk decides which it
+ * was), and no card dispute on it was lost. A lost dispute is money Stripe took back
+ * without touching the order's status (ADR 20261009-stripe-reversals-reach-diveday), so
+ * it is asked of the dispute rows; an open one is not enough, since the shop may yet win
+ * it. Needs `orders` joined on the entitlement's `order_id`.
  */
 export function packageOrderStillBacks(): SQL {
   return allOf(
-    inArray(orders.status, [...BACKED_PACKAGE_ORDER_STATUSES]),
+    inArray(orders.status, orderStatusesHoldingMoney),
     sql`not exists (select 1 from ${paymentDisputes} where ${paymentDisputes.orderId} = ${orders.id} and ${paymentDisputes.shopId} = ${orders.shopId} and ${paymentDisputes.status} = 'lost')`,
   );
 }
@@ -407,6 +403,34 @@ export async function countDivesSpentOnBooking(
   return Number(row?.total ?? 0);
 }
 
+export async function diveCoveringTheDay(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+): Promise<string | null> {
+  const spent = await db
+    .select({ id: divePackageEntitlements.id, plannedDives: tripsWithDeleted.plannedDives })
+    .from(divePackageEntitlements)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, divePackageEntitlements.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .where(
+      and(
+        eq(divePackageEntitlements.shopId, shopId),
+        eq(divePackageEntitlements.bookingId, bookingId),
+        seatNotCancelled,
+      ),
+    )
+    .orderBy(asc(divePackageEntitlements.id));
+  const [first] = spent;
+  return first && spent.length >= first.plannedDives ? first.id : null;
+}
+
 /**
  * What `/ready`'s Pay step says about packages: what the diver still holds
  * (`countSpendableDives`), what this booking used (H-20261014-package-dive-is-a),
@@ -454,8 +478,8 @@ export async function consumeEntitlementsForBooking(
     0,
     Math.trunc(input.trip.plannedDives) - Number(already?.total ?? 0),
   );
-  for (let index = 0; index < countToConsume; index += 1) {
-    const held = await listSpendableEntitlements(tx, input.shopId, input.personId);
+  while (claimed.length < countToConsume) {
+    const held = await freshEachTurn(listSpendableEntitlements(tx, input.shopId, input.personId));
     const chosen = entitlementToSpend(held, input.trip, now);
     if (!chosen) break;
     const [row] = await tx

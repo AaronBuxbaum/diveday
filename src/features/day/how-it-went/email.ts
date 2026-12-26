@@ -1,7 +1,7 @@
 import { and, eq, exists, gte, inArray, isNull, sql } from "drizzle-orm";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -78,12 +78,11 @@ async function wantingOwners(db: DbExecutor, shopId: string) {
 
 export async function sendDueHowItWentEmails(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<HowItWentEmailSummary> {
   const now = input.now ?? nowDate();
   const summary: HowItWentEmailSummary = { checked: 0, sent: 0, emails: 0, released: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const { origin = publicAppUrl() } = input;
   const dueTo = new Date(now.getTime() - rungOffsetMs("recap_due"));
   const dueFrom = new Date(dueTo.getTime() - HOW_IT_WENT_LOOKBACK_MS);
   const due = await db
@@ -133,40 +132,42 @@ export async function sendDueHowItWentEmails(
     if (owners.length === 0) continue;
     if (!(await claim(db, trip.id, now))) continue;
     let reached = 0;
+    const giveBack = async () => {
+      await release(db, trip.id, now);
+      summary.released += 1;
+    };
     try {
-      for (const owner of owners) {
-        const delivery = await sendNotification(
-          db,
-          {
-            kind: "how_it_went",
-            shopId: trip.shopId,
-            personId: owner.personId,
-            tripId: trip.id,
-            to: owner.email,
-            locale: recipientLocale(owner.locale, trip.defaultLocale),
-            recipientName: owner.fullName,
-            shopName: trip.shopName,
-            tripTitle: notificationTripTitle(trip.title),
-            startsAt: trip.startsAt,
-            timezone: trip.timezone,
-            pageUrl: `${origin}${shopPath(trip.slug, "trips", trip.id, "how-it-went")}`,
-            settingsUrl: `${origin}${shopPath(trip.slug, "me", "email")}`,
-            sentAt: now,
-          },
-          input.provider,
-        );
-        if (delivery.status === "sent") {
-          reached += 1;
-          summary.emails += 1;
+      await sendUnderClaim(giveBack, async (noteDelivery) => {
+        for (const owner of owners) {
+          const delivery = await sendNotification(
+            db,
+            {
+              kind: "how_it_went",
+              shopId: trip.shopId,
+              personId: owner.personId,
+              tripId: trip.id,
+              to: owner.email,
+              locale: recipientLocale(owner.locale, trip.defaultLocale),
+              recipientName: owner.fullName,
+              shopName: trip.shopName,
+              tripTitle: notificationTripTitle(trip.title),
+              startsAt: trip.startsAt,
+              timezone: trip.timezone,
+              pageUrl: `${origin}${shopPath(trip.slug, "trips", trip.id, "how-it-went")}`,
+              settingsUrl: `${origin}${shopPath(trip.slug, "me", "email")}`,
+              sentAt: now,
+            },
+            input.provider,
+          );
+          noteDelivery(delivery);
+          if (delivery.status === "sent") {
+            reached += 1;
+            summary.emails += 1;
+          }
         }
-      }
+      });
     } catch (error) {
       failure ??= error;
-    } finally {
-      if (reached === 0) {
-        await release(db, trip.id, now);
-        summary.released += 1;
-      }
     }
     if (reached > 0) summary.sent += 1;
   }

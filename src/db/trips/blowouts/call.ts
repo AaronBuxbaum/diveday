@@ -1,55 +1,35 @@
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { bookingRecipient } from "@/db/bookings/booking-address";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
-import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
-import { sendAndRecordNotification } from "@/db/messages/notifications";
+import { recordTripActivity } from "@/db/platform/operations";
 import {
-  queueBookingRefundOnShopCancellation,
-  refundBookingOnShopCancellation,
-  shopCancellationPaymentStory,
-} from "@/db/money/refunds";
-import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
-import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
-import {
+  type BlowoutCause,
   bookings,
-  includingRemoved,
-  peopleWithRemoved,
-  shops,
   tripBlowoutDivers,
   tripBlowouts,
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
-import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import {
-  currentBlowoutOffers,
   scopedNonBoatPreferenceIds,
   scopedWeatherCallTripIds,
 } from "@/db/trips/blowout-alternatives";
-import { textBlowoutSeat } from "@/db/trips/blowout-texts";
-import { type DepartureCallChannels, departureCallTexter } from "@/db/trips/departure-call-texts";
+import type { DepartureCallChannels } from "@/db/trips/departure-call-texts";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { rollCallStartedOn } from "@/db/trips/trips-record";
 import { setTripStatus } from "@/db/trips/trips-record-status";
-import {
-  departureCallMoney,
-  type Notification,
-  type NotificationProvider,
-  publicAppUrl,
-  recipientLocale,
-} from "@/lib/messages/notifications";
+import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
 import { firstRow, mustExist } from "@/lib/platform/must-exist";
-import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { departureUnderway } from "@/lib/trips/day-blowout";
+import { type BlowoutRefundMode, sendPendingBlowoutMessages } from "./send";
 
 /**
  * The blow-out cascade (docs ADR 20260804-blowout-cascade, glossary
@@ -106,14 +86,7 @@ export type CallBlowoutOutcome =
       reason: "not_found" | "trip_departed" | "failed" | "invalid_alternatives";
     };
 
-/**
- * What happens to the money when a call-off cancels paid seats (H-20261013-call-off-queues-refunds).
- * `release` sends the card captures back at once; `queue` leaves them captured
- * for a refund holder to release, because the person who called it off may not
- * move money (`can(…, "refund")`, H-20260724-staff-role-reach). A system caller (the head-count sweep) is
- * never a person with a role and releases.
- */
-export type BlowoutRefundMode = "release" | "queue";
+type CallOffTrailCode = "blowout_called" | "series_cancelled" | "series_date_dropped";
 
 export type CallBlowoutInput = {
   shopId: string;
@@ -128,6 +101,7 @@ export type CallBlowoutInput = {
    * cancelled keeps the cause the call was made with.
    */
   cause?: BlowoutCause;
+  trailCode?: CallOffTrailCode;
   /** Whether the refunds go back now or wait for a refund holder. Release unless said. */
   preferredAlternativeTripIds?: readonly string[];
   refunds?: BlowoutRefundMode;
@@ -302,6 +276,15 @@ async function setUpTripBlowout(
         .onConflictDoNothing({ target: tripBlowoutDivers.bookingId });
     }
 
+    if (freshCall) {
+      await recordTripActivity(tx, {
+        shopId: input.shopId,
+        tripId: input.tripId,
+        actorPersonId: input.calledByPersonId,
+        entry: { code: input.trailCode ?? "blowout_called" },
+      });
+    }
+
     return {
       ok: true as const,
       blowoutId,
@@ -454,228 +437,6 @@ export async function callDayBlowout(
   // The crews of every boat called off hear it now, in one message each.
   await flushUrgentCrewNotices(db, { shopId: input.shopId, tripIds: called, now });
   return results;
-}
-
-export type SendSummary = {
-  sent: number;
-  queued: number;
-  failed: number;
-  noEmail: number;
-  texted: number;
-};
-
-/**
- * Walk this blow-out's `pending` rows and send each diver their one message.
- * Per-row failures are contained: an exception settles nothing (the row stays
- * `pending` for the next resume) and never stops the rest of the roster.
- */
-// length-ok: over the limit when the rule was set
-async function sendPendingBlowoutMessages(
-  db: AppDb,
-  input: {
-    shopId: string;
-    blowoutId: string;
-    trip: typeof tripsWithDeleted.$inferSelect;
-    cause: BlowoutCause;
-    preferredAlternativeTripIds: readonly string[];
-    now: Date;
-    provider?: NotificationProvider;
-    checkout?: CheckoutProvider;
-    refunds?: BlowoutRefundMode;
-    texts?: DepartureCallChannels;
-    /** Sister departures canceled by the same day call; never offered. */
-    alsoCalled?: readonly string[];
-  },
-): Promise<SendSummary> {
-  const summary: SendSummary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
-  const pending = await db
-    .select({
-      diver: tripBlowoutDivers,
-      person: bookingRecipient(peopleWithRemoved),
-      booking: bookings,
-    })
-    .from(tripBlowoutDivers)
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
-    )
-    .innerJoin(bookings, eq(bookings.id, tripBlowoutDivers.bookingId))
-    .where(
-      and(
-        eq(tripBlowoutDivers.blowoutId, input.blowoutId),
-        eq(tripBlowoutDivers.shopId, input.shopId),
-        eq(tripBlowoutDivers.messageStatus, "pending"),
-      ),
-    );
-  if (pending.length === 0) return summary;
-
-  const [shop] = await db.select().from(shops).where(eq(shops.id, input.shopId)).limit(1);
-  const origin = publicAppUrl();
-  if (!shop || !origin) {
-    // No shop row (impossible in practice) or no public origin to build
-    // booking links from: nothing can be sent, and marking rows failed would
-    // hide that this is a configuration problem, not a delivery one. Leave
-    // everything pending for a resume once APP_HOST is set.
-    summary.failed = pending.length;
-    return summary;
-  }
-  // The "wake me" message (notifications-01): an email is not read before the
-  // drive to the dock, so every diver with a phone is texted too, emailed or not.
-  const text = await departureCallTexter(db, shop, input.trip.id, "blowout", input.texts);
-  const scheduleUrl = new URL(publicSchedulePath(shop.slug), `${origin}/`).toString();
-
-  for (const row of pending) {
-    // Claim the row before doing anything with it: pending → sending,
-    // conditionally. A concurrent second call ("did you call it?" — "I'll
-    // call it") selects the same pending rows, but only one caller wins each
-    // claim, so no diver's message is ever handed to the provider twice by
-    // two live passes.
-    const [claimed] = await db
-      .update(tripBlowoutDivers)
-      .set({ messageStatus: "sending" })
-      .where(
-        and(eq(tripBlowoutDivers.id, row.diver.id), eq(tripBlowoutDivers.messageStatus, "pending")),
-      )
-      .returning({ id: tripBlowoutDivers.id });
-    if (!claimed) continue;
-    try {
-      // Money first, then the message that describes it. Inside the claim, so
-      // one diver is refunded once; a booking already `refunded` reads back as
-      // `unpaid` and no second reversal is attempted, which is what makes a
-      // resume safe (ADR 20260813-shop-cancellation-refunds-itself).
-      const refund =
-        input.refunds === "queue"
-          ? await queueBookingRefundOnShopCancellation(db, {
-              shopId: input.shopId,
-              bookingId: row.diver.bookingId,
-            })
-          : await refundBookingOnShopCancellation(
-              db,
-              { shopId: input.shopId, bookingId: row.diver.bookingId },
-              input.checkout,
-            );
-      // The diver's other active seats — never offer a boat they're already on.
-      const activeSeats = await freshEachTurn(
-        db
-          .select({ tripId: bookings.tripId })
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.shopId, input.shopId),
-              eq(bookings.personId, row.diver.personId),
-              seatNotCancelled,
-            ),
-          ),
-      );
-      const [evidence, courseSeats] = await queryAll(db, [
-        // The same rows the booking gate reads.
-        () => readCertificationEvidence(db, input.shopId, row.diver.personId),
-        () => listCourseSeatsInTraining(db, input.shopId, [row.diver.personId]),
-      ]);
-      const offers = await currentBlowoutOffers(db, {
-        shopId: input.shopId,
-        tripId: input.trip.id,
-        now: input.now,
-        preferredTripIds: input.preferredAlternativeTripIds,
-        alsoCalled: input.alsoCalled ?? [],
-        diver: {
-          evidence,
-          identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
-          bookedTripIds: activeSeats.map((seat) => seat.tripId),
-          participantType: row.booking.participantType,
-          courseSeats,
-        },
-      });
-      const offeredTripIds = offers.map((offer) => offer.id);
-
-      const locale = recipientLocale(row.person.locale, shop.defaultLocale);
-      await textBlowoutSeat(db, text, summary, {
-        shopId: input.shopId,
-        blowoutDiverId: row.diver.id,
-        phone: row.person.phone,
-        locale,
-        trip: input.trip,
-        url: scheduleUrl,
-        money: departureCallMoney(refund),
-        now: input.now,
-      });
-      if (!row.person.email) {
-        await db
-          .update(tripBlowoutDivers)
-          .set({ messageStatus: "no_email", offeredTripIds })
-          .where(eq(tripBlowoutDivers.id, row.diver.id));
-        summary.noEmail += 1;
-        continue;
-      }
-
-      const notification: Notification = {
-        kind: "trip_blowout",
-        blowoutDiverId: row.diver.id,
-        bookingId: row.diver.bookingId,
-        shopId: input.shopId,
-        to: row.person.email,
-        // The diver reads this, so their own recorded locale outranks the
-        // shop's default (docs ADR 20260731-per-person-notification-locale).
-        locale,
-        diverName: row.person.fullName,
-        shopName: shop.name,
-        tripTitle: input.trip.title,
-        startsAt: input.trip.startsAt,
-        timezone: shop.timezone,
-        cause: input.cause,
-        paymentStory: shopCancellationPaymentStory(refund),
-        alternatives: offers.map((offer) => ({
-          title: offer.title,
-          startsAt: offer.startsAt,
-          bookingUrl: new URL(publicTripPath(shop.slug, offer.id), `${origin}/`).toString(),
-        })),
-        scheduleUrl,
-      };
-
-      const delivery = await sendAndRecordNotification(db, notification, {
-        provider: input.provider,
-      });
-      // How each outcome settles the row: `sent` is done; a retryable failure
-      // is `queued` — the durable retry queue owns it now, and a resume must
-      // not race it with a second direct send; anything else is `failed`,
-      // which a resume retries.
-      const messageStatus: BlowoutMessageStatus =
-        delivery.status === "sent"
-          ? "sent"
-          : delivery.status === "failed" && delivery.retryable
-            ? "queued"
-            : "failed";
-      await db
-        .update(tripBlowoutDivers)
-        .set({
-          messageStatus,
-          offeredTripIds,
-          notifiedAt: delivery.status === "sent" ? input.now : null,
-        })
-        .where(eq(tripBlowoutDivers.id, row.diver.id));
-      if (messageStatus === "sent") summary.sent += 1;
-      else if (messageStatus === "queued") summary.queued += 1;
-      else summary.failed += 1;
-    } catch (error) {
-      // Settle the claimed row as failed so the surface shows it honestly and
-      // "Retry unsent messages" picks it up. If even this write fails the row
-      // stays `sending`, which resume also reclaims.
-      log("blowout.message_failed", "error", {
-        blowoutDiverId: row.diver.id,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
-      });
-      try {
-        await db
-          .update(tripBlowoutDivers)
-          .set({ messageStatus: "failed" })
-          .where(eq(tripBlowoutDivers.id, row.diver.id));
-      } catch {
-        // Leave it `sending`; resume reclaims it.
-      }
-      summary.failed += 1;
-    }
-  }
-  return summary;
 }
 
 /**

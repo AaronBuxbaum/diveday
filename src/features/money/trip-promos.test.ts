@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { askAnytime, askForDeparture } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
+import { askForDeparture } from "@/db/bookings/interests";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { deals, peopleWithRemoved } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
@@ -126,7 +127,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       { shopId: shop.id, shopSlug: "blue-mantis", tripId: openTrip.id, discountPercent: 50 },
       provider,
     );
-    // The test environment sets neither APP_HOST nor SES_*, so no email goes out.
+    // The test environment sets no SES_*, so no email goes out.
     expect(outcome).toMatchObject({ ok: true, recipientCount: 0 });
     if (!outcome.ok) throw new Error("expected success");
     expect(outcome.code).toMatch(/^SAVE50-/);

@@ -97,10 +97,6 @@ describe("absoluteUrl", () => {
   it("resolves a path against the canonical origin", () => {
     expect(absoluteUrl(ORIGIN, "/s/blue-mantis")).toBe("https://diveday.example/s/blue-mantis");
   });
-
-  it("gives back nothing when no origin is configured, rather than a relative URL", () => {
-    expect(absoluteUrl(null, "/s/blue-mantis")).toBeNull();
-  });
 });
 
 describe("pruneJsonLd", () => {
@@ -636,9 +632,5 @@ describe("diveSitePageJsonLd", () => {
       ),
     );
     expect(Object.keys(graph).sort()).toEqual(["@context", "@type", "name", "url"]);
-  });
-
-  it("has no url at all without a canonical origin, rather than a relative one", () => {
-    expect(diveSitePageJsonLd(shop, site, null).url).toBeNull();
   });
 });

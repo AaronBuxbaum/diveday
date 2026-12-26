@@ -1,9 +1,12 @@
 "use client";
 
-import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
+import { useRowOverflow } from "@/components/use-row-overflow";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
 /** Keep actions visible until their actual widths no longer fit the available row. */
@@ -21,42 +24,18 @@ export function OverflowActions({
   const rest = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const [overflow, setOverflow] = useState(false);
   const [open, setOpen] = useState(false);
-  const naturalWidth = useRef(0);
+  const overflow = useRowOverflow({ row: root, lead: first, rest, unfolded: open });
+  if (open && !overflow) setOpen(false);
   const close = useCallback(() => setOpen(false), []);
   useMenuDismissal({ open, close, inside: [root], returnFocus: trigger });
 
-  // effect-ok: over the limit when the rule was set
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!root.current || !first.current || !rest.current) return;
-      // Closed overflow content stays mounted, invisible and inert, in its natural single-row
-      // layout.
-      if (!open) naturalWidth.current = rest.current.scrollWidth;
-      const gap = Number.parseFloat(getComputedStyle(root.current).columnGap) || 0;
-      setOverflow(
-        first.current.offsetWidth + gap + naturalWidth.current > root.current.clientWidth,
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    if (root.current) observer.observe(root.current);
-    if (first.current) observer.observe(first.current);
-    if (rest.current) observer.observe(rest.current);
-    return () => observer.disconnect();
-  }, [open]);
-
-  // effect-ok: over the limit when the rule was set
-  useLayoutEffect(() => {
-    if (!overflow) setOpen(false);
-  }, [overflow]);
-
-  // effect-ok: over the limit when the rule was set
-  useLayoutEffect(() => {
-    if (open) rest.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
-  }, [open]);
+  const toggle = () => {
+    // The menu is inert until it is drawn open, so its first action can take the cursor only then.
+    flushSync(() => setOpen(!open));
+    if (!open)
+      rest.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+  };
 
   return (
     <div
@@ -68,17 +47,16 @@ export function OverflowActions({
         {primary}
       </div>
       {overflow ? (
-        <button
+        <TapButton
           ref={trigger}
-          type="button"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          onClick={() => setOpen((was) => !was)}
+          onClick={toggle}
           className={buttonClass({ variant: "secondary", size: "sm", className: "gap-2" })}
         >
           {label}
           <DisclosureCaret direction="down" className={open ? "rotate-180" : ""} />
-        </button>
+        </TapButton>
       ) : null}
       <div
         ref={rest}

@@ -100,22 +100,6 @@ describe("foreignPendingTrip", () => {
     const other = copy("trip-3", "reef-runners", 1);
     expect(foreignPendingTrip([other], copy("trip-2", "blue-mantis"), "blue-mantis")).toBe(true);
   });
-
-  it("keeps another shop's waiting copy with no trip beside a selected copy with none", () => {
-    const foreign = copy("trip-2", "reef-runners", 1);
-    foreign.snapshot.manifests = [];
-    const selected = copy("trip-1", "blue-mantis");
-    selected.snapshot.manifests = [];
-    expect(foreignPendingTrip([foreign], selected, "blue-mantis")).toBe(true);
-  });
-
-  it("reads the whole inventory beside a selected copy with no trip", () => {
-    const tripless = copy("trip-2", "reef-runners", 1);
-    tripless.snapshot.manifests = [];
-    expect(foreignPendingTrip([copy("trip-3", "reef-runners", 1)], tripless, "blue-mantis")).toBe(
-      true,
-    );
-  });
 });
 
 describe("useTripPendingManifestInventory", () => {
@@ -421,14 +405,5 @@ describe("useSavedManifestList", () => {
     });
     await run([copy("trip-1", "blue-mantis", 1)], "blue-mantis");
     expect(setList).not.toHaveBeenCalled();
-  });
-
-  it("skips a waiting copy with no trip, and keeps it listed", async () => {
-    const tripless = copy("trip-1", "blue-mantis", 1);
-    tripless.snapshot.manifests = [];
-    const { run, setList } = listing();
-    await run([tripless], "blue-mantis");
-    expect(sync).not.toHaveBeenCalled();
-    expect(setList).toHaveBeenCalledWith([tripless]);
   });
 });

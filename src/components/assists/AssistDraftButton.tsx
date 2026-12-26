@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * **The one shape a Claude assist takes on screen** (ADR
@@ -103,15 +104,14 @@ export function AssistDraftButton({
 
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         onClick={run}
         disabled={pending}
         aria-busy={pending || undefined}
         className={buttonClass({ variant, size: "sm", busy: pending, className })}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       {empty !== null && emptyLabel ? (
         <Toast message={emptyLabel} occurrenceKey={empty} durationMs={6000} pausable />
       ) : null}

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { findOrCreatePerson } from "@/db/people/people";
 import { interests, peopleWithRemoved } from "@/db/schema";
 import { toEmail } from "@/lib/people/email";

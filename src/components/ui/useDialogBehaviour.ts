@@ -53,11 +53,10 @@ export function useDialogBehaviour({
   }, [open]);
 
   // After `useFocusTrap`, so its restore runs first and the trigger wins.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: triggerRef is a stable ref object.
   useEffect(() => {
     if (!open || !triggerRef) return;
     return () => triggerRef.current?.focus();
-  }, [open]);
+  }, [open, triggerRef]);
 
   useEffect(() => {
     if (!lockScroll || !mounted) return;

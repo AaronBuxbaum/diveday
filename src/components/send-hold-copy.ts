@@ -3,7 +3,7 @@ import type { SendHoldCopy } from "./SendHold";
 
 /**
  * Words for `SendHold`, resolved server-side and passed down as plain data —
- * the house pattern for a staff Client Component (see `paper-waiver-copy.ts`).
+ * the house pattern for a staff Client Component.
  */
 export function sendHoldCopy(t: StaffTranslator): SendHoldCopy {
   return {

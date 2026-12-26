@@ -8,6 +8,11 @@ export const importedPaymentsFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportWithout: {
+      dedupeKey: "re-import machinery, not a source fact",
+      createdAt: "when the import ran, which `imported_at` carries",
+    },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",

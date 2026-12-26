@@ -2,6 +2,7 @@
 
 import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor/RepeatingItemCard";
 import { controlClass, DateField, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SCHEDULE_DAY_ITEMS } from "@/lib/training/course-limits";
 import type { CourseScheduleDay } from "@/lib/training/courses";
@@ -42,9 +43,9 @@ export function ScheduleDayCard({
         <h4 className="font-medium">{t("courses.dayByDay.dayLabel", { number: dayNumber })}</h4>
       }
       remove={
-        <button type="button" onClick={onRemove} className={repeatingItemRemoveClass}>
+        <TapButton onClick={onRemove} className={repeatingItemRemoveClass}>
           {t("courses.dayByDay.removeDay")}
-        </button>
+        </TapButton>
       }
     >
       <FieldGrid columns={1}>

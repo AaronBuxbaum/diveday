@@ -1,4 +1,4 @@
-import { at, DEMO_DAWN_BOAT } from "./clock";
+import { at, demoDawnSailing } from "./clock";
 
 /** The returned demo departure that gives Close-Out a finished local-day dive. */
 export const DEMO_COMPLETED_TRIP_TITLE = "Dawn Two-Tank — Molasses Reef";
@@ -28,20 +28,23 @@ export type ExtraTripDef = {
   priceCents?: number;
 };
 
-// length-ok: over the limit when the rule was set
-export function nearTripDefs(
-  draw: (n: number) => number[],
-  drawBoarded: (n: number) => number[],
-): ExtraTripDef[] {
+type Draw = (n: number) => number[];
+
+export function extraTripDefs(draw: Draw, drawBoarded: Draw): ExtraTripDef[] {
+  return [
+    ...firstTenDaysTripDefs(draw, drawBoarded),
+    ...restOfTheMonthTripDefs(draw),
+    ...nextMonthTripDefs(draw),
+    ...farOutTripDefs(draw),
+  ];
+}
+
+function firstTenDaysTripDefs(draw: Draw, drawBoarded: Draw): ExtraTripDef[] {
   return [
     {
       title: DEMO_COMPLETED_TRIP_TITLE,
       description: "A first-light boat, back at the dock before the regular morning run.",
-      // This is deliberately on the shop's local day, not yesterday in UTC: the
-      // close-out should show a real completed departure while the demo clock is
-      // at its stable 09:30 local baseline.
-      startsAt: at(0, DEMO_DAWN_BOAT.sails.hour, DEMO_DAWN_BOAT.sails.minute),
-      endsAt: at(0, DEMO_DAWN_BOAT.docks.hour, DEMO_DAWN_BOAT.docks.minute),
+      ...demoDawnSailing(),
       capacity: 12,
       siteName: "Molasses Reef",
       completedDemo: true,
@@ -108,6 +111,11 @@ export function nearTripDefs(
       courseTitle: "Rescue Diver",
       roster: [29, 40, 42],
     },
+  ];
+}
+
+function restOfTheMonthTripDefs(draw: Draw): ExtraTripDef[] {
+  return [
     {
       title: "Sunset Two-Tank — Christ of the Abyss (weather hold)",
       description: "Canceled ahead of a small-craft advisory; rescheduling with everyone booked.",
@@ -195,8 +203,7 @@ export function nearTripDefs(
   ];
 }
 
-// length-ok: over the limit when the rule was set
-export function laterTripDefs(draw: (n: number) => number[]): ExtraTripDef[] {
+function nextMonthTripDefs(draw: Draw): ExtraTripDef[] {
   return [
     {
       title: "Three-Day SSI Certification — Open Water",
@@ -287,6 +294,11 @@ export function laterTripDefs(draw: (n: number) => number[]): ExtraTripDef[] {
       secondSiteName: "French Reef",
       roster: draw(10),
     },
+  ];
+}
+
+function farOutTripDefs(draw: Draw): ExtraTripDef[] {
+  return [
     {
       title: "Diver Stress & Rescue — SSI two-day",
       description: "Recognize stress and respond to diver emergencies.",

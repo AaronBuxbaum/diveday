@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { keysOf } from "@/lib/platform/typed-record";
 import type { AssignGearUnitResult } from "../actions";
@@ -98,7 +100,7 @@ export function RentalUnitPicker({
 
   return (
     <>
-      <select
+      <Select
         id={id}
         value={value}
         disabled={isPending}
@@ -121,7 +123,7 @@ export function RentalUnitPicker({
             ))}
           </optgroup>
         ))}
-      </select>
+      </Select>
       {isPending ? (
         <p className="mt-1 text-xs text-muted" aria-live="polite">
           {t("gear.prep.assigning")}
@@ -129,13 +131,12 @@ export function RentalUnitPicker({
       ) : null}
       {refusal ? <ErrorToast message={refusal} tone="warning" /> : null}
       {confirming && !isPending ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => pick(confirming, true)}
           className={buttonClass({ variant: "secondary", size: "sm", className: "mt-2" })}
         >
           {t("gear.prep.assignAnyway")}
-        </button>
+        </TapButton>
       ) : null}
     </>
   );

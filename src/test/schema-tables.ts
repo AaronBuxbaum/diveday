@@ -1,4 +1,4 @@
-import { getTableName, is, Table } from "drizzle-orm";
+import { getColumns, getTableName, is, Table } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { TABLE_FACTS } from "@/db/schema/facts";
@@ -28,6 +28,35 @@ export function schemaTablesByName(): Map<string, PgTable> {
     Object.values(schema).flatMap((value) =>
       is(value, PgTable) ? [[getTableName(value), value] as const] : [],
     ),
+  );
+}
+
+export function tablesByErasure(fate: "swept" | "kept" | "outside"): Set<string> {
+  return new Set(
+    schemaTablesWhere(({ erasure }) =>
+      typeof erasure === "string" ? erasure === fate : fate in erasure,
+    ).keys(),
+  );
+}
+
+export function exportFilesByTable(): Map<string, readonly string[]> {
+  return new Map(
+    entriesOf(TABLE_FACTS).flatMap(([identifier, facts]) => {
+      const name = facts.export === "file" ? schemaTableNameOf(identifier) : null;
+      if (!name) return [];
+      return [[name, "exportFiles" in facts ? facts.exportFiles : [`${name}.csv`]] as const];
+    }),
+  );
+}
+
+export function columnsLeftOutOfExport(): Map<string, Set<string>> {
+  return new Map(
+    entriesOf(TABLE_FACTS).flatMap(([identifier, facts]) => {
+      const table = schemaTableOf(identifier);
+      if (!table || !("exportWithout" in facts)) return [];
+      const left = Object.entries(getColumns(table)).filter(([key]) => key in facts.exportWithout);
+      return [[getTableName(table), new Set(left.map(([, column]) => column.name))] as const];
+    }),
   );
 }
 

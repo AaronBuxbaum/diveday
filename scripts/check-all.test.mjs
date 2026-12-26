@@ -19,8 +19,7 @@ describe("the check phase table", () => {
   });
 
   /**
-   * The serial chain ran `check:critical-text` twice — once on its own and once inside
-   * `check:repo`, which has spawned it since the guards table was written. Nothing noticed,
+   * The serial chain once ran a guard twice, on its own and inside `check:repo`. Nothing noticed,
    * because a check that passes twice looks exactly like a check that passes.
    */
   it("runs nothing that check:repo already spawns", async () => {

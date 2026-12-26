@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { listBookingNotes, listTripActivity } from "@/db/platform/operations";
-import { internalNotes } from "@/db/schema";
+import { listBookingNotes } from "@/db/platform/internal-notes";
+import { listTripActivity } from "@/db/platform/operations";
+import { internalNotes, peopleWithRemoved, tripAssignments } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { isActivityCode } from "@/lib/records/activity";
 import { seededShopContext } from "@/test/db";
@@ -47,6 +48,17 @@ describe("seeded desk trail", () => {
         expect(event.params.actor).toMatch(/\w+ \w+/);
       }
     }
+
+    const crew = await db
+      .select({ name: peopleWithRemoved.fullName })
+      .from(tripAssignments)
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .where(eq(tripAssignments.tripId, trip.id));
+    const crewed = activity.filter((event) => event.code === "crew_assigned");
+    expect(crew.length).toBeGreaterThan(0);
+    expect(crewed.map((event) => event.params.crew).sort()).toEqual(
+      crew.map((member) => member.name).sort(),
+    );
 
     const notes = await listBookingNotes(db, shop.id, trip.id);
     expect(notes.length).toBeGreaterThan(0);

@@ -1,17 +1,16 @@
 import type { Page } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openDeckPerson } from "./deck-helpers";
 import { expect, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
+import { openSettingsRow } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 import {
-  manifestRow,
-  openDeckPerson,
-  openSettingsRow,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
   tripPathByTitle,
-} from "./helpers";
-import { rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const SHOP = DEMO_SHOP_SLUG;
 const staff = staffTranslator("en-US");

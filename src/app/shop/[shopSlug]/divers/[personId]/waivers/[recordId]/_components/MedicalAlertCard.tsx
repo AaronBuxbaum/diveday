@@ -1,10 +1,26 @@
+import { MedicalAlertReader } from "@/app/shop/[shopSlug]/_components/MedicalAlertReader";
 import { SectionCard } from "@/components/ui/card";
-import {
-  type MedicalAlertResult,
-  MedicalAlertReveal,
-} from "@/features/boarding/medical-alert-reveal";
+import type { MedicalAlertResult } from "@/features/boarding/medical-alert-reveal";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
+
+const MEDICAL_ALERT_REVEAL_WORDS = [
+  "manifest.medicalAlertShow",
+  "manifest.medicalAlertShowing",
+  "manifest.medicalAlertShowHint",
+  "manifest.medicalAlertShowFailed",
+  "manifest.medicalAlertNotReviewed",
+  "manifest.medicalAlertNoSignal",
+  "manifest.medicalAlertFromSavedCopy",
+  "manifest.medicalAlertEmergencyOffer",
+  "manifest.medicalAlertEmergencyConfirmBody",
+  "manifest.medicalAlertEmergencyConfirm",
+  "manifest.medicalAlertEmergencyCancel",
+  "manifest.medicalAlertEmergencyNoSignal",
+  "manifest.medicalAlertEmergencyNotYet",
+  "manifest.medicalAlertEmergencyClosed",
+] as const;
 
 /**
  * **The medical alert for the crew, on the signed record**. An owner or manager reads the words
@@ -50,17 +66,16 @@ export function MedicalAlertCard({
       {note ? (
         <p className="text-sm text-muted">{note}</p>
       ) : (
-        <MedicalAlertReveal
-          show={show}
-          unreadable={t("waiversStaff.record.medicalAlertOnFile")}
-          copy={{
-            show: t("waiversStaff.record.medicalAlertShow"),
-            showing: t("waiversStaff.record.medicalAlertShowing"),
-            showHint: t("waiversStaff.record.medicalAlertShowHint"),
-            failed: t("waiversStaff.record.medicalAlertShowFailed"),
-            notReviewed: t("waiversStaff.record.medicalAlertNotReviewed"),
-          }}
-        />
+        <StaffIntlProvider
+          locale={locale}
+          timeZone={timezone}
+          namespaces={MEDICAL_ALERT_REVEAL_WORDS}
+        >
+          <MedicalAlertReader
+            show={show}
+            unreadable={t("waiversStaff.record.medicalAlertOnFile")}
+          />
+        </StaffIntlProvider>
       )}
     </SectionCard>
   );

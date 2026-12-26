@@ -44,7 +44,7 @@ export const requestPasswordReset = definePublicAction({
     const db = await getDb();
     const account = await findActiveAccountByEmail(db, email);
     const origin = publicAppUrl();
-    if (account && origin) {
+    if (account) {
       after(async () => {
         const issued = await issueAccountToken(db, {
           userAccountId: account.id,

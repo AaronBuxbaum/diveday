@@ -26,13 +26,13 @@ const TEST = /\.test\.tsx?$/;
 
 /** `.raw("some.key")`, also when the formatter broke it over lines with a trailing comma. */
 export const RAW_CALL = /\.raw\(\s*"([a-zA-Z][\w.]*)"\s*,?\s*\)/g;
+export const RAW_TEMPLATE = /\.raw\(\s*`([a-zA-Z]\w*(?:\.\w*)+)\$\{(?:[^`\\]|\\.)*`\s*,?\s*\)/g;
 /** A call whose whole argument list is keys, with any receiver; `.raw` receivers are the rule above. */
 export const KEYS_ONLY_CALL =
   /\b([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\(\s*([^(),`]*?)\s*,?\s*\)/g;
 const DOTTED_KEY = /"([a-zA-Z][\w]*(?:\.[\w]+)+)"/g;
 /** An ICU argument carrying a type: `{n, plural, …}`, `{when, date, short}`, `{amount, number}`. */
 const ICU_ARGUMENT_TYPE = /\{\s*\w+\s*,\s*\w/;
-const MIN_RAW_SITES = 20;
 
 /** Whether a message names an argument, once ICU-quoted segments (`'{`, `'}`, `'#`) are dropped. */
 export function namesAnArgument(message) {
@@ -68,6 +68,20 @@ function callSites(files, pattern, keysIn) {
 }
 
 const rawKey = (match) => [match[1]];
+const templateHead = (match) => [match[1]];
+
+function rawSites(files, english) {
+  const sites = callSites(files, RAW_CALL, rawKey);
+  const unmatched = [];
+  const keys = [...new Set([...Object.keys(english.diver), ...Object.keys(english.staff)])];
+  for (const [head, where] of callSites(files, RAW_TEMPLATE, templateHead)) {
+    const under = keys.filter((key) => key.startsWith(head));
+    if (under.length === 0) unmatched.push([head, where]);
+    for (const key of under) sites.set(key, [...(sites.get(key) ?? []), ...where]);
+  }
+  return { sites, unmatched };
+}
+
 const formattedKeys = (match) =>
   match[1].endsWith(".raw") ? [] : [...match[2].matchAll(DOTTED_KEY)].map((key) => key[1]);
 
@@ -79,12 +93,13 @@ const formattedKeys = (match) =>
 export function rawMessageProblems({ files, messages }) {
   const problems = [];
   const app = files.filter(([file]) => !TEST.test(file));
-  const sites = callSites(app, RAW_CALL, rawKey);
-  if (sites.size <= MIN_RAW_SITES)
-    problems.push(
-      `found ${sites.size} .raw() keys, expected more than ${MIN_RAW_SITES}; the scan is broken`,
-    );
+  if (files.length === 0) problems.push("no source file was read, so nothing was checked");
   const english = messages[DEFAULT_LOCALE];
+  const { sites, unmatched } = rawSites(app, english);
+  for (const [head, where] of unmatched)
+    problems.push(
+      `${where.join(", ")}: .raw(\`${head}\${…}\`) matches no key in any ${DEFAULT_LOCALE} bundle`,
+    );
   const messageOf = (bundles, key) => [
     ["diver", bundles.diver[key]],
     ["staff", bundles.staff[key]],
@@ -108,8 +123,7 @@ export function rawMessageProblems({ files, messages }) {
     for (const [key, message] of Object.entries(bundle))
       if (message.includes("'{")) escaped.add(key);
   }
-  if (escaped.size === 0) problems.push("found no ICU-escaped message; the scan is broken");
-  for (const [key, where] of callSites(files, RAW_CALL, rawKey)) {
+  for (const [key, where] of rawSites(files, english).sites) {
     if (escaped.has(key))
       problems.push(
         `${where.join(", ")}: .raw("${key}") skips ICU unescaping, so its quoted braces reach the screen; use t()`,

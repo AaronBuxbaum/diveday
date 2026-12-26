@@ -1,15 +1,16 @@
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import { issueBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordNotificationDelivery, sendNotification } from "@/db/messages/notifications";
-import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { optedOutPhones } from "@/db/messages/sms-opt-outs";
+import type { TextDoors } from "@/db/messages/text-door";
+import { correctFlySafeForBooking } from "@/db/safety/fly-safe-correction";
 import {
-  correctFlySafeForBooking,
   deliveryCarriesFigure,
   discardRefusedFlySafeExposure,
   prepareFlySafeExposure,
   rememberFlySafeTold,
-} from "@/db/safety/fly-safe-correction";
+} from "@/db/safety/fly-safe-told";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
@@ -19,7 +20,6 @@ import {
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
-  type SmsProvider,
   sendCourtesyMessage,
   smsRecipient,
 } from "@/lib/messages/notifications";
@@ -65,11 +65,11 @@ export type SmsReminderWork = {
  * in one insert per shop for exactly the reminders that earn their send and
  * have a channel to carry it: the send loop
  * used to mint one capability per reminder, three statements each, between
- * its sends. Empty with no public origin configured.
+ * its sends.
  */
 export async function mintReminderLinks(
   db: AppDb,
-  origin: string | null,
+  origin: string,
   seats: ReadonlyArray<{
     row: {
       shop: { id: string };
@@ -83,9 +83,8 @@ export async function mintReminderLinks(
 ): Promise<ReminderLinks> {
   const links = new Map<string, ReminderLink>();
   const suppressed = new Set<string>();
-  if (!origin) return new ReminderLinks(links);
   // A phone-only diver on the STOP list, at a shop with no WhatsApp of its own,
-  // is refused by the SMS wrapper: no link is minted for a text that cannot go
+  // is refused at the text door: no link is minted for a text that cannot go
   //. One read for the pass.
   const stopped = await optedOutPhones(
     db,
@@ -149,9 +148,8 @@ async function settleReminderEmail(
   delivery: Parameters<typeof recordNotificationDelivery>[1]["delivery"],
   options: { now: Date; emailProvider: NotificationProvider },
 ): Promise<void> {
-  if (delivery.status === "not_configured" || (delivery.status === "failed" && !delivery.retryable))
-    await discardRefusedFlySafeExposure(db, work.notification);
-  else await rememberFlySafeTold(db, { ...work, delivery });
+  if (deliveryCarriesFigure(delivery)) await rememberFlySafeTold(db, { ...work, delivery });
+  else await discardRefusedFlySafeExposure(db, work.notification);
   if (
     work.notification.kind !== "trip_reminder_24h" ||
     work.notification.flySafeHours === undefined ||
@@ -251,7 +249,7 @@ export async function deliverReminderChannels(
     emailWork: EmailReminderWork[];
     smsWork: SmsReminderWork[];
     emailProvider: NotificationProvider;
-    smsProvider: SmsProvider;
+    texts: TextDoors;
     whatsAppProviders: Map<string, CourtesyProvider>;
     now: Date;
     links: Awaited<ReturnType<typeof mintReminderLinks>>;
@@ -306,7 +304,7 @@ export async function deliverReminderChannels(
               shopName: work.shopName,
             },
             {
-              sms: stopListedSmsProvider(tx, input.smsProvider),
+              sms: input.texts(tx, work.shopId),
               whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
             },
             { signal: notificationProviderSignal() },
@@ -339,7 +337,7 @@ export async function deliverReminderChannels(
             shopName: work.shopName,
           },
           {
-            sms: stopListedSmsProvider(tx, input.smsProvider),
+            sms: input.texts(tx, work.shopId),
             whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
           },
           { signal: notificationProviderSignal() },

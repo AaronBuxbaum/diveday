@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import type { personThread } from "@/db/messages/inbound-messages";
-import type { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
+import type { listDiverRecordNotes } from "@/db/platform/internal-notes";
+import type { pagedDiverActivity } from "@/db/platform/operations";
 import type { personSentMessages } from "@/features/messages/person-sent-messages";
 import type { loadDiverGear } from "@/features/people/diver-record";
 import type { splitDiverStatus } from "@/features/people/diver-status";
@@ -50,6 +51,7 @@ export function DiverFile({
   lastDive,
   computerDiveCount,
   creditGroup,
+  keptScope,
 }: {
   diver: DiverProfile;
   shop: Shop;
@@ -74,6 +76,7 @@ export function DiverFile({
   lastDive: LastKnownDive;
   computerDiveCount: number;
   creditGroup: ReactNode;
+  keptScope: string;
 }) {
   const on = { personId, locale, t, timezone: shop.timezone };
   return (
@@ -94,6 +97,7 @@ export function DiverFile({
         status={statuses.cards}
         gap={gaps.file.certification}
         canAssist={gear.canAssist}
+        keptScope={keptScope}
       />
       <LastDiveGroup
         {...on}

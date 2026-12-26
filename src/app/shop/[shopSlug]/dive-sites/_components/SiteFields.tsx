@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { RequirementFields } from "@/components/RequirementFields";
 import { DisclosureRowList } from "@/components/ui/disclosure";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema";
 import { MAX_PLANNING_NOTE_LENGTH, planningNoteIsFresh } from "@/features/sites/dive-site-memory";
 import type { TideStationEcho } from "@/features/sites/tide-stations";
@@ -236,9 +237,9 @@ export function SiteFields({
           requirement={values}
           defaultLevel=""
           labels={{
-            level: t("diveSites.form.minimumCertificationLabel"),
-            noLevel: t("diveSites.form.noLevelRequired"),
-            nitrox: t("diveSites.form.nitroxCheckbox"),
+            minimumCertificationLabel: t("diveSites.form.minimumCertificationLabel"),
+            noLevelRequired: t("diveSites.form.noLevelRequired"),
+            nitroxCheckbox: t("diveSites.form.nitroxCheckbox"),
           }}
           legend={requiredSpecialtiesLabel}
         />
@@ -284,7 +285,11 @@ function SiteAboutFields({
           className={controlClass}
         />
       </Field>
-      <Field label={t("diveSites.form.descriptionLabel")} hint={t("diveSites.form.optionalHint")}>
+      <Field
+        label={t("diveSites.form.descriptionLabel")}
+        below={briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
+        hint={t("diveSites.form.optionalHint")}
+      >
         <textarea
           name="description"
           rows={3}
@@ -292,7 +297,6 @@ function SiteAboutFields({
           defaultValue={values?.description ?? ""}
           className={textareaClassFor(3)}
         />
-        {briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
       </Field>
     </FieldGrid>
   );
@@ -375,12 +379,12 @@ function SiteFitFields({ t, values }: { t: StaffTranslator; values: SiteFieldVal
   return (
     <FieldGrid columns={1} className="gap-y-5">
       <Field label={t("diveSites.form.fitToneLabel")}>
-        <select name="fitTone" defaultValue={values?.fitTone ?? ""} className={controlClass}>
+        <Select name="fitTone" defaultValue={values?.fitTone ?? ""} className={controlClass}>
           <option value="">{t("diveSites.form.fitToneDerive")}</option>
           <option value="welcoming">{t("diveSites.form.fitToneWelcoming")}</option>
           <option value="demanding">{t("diveSites.form.fitToneDemanding")}</option>
           <option value="unknown">{t("diveSites.form.fitToneAskCrew")}</option>
-        </select>
+        </Select>
       </Field>
       <Field label={t("diveSites.form.fitNoteLabel")} hint={t("diveSites.form.optionalHint")}>
         <textarea

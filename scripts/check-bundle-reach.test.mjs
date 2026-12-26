@@ -1,6 +1,14 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { findReaches, judgeUnreached, loadBundles } from "./check-bundle-reach.mjs";
+import {
+  findReaches,
+  findUnreachedKeys,
+  judgeUnreached,
+  loadBundles,
+} from "./check-bundle-reach.mjs";
 
 /**
  * The direction that matters is the false positive.
@@ -71,6 +79,9 @@ describe("a scoped translator, whose call sites write a relative key", () => {
     `;
     expect(literals(source)).toContain("booking.bookAndPay");
     expect(literals(source)).toContain("booking.money.fare");
+    expect(literals('const t = useBoundaryTranslations("errorBoundary"); t("title")')).toContain(
+      "errorBoundary.title",
+    );
   });
 
   it("declines the whole namespace when a scoped file assembles its keys", () => {
@@ -82,6 +93,60 @@ describe("a scoped translator, whose call sites write a relative key", () => {
   it("does not prefix a call in a file that scopes nothing", () => {
     // Unscoped, `t("owner")` is not a key — and must not become `.owner`.
     expect(literals('const t = useTranslations();\nconst role = t("owner");')).toEqual(new Set());
+  });
+});
+
+describe("a scoped translator handed something that is not a literal", () => {
+  it("declines the scope, whose keys the file holds as relative names", () => {
+    const source = 'const t = useTranslations("waiver.rail");\nconst label = t(id);';
+    expect(prefixes(source)).toContain("waiver.rail.");
+  });
+
+  it("declines nothing for a file whose calls are all literals", () => {
+    const source = 'const t = useTranslations("waiver.rail");\nt("sign"); t();';
+    expect(prefixes(source)).toEqual(new Set());
+  });
+
+  it("declines nothing in a file that scopes nothing", () => {
+    expect(prefixes("const label = t(id);")).toEqual(new Set());
+  });
+});
+
+describe("a map of relative keys typed by its namespace", () => {
+  it("reaches the namespace plus each value", () => {
+    const source = [
+      "export const KEYS: Record<",
+      "  System,",
+      '  DiverMessageKeyUnder<"marketing.setUp">',
+      '> = { paper: "current.paper", other: "current.other" };',
+    ].join("\n");
+    expect(literals(source)).toContain("marketing.setUp.current.paper");
+    expect(literals(source)).toContain("marketing.setUp.current.other");
+  });
+});
+
+describe("a test is not a reader", () => {
+  it("leaves a key unread when only test files name it", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "reach-"));
+    const write = (file, source) => {
+      mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+      writeFileSync(path.join(root, file), source);
+    };
+    const tests = [
+      "src/a.test.ts",
+      "src/a.test.tsx",
+      "src/a.test-support.ts",
+      "src/worker/ready-test-support.ts",
+      "src/a-test-fixtures.ts",
+      "src/a.stories.tsx",
+      "src/test/rows.ts",
+    ];
+    write("src/i18n/locales/en-US/diver.json", JSON.stringify({ a: { live: "x", dead: "y" } }));
+    mkdirSync(path.join(root, "src/i18n/locales/en-US/content"));
+    mkdirSync(path.join(root, "src/i18n/locales/en-US/staff"));
+    write("src/page.tsx", 't("a.live");');
+    for (const file of tests) write(file, 't("a.dead");');
+    expect([...(await findUnreachedKeys(root)).values()].flat()).toEqual(["a.dead"]);
   });
 });
 

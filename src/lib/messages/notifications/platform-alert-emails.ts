@@ -5,7 +5,7 @@ import type { SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-per-person-notification-locale); values are escaped.
+// i18n-exempt-file: every letter here goes to DiveDay's own founder, who reads English; values are escaped.
 
 type NewAccountAlertEmailInput = {
   ownerName: string;

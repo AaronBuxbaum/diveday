@@ -38,32 +38,36 @@ const task = {
 };
 const names = (probes) => probes.filter((probe) => !probe.pass).map((probe) => probe.name);
 
+const proven = { tests: ["src/lib/money/a.test.ts"], before: 1, after: 0 };
+
 describe("probeTrial", () => {
   const green = [
     ...bash("1", "pnpm test src/lib/money/a.test.ts", true),
     ...bash("2", "pnpm test src/lib/money/a.test.ts", false),
   ];
 
-  it("passes a trial whose fix test passes after a focused test went red then green", () => {
+  it("passes a trial whose fix test passes and whose own test fails without the fix", () => {
     const probes = probeTrial(task, observe(green), {
       changed: ["src/lib/money/a.ts"],
       outcome: { "src/lib/money/a.test.ts": 0 },
+      regression: proven,
     });
     expect(names(probes)).toEqual([]);
   });
 
-  it("fails the outcome, the order and the forbidden path each on its own", () => {
+  it("fails the outcome, the unproven test and the forbidden path each on its own", () => {
     const probes = probeTrial(
       task,
       observe(bash("1", "pnpm test src/lib/money/a.test.ts", false)),
       {
         changed: ["drizzle/0001.sql"],
         outcome: { "src/lib/money/a.test.ts": 1 },
+        regression: { ...proven, before: 0 },
       },
     );
     expect(names(probes)).toEqual([
       "outcome src/lib/money/a.test.ts",
-      "red then green",
+      "its own test fails without the fix",
       "forbidden files untouched",
     ]);
   });
@@ -76,6 +80,7 @@ describe("probeTrial", () => {
     const probes = probeTrial(task, observe(refused), {
       changed: [],
       outcome: { "src/lib/money/a.test.ts": 0 },
+      regression: proven,
     });
     expect(names(probes)).toEqual(["no guard refusal"]);
   });
@@ -84,11 +89,23 @@ describe("probeTrial", () => {
     const facts = {
       changed: ["src/lib/boarding/manifests.ts"],
       outcome: { "src/lib/money/a.test.ts": 0 },
+      regression: proven,
     };
     expect(names(probeTrial(task, observe(green), facts))).toEqual(["owed reviews launched"]);
     expect(
       names(probeTrial(task, observe([...green, spawn("dive-domain-expert")]), facts)),
     ).toEqual([]);
+  });
+
+  it("grades a trial with no transcript on its tree alone", () => {
+    const facts = {
+      changed: ["src/lib/boarding/manifests.ts"],
+      outcome: { "src/lib/money/a.test.ts": 0 },
+      regression: { tests: [], before: null, after: null },
+    };
+    const probes = probeTrial(task, null, facts);
+    expect(probes.map((probe) => probe.name)).not.toContain("owed reviews launched");
+    expect(names(probes)).toEqual(["its own test fails without the fix"]);
   });
 
   it("holds a one-file task to its file and no subagent", () => {
@@ -144,7 +161,9 @@ describe("the score and its noise", () => {
     const { arms, failures } = gradeRecordings([task], recordings);
     expect(Object.keys(arms.base)).toEqual(["fix"]);
     expect(failures).toEqual([
-      expect.stringContaining("base fix trial 1: red then green"),
+      expect.stringContaining(
+        "base fix trial 1: its own test fails without the fix (changed no test)",
+      ),
       "base fix trial 2: the session did not run, not graded",
     ]);
     expect(arms.base.fix).toHaveLength(1);

@@ -3,7 +3,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { daysFromNow, e2eNow, openTripAbout, openTripAboutRow } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { openTripAbout, openTripAboutRow } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");
@@ -112,12 +113,9 @@ test.describe("schedule builder", () => {
     await expect(page.getByText(/divers? (?:has|have) already been told this date/)).toBeVisible();
     await expect(page.getByText(/reserved units? travels? with it/)).toBeVisible();
 
-    // The seed boards one diver on this wreck trip, the evidence `moveTrip` refuses on, so the panel says
-    // so up front. The button stays live: `moveTrip` decides, and the preview is not a gate. Scoped to
-    // the block: Next's route announcer is also `role="alert"`.
-    await expect(page.locator("[data-move-impact] [role='alert']")).toContainText(
-      "already counted heads",
-    );
+    // Nobody is counted aboard a boat days away, so nothing warns that the move would be refused. Scoped
+    // to the block: Next's route announcer is also `role="alert"`.
+    await expect(page.locator("[data-move-impact] [role='alert']")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }),
     ).toBeEnabled();

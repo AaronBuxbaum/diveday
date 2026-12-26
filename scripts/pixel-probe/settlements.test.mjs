@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildIndex, settledEntryFor, visualLeft } from "./analyze.mjs";
+import { settledEntryFor } from "./census.mjs";
+import { buildIndex, visualLeft } from "./page-index.mjs";
 import { settlementContextFor } from "./settlements.mjs";
 
 const settled = JSON.parse(

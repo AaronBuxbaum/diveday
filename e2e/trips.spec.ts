@@ -1,20 +1,19 @@
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDeckDetails } from "./deck-helpers";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow } from "./helpers";
+import { guestAction, openBookingActions, openGuestFolio, rosterRow } from "./roster-helpers";
 import {
   createTrip,
-  daysFromNow,
-  e2eNow,
   findTripOnBoard,
-  openDeckDetails,
   openNewGuestForm,
   openTripAbout,
   openTripAboutRow,
   openTripMore,
   seededTripId,
-} from "./helpers";
-import { guestAction, openBookingActions, openGuestFolio, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const diverCopy = diverTranslator("en-US");
 

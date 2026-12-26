@@ -3,32 +3,6 @@ import { identityReasonMessage } from "@/lib/people/identity-match";
 import { readinessBlockerText } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
-/**
- * The words of a held seat's two answers (`src/components/IdentityCheck.tsx`),
- * resolved once for the roster and the counter.
- */
-export function identityCheckWords(t: StaffTranslator, recordName: string) {
-  return {
-    same: t("shared.identityCheck.same"),
-    sameAria: t("shared.identityCheck.sameAria", { name: recordName }),
-    different: t("shared.identityCheck.different"),
-    newNameLabel: t("shared.identityCheck.newNameLabel"),
-    dateOfBirthLabel: t("shared.identityCheck.dateOfBirthLabel"),
-    emailLabel: t("shared.identityCheck.emailLabel"),
-    phoneLabel: t("shared.identityCheck.phoneLabel"),
-    optional: t("shared.identityCheck.optional"),
-    adultAttested: t("shared.identityCheck.adultAttested"),
-    split: t("shared.identityCheck.split"),
-    splitting: t("shared.identityCheck.splitting"),
-    another: t("shared.identityCheck.another"),
-    anotherLegend: t("shared.identityCheck.anotherLegend"),
-    anotherNote: t("shared.identityCheck.anotherNote"),
-    openRecord: t("shared.identityCheck.openRecord"),
-    repoint: t("shared.identityCheck.repoint"),
-    repointing: t("shared.identityCheck.repointing"),
-  };
-}
-
 /** {@link identityReasonMessage} in words, or `fallback` (the blocker sentence). */
 export function identityReasonText(
   t: StaffTranslator,

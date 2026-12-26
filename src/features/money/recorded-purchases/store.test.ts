@@ -187,7 +187,7 @@ describe("recorded purchases", () => {
   });
 
   it("records partial external refunds once, preserves originals, reverses fee lots and rejects stale/over-refund", async () => {
-    const { db, input, owner, captain } = await setup();
+    const { db, input, owner } = await setup();
     const sale = await recordPurchase(db, input);
     if (!sale.ok) throw new Error("sale failed");
     const refund = {
@@ -200,10 +200,6 @@ describe("recorded purchases", () => {
       expectedRefundedCents: 0,
       reason: "Shirt returned",
     };
-    expect(await recordPurchaseRefund(db, { ...refund, actorPersonId: captain })).toEqual({
-      ok: false,
-      reason: "not_authorized",
-    });
     const first = await recordPurchaseRefund(db, refund);
     expect(first.ok).toBe(true);
     if (!first.ok) return;

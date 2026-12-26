@@ -9,7 +9,7 @@ import {
 } from "@/db/bookings/seat-balance";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { bookingPaymentsFor, setSeatSource } from "@/db/money/payments";
 import { paidOnlyExtras, paidTowardFareCents } from "@/db/money/seat-fare";
 import { asBoolean } from "@/db/platform/sql-values";
@@ -26,13 +26,13 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
+import { centsOrZero } from "@/lib/money/cents";
 import { depositAmountUnrecorded } from "@/lib/money/deposits";
 import type { ShopCurrency } from "@/lib/money/money";
 
 import {
   addsToHeldMoney,
-  heldAfterDepositReceipt,
-  heldAfterMark,
+  handMoneyAfterMark,
   type ManualPaymentMethodCode,
   type PartyShare,
   splitPartyPayment,
@@ -44,7 +44,8 @@ export type PaymentMarkFacts = {
   paymentEntryId?: string | null;
   paymentCurrency?: string | null;
   onlineHeldCents?: number | null;
-  manualHeldCents?: number;
+  everPaidOnline?: boolean;
+  handHeldCents?: number;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
   depositUnrecorded: boolean;
@@ -79,12 +80,17 @@ const markColumns = {
   paymentAmountCents: bookingPayments.amountCents,
   paidTowardFareCents,
   paidOnlyExtras,
-  paymentManualHeldCents: bookingPayments.manualHeldCents,
+  paymentHandHeldCents: bookingPayments.handHeldCents,
+  paymentAlsoByHand: bookingPayments.alsoByHand,
   paymentProvider: bookingPayments.provider,
   paymentCurrency: bookingPayments.currency,
   paymentMethod: bookingPayments.method,
   recordedByName: markRecorder.fullName,
   shopCurrency: shops.currency,
+  everPaidOnline:
+    sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.provider} = 'stripe')`.mapWith(
+      asBoolean,
+    ),
   depositCameFirst:
     sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.status} = 'deposit_paid')`.mapWith(
       asBoolean,
@@ -106,29 +112,30 @@ type MarkRow = {
   paymentAmountCents: number | null;
   paidTowardFareCents: number | null;
   paidOnlyExtras: boolean;
-  paymentManualHeldCents?: number | null;
+  paymentHandHeldCents: number | null;
+  paymentAlsoByHand: boolean | null;
   paymentProvider?: string | null;
   paymentCurrency: string | null;
   paymentMethod: ManualPaymentMethodCode | null;
   recordedByName: string | null;
   shopCurrency: string;
   depositCameFirst?: boolean;
+  everPaidOnline?: boolean;
 };
 
 function markFacts(row: MarkRow): PaymentMarkFacts {
   return {
     paidOnlyExtras: row.paidOnlyExtras,
+    everPaidOnline: row.everPaidOnline === true,
     balancePaid: row.paymentStatus === "paid" && row.depositCameFirst === true,
     shopCurrency: row.shopCurrency,
     paymentEntryId: row.paymentEntryId ?? null,
     paymentCurrency: row.paymentCurrency,
-    manualHeldCents: row.paymentManualHeldCents ?? 0,
+    handHeldCents: centsOrZero(row.paymentHandHeldCents),
     onlineHeldCents:
-      row.paymentProvider === "mixed"
-        ? Math.max(0, (row.paymentAmountCents ?? 0) - (row.paymentManualHeldCents ?? 0))
-        : row.paymentProvider === "stripe"
-          ? row.paymentAmountCents
-          : 0,
+      row.paymentAlsoByHand || row.paymentProvider === "stripe"
+        ? centsOrZero(row.paymentAmountCents) - centsOrZero(row.paymentHandHeldCents)
+        : 0,
     balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(
       row.paidOnlyExtras ? { ...row, paymentStatus: "deposit_paid" } : row,
     ),
@@ -140,10 +147,7 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
     mark:
       row.paymentMethod && row.paymentAmountCents !== null && row.paymentCurrency
         ? {
-            amountCents:
-              row.paymentProvider === "mixed"
-                ? (row.paymentManualHeldCents ?? 0)
-                : row.paymentAmountCents,
+            amountCents: centsOrZero(row.paymentHandHeldCents),
             currency: row.paymentCurrency,
             method: row.paymentMethod,
             recordedByName: row.recordedByName,
@@ -350,29 +354,26 @@ export async function markPartyPaid(
       const current = payments.get(share.bookingId) ?? null;
       const status = share.settles ? "paid" : "deposit_paid";
       // A party payment adds to a hand deposit; replacing it would erase cash the shop holds.
-      const held =
-        current && addsToHeldMoney(current)
-          ? heldAfterDepositReceipt(current, {
-              kind: "money",
-              amountCents: share.amountCents,
-              method: input.method,
-            })
-          : heldAfterMark(current, status, {
-              kind: "money",
-              amountCents: share.amountCents,
-              method: input.method,
-            });
+      const { holds, method } = handMoneyAfterMark(current, {
+        kind: "money",
+        amountCents: share.amountCents,
+        method: input.method,
+      });
+      const { provider = null, providerRef = null } =
+        current && addsToHeldMoney(current) ? current : {};
       const saved = await setSeatSource(tx, {
-        source: { from: "hand" },
+        source: { from: "hand", holds },
         shopId: input.shopId,
         bookingId: share.bookingId,
         status,
         currency: input.currency,
-        ...held,
+        provider,
+        providerRef,
+        method,
         recordedByPersonId: input.recordedByPersonId,
       });
       if (!saved) throw new Error("party payment: a locked seat refused its own write");
-      await recordShopActivityWithin(tx, {
+      await recordShopActivity(tx, {
         shopId: input.shopId,
         actorPersonId: input.recordedByPersonId,
         write: { code: "party_marked_paid", bookingId: share.bookingId },

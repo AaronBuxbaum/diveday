@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { AppDb } from "@/db/client";
 import {
   backfillFloor,
@@ -80,13 +81,13 @@ export async function EarlierCheckoutsCard({
         {banner ? <StaffNoticeBanner tone={banner.tone}>{banner.text}</StaffNoticeBanner> : null}
         <FieldGrid as="form" method="get">
           <Field label={t("integrations.earlier.providerLabel")}>
-            <select name="backfill" className={controlClass} defaultValue={chosen?.id}>
+            <Select name="backfill" className={controlClass} defaultValue={chosen?.id}>
               {choices.map((row) => (
                 <option key={row.id} value={row.id}>
                   {providerName(row.provider)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field
             label={t("integrations.earlier.sinceLabel")}

@@ -9,6 +9,7 @@ import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { WalkCursor, WalkScroll, WalkTyped } from "@/components/WalkTyped";
+import { SAMPLE } from "@/content/sample-day";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
@@ -42,9 +43,8 @@ export function AppBar({ label, inset = MOCK_INSET_X }: { label: string; inset?:
     <div
       className={`flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 border-b border-border bg-surface ${inset} py-3 text-xs text-muted`}
     >
-      {/* i18n-exempt: sample shop name used only in marketing mockups */}
       <span className="font-semibold tracking-wide whitespace-nowrap text-primary uppercase">
-        Blue Mantis Divers
+        {SAMPLE.shop}
       </span>
       <span className="whitespace-nowrap">{label}</span>
     </div>
@@ -239,8 +239,7 @@ export function FrontDeskReadinessFallback({
             </span>
           </p>
           <h3 className="mt-1 text-sm font-semibold">{t("fallback.tripName")}</h3>
-          {/* i18n-exempt: sample site, boat and crew used only in marketing mockups */}
-          <p className="text-xs text-muted">French Reef · Mantis II · Keiko Tanaka</p>
+          <p className="text-xs text-muted">{SAMPLE.tripLine}</p>
           <ReadinessBar className="mt-3" ready={readyCount} blocked={blockedCount} of={12} />
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
             <span data-walk-pop={unsigned ? undefined : ""}>
@@ -452,6 +451,197 @@ function ReviewStar({ filled }: { filled: boolean }) {
   );
 }
 
+function RecapReport({ t }: { t: ReturnType<typeof diverTranslator> }) {
+  return (
+    <>
+      <h3 className={SUB_TITLE_CLASS}>{t("fallback.recap.greeting")}</h3>
+      <p className="mt-1 text-sm text-muted">{t("fallback.recap.tripLine")}</p>
+
+      {/* The dive record: the one place the day's facts render. */}
+      <RecapRecord t={t} />
+
+      <RecapPhotos t={t} />
+
+      {/* What she saw, from the bundled species photos (`public/marine-life`). */}
+      <RecapSeen t={t} />
+    </>
+  );
+}
+
+function RecapRecord({ t }: { t: ReturnType<typeof diverTranslator> }) {
+  const feet = (meters: number) => `${Math.round(meters * FEET_PER_METER)} ft`;
+  const deepest = feet(PROFILE_MAX_METERS);
+  const stats = [
+    [t("fallback.recap.maxDepthLabel"), deepest],
+    [t("fallback.recap.avgDepthLabel"), feet(PROFILE_AVG_METERS)],
+    [t("fallback.recap.diveTimeLabel"), `${PROFILE_MINUTES} min`],
+    [t("fallback.recap.waterLabel"), "81°F"],
+  ] as const;
+  return (
+    <div className="mt-4 rounded-inset border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold">{t("fallback.recap.recordHeading")}</h4>
+        <span className="rounded-md bg-primary-tint px-2 py-0.5 text-[10px] font-semibold text-primary">
+          {t("fallback.recap.visits")}
+        </span>
+      </div>
+      <dl className="mt-2 divide-y divide-border border-t border-border text-xs">
+        {[
+          [t("fallback.recap.boatLabel"), "Mantis II · Keiko Tanaka"],
+          [t("fallback.recap.sitesLabel"), "French Reef"],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-baseline gap-3 py-1.5">
+            <dt className="w-20 shrink-0 text-muted">{label}</dt>
+            <dd className="min-w-0 flex-1 font-medium tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-border pt-2.5 text-xs">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted">{label}</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs font-medium text-muted">{t("fallback.recap.depthHeading")}</p>
+      <DiveProfileChart
+        samples={SAMPLE_PROFILE}
+        unit="ft"
+        className="mt-1 h-auto w-full"
+        deepest={deepest}
+        t={t}
+      />
+    </div>
+  );
+}
+
+function RecapPhotos({ t }: { t: ReturnType<typeof diverTranslator> }) {
+  return (
+    <>
+      <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.recap.photosHeading")}</p>
+      <div className="mt-2 grid grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-inset">
+        <Image
+          src={`/dive-sites/${encodeURIComponent(
+            "US flag with diver on USS Spiegel Grove (LSD-32) wreck in 2007.jpg",
+          )}`}
+          alt=""
+          width={1024}
+          height={768}
+          sizes="(max-width: 1023px) calc(100vw - 88px), 400px"
+          className="col-span-2 row-span-2 h-full w-full object-cover"
+        />
+        <Image
+          src={`/dive-sites/${encodeURIComponent("French Angelfish Molasses Reef 20080309.jpg")}`}
+          alt=""
+          width={1024}
+          height={768}
+          sizes="140px"
+          className="aspect-[4/3] h-full w-full object-cover"
+        />
+        <Image
+          src={`/dive-sites/${encodeURIComponent("Elkhorn coral 8 Molasses Reef 20080309.jpg")}`}
+          alt=""
+          width={1024}
+          height={768}
+          sizes="140px"
+          className="aspect-[4/3] h-full w-full object-cover"
+        />
+      </div>
+    </>
+  );
+}
+
+function RecapSeen({ t }: { t: ReturnType<typeof diverTranslator> }) {
+  const seen = (["green-sea-turtle", "spotted-eagle-ray", "french-angelfish"] as const).map(
+    (slug) => marineLifeCard(slug, t),
+  );
+  return (
+    <>
+      <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.recap.seenHeading")}</p>
+      <ul className="mt-2 grid grid-cols-3 gap-1.5">
+        {seen.map((card) => (
+          <li key={card.slug} className="min-w-0">
+            <Image
+              src={card.imageUrl}
+              alt=""
+              width={640}
+              height={480}
+              sizes="140px"
+              className="aspect-[4/3] w-full rounded-lg object-cover"
+            />
+            <p className="mt-1 truncate text-xs font-medium">{card.name}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function RecapReview({
+  t,
+  state,
+}: {
+  t: ReturnType<typeof diverTranslator>;
+  state: "writing" | "posted";
+}) {
+  const posted = state === "posted";
+  const writing = state === "writing";
+  return (
+    <>
+      {/* The crew's word, as a quote rather than a boxed panel. */}
+      <figure>
+        <blockquote className="text-sm leading-6">{t("fallback.recap.crewNote")}</blockquote>
+        <figcaption className="mt-1 text-xs text-muted">
+          {t("fallback.recap.crewNoteLabel")}
+        </figcaption>
+      </figure>
+
+      {/* The one ask: the stars fill, she writes her review, and sends it. */}
+      <div className="mt-4 rounded-inset border border-border bg-surface p-3">
+        <h4 className="text-sm font-semibold">{t("fallback.recap.reviewAsk")}</h4>
+        <div className="mt-2 flex gap-1" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((star) => (
+            <span key={star} className="relative inline-flex">
+              <ReviewStar filled={false} />
+              {/* Her pointer presses the fifth star 900 ms in; the stars fill one by one from it. */}
+              <span
+                data-walk-star=""
+                style={{ "--late-delay": `${950 + star * 110}ms` }}
+                className="absolute inset-0"
+              >
+                <ReviewStar filled />
+              </span>
+              {star === 4 && writing ? <WalkCursor at={900} /> : null}
+            </span>
+          ))}
+        </div>
+        <div className="mt-3 flex min-h-16 items-start rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <WalkTyped text={t("fallback.recap.reviewText")} delay={1700} />
+        </div>
+        {posted ? (
+          <p
+            data-walk-pop=""
+            className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-success-tint px-3 text-center text-sm font-semibold text-success-strong"
+          >
+            <StatusMark variant="success" size="md" />
+            {t("fallback.recap.reviewPosted")}
+          </p>
+        ) : (
+          <button
+            type="button"
+            disabled
+            data-tap-target={writing ? "" : undefined}
+            className={`mt-3 ${MOCK_PRIMARY_BUTTON}`}
+          >
+            {t("fallback.recap.reviewSubmit")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 /** The report page as the walk draws it (scrolled in a window) or as everyone else does (all of it). */
 function ScrollIf({ scroll, children }: { scroll: boolean; children: React.ReactNode }) {
   return scroll ? <WalkScroll ms={9000}>{children}</WalkScroll> : children;
@@ -461,9 +651,8 @@ function ScrollIf({ scroll, children }: { scroll: boolean; children: React.React
  * The keepsake a diver keeps (ADR 20260827-the-divers-thread), in the real
  * page's order. Its caller's `marketing.home.steps.recap.mockupLabel` describes
  * it, so a redraw carries that label in both locales. Every control stays
- * `disabled` (`e2e/marketing.spec.ts`).
+ * `disabled` (`e2e/marketing-home.spec.ts`).
  */
-// length-ok: over the limit when the rule was set
 export function RecapPageFallback({
   locale,
   view = "report",
@@ -479,170 +668,16 @@ export function RecapPageFallback({
   scroll?: boolean;
 }) {
   const t = diverTranslator(locale);
-  const posted = state === "posted";
-  const writing = state === "writing";
-  const seen = (["green-sea-turtle", "spotted-eagle-ray", "french-angelfish"] as const).map(
-    (slug) => marineLifeCard(slug, t),
-  );
-  const feet = (meters: number) => `${Math.round(meters * FEET_PER_METER)} ft`;
-  const deepest = feet(PROFILE_MAX_METERS);
-  const stats = [
-    [t("fallback.recap.maxDepthLabel"), deepest],
-    [t("fallback.recap.avgDepthLabel"), feet(PROFILE_AVG_METERS)],
-    [t("fallback.recap.diveTimeLabel"), `${PROFILE_MINUTES} min`],
-    [t("fallback.recap.waterLabel"), "81°F"],
-  ] as const;
   return (
     <div className="bg-background">
       <AppBar label={t("fallback.recap.label")} />
       <div className={MOCK_BODY}>
         {view === "report" ? (
           <ScrollIf scroll={scroll}>
-            <h3 className={SUB_TITLE_CLASS}>{t("fallback.recap.greeting")}</h3>
-            <p className="mt-1 text-sm text-muted">{t("fallback.recap.tripLine")}</p>
-
-            {/* The dive record: the one place the day's facts render. */}
-            <div className="mt-4 rounded-inset border border-border bg-surface p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold">{t("fallback.recap.recordHeading")}</h4>
-                <span className="rounded-md bg-primary-tint px-2 py-0.5 text-[10px] font-semibold text-primary">
-                  {t("fallback.recap.visits")}
-                </span>
-              </div>
-              <dl className="mt-2 divide-y divide-border border-t border-border text-xs">
-                {[
-                  [t("fallback.recap.boatLabel"), "Mantis II · Keiko Tanaka"],
-                  [t("fallback.recap.sitesLabel"), "French Reef"],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-baseline gap-3 py-1.5">
-                    <dt className="w-20 shrink-0 text-muted">{label}</dt>
-                    <dd className="min-w-0 flex-1 font-medium tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-border pt-2.5 text-xs">
-                {stats.map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="mt-0.5 text-sm font-semibold tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-3 text-xs font-medium text-muted">
-                {t("fallback.recap.depthHeading")}
-              </p>
-              <DiveProfileChart
-                samples={SAMPLE_PROFILE}
-                unit="ft"
-                className="mt-1 h-auto w-full"
-                labels={{
-                  stop: (minutes) => t("fallback.diveProfile.stop", { minutes }),
-                  max: t("fallback.diveProfile.max", { depth: deepest }),
-                  minutes: t("fallback.diveProfile.minutes"),
-                }}
-              />
-            </div>
-
-            <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.recap.photosHeading")}</p>
-            <div className="mt-2 grid grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-inset">
-              <Image
-                src={`/dive-sites/${encodeURIComponent(
-                  "US flag with diver on USS Spiegel Grove (LSD-32) wreck in 2007.jpg",
-                )}`}
-                alt=""
-                width={1024}
-                height={768}
-                sizes="(max-width: 1023px) calc(100vw - 88px), 400px"
-                className="col-span-2 row-span-2 h-full w-full object-cover"
-              />
-              <Image
-                src={`/dive-sites/${encodeURIComponent("French Angelfish Molasses Reef 20080309.jpg")}`}
-                alt=""
-                width={1024}
-                height={768}
-                sizes="140px"
-                className="aspect-[4/3] h-full w-full object-cover"
-              />
-              <Image
-                src={`/dive-sites/${encodeURIComponent("Elkhorn coral 8 Molasses Reef 20080309.jpg")}`}
-                alt=""
-                width={1024}
-                height={768}
-                sizes="140px"
-                className="aspect-[4/3] h-full w-full object-cover"
-              />
-            </div>
-
-            {/* What she saw, from the bundled species photos (`public/marine-life`). */}
-            <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.recap.seenHeading")}</p>
-            <ul className="mt-2 grid grid-cols-3 gap-1.5">
-              {seen.map((card) => (
-                <li key={card.slug} className="min-w-0">
-                  <Image
-                    src={card.imageUrl}
-                    alt=""
-                    width={640}
-                    height={480}
-                    sizes="140px"
-                    className="aspect-[4/3] w-full rounded-lg object-cover"
-                  />
-                  <p className="mt-1 truncate text-xs font-medium">{card.name}</p>
-                </li>
-              ))}
-            </ul>
+            <RecapReport t={t} />
           </ScrollIf>
         ) : (
-          <>
-            {/* The crew's word, as a quote rather than a boxed panel. */}
-            <figure>
-              <blockquote className="text-sm leading-6">{t("fallback.recap.crewNote")}</blockquote>
-              <figcaption className="mt-1 text-xs text-muted">
-                {t("fallback.recap.crewNoteLabel")}
-              </figcaption>
-            </figure>
-
-            {/* The one ask: the stars fill, she writes her review, and sends it. */}
-            <div className="mt-4 rounded-inset border border-border bg-surface p-3">
-              <h4 className="text-sm font-semibold">{t("fallback.recap.reviewAsk")}</h4>
-              <div className="mt-2 flex gap-1" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((star) => (
-                  <span key={star} className="relative inline-flex">
-                    <ReviewStar filled={false} />
-                    {/* Her pointer presses the fifth star 900 ms in; the stars fill one by one from it. */}
-                    <span
-                      data-walk-star=""
-                      style={{ "--late-delay": `${950 + star * 110}ms` }}
-                      className="absolute inset-0"
-                    >
-                      <ReviewStar filled />
-                    </span>
-                    {star === 4 && writing ? <WalkCursor at={900} /> : null}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-3 flex min-h-16 items-start rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-                <WalkTyped text={t("fallback.recap.reviewText")} delay={1700} />
-              </div>
-              {posted ? (
-                <p
-                  data-walk-pop=""
-                  className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-success-tint px-3 text-center text-sm font-semibold text-success-strong"
-                >
-                  <StatusMark variant="success" size="md" />
-                  {t("fallback.recap.reviewPosted")}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  data-tap-target={writing ? "" : undefined}
-                  className={`mt-3 ${MOCK_PRIMARY_BUTTON}`}
-                >
-                  {t("fallback.recap.reviewSubmit")}
-                </button>
-              )}
-            </div>
-          </>
+          <RecapReview t={t} state={state} />
         )}
       </div>
     </div>

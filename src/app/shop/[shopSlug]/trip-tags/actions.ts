@@ -7,7 +7,7 @@ import { createTripLens, deleteTripLens, renameTripLens } from "@/features/trips
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { LENS_NAME_MAX } from "@/lib/trips/trip-lenses";
-import { registerBlock } from "../register-block";
+import { TRIP_TAG_GATES } from "../register-gates";
 
 /** A tag's name as typed, trimmed and cut to the longest a tag may be. */
 const lensName = () => trimmedText().transform((name) => name.slice(0, LENS_NAME_MAX));
@@ -17,12 +17,11 @@ const lensIdForm = z.object({ lensId: formValue() });
 
 /** **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2. */
 export const createTripLensAction = defineAction({
-  gate: "staff",
+  gate: TRIP_TAG_GATES,
   input: createLensForm,
   run: async (ctx, { name }) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, "manageTripTags");
     if (!name) {
       return land(`${page}#tag-new`, "lens-invalid", { extra: { lens: "new" } });
     }
@@ -36,12 +35,11 @@ export const createTripLensAction = defineAction({
 
 /** Corrects the word a shop wrote. The slug it was published under does not move. */
 export const updateTripLensAction = defineAction({
-  gate: "staff",
+  gate: TRIP_TAG_GATES,
   input: renameLensForm,
   run: async (ctx, { lensId: rawLensId, name }) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, "manageTripTags");
     const lensId = typeof rawLensId === "string" ? uuidParam(rawLensId)?.toLowerCase() : null;
     if (!lensId) return land(page, "lens-invalid");
     if (!name) {
@@ -57,11 +55,10 @@ export const updateTripLensAction = defineAction({
 
 /** Stamps the word and leaves every departure that wore it saying so. */
 export const deleteTripLensAction = defineAction({
-  gate: "staff",
+  gate: TRIP_TAG_GATES,
   run: async (ctx, _input) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, "manageTripTags");
 
     const rawLensId = readForm(lensIdForm, ctx.form).lensId;
     const lensId = typeof rawLensId === "string" ? uuidParam(rawLensId) : null;

@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { AutoPrint } from "@/components/paper/AutoPrint";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 type PaperState = { autoPrint: boolean } | null;
 
@@ -54,20 +55,18 @@ export function RecordPaper({
       {/* The way back and a second Print, for a diver who dismissed the
           dialog. Never printed: on paper the page is its sheet. */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <button
-          type="button"
+        <TapButton
           onClick={() => setPaper(null)}
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
           {backLabel}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => window.print()}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {printLabel}
-        </button>
+        </TapButton>
       </div>
       <div className="paper-sheet-frame">
         <div>{sheet}</div>

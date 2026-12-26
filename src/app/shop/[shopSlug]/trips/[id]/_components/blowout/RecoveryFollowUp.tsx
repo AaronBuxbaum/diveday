@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { BlowoutDiverState } from "@/db/trips/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
@@ -49,16 +50,16 @@ export function RecoveryFollowUp({
           <input type="hidden" name="attemptId" value={randomUUID()} />
           <input type="hidden" name="revision" value={diver.recoveryEvents.length} />
           <Field label={t("blowout.recovery.outcome")}>
-            <select name="outcome" defaultValue={outcome} className={controlClass}>
+            <Select name="outcome" defaultValue={outcome} className={controlClass}>
               {RECOVERY_OUTCOMES.map((value) => (
                 <option key={value} value={value}>
                   {t(`blowout.recovery.${value}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={t("blowout.recovery.booking")}>
-            <select
+            <Select
               name="replacementBookingId"
               defaultValue={diver.rebooked ? (diver.replacementBookingId ?? "") : ""}
               className={controlClass}
@@ -69,7 +70,7 @@ export function RecoveryFollowUp({
                   {booking.title} · {formatDateTimeTz(booking.startsAt, locale, timezone)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <div className="sm:col-span-2">
             <SubmitButton

@@ -1,20 +1,15 @@
-import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   deals,
-  includingRemoved,
   interests,
   notificationDeliveries,
   paymentOperationIntents,
-  peopleWithRemoved,
-  personRoles,
 } from "@/db/schema";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { nowDate, nowMs } from "@/lib/time/clock";
-import { CAPTAIN_NAME, type Cast } from "./cast";
+import type { Cast } from "./cast";
 import { at, dateAt, nextCreatedAt } from "./clock";
 
 /**
@@ -112,33 +107,6 @@ export async function seedFrontDeskLists(
 
     const booking = bookingRows.find((row) => row.tripId === wreckId);
     if (booking) {
-      const [recorder] = await db
-        .select({ id: peopleWithRemoved.id })
-        .from(includingRemoved(peopleWithRemoved))
-        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-        .where(
-          and(
-            eq(peopleWithRemoved.shopId, shopId),
-            eq(personRoles.role, "captain"),
-            eq(peopleWithRemoved.fullName, CAPTAIN_NAME),
-          ),
-        );
-      if (recorder) {
-        await seedRollCallEvidence(
-          db,
-          {
-            shopId,
-            tripId: wreckId,
-            bookingId: booking.id,
-            recordedByPersonId: recorder.id,
-            status: "boarded",
-            checkpoint: "departure",
-            source: "live",
-            occurredAt: nowDate(),
-          },
-          { observesPrevious: false },
-        );
-      }
       const [checkout] = await db
         .insert(checkoutsOfEitherPurpose)
         .values({

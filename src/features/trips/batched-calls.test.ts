@@ -4,11 +4,9 @@ import { describe, expect, it } from "vitest";
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  listShopFlySafeFollowUps,
-  recordFlySafeTold,
-  sendFlySafeCorrections,
-} from "@/db/safety/fly-safe-correction";
+import { sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
+import { listShopFlySafeFollowUps } from "@/db/safety/fly-safe-follow-ups";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import { bookings, diveSites, executedDives, shops, tripDives } from "@/db/schema";
 import { LISTED_SHOP_SLUGS } from "@/db/seed/listed-shops";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -256,7 +254,6 @@ describe("callers whose reads once hid a query per row", () => {
             return { status: "sent", providerMessageId: "em_1" };
           },
         },
-        appOrigin: null,
       });
       expect(beforeEachSend).toHaveLength(size);
       cost.push(beforeEachSend[0] ?? 0);

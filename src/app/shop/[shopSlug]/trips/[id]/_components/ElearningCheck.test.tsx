@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import { ElearningCheck } from "./ElearningCheck";
-import { elearningCheckCopy } from "./elearning-check-copy";
 
 const staff = staffTranslator("en-US");
 
@@ -29,7 +29,6 @@ const query: ElearningQuery = {
   email: "lena.ortiz@example.com",
   courseTitle: "PADI Open Water Diver",
 };
-const copy = elearningCheckCopy(staffTranslator("en-US"));
 
 afterEach(() => {
   cleanup();
@@ -41,13 +40,12 @@ function renderCheck(props: Partial<Parameters<typeof ElearningCheck>[0]> = {}) 
     ok: true,
     verdict: "no_record",
   }));
-  render(
+  renderStaff(
     <ElearningCheck
       query={query}
       bookingId="b-1"
       materialsDone={false}
       action={action}
-      copy={copy}
       {...props}
     />,
   );
@@ -89,7 +87,9 @@ describe("ElearningCheck", () => {
       );
     });
     expect(requestElearningPage).toHaveBeenCalledWith(query);
-    expect(await screen.findByText(copy.noRecord)).toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("trips.roster.elearningCheck.noRecord")),
+    ).toBeInTheDocument();
     const formData = instance(action.mock.calls[0]?.[1], FormData);
     expect(formData.get("bookingId")).toBe("b-1");
     expect(formData.get("pageText")).toBe("No results found");
@@ -157,14 +157,8 @@ describe("ElearningCheck", () => {
         undo: { bookingId: "b-1", markedAt: "2026-10-01T09:00:00.000Z" },
       })
       .mockResolvedValueOnce({ ok: true, verdict: "already_done" });
-    const view = render(
-      <ElearningCheck
-        query={query}
-        bookingId="b-1"
-        materialsDone={false}
-        action={action}
-        copy={copy}
-      />,
+    const view = renderStaff(
+      <ElearningCheck query={query} bookingId="b-1" materialsDone={false} action={action} />,
     );
     await act(async () => {
       fireEvent.click(
@@ -172,13 +166,13 @@ describe("ElearningCheck", () => {
       );
     });
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: copy.undo }));
+      fireEvent.click(await screen.findByRole("button", { name: staff("shared.undoToast.undo") }));
     });
     // The row settles to done (a colleague's tick stands) after the refresh.
-    view.rerender(
-      <ElearningCheck query={query} bookingId="b-1" materialsDone action={action} copy={copy} />,
-    );
-    expect(await screen.findByText(copy.alreadyDone)).toBeInTheDocument();
+    view.rerender(<ElearningCheck query={query} bookingId="b-1" materialsDone action={action} />);
+    expect(
+      await screen.findByText(staff("trips.roster.elearningCheck.alreadyDone")),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: staff("trips.roster.elearningCheck.check") }),
     ).toBeNull();

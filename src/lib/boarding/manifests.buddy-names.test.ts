@@ -136,6 +136,7 @@ describe("buddy teams — who is missing, by name (ADR 20260804-buddy-teams)", (
           buddyTeam: team("team-1", [
             otherDiver("booking-lena", "Lena Fischer"),
             otherDiver("booking-ravi", "Ravi Patel"),
+            otherDiver("booking-gone", "Ghost Person"),
           ]),
         }),
         diver("booking-lena", "Lena Fischer"),
@@ -144,5 +145,39 @@ describe("buddy teams — who is missing, by name (ADR 20260804-buddy-teams)", (
     });
     expect(manifest.divers[0]?.buddyAlert).not.toBeNull();
     expect(manifest.divers[0]?.buddyMissing).toEqual(["Lena Fischer"]);
+  });
+
+  it("names nobody after a dive while a teammate is still to be counted", () => {
+    const manifest = buildTripManifest({
+      trip,
+      checkpoint: "after_dive_1",
+      crew: [],
+      divers: [
+        diver("booking-tom", "Tom Okafor", {
+          rollCall: boardedAt(),
+          buddyTeam: team("team-1", [otherDiver("booking-lena", "Lena Fischer")]),
+        }),
+        diver("booking-lena", "Lena Fischer"),
+      ],
+    });
+    expect(manifest.divers[0]).toMatchObject({ buddyAlert: null, buddyMissing: [] });
+  });
+
+  it("raises nothing at the dock over a teammate no longer on the manifest", () => {
+    const manifest = buildTripManifest({
+      trip,
+      checkpoint: "departure",
+      crew: [],
+      divers: [
+        diver("booking-tom", "Tom Okafor", {
+          rollCall: boardedAt(),
+          buddyTeam: team("team-1", [
+            otherDiver("booking-gone", "Ghost Person"),
+            { kind: "crew", personId: "gone", fullName: "Ghost Guide" },
+          ]),
+        }),
+      ],
+    });
+    expect(manifest.divers[0]).toMatchObject({ buddyAlert: null, buddyMissing: [] });
   });
 });

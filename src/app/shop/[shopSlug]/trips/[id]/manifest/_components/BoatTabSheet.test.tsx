@@ -1,8 +1,6 @@
-// source-read-ok: there when the rule was set
 // @vitest-environment jsdom
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { routeSource } from "@/test/route-source";
 import { BoatTabSheet } from "./BoatTabSheet";
 import { DiverRollCall } from "./DiverRollCall";
 import { boardedAt, diver, diverContext, notBackAt, t } from "./diver-roll-call.test-support";
@@ -63,7 +61,7 @@ describe("the Boat tab's sheet", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Meera Iyer");
     expect(rows[1]).toHaveTextContent("Theo Lind");
-    expect(rows[1]).toHaveTextContent(t("manifest.notBackAboardActive"));
+    expect(rows[1]).toHaveTextContent(t("shared.rollCallState.notBackAboard"));
     expect(rows[1]).toHaveTextContent("Keiko Tanaka");
   });
 
@@ -143,38 +141,5 @@ describe("the Boat tab's sheet", () => {
     expect(
       container.querySelectorAll("button, select, textarea, input, form, a, details, dialog"),
     ).toHaveLength(0);
-  });
-});
-
-/**
- * The page wires the sheet to the same view the screen reads, so paper is the
- * checkpoint the captain is looking at, and the screen no longer carries the
- * print-only copies the sheet now holds.
- */
-describe("the Boat tab's wiring", () => {
-  const PAGE = routeSource(import.meta.dirname, "../page-body.tsx");
-  const PAPER = routeSource(import.meta.dirname, "BoatTabPaper.tsx");
-  const screenStart = PAGE.indexOf('<div className="boat-mode"');
-
-  it("prints ManifestPaper from the page's own view, inside the sheet", () => {
-    expect(PAGE).toMatch(
-      /<BoatTabPaper[\s\S]*cancelled, manifest[\s\S]*rollCall, boatPaper, stage/,
-    );
-    expect(screenStart).toBeGreaterThan(0);
-    expect(PAGE.indexOf("<BoatTabPaper")).toBeLessThan(screenStart);
-    expect(PAGE.slice(screenStart)).toMatch(/<DeckRollCall[\s\S]*view={view}/);
-    // The screen's own roll call, only its ids moved off the screen's.
-    expect(PAPER).toContain("divers: { ...rollCall.divers, idPrefix: sheetIds }");
-    expect(PAPER).toContain("crew: { ...rollCall.crew, idPrefix: sheetIds }");
-    const sheet = PAPER.slice(PAPER.indexOf("<BoatTabSheet"), PAPER.indexOf("</BoatTabSheet>"));
-    expect(sheet).toContain("<ManifestPaper");
-    expect(sheet).toContain("manifest={manifest}");
-  });
-
-  it("draws no print-only copy on the screen", () => {
-    expect(screenStart).toBeGreaterThan(0);
-    const screen = PAGE.slice(screenStart);
-    expect(screen).not.toContain("<PrintedSoulsOnBoard");
-    expect(screen).not.toContain("<PrintedBoatPaper");
   });
 });

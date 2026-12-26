@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   courses,
   diveSites,
+  includingRehearsals,
   includingRemoved,
   peopleWithRemoved,
   tripAssignments,
@@ -56,7 +57,7 @@ export async function listFeedTrips(
   if (input.scope !== "shop_trips")
     conditions.push(
       exists(
-        sql`(select 1 from ${tripAssignments} as mine where mine.trip_id = ${tripsWithDeleted.id} and mine.person_id = ${input.personId})`,
+        sql`(select 1 from ${includingRehearsals(tripAssignments, "asked only of a departure the feed kept")} as mine where mine.trip_id = ${tripsWithDeleted.id} and mine.person_id = ${input.personId})`,
       ),
     );
 

@@ -216,6 +216,34 @@ describe("POST /api/webhooks/billing — applies what Stripe says, once", () => 
     expect((await getShopSubscription(db, shopId))?.stripeStatus).toBe("active");
   });
 
+  it("keeps no claim when a delivery fails and the claim cannot be given back either", async () => {
+    vi.mocked(subscriptions.applyBillingEffect).mockRejectedValueOnce(new Error("db down"));
+    vi.mocked(webhookEvents.releaseStripeWebhookEventClaim).mockRejectedValueOnce(
+      new Error("db down"),
+    );
+    const payload = subscriptionEvent("evt_stopped", { status: "active" });
+    expect((await deliver(payload, signed(payload))).status).toBe(500);
+    expect((await deliver(payload, signed(payload))).status).toBe(200);
+    expect((await getShopSubscription(db, shopId))?.stripeStatus).toBe("active");
+  });
+
+  it("answers 200 and applies nothing when another shop holds the subscription id", async () => {
+    const other = await insertShop(db, {
+      name: "Holder Shop",
+      slug: "holder-shop-billing-route",
+      timezone: "UTC",
+    });
+    if (!other) throw new Error("no second shop");
+    await ensureShopBillingCustomer(db, other.id, "cus_b");
+    const held = subscriptionEvent("evt_held", { customer: "cus_b" });
+    expect((await deliver(held, signed(held))).status).toBe(200);
+    const payload = subscriptionEvent("evt_taken", { status: "active" });
+    expect((await deliver(payload, signed(payload))).status).toBe(200);
+    expect((await getShopSubscription(db, shopId))?.stripeStatus).toBeNull();
+    expect((await deliver(payload, signed(payload))).status).toBe(200);
+    expect(subscriptions.applyBillingEffect).toHaveBeenCalledTimes(2);
+  });
+
   it("sends Sentry the handler's real error, tagged with the event and stage", async () => {
     vi.mocked(Sentry.captureException).mockReset();
     const failure = new TypeError('duplicate key: (email)=(nora@example.com) for "Nora Diaz"');

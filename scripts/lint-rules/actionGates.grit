@@ -1,0 +1,42 @@
+// @rule surfaces
+language js
+
+or {
+  or {
+    JsModuleSource(),
+    JsStringLiteralExpression()
+  } as $authz where {
+    $authz <: r"(?s)[\"'][^\"']*accounts/(?:authz|person-gate)[\"']",
+    register_diagnostic(span=$authz, message="actionGates: an action file imports no role predicate. The action names its rule in its declaration: gate:, asks: or weighs: a gate from the area's gate module (trip-config.ts, order-gates.ts), read in run through ctx.allowed() and ctx.refuse(). action-gates.test.ts reads each action's rule off its declaration, so a role check written in a body is one it cannot see.", severity="error")
+  },
+  or {
+    JsReferenceIdentifier(),
+    JsName()
+  } as $role where {
+    $role <: r"canPerson\w*|passesGate",
+    register_diagnostic(span=$role, message="actionGates: an action asks no role predicate in its body. Declare the rule instead: gate:, asks: or weighs: a gate from the area's gate module (trip-config.ts, order-gates.ts), read in run through ctx.allowed() and ctx.refuse(). action-gates.test.ts reads each action's rule off its declaration.", severity="error")
+  },
+  JsStringLiteralExpression() as $notice where {
+    $notice <: r"[\"']not-authorized[\"']",
+    $notice <: within r"(?s)define(?:Action|Answer)\(.*",
+    register_diagnostic(span=$notice, message="actionGates: an action lands no not-authorized notice by hand. A refusal is ctx.refuse(), on the gate the declaration asks:, so the rule the action refuses on is the one action-gates.test.ts reads off the declaration.", severity="error")
+  },
+  or {
+    JsReferenceIdentifier(),
+    JsName()
+  } as $context where {
+    $context <: r"actionContext",
+    register_diagnostic(span=$context, message="actionGates: an action opens no second action context. Its one context is the ctx its declaration hands to run, gated by the rule the declaration names, so action-gates.test.ts reads every rule the action can apply.", severity="error")
+  },
+  JsStaticMemberExpression() as $asked where {
+    $asked <: r"(?s).*Gate(?:\(.*\))?\.allow",
+    register_diagnostic(span=$asked, message="actionGates: an action asks no gate by hand. Declare it (asks: or weighs: a gate from the area's gate module (trip-config.ts, order-gates.ts)) and read it through ctx.allowed() and ctx.refuse(), so action-gates.test.ts reads the rule off the declaration.", severity="error")
+  },
+  or {
+    JsPropertyObjectMember(),
+    JsShorthandPropertyObjectMember()
+  } as $gates where {
+    $gates <: r"(?s)(?:gate\s*:\s*\[\s*\{.*|allow\s*:.*|allow)",
+    register_diagnostic(span=$gates, message="actionGates: an action takes its gate from the area's gate module (trip-config.ts, order-gates.ts, action-gates.ts), never one spelled in the action file, so action-gates.test.ts can name the rule each declaration carries.", severity="error")
+  }
+}

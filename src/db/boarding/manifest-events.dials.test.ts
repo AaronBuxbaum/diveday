@@ -17,11 +17,6 @@ vi.mock("pg", () => ({
   },
 }));
 
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/push-subscriptions", () => ({
-  pushManifestChanged: async () => undefined,
-}));
-
 const { publishManifestEvent, subscribeManifestEvents } = await import("./manifest-events");
 
 function forgetTheSharedConnection(): void {
@@ -65,6 +60,13 @@ describe("subscribeManifestEvents", () => {
     subscribeManifestEvents("shop-a", "trip-1", () => {})();
     expect(dialed).toHaveLength(1);
     expect(dialed[0]).toContain("pooled.example");
+  });
+
+  it("dials once for every viewer it serves", () => {
+    vi.stubEnv("DATABASE_URL", "postgres://pooled.example/app");
+    subscribeManifestEvents("shop-a", "trip-1", () => {});
+    subscribeManifestEvents("shop-a", "trip-2", () => {});
+    expect(dialed).toHaveLength(1);
   });
 
   it("prefers the direct connection when one is named", () => {

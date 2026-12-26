@@ -9,8 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { openSeatCheckout } from "@/test/seat-checkout";
-import { sourcesDisagreeBecause } from "@/test/seat-source-check";
-import { seatSourceLine } from "./seat-sources";
+import { seatAfter } from "./seat-sources";
 
 const ctx = fileScopedShopContext();
 
@@ -57,7 +56,6 @@ async function party() {
 async function write(
   bookingId: string,
   source: SeatSourceChange,
-  amountCents: number,
   status: "deposit_paid" | "partly_refunded" | "unpaid" = "deposit_paid",
 ) {
   advanceClock();
@@ -65,8 +63,6 @@ async function write(
     shopId: ctx.shop.id,
     bookingId,
     status,
-    amountCents: status === "unpaid" ? undefined : amountCents,
-    manualHeldCents: 0,
     currency: "usd",
     provider: status === "unpaid" ? null : "stripe",
     providerRef: "cs_sources",
@@ -88,11 +84,7 @@ async function lines(bookingId: string) {
 }
 
 const lineFor = (bookingId: string, change: SeatSourceChange, shopId = ctx.shop.id) =>
-  seatSourceLine(
-    ctx.db,
-    { shopId, bookingId, status: "deposit_paid", amountCents: 3_000, manualHeldCents: 0 },
-    change,
-  );
+  seatAfter(ctx.db, { shopId, bookingId }, change, "deposit_paid");
 
 const heldAfter = async (bookingId: string, from: ReceiptSource, shopId?: string) =>
   (await lineFor(bookingId, { from, gaveBack: 0 }, shopId)).line.sourceHeldCents;
@@ -100,10 +92,10 @@ const heldAfter = async (bookingId: string, from: ReceiptSource, shopId?: string
 describe("setSeatSource", () => {
   it("records what each payment still holds beside the seat's total", async () => {
     const { ana, deposit, balance } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 3_000);
-    await write(ana, { from: balance, holds: 7_000 }, 10_000);
-    await write(ana, { from: deposit, gaveBack: 1_000 }, 9_000, "partly_refunded");
-    await write(ana, { from: deposit, tookBack: 1_000 }, 10_000);
+    await write(ana, { from: deposit, holds: 3_000 });
+    await write(ana, { from: balance, holds: 7_000 });
+    await write(ana, { from: deposit, gaveBack: 1_000 }, "partly_refunded");
+    await write(ana, { from: deposit, tookBack: 1_000 });
     expect(await lines(ana)).toEqual([
       [deposit.checkoutId, 3_000],
       [balance.checkoutId, 7_000],
@@ -114,59 +106,78 @@ describe("setSeatSource", () => {
 
   it("writes nothing when a message repeats itself", async () => {
     const { ana, deposit } = await party();
-    const first = await write(ana, { from: deposit, holds: 3_000 }, 3_000);
-    const again = await write(ana, { from: deposit, holds: 3_000 }, 3_000);
+    const first = await write(ana, { from: deposit, holds: 3_000 });
+    const again = await write(ana, { from: deposit, holds: 3_000 });
     expect(again?.id).toBe(first?.id);
     expect(await lines(ana)).toHaveLength(1);
   });
 
-  it("writes an entry when a payment's own amount moved though the seat's total did not", async () => {
-    sourcesDisagreeBecause("the total is held still on purpose");
+  it("takes the seat's total from its payments when one gives money back or takes it back", async () => {
     const { ana, deposit } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 3_000);
-    await write(ana, { from: deposit, gaveBack: 1_000 }, 3_000);
+    await write(ana, { from: deposit, holds: 3_000 });
+    await write(ana, { from: deposit, gaveBack: 1_000 });
     expect(await lines(ana)).toEqual([
       [deposit.checkoutId, 3_000],
       [deposit.checkoutId, 2_000],
     ]);
+    expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(2_000);
+    await write(ana, { from: deposit, tookBack: 1_000 });
     expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(3_000);
   });
 
   it("takes the seat's total from its payments when one states what it holds", async () => {
     const { ana, deposit, balance } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 0);
-    await write(ana, { from: balance, holds: 7_000 }, 0);
+    await write(ana, { from: deposit, holds: 3_000 });
+    await write(ana, { from: balance, holds: 7_000 });
     expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(10_000);
-    await write(ana, { from: deposit, holds: 2_000 }, 0);
+    await write(ana, { from: deposit, holds: 2_000 });
     expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(9_000);
   });
 
   it("counts nothing held before the desk started the seat again", async () => {
     const { ana, deposit } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 3_000);
-    await write(ana, { from: "decision" }, 0, "unpaid");
+    await write(ana, { from: deposit, holds: 3_000 });
+    await write(ana, { from: "decision" }, "unpaid");
     expect(await heldAfter(ana, deposit)).toBe(0);
-    await write(ana, { from: deposit, tookBack: 1_000 }, 1_000);
+    await write(ana, { from: deposit, tookBack: 1_000 });
     expect(await heldAfter(ana, deposit)).toBe(1_000);
   });
 });
 
-describe("seatSourceLine", () => {
+describe("seatAfter", () => {
   it("reads only this seat, in this shop, from this payment", async () => {
     const { ana, ben, deposit, balance } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 3_000);
+    await write(ana, { from: deposit, holds: 3_000 });
     expect(await heldAfter(ana, deposit)).toBe(3_000);
     expect(await heldAfter(ben, deposit)).toBe(0);
     expect(await heldAfter(ana, balance)).toBe(0);
-    expect(await heldAfter(ana, { orderId: deposit.checkoutId })).toBe(0);
     expect(await heldAfter(ana, deposit, "00000000-0000-4000-8000-000000000000")).toBe(0);
   });
 
   it("says whether the payment's own amount moved", async () => {
     const { ana, deposit } = await party();
-    await write(ana, { from: deposit, holds: 3_000 }, 3_000);
+    await write(ana, { from: deposit, holds: 3_000 });
     expect((await lineFor(ana, { from: deposit, holds: 3_000 })).moved).toBe(false);
     expect((await lineFor(ana, { from: deposit, holds: 2_000 })).moved).toBe(true);
-    expect((await lineFor(ana, { from: "hand" })).moved).toBe(false);
+    expect((await lineFor(ana, { from: "hand", holds: 0 })).moved).toBe(false);
+    expect((await lineFor(ana, { from: "hand", holds: 500 })).moved).toBe(true);
+  });
+
+  it("adds the hand money to the seat's total and says how much of it is by hand", async () => {
+    const { ana, deposit } = await party();
+    await write(ana, { from: deposit, holds: 3_000 });
+    expect(await lineFor(ana, { from: "hand", holds: 7_000 })).toMatchObject({
+      amountCents: 10_000,
+      handHeldCents: 7_000,
+    });
+    await write(ana, { from: "hand", holds: 7_000 });
+    expect(await lineFor(ana, { from: deposit, gaveBack: 1_000 })).toMatchObject({
+      amountCents: 9_000,
+      handHeldCents: 7_000,
+    });
+    expect(await lineFor(ana, { from: "decision" })).toMatchObject({
+      amountCents: null,
+      handHeldCents: 0,
+    });
   });
 });

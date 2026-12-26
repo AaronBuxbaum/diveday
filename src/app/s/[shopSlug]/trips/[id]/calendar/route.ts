@@ -7,6 +7,7 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-calendar";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { isUuid } from "@/lib/platform/uuid";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { formatTime } from "@/lib/time/format";
@@ -19,7 +20,7 @@ import { resolveCourseContentDepths } from "@/lib/training/courses";
 export const GET = publicRoute({
   openBecause: "a calendar file of what the public trip page already shows",
   run: async (
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ shopSlug: string; id: string }> },
   ) => {
     const { shopSlug, id } = await params;
@@ -33,7 +34,7 @@ export const GET = publicRoute({
 
     const { t, locale } = await requestTranslator(shop.defaultLocale);
     const tz = shop.timezone;
-    const tripUrl = new URL(publicTripPath(shopSlug, id), request.url).toString();
+    const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl()).toString();
     const dockCallAt = new Date(trip.startsAt.getTime() - shop.dockCallMinutes * 60_000);
     const meetingPoint =
       [trip.meetingPointLabel, trip.meetingPointAddress]

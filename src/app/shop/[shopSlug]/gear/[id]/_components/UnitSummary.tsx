@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { GearItemDetail } from "@/db/gear/gear";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -22,6 +23,7 @@ import { StatusControls, UnitStatusLine } from "./UnitStatus";
  */
 export function UnitSummary({
   detail,
+  seenAt,
   hull,
   editing,
   unitPath,
@@ -30,6 +32,7 @@ export function UnitSummary({
   zone,
 }: {
   detail: GearItemDetail;
+  seenAt: Date;
   hull: GearUnitHull;
   editing: boolean;
   /** The unit's own page, which Cancel returns to. */
@@ -81,13 +84,13 @@ export function UnitSummary({
           <FieldGrid as="form" action={updateGearItemAction} columns={2}>
             <input type="hidden" name="gearItemId" value={item.id} />
             <Field label={t("gear.form.kind")}>
-              <select name="kind" className={controlClass} defaultValue={item.kind}>
+              <Select name="kind" className={controlClass} defaultValue={item.kind}>
                 {GEAR_KIND_ORDER.map((option) => (
                   <option key={option} value={option}>
                     {gearItemKindLabel(t, option)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("gear.form.label")} hint={t("gear.form.labelHint")}>
               <input
@@ -149,7 +152,7 @@ export function UnitSummary({
             </SubmitButton>
           </form>
         ) : (
-          <StatusControls item={item} t={t} />
+          <StatusControls item={item} seenAt={seenAt.toISOString()} t={t} />
         )}
       </div>
     </SectionCard>

@@ -24,6 +24,16 @@ describe("a control named only by its placeholder", () => {
     expect(placeholderOnlyControls(source)).toEqual([3]);
   });
 
+  it("refuses a box after a Select inside one wrapping <Field>", () => {
+    const source = lines(
+      '<Field label={t("phone")}>',
+      '  <Select name="code">{codes}</Select>',
+      '  <input name="number" placeholder={t("number")} />',
+      "</Field>",
+    );
+    expect(placeholderOnlyControls(source)).toEqual([3]);
+  });
+
   it("refuses a textarea too, across lines", () => {
     const source = lines("<textarea", '  name="note"', '  placeholder={t("note")}', "/>");
     expect(placeholderOnlyControls(source)).toEqual([1]);
@@ -110,19 +120,28 @@ describe("a raw submit button in a form that posts to an action", () => {
     expect(rawSubmits(source)).toEqual([]);
   });
 
+  it("refuses TapButton in the same place", () => {
+    const source = lines(
+      "<form action={save}>",
+      '  <TapButton type="submit">Save</TapButton>',
+      "</form>",
+    );
+    expect(rawSubmits(source)).toEqual([2]);
+  });
+
   it("leaves alone a submit outside any form in the file, and one after its form closed", () => {
     const source = lines("<form action={save}></form>", '<button type="submit">Save</button>');
     expect(rawSubmits(source)).toEqual([]);
   });
 
-  it("honours the opt-out on the line or within three lines above", () => {
+  it("is not let off by a comment above it", () => {
     const source = lines(
       "<form action={record}>",
       "  {/* diveday:allow-raw-submit: the popup must open in the click */}",
       '  <button type="submit">Print</button>',
       "</form>",
     );
-    expect(rawSubmits(source)).toEqual([]);
+    expect(rawSubmits(source)).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,6 @@
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
   bookkeeperClaimStands,
   bookkeeperMonthDue,
@@ -39,7 +39,7 @@ export type MonthEndPassSummary = {
  */
 export async function sendDueMonthEndEmails(
   db: AppDb,
-  options: { now: Date; provider?: NotificationProvider; origin?: string | null },
+  options: { now: Date; provider?: NotificationProvider; origin?: string },
 ): Promise<MonthEndPassSummary> {
   const summary: MonthEndPassSummary = {
     due: 0,
@@ -49,7 +49,7 @@ export async function sendDueMonthEndEmails(
     skipped: 0,
     setterLapsed: 0,
   };
-  const origin = options.origin === undefined ? publicAppUrl() : options.origin;
+  const { origin = publicAppUrl() } = options;
   for (const shop of await listBookkeeperShops(db)) {
     if (!shop.email || !shop.setByPersonId) continue;
     const due = bookkeeperMonthDue(options.now, shop.timezone, shop.sentMonth);
@@ -59,11 +59,6 @@ export async function sendDueMonthEndEmails(
     if (!(await canPerson(db, shop.id, shop.setByPersonId, "exportShopData"))) {
       summary.setterLapsed += 1;
       log("bookkeeper.setter_lapsed", "warn", { shopId: shop.id, month });
-      continue;
-    }
-    if (!origin) {
-      summary.failed += 1;
-      log("bookkeeper.no_origin", "warn", { shopId: shop.id, month });
       continue;
     }
     const claim = await claimBookkeeperMonth(db, {
@@ -91,57 +86,62 @@ export async function sendDueMonthEndEmails(
     // email may be in the inbox, and its stop link must keep working.
     let handedOver = false;
     try {
-      const locale = recipientLocale(null, shop.defaultLocale);
-      const files = await monthEndFiles(db, shop, due, options.now, locale);
-      if (
-        !(await bookkeeperClaimStands(db, {
-          shopId: shop.id,
-          month,
-          email: claimedEmail,
-          claimedUnder: claim.claimedUnder,
-        }))
-      ) {
-        summary.skipped += 1;
-        await withdrawStop();
-        log("bookkeeper.address_changed", "info", { shopId: shop.id, month });
-        continue;
-      }
-      handedOver = true;
-      const delivery = await sendNotification(
-        db,
-        {
-          kind: "bookkeeper_month_end",
-          shopId: shop.id,
-          to: shop.email,
-          locale,
-          shopName: shop.name,
-          month,
-          stopUrl: `${origin}/unsubscribe/${claim.stopToken}`,
-          attachments: files.map((file) => ({ fileName: file.fileName, content: file.csv })),
-        },
-        options.provider,
-      );
-      if (delivery.status === "sent") {
-        summary.sent += 1;
-        await keepOnlyNewestBookkeeperStop(db, { shopId: shop.id, stopToken: claim.stopToken });
-        await tellOwnersAboutBookkeeper(db, {
-          shopId: shop.id,
-          what: { event: "sent", email: shop.email, month },
-          at: options.now,
-          origin,
-          ...(options.provider ? { provider: options.provider } : {}),
-        });
-      } else {
-        summary.failed += 1;
-        if (neverDelivered(delivery)) await withdrawStop();
-        await release();
-        log("bookkeeper.send_failed", "warn", { shopId: shop.id, month, status: delivery.status });
-      }
+      await sendUnderClaim(release, async (noteDelivery) => {
+        const locale = recipientLocale(null, shop.defaultLocale);
+        const files = await monthEndFiles(db, shop, due, options.now, locale);
+        if (
+          !(await bookkeeperClaimStands(db, {
+            shopId: shop.id,
+            month,
+            email: claimedEmail,
+            claimedUnder: claim.claimedUnder,
+          }))
+        ) {
+          summary.skipped += 1;
+          await withdrawStop();
+          log("bookkeeper.address_changed", "info", { shopId: shop.id, month });
+          return;
+        }
+        handedOver = true;
+        const delivery = await sendNotification(
+          db,
+          {
+            kind: "bookkeeper_month_end",
+            shopId: shop.id,
+            to: claimedEmail,
+            locale,
+            shopName: shop.name,
+            month,
+            stopUrl: `${origin}/unsubscribe/${claim.stopToken}`,
+            attachments: files.map((file) => ({ fileName: file.fileName, content: file.csv })),
+          },
+          options.provider,
+        );
+        noteDelivery(delivery);
+        if (delivery.status === "sent") {
+          summary.sent += 1;
+          await keepOnlyNewestBookkeeperStop(db, { shopId: shop.id, stopToken: claim.stopToken });
+          await tellOwnersAboutBookkeeper(db, {
+            shopId: shop.id,
+            what: { event: "sent", email: claimedEmail, month },
+            at: options.now,
+            origin,
+            ...(options.provider ? { provider: options.provider } : {}),
+          });
+        } else {
+          summary.failed += 1;
+          if (neverDelivered(delivery)) await withdrawStop();
+          log("bookkeeper.send_failed", "warn", {
+            shopId: shop.id,
+            month,
+            status: delivery.status,
+          });
+        }
+      });
     } catch (error) {
       summary.failed += 1;
       // Only a send that never reached the provider gives its link back.
       if (!handedOver) await withdrawStop();
-      await release();
       log("bookkeeper.shop_failed", "error", {
         shopId: shop.id,
         month,

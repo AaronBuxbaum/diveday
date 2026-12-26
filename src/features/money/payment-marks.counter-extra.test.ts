@@ -11,7 +11,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
 import { connectStripe } from "@/test/shop-facts/take-payments";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { markPartyPaid, previewPartyPayment } from "./payment-marks";
+import { markPartyPaid, paymentMarkFactsForTrip, previewPartyPayment } from "./payment-marks";
 
 const ctx = fileScopedShopContext();
 const FARE = 12_000;
@@ -69,6 +69,11 @@ it("still takes a party's payment when one of them already paid cash for a renta
     { shopId: shop.id, orderId: rental.order.id, actorPersonId: owner, collection: "cash" },
     fakeInvoicing(),
   );
+  expect((await paymentMarkFactsForTrip(db, shop.id, trip.id)).get(lead.bookingId)).toMatchObject({
+    onlineHeldCents: 0,
+    handHeldCents: 0,
+    everPaidOnline: false,
+  });
   const preview = await previewPartyPayment(db, {
     shopId: shop.id,
     tripId: trip.id,
@@ -90,8 +95,22 @@ it("still takes a party's payment when one of them already paid cash for a renta
   expect(await getBookingPayment(db, shop.id, lead.bookingId)).toMatchObject({
     status: "paid",
     amountCents: FARE + 1_500,
-    manualHeldCents: FARE,
+    handHeldCents: FARE,
   });
+  const facts = async () =>
+    (await paymentMarkFactsForTrip(db, shop.id, trip.id)).get(lead.bookingId);
+  expect(await facts()).toMatchObject({ handHeldCents: FARE, everPaidOnline: false });
+  advanceClock();
+  await setBookingPayment(db, {
+    shopId: shop.id,
+    bookingId: lead.bookingId,
+    status: "paid",
+    amountCents: FARE,
+    currency: "usd",
+    provider: "stripe",
+    providerRef: "cs_paid_online",
+  });
+  expect(await facts()).toMatchObject({ everPaidOnline: true });
 });
 
 it.each([

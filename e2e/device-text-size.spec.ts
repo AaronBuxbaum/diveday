@@ -2,19 +2,13 @@ import type { Page } from "@playwright/test";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openDeckDetails, openDeckPerson, openManifestPerson } from "./deck-helpers";
 import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody } from "./device-text-size-fixture";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  manifestRow,
-  openDeckDetails,
-  openDeckPerson,
-  openManifestPerson,
-  openTripFromBoard,
-  openTripTab,
-} from "./helpers";
 import { INSTALL_SAFARI_UA } from "./home-screen-install-helper";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
@@ -180,6 +174,7 @@ test.describe("53px body capability input on the working manifest", () => {
     const boardingBox = await boarding.boundingBox();
     expect(boardingBox?.height).toBeGreaterThanOrEqual(44);
     expect(boardingBox?.width).toBeGreaterThanOrEqual(44);
+    await expect(boarding).toBeEnabled();
     await boarding.focus();
     await expect(boarding).toBeFocused();
     await boarding.scrollIntoViewIfNeeded();

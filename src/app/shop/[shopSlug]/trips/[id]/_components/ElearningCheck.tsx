@@ -4,39 +4,11 @@ import { useActionState, useState, useTransition } from "react";
 import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { requestElearningPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
 import type { ElearningCheckResult } from "../elearning-actions";
-
-/** Every word this control renders, translated on the server. */
-export type ElearningCheckCopy = {
-  // copy-type-ok: there when the rule was set
-  check: string;
-  // copy-type-ok: there when the rule was set
-  checking: string;
-  // copy-type-ok: there when the rule was set
-  complete: string;
-  // copy-type-ok: there when the rule was set
-  notComplete: string;
-  // copy-type-ok: there when the rule was set
-  noRecord: string;
-  // copy-type-ok: there when the rule was set
-  unreadable: string;
-  /** "Sign in to the PADI Pros’ Site first": the extension met PADI's sign-in. */
-  // copy-type-ok: there when the rule was set
-  signedOut: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-  /** Someone ticked the materials first (or re-ticked since): the check or its Undo changed nothing. */
-  // copy-type-ok: there when the rule was set
-  alreadyDone: string;
-  // copy-type-ok: there when the rule was set
-  undo: string;
-  // copy-type-ok: there when the rule was set
-  undoPending: string;
-  // copy-type-ok: there when the rule was set
-  dismiss: string;
-};
 
 /**
  * **"Check eLearning with PADI", beside a course student's materials tick**
@@ -58,7 +30,6 @@ export function ElearningCheck({
   bookingId,
   materialsDone,
   action,
-  copy,
   offNote,
 }: {
   /** What the extension searches for, or null when this seat cannot be checked. */
@@ -67,13 +38,13 @@ export function ElearningCheck({
   materialsDone: boolean;
   /** `elearningCheckAction` bound to this shop and departure, on the server. */
   action: (previous: ElearningCheckResult, formData: FormData) => Promise<ElearningCheckResult>;
-  copy: ElearningCheckCopy;
   /**
    * "PADI checks are off for this shop…": said beside the tick when the extension is here but the
    * shop's switch keeps PADI's eLearning check off (H-20261014-padi-divechek).
    */
   offNote?: string | null;
 }) {
+  const t = useStaffTranslations();
   const hasExtension = useCertCheckExtension();
   const [result, formAction, judging] = useActionState(action, null);
   const [asking, setAsking] = useState(false);
@@ -106,20 +77,20 @@ export function ElearningCheck({
   const undo = result?.ok && result.verdict === "complete" ? result.undo : undefined;
   const outcome = extensionFailed
     ? extensionFailed === "signed_out"
-      ? copy.signedOut
-      : copy.unreadable
+      ? t("trips.roster.elearningCheck.signedOut")
+      : t("trips.roster.elearningCheck.unreadable")
     : !result
       ? null
       : !result.ok
-        ? copy.failed
+        ? t("trips.roster.elearningCheck.failed")
         : result.verdict === "not_complete"
-          ? copy.notComplete
+          ? t("trips.roster.elearningCheck.notComplete")
           : result.verdict === "no_record"
-            ? copy.noRecord
+            ? t("trips.roster.elearningCheck.noRecord")
             : result.verdict === "unreadable"
-              ? copy.unreadable
+              ? t("trips.roster.elearningCheck.unreadable")
               : result.verdict === "already_done"
-                ? copy.alreadyDone
+                ? t("trips.roster.elearningCheck.alreadyDone")
                 : null;
 
   return (
@@ -132,8 +103,7 @@ export function ElearningCheck({
       ) : null}
       {materialsDone ? null : (
         <div className="mt-2">
-          <button
-            type="button"
+          <TapButton
             onClick={check}
             disabled={busy}
             aria-busy={busy}
@@ -144,8 +114,10 @@ export function ElearningCheck({
               className: "disabled:cursor-progress disabled:opacity-70",
             })}
           >
-            {busy ? copy.checking : copy.check}
-          </button>
+            {busy
+              ? t("trips.roster.elearningCheck.checking")
+              : t("trips.roster.elearningCheck.check")}
+          </TapButton>
           {outcome ? (
             <span className="mt-1 block">
               <FormStatus tone={result && !result.ok ? "danger" : "warning"}>{outcome}</FormStatus>
@@ -158,12 +130,12 @@ export function ElearningCheck({
       )}
       {undo ? (
         <UndoToast
-          message={copy.complete}
+          message={t("trips.roster.elearningCheck.complete")}
           action={formAction}
           fields={{ bookingId: undo.bookingId, markedAt: undo.markedAt, intent: "undo" }}
-          pendingLabel={copy.undoPending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.undoing")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
         />
       ) : null}
     </>

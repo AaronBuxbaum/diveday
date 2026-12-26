@@ -22,7 +22,7 @@ describe("byPlace", () => {
 
   it("keys every item, so React warns about none", () => {
     const nodes = byPlace(["a", "b"], (item) => <i>{item}</i>);
-    expect(nodes.map((node) => anElement(node).key)).toEqual(["0", "1"]);
+    expect(nodes.map((node) => anElement(node).key)).toEqual([".0", ".1"]);
   });
 });
 

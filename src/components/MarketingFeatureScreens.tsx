@@ -14,6 +14,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { FIGURE_CLASS, FIGURE_INLINE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
+import { SAMPLE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { routePathD } from "@/lib/sites/dive-site-route";
@@ -186,8 +187,7 @@ export function SiteBriefingFallback({ locale }: { locale: DiverLocale }) {
                 </span>
               }
             >
-              {/* i18n-exempt: sample dive site used only in marketing mockups */}
-              <span className="block text-sm font-medium">Molasses Reef</span>
+              <span className="block text-sm font-medium">{SAMPLE.reef}</span>
               <span className="block text-sm text-muted tabular-nums">
                 {t("fallback.siteBriefing.bottomTime")}
               </span>
@@ -381,8 +381,7 @@ export function CoursePageFallback({ locale }: { locale: DiverLocale }) {
               <p className={EYEBROW_CLASS}>
                 {t("fallback.coursePage.eyebrow", { agency: "PADI" })}
               </p>
-              {/* i18n-exempt: sample course name used only in marketing mockups */}
-              <h3 className={`mt-1 font-brand-display ${SUB_TITLE_CLASS}`}>Open Water Diver</h3>
+              <h3 className={`mt-1 font-brand-display ${SUB_TITLE_CLASS}`}>{SAMPLE.course}</h3>
               <p className="mt-1 text-sm text-muted">{t("fallback.coursePage.summary")}</p>
               <p className={`mt-3 ${FIGURE_CLASS}`}>
                 {t("fallback.coursePage.price")}
@@ -563,7 +562,7 @@ type WeekRow = {
 /**
  * **The staff week** — Schedule's Week view
  * (`src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx`, the
- * pager from `src/components/ui/week-pager.tsx`): the week and its seat tally,
+ * pager from `src/components/WeekPager.tsx`): the week and its seat tally,
  * then the weekend's departures by day, each with its time, title, sites, boat
  * and price, the crew line where the crew is not the usual one ("nobody yet"
  * in warning ink), the seats filled with their bar, the row's menu, and the

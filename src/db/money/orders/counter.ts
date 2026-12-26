@@ -11,6 +11,7 @@ import type { Order, OrderCollection } from "@/db/schema";
 import { orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
+import type { ShopCurrency } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -87,54 +88,38 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
   "other",
 ]);
 
-/**
- * Record counter money as a paid order (ADR 20261009-counter-payments): no Stripe, no email. Lines are tax-inclusive
- * and `tax_cents` is what the staffer typed. Any active staff may record one (H-20260724-initial-gear-policy-sizing);
- * every refusal is `invalid`. Emits `order.paid` under a settled invoice's key.
- */
-// length-ok: over the limit when the rule was set
-export async function recordCounterOrder(
-  db: AppDb,
-  input: NewCounterOrderInput,
-): Promise<RecordCounterOrderOutcome> {
-  const invalid = { ok: false, reason: "invalid" } as const;
-  if (!COUNTER_COLLECTIONS.has(input.collection)) return invalid;
-  if (input.attemptId !== undefined && !isUuid(input.attemptId)) return invalid;
-  if ((input.receiptReference?.length ?? 0) > 100) return invalid;
+function counterInputIsWellFormed(input: NewCounterOrderInput): boolean {
+  if (!COUNTER_COLLECTIONS.has(input.collection)) return false;
+  if (input.attemptId !== undefined && !isUuid(input.attemptId)) return false;
+  if ((input.receiptReference?.length ?? 0) > 100) return false;
   if (
     input.collectedAt &&
     (!Number.isFinite(input.collectedAt.getTime()) || input.collectedAt > nowDate())
   )
-    return invalid;
-  const roles = await loadActiveStaffRoles(db, input.shopId, input.createdByPersonId);
-  if (!roles || !isStaff(roles)) return invalid;
-  if (input.lineItems.length === 0 || input.lineItems.length > MAX_LINE_ITEMS_PER_ORDER) {
-    return invalid;
-  }
-  if ((input.description?.length ?? 0) > MAX_ORDER_DESCRIPTION_LENGTH) return invalid;
-  const currency = await getShopCurrency(db, input.shopId);
+    return false;
+  return true;
+}
+
+function counterLinesAreValid(input: NewCounterOrderInput, currency: ShopCurrency): boolean {
   const maxUnitAmountCents = maxLineItemUnitAmountCents(currency);
   if (!input.lineItems.every((item) => lineItemIsValid(item, maxUnitAmountCents))) {
-    return invalid;
+    return false;
   }
   // A receipt grants no entitlement or seat: those transitions retain their
   // own gates. Merchandise and ordinary services are counter work too.
-  if (!input.lineItems.every((item) => COUNTER_LINE_KINDS.has(item.kind) && !item.packageId)) {
-    return invalid;
-  }
+  return input.lineItems.every((item) => COUNTER_LINE_KINDS.has(item.kind) && !item.packageId);
+}
 
-  if (input.personId !== null) {
-    if (!isUuid(input.personId)) return invalid;
-    const [payer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
-      .limit(1);
-    if (!payer) return invalid;
-  }
+type CounterTotals = {
+  totalCents: number;
+  passThroughCents: number;
+  taxCents: number;
+  tipCents: number;
+};
 
+function counterTotals(input: NewCounterOrderInput, currency: ShopCurrency): CounterTotals | null {
   const lineTotals = ancillaryTotals(input.lineItems, currency);
-  if (!lineTotals) return invalid;
+  if (!lineTotals) return null;
   const { totalCents, passThroughCents } = lineTotals;
   const taxCents = input.taxCents ?? 0;
   const tipCents = input.tipCents ?? 0;
@@ -146,7 +131,119 @@ export async function recordCounterOrder(
     tipCents < 0 ||
     taxCents + tipCents + passThroughCents > totalCents
   )
+    return null;
+  return { totalCents, passThroughCents, taxCents, tipCents };
+}
+
+async function sameCounterOrderAlreadyRecorded(
+  tx: AppTransaction,
+  input: NewCounterOrderInput,
+  { totalCents, taxCents, tipCents }: CounterTotals,
+): Promise<Order | null> {
+  const [existing] = await tx
+    .select()
+    .from(orders)
+    .where(
+      and(
+        eq(orders.id, input.attemptId ?? "00000000-0000-0000-0000-000000000000"),
+        eq(orders.shopId, input.shopId),
+      ),
+    );
+  if (
+    !existing ||
+    existing.personId !== input.personId ||
+    existing.createdByPersonId !== input.createdByPersonId ||
+    existing.collection !== input.collection ||
+    existing.totalCents !== totalCents ||
+    existing.counterReceipt?.reference !== (input.receiptReference?.trim() || null) ||
+    existing.description !== (input.description ?? null)
+  )
+    return null;
+  const items = await tx
+    .select()
+    .from(orderLineItems)
+    .where(and(eq(orderLineItems.orderId, existing.id), eq(orderLineItems.shopId, input.shopId)));
+  const fingerprint = (
+    rows: { kind: string; description: string; quantity: number; unitAmountCents: number }[],
+  ) =>
+    JSON.stringify(
+      rows
+        .map(({ kind, description, quantity, unitAmountCents }) => [
+          kind,
+          description,
+          quantity,
+          unitAmountCents,
+        ])
+        .sort(),
+    );
+  if (
+    fingerprint(items) !== fingerprint(input.lineItems) ||
+    existing.counterReceipt?.taxCents !== taxCents ||
+    existing.counterReceipt?.tipCents !== tipCents ||
+    existing.counterReceipt?.taxKnown !== (input.taxCents !== undefined) ||
+    (input.collectedAt && existing.paidAt?.getTime() !== input.collectedAt.getTime())
+  )
+    return null;
+  return existing;
+}
+
+async function recordCounterOrderActivity(
+  tx: AppTransaction,
+  input: NewCounterOrderInput,
+  created: Pick<Order, "id" | "totalCents" | "currency">,
+): Promise<void> {
+  const [actor] = await tx
+    .select({ name: people.fullName })
+    .from(people)
+    .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)));
+  await recordActivityRow(tx, {
+    shopId: input.shopId,
+    orderId: created.id,
+    actorPersonId: input.createdByPersonId,
+    subjectPersonId: input.personId,
+    code: "purchase_recorded",
+    params: {
+      actor: actor?.name ?? "",
+      amountCents: String(created.totalCents),
+      currency: created.currency,
+      method: input.collection,
+    },
+  });
+}
+
+/**
+ * Record counter money as a paid order (ADR 20261009-counter-payments): no Stripe, no email. Lines are tax-inclusive
+ * and `tax_cents` is what the staffer typed. Any active staff may record one (H-20260724-initial-gear-policy-sizing);
+ * every refusal is `invalid`. Emits `order.paid` under a settled invoice's key.
+ */
+export async function recordCounterOrder(
+  db: DbExecutor,
+  input: NewCounterOrderInput,
+): Promise<RecordCounterOrderOutcome> {
+  const invalid = { ok: false, reason: "invalid" } as const;
+  if (!counterInputIsWellFormed(input)) return invalid;
+  const roles = await loadActiveStaffRoles(db, input.shopId, input.createdByPersonId);
+  if (!roles || !isStaff(roles)) return invalid;
+  if (input.lineItems.length === 0 || input.lineItems.length > MAX_LINE_ITEMS_PER_ORDER) {
     return invalid;
+  }
+  if ((input.description?.length ?? 0) > MAX_ORDER_DESCRIPTION_LENGTH) return invalid;
+  const currency = await getShopCurrency(db, input.shopId);
+  if (!counterLinesAreValid(input, currency)) return invalid;
+
+  if (input.personId !== null) {
+    if (!isUuid(input.personId)) return invalid;
+    const [payer] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .limit(1);
+    if (!payer) return invalid;
+  }
+
+  const totals = counterTotals(input, currency);
+  if (!totals) return invalid;
+  const { totalCents, passThroughCents, taxCents, tipCents } = totals;
   const now = nowDate();
 
   const order = await db.transaction(async (tx) => {
@@ -182,55 +279,7 @@ export async function recordCounterOrder(
       })
       .onConflictDoNothing({ target: orders.id })
       .returning();
-    if (!created) {
-      const [existing] = await tx
-        .select()
-        .from(orders)
-        .where(
-          and(
-            eq(orders.id, input.attemptId ?? "00000000-0000-0000-0000-000000000000"),
-            eq(orders.shopId, input.shopId),
-          ),
-        );
-      if (
-        !existing ||
-        existing.personId !== input.personId ||
-        existing.createdByPersonId !== input.createdByPersonId ||
-        existing.collection !== input.collection ||
-        existing.totalCents !== totalCents ||
-        existing.counterReceipt?.reference !== (input.receiptReference?.trim() || null) ||
-        existing.description !== (input.description ?? null)
-      )
-        return null;
-      const items = await tx
-        .select()
-        .from(orderLineItems)
-        .where(
-          and(eq(orderLineItems.orderId, existing.id), eq(orderLineItems.shopId, input.shopId)),
-        );
-      const fingerprint = (
-        rows: { kind: string; description: string; quantity: number; unitAmountCents: number }[],
-      ) =>
-        JSON.stringify(
-          rows
-            .map(({ kind, description, quantity, unitAmountCents }) => [
-              kind,
-              description,
-              quantity,
-              unitAmountCents,
-            ])
-            .sort(),
-        );
-      if (
-        fingerprint(items) !== fingerprint(input.lineItems) ||
-        existing.counterReceipt?.taxCents !== taxCents ||
-        existing.counterReceipt?.tipCents !== tipCents ||
-        existing.counterReceipt?.taxKnown !== (input.taxCents !== undefined) ||
-        (input.collectedAt && existing.paidAt?.getTime() !== input.collectedAt.getTime())
-      )
-        return null;
-      return existing;
-    }
+    if (!created) return sameCounterOrderAlreadyRecorded(tx, input, totals);
     await recordOrderCollection(tx, created.shopId, created.id);
 
     await tx.insert(orderLineItems).values(
@@ -245,23 +294,7 @@ export async function recordCounterOrder(
       })),
     );
 
-    const [actor] = await tx
-      .select({ name: people.fullName })
-      .from(people)
-      .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)));
-    await recordActivityRow(tx, {
-      shopId: input.shopId,
-      orderId: created.id,
-      actorPersonId: input.createdByPersonId,
-      subjectPersonId: input.personId,
-      code: "purchase_recorded",
-      params: {
-        actor: actor?.name ?? "",
-        amountCents: String(totalCents),
-        currency,
-        method: input.collection,
-      },
-    });
+    await recordCounterOrderActivity(tx, input, created);
 
     // The same paid-order consequences `createOrder` runs for an invoice Stripe
     // already reports paid: a package bought over the counter is a package.
@@ -599,20 +632,11 @@ export async function voidCounterOrder(
   if (!(await canPerson(db, input.shopId, input.actorPersonId, "refund"))) {
     return { ok: false, reason: "not_authorized" };
   }
-  return voidPaidCounterOrder(db, input.shopId, input.orderId);
-}
-
-/** The void with no role check, for `voidCounterOrder` and the bench's undo of a lost-race counter tap. */
-export async function voidPaidCounterOrder(
-  db: AppDb,
-  shopId: string,
-  orderId: string,
-): Promise<VoidCounterOrderOutcome> {
   return db.transaction(async (tx): Promise<VoidCounterOrderOutcome> => {
     const [current] = await tx
       .select()
       .from(orders)
-      .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
+      .where(and(eq(orders.id, input.orderId), eq(orders.shopId, input.shopId)))
       .for("update");
     if (!current) return { ok: false, reason: "not_found" };
     if (

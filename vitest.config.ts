@@ -32,6 +32,7 @@ export default defineConfig({
     // still observe every call. Pass `--silent=false` to watch a passing test's logs while
     // debugging one.
     silent: "passed-only",
+    expect: { requireAssertions: true },
     // Off unless asked for (`--coverage.enabled`). CI's unit shards ask, and the
     // `coverage-floors` job merges their blob reports and checks the branches of
     // each file below (scripts/coverage-floors.mjs, which names the

@@ -25,7 +25,7 @@ async function ownerOnSeat(
   start: {
     status: PaymentStatus;
     amountCents: number | null;
-    manualHeldCents: number;
+    handHeldCents: number;
     provider: string | null;
   },
   role: "owner" | "captain" = "owner",
@@ -40,7 +40,7 @@ async function ownerOnSeat(
     shopId: shop.id,
     bookingId,
     currency: "usd",
-    method: start.manualHeldCents > 0 ? "cash" : null,
+    method: start.handHeldCents > 0 ? "cash" : null,
     providerRef: start.provider ? "cs_forward_test" : null,
     ...start,
   });
@@ -75,7 +75,7 @@ describe("an owner's hand mark only moves a payment forward", () => {
       const seat = await ownerOnSeat({
         status: from,
         amountCents: 0,
-        manualHeldCents: 0,
+        handHeldCents: 0,
         provider: null,
       });
       const form =
@@ -95,7 +95,7 @@ describe("an owner's hand mark only moves a payment forward", () => {
     for (const provider of [null, "stripe"] as const) {
       it(`takes new cash on a seat refunded ${provider ? "online" : "by hand"} as ${to}`, async () => {
         const seat = await ownerOnSeat(
-          { status: "refunded", amountCents: 0, manualHeldCents: 0, provider },
+          { status: "refunded", amountCents: 0, handHeldCents: 0, provider },
           "captain",
         );
         const form = moneyForm(seat.bookingId, to, amount);
@@ -106,7 +106,7 @@ describe("an owner's hand mark only moves a payment forward", () => {
         expect(await seat.row()).toMatchObject({
           status: to,
           amountCents: heldCents,
-          manualHeldCents: heldCents,
+          handHeldCents: heldCents,
           provider: null,
           method: "cash",
         });
@@ -117,7 +117,7 @@ describe("an owner's hand mark only moves a payment forward", () => {
 
   it("asks crew who take less than the whole seat after a refund for the write-off right", async () => {
     const seat = await ownerOnSeat(
-      { status: "refunded", amountCents: 0, manualHeldCents: 0, provider: null },
+      { status: "refunded", amountCents: 0, handHeldCents: 0, provider: null },
       "captain",
     );
     const form = moneyForm(seat.bookingId, "paid", "30.00");
@@ -132,8 +132,8 @@ describe("an owner's hand mark only moves a payment forward", () => {
     const seat = await ownerOnSeat({
       status: "partly_refunded",
       amountCents: 7_000,
-      manualHeldCents: 3_000,
-      provider: "mixed",
+      handHeldCents: 3_000,
+      provider: "stripe",
     });
     const form = paymentForm(seat.bookingId, "refunded");
     form.set("paymentEntryId", seat.payment.id);
@@ -144,8 +144,8 @@ describe("an owner's hand mark only moves a payment forward", () => {
     expect(await seat.row()).toMatchObject({
       status: "partly_refunded",
       amountCents: 6_000,
-      manualHeldCents: 2_000,
-      provider: "mixed",
+      handHeldCents: 2_000,
+      alsoByHand: true,
     });
   });
 });

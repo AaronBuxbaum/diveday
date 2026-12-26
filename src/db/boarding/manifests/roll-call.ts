@@ -12,6 +12,7 @@ import { seatIsHeld } from "@/lib/boarding/no-show";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { seatRefusal } from "@/lib/bookings/participant-types";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   type RecordRollCallOutcome,
@@ -224,7 +225,7 @@ async function lockSeatForMark(
 }
 
 type SeatAtTheRail = Parameters<typeof isTurnedAwaySeat>[0] &
-  Parameters<typeof sellableCapacity>[1] &
+  Parameters<typeof sellableCapacity>[2] &
   Omit<Parameters<typeof seatRefusal>[1], "capacity"> & {
     id: string;
     participantType: Parameters<typeof seatRefusal>[0];
@@ -269,7 +270,7 @@ async function readinessAtTheRail(
         const held = await heldSeatCounts(tx, input.shopId, input.tripId, {
           exceptBookingId: booking.id,
         });
-        const capacity = await sellableCapacity(tx, booking);
+        const capacity = await sellableCapacity(tx, input.tripId, booking);
         if (seatRefusal(booking.participantType, { ...booking, capacity }, held)) {
           return { ok: false, reason: "boat_full" };
         }
@@ -282,12 +283,14 @@ async function readinessAtTheRail(
         const readiness = await tx.transaction((savepoint) =>
           getBookingReadiness(savepoint, input.shopId, booking.id),
         );
-        readinessSnapshot = readiness ? readinessSnapshotOf(readiness) : null;
+        readinessSnapshot = readinessSnapshotOf(
+          mustExist(readiness, "the counted seat's readiness"),
+        );
       } catch (error) {
         log("roll_call.readiness_snapshot_skipped", "error", {
           tripId: input.tripId,
           checkpoint,
-          error: error instanceof Error ? error.message : "unknown",
+          error: String(error),
         });
       }
     }

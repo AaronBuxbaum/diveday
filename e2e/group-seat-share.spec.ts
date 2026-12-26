@@ -1,6 +1,6 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
-import { bookUnnamedVisualGroup } from "./visual-harness";
+import { bookUnnamedVisualGroup } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 

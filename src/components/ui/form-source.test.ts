@@ -1,5 +1,5 @@
-// source-read-ok: there when the rule was set
-// Source-policy contracts run in the guards project, never in the jsdom behavior suite.
+// source-read-ok: a call site spelled around a form primitive renders the same as one through it, so only the source of every `.tsx` shows the detour. Runs in the guards project.
+// Forms are built from the shared primitives, and a control's `hint` stays a short qualifier.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";

@@ -8,37 +8,17 @@ import { type LanguageChoice, LanguageChoices } from "@/components/LanguageChoic
 import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/components/ui/menu";
+import { RawImage } from "@/components/ui/RawImage";
+import { TapButton } from "@/components/ui/TapButton";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { isBoatModeOn, setBoatMode } from "@/lib/platform/boat-mode";
 import { motionMs } from "@/lib/platform/motion";
 import { tellUsMailto, tellUsPath } from "@/lib/platform/tell-us";
 import { forgetThisDevice } from "./forget-device";
 
-export type ShopIdentityMenuCopy = {
-  // copy-type-ok: there when the rule was set
-  boatMode: string;
-  // copy-type-ok: there when the rule was set
-  language: string;
-  /** "Account settings": the reader's own sign-in page. */
-  // copy-type-ok: there when the rule was set
-  accountSettings: string;
-  // copy-type-ok: there when the rule was set
-  signOut: string;
-  // copy-type-ok: there when the rule was set
-  signOutConfirm: string;
-  // copy-type-ok: there when the rule was set
-  signOutPending: string;
-  /** "Send feedback": the row that opens a note to DiveDay support. */
-  // copy-type-ok: there when the rule was set
-  tellUs: string;
-  /** The note's subject, the shop's slug already in it. */
-  // copy-type-ok: there when the rule was set
-  tellUsSubject: string;
-  /** The body's opening line, with `{path}` where the page's path goes. */
-  // copy-type-ok: there when the rule was set
-  tellUsBody: string;
-};
+export type ShopIdentityMenuCopy = StaffMessages["shared"]["shopNav"];
 
 /**
  * Where "Tell us" writes to, and the shop it is about. Optional, so a test that
@@ -137,8 +117,7 @@ export function ShopIdentityMenu({
     // so as a block child it would simply overflow this box instead of letting
     // the name inside it truncate.
     <div ref={rootRef} className="relative flex min-w-0 shrink">
-      <button
-        type="button"
+      <TapButton
         ref={triggerRef}
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
@@ -160,8 +139,7 @@ export function ShopIdentityMenu({
       >
         {logoUrl ? (
           <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-surface transition-transform hover:rotate-6">
-            {/* biome-ignore lint/performance/noImgElement: dynamic user-uploaded logo */}
-            <img src={logoUrl} alt="" className="size-full object-cover" />
+            <RawImage src={logoUrl} alt="" className="size-full object-cover" />
           </span>
         ) : (
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-xs font-bold uppercase tracking-wider text-primary-foreground transition-transform hover:rotate-6">
@@ -199,7 +177,7 @@ export function ShopIdentityMenu({
             className={`size-3 text-muted transition-transform ${open ? "rotate-180" : ""}`}
           />
         </span>
-      </button>
+      </TapButton>
       {mounted ? (
         // The shared menu panel and its rows (`ui/menu.ts`): a `p-1` panel
         // whose rows nest in its corner, and one tick gutter that
@@ -294,8 +272,7 @@ function BoatModeRow({ label }: { label: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(isBoatModeOn()), []);
   return (
-    <button
-      type="button"
+    <TapButton
       aria-pressed={on}
       onClick={() => {
         setBoatMode(!on);
@@ -309,6 +286,6 @@ function BoatModeRow({ label }: { label: string }) {
         </span>
       ) : null}
       {label}
-    </button>
+    </TapButton>
   );
 }

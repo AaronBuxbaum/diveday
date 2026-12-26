@@ -1,25 +1,17 @@
 "use server";
 
-import { canPerson } from "@/db/accounts/authz";
-import type { AppDb } from "@/db/client";
 import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
-import { getShopById } from "@/db/shop-setup/shops";
+import { isDemoShop } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { defineAction, land } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { majorToMinor } from "@/lib/money/money";
+import { refundOrderGate, voidInvoiceGate } from "../_lib/order-gates";
 import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 
-/**
- * Demo shops carry seeded orders whose Stripe invoice ids are fabricated (the demo never connects a
- * real Stripe account).
- */
-async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
-  const shop = await getShopById(db, shopId);
-  return shop?.isDemo ?? false;
-}
+// A demo shop's seeded Stripe invoice ids are fabricated, so no action reaches Stripe for one.
 
 /** Every action on this page narrows the posted `orderId` (`postedOrderId`). */
 export const refreshAction = defineAction({
@@ -43,10 +35,12 @@ export const refreshAction = defineAction({
 
 export const voidAction = defineAction({
   gate: "staff",
+  asks: voidInvoiceGate,
   run: async (ctx) => {
     const { session, db, form: formData } = ctx;
     const orderId = postedOrderId(formData);
     const back = ctx.path("orders", orderId);
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     if (await isDemoShop(db, session.user.shopId)) {
       return land(back, "demo-disabled");
     }
@@ -63,15 +57,12 @@ export const voidAction = defineAction({
 
 export const refundAction = defineAction({
   gate: "staff",
+  asks: refundOrderGate,
   run: async (ctx) => {
     const { session, db, form: formData } = ctx;
     const orderId = postedOrderId(formData);
     const back = ctx.path("orders", orderId);
-    // Money leaving the account is owner/manager work, re-checked against live
-    // roles (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
-      return land(back, "not-authorized");
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     if (!(await hasRequiredStepUp(db, session, "money"))) {
       // Back from the challenge with the amount the staffer typed.
       const typed = postedRefundAmount(formData);

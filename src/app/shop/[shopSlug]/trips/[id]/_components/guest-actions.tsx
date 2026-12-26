@@ -1,18 +1,13 @@
 "use client";
 
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
+import { useFocusWhenShown } from "@/components/use-focus-when-shown";
+import { useLandedFragment } from "@/components/use-landed-fragment";
 
 /** **An opened guest's rare acts: one menu, one sheet**, so the panel stays quiet. */
 type GuestActions = { active: string | null; show: (action: string | null) => void };
@@ -30,14 +25,16 @@ export function GuestActionsProvider({
   children: ReactNode;
 }) {
   const [active, setActive] = useState<string | null>(initial);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const landed = openOnHash[window.location.hash.slice(1)];
+  useLandedFragment((fragment) => {
+    const landed = openOnHash[fragment];
     if (landed) setActive(landed);
-  }, [openOnHash]);
+  });
   const value = useMemo(() => ({ active, show: setActive }), [active]);
   return <GuestActionsContext.Provider value={value}>{children}</GuestActionsContext.Provider>;
 }
+
+/** Where the row wants More: null under no row, where the menu stands in the panel. */
+export const GuestMenuSlot = createContext<Element | "drawing" | null>(null);
 
 /**
  * The guest's More, drawn in the row's header beside Close (the slot
@@ -52,13 +49,8 @@ export function GuestMoreMenu({
   label: string;
   children: ReactNode;
 }) {
-  // Undefined until looked for; null where the row leaves no slot, and the menu stands in the panel.
-  const [slot, setSlot] = useState<Element | null | undefined>(undefined);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    setSlot(document.querySelector(`[data-guest-menu-slot="${bookingId}"]`));
-  }, [bookingId]);
-  if (slot === undefined) return null;
+  const slot = useContext(GuestMenuSlot);
+  if (slot === "drawing") return null;
   const menu = (
     <span data-guest-more={bookingId}>
       <MoreMenu label={label} size="sm">
@@ -81,8 +73,7 @@ export function GuestMenuAction({
 }) {
   const { active, show } = useContext(GuestActionsContext);
   return (
-    <button
-      type="button"
+    <TapButton
       data-menu-close=""
       data-guest-action={action}
       aria-expanded={active === action}
@@ -90,7 +81,7 @@ export function GuestMenuAction({
       className={menuRowClass(tone, { gutter: false })}
     >
       {children}
-    </button>
+    </TapButton>
   );
 }
 
@@ -108,14 +99,12 @@ export function GuestActionSheet({
   const { active } = useContext(GuestActionsContext);
   const sheet = useRef<HTMLDivElement>(null);
   const open = active === action;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!open) return;
-    sheet.current?.scrollIntoView({ block: "nearest" });
-    sheet.current
-      ?.querySelector<HTMLElement>("select, input:not([type=hidden]), button")
-      ?.focus({ preventScroll: true });
-  }, [open]);
+  useFocusWhenShown({
+    shown: open,
+    region: () => sheet.current,
+    control: "select, input:not([type=hidden]), button",
+    block: "nearest",
+  });
   return (
     <div
       ref={sheet}
@@ -133,12 +122,8 @@ export function GuestActionSheet({
 export function GuestActionDismiss({ children }: { children: ReactNode }) {
   const { show } = useContext(GuestActionsContext);
   return (
-    <button
-      type="button"
-      onClick={() => show(null)}
-      className={buttonClass({ variant: "ghost", size: "sm" })}
-    >
+    <TapButton onClick={() => show(null)} className={buttonClass({ variant: "ghost", size: "sm" })}>
       {children}
-    </button>
+    </TapButton>
   );
 }

@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { addReturningGuest, findTripOnBoard, openDiverFileGroup, openTripTab } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { addReturningGuest, findTripOnBoard, openTripTab } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 
@@ -81,7 +82,7 @@ async function newDiverWithPendingCard(page: Page, prefix: string) {
     })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("naui");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
+  await form.locator('select[name="certification"]').selectOption("level:open_water");
   await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`NAUI-${stamp}`);
   await form
     .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })

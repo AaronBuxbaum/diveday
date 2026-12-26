@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createCard, deleteCard, getBookingReadiness, reviewCard } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
 import {
+  bookings,
   courses,
   notificationDeliveries,
   peopleWithRemoved,
@@ -50,7 +51,7 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
     .where(eq(notificationDeliveries.bookingId, bookingId));
 }
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 /** A suppression regresses as silence, so the first case proves an un-ready diver is still reminded. */
 describe("sendDueReminders and the reminder rhythm", () => {
@@ -99,7 +100,6 @@ describe("sendDueReminders and the reminder rhythm", () => {
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
       whatsAppProviders: new Map(),
-      appOrigin: null,
     });
 
   it("still sends the 7-day email when the diver has a waiver and a card outstanding", async () => {
@@ -267,21 +267,23 @@ describe("sendDueReminders and the reminder rhythm", () => {
       expect(sent && "courseSession" in sent ? sent.courseSession : null).toBe(true);
     });
 
-    it("texts a phone-only student the materials in their own clause, with the first link", async () => {
-      // A phone-only student has no email to click through, so the text carries the material's link.
+    it("texts a phone-only student the materials in their own clause, with the first link, on a seat that gets no trip-prep link", async () => {
       const ctx = await reminderContext();
       await asCourseSession(ctx);
       await ctx.db
         .update(peopleWithRemoved)
         .set({ email: null, phone: PHONE })
         .where(eq(peopleWithRemoved.id, ctx.personId));
+      await ctx.db
+        .update(bookings)
+        .set({ contactTypedByLeadAt: ctx.inWeekBucket, claimedAt: null })
+        .where(eq(bookings.id, ctx.bookingId));
       const sms = fakeSms();
 
       await sendDueReminders(ctx.db, {
         now: ctx.inWeekBucket,
         emailProvider: fakeEmail().provider,
         smsProvider: sms.provider,
-        appOrigin: null,
       });
 
       const [text] = sms.sent.filter((m) => m.to === PHONE);

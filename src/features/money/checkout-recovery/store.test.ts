@@ -246,7 +246,20 @@ describe("sendDueCheckoutRecoveries", () => {
       checkoutProvider: fakeCheckoutProvider(byStripe),
     });
 
-    expect(summary).toMatchObject({ scanned: 3, resolved: 2, switchedOff: 1, sent: 0 });
+    expect(summary).toEqual({
+      scanned: 3,
+      sent: 0,
+      resolved: 2,
+      cancelled: 0,
+      departed: 0,
+      settled: 0,
+      unreconciled: 0,
+      optedOut: 0,
+      unaddressable: 0,
+      failed: 0,
+      deferred: 0,
+      switchedOff: 1,
+    });
     expect(email.sent).toHaveLength(0);
     const rows = await db
       .select({
@@ -418,6 +431,33 @@ describe("sendDueCheckoutRecoveries", () => {
     // Permanently disqualified — written back as expired so it can't keep
     // occupying every future run's batch (see the starvation test below).
     expect(row?.status).toBe("expired");
+  });
+
+  it("never emails once the trip is called off, or another run claims the send, while Stripe answers", async () => {
+    const { db, tripId, checkoutId } = await pendingCheckoutContext(3);
+    const email = fakeEmail();
+    const runWhile = (happens: () => Promise<unknown>) =>
+      sendDueCheckoutRecoveries(db, {
+        now: NOW,
+        emailProvider: email.provider,
+        checkoutProvider: fakeCheckoutProvider(async (...asked) => {
+          await happens();
+          return stillOpen(...asked);
+        }),
+      });
+    const setClaim = (abandonedRecoverySentAt: Date | null) =>
+      db
+        .update(checkoutsOfEitherPurpose)
+        .set({ abandonedRecoverySentAt })
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
+
+    expect(await runWhile(() => setClaim(NOW))).toMatchObject({ scanned: 1, sent: 0, failed: 0 });
+    await setClaim(null);
+    const calledOff = await runWhile(() =>
+      db.update(tripsWithDeleted).set(calledOffColumns()).where(eq(tripsWithDeleted.id, tripId)),
+    );
+    expect(calledOff).toMatchObject({ scanned: 1, sent: 0, cancelled: 1 });
+    expect(email.sent).toHaveLength(0);
   });
 
   it("never emails a party checkout when one of its divers was since canceled", async () => {

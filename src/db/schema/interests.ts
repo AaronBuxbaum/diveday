@@ -15,13 +15,15 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
+import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/training/course-inquiry";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { currencyCode } from "./currency";
+import { deals } from "./deals";
 import { contactAddressCheck, emailCheck } from "./email-check";
-import { deals } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -46,12 +48,7 @@ export const interestClosedAs = pgEnum("interest_closed_as", [
 /**
  * Mirrors `CourseInquiryExperience` (src/lib/training/course-inquiry.ts).
  */
-export const interestExperience = pgEnum("interest_experience", [
-  "never",
-  "tried",
-  "certified",
-  "lapsed",
-]);
+export const interestExperience = pgEnum("interest_experience", COURSE_INQUIRY_EXPERIENCE);
 
 /**
  * A person who wants a seat (ADR 20261017-one-interest-with-a-scope); never a booking, never
@@ -266,7 +263,7 @@ export const dateRequestOfferBookings = pgTable(
   ],
 );
 
-export const interestReplyChannel = pgEnum("interest_reply_channel", ["email", "sms", "whatsapp"]);
+export const interestReplyChannel = pgEnum("interest_reply_channel", MESSAGE_CHANNELS);
 
 /**
  * `pending` until the provider answers; one still pending is a send a crash left unsettled.

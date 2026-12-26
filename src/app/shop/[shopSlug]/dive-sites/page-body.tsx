@@ -9,14 +9,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { buttonClass } from "@/components/ui/button";
 import type { NoticeTone } from "@/components/ui/tone";
-import {
-  countGlobalDiveSiteTemplates,
-  currentGlobalDiveSiteVersions,
-  diveSiteLibrarySize,
-  groupSiteLibrary,
-  listDiveSiteMapRows,
-  listDiveSitesPage,
-} from "@/db/sites/dive-sites";
+import { loadDiveSiteLibrary } from "@/features/sites/dive-site-library";
 import { parseSiteFilters, siteListHref } from "@/features/sites/dive-sites";
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
@@ -97,36 +90,14 @@ export async function DiveSitesPageBody({
 
   // A non-numeric or missing `?page=` reads as page 1 rather than NaN.
   const narrowed = Boolean(filters.difficulty || filters.need || filters.area);
-  const [sitePage, librarySize, catalogSize, mapRows] = await Promise.all([
-    listDiveSitesPage(
-      db,
-      shop.id,
-      { query: query || undefined, ...filters },
-      { page: Number.isFinite(requestedPage) ? requestedPage : 1 },
-    ),
-    // Shop-wide, never page- or search-scoped.
-    diveSiteLibrarySize(db, shop.id),
-    // The catalog door's number, over the whole published catalog — never the
-    // `total` of a page nobody has fetched yet (ADR 20260827-the-shops-shelves).
-    mayEdit ? countGlobalDiveSiteTemplates(db) : Promise.resolve(0),
-    // The pins answer the search and chips the list does; the map's own area is
-    // what it draws, so it never narrows them.
-    listDiveSiteMapRows(db, shop.id, {
-      query: query || undefined,
-      difficulty: filters.difficulty,
-      need: filters.need,
-    }),
-  ]);
+  const { sitePage, groups, librarySize, catalogSize, mapRows, currentTemplateVersion } =
+    await loadDiveSiteLibrary(db, shop.id, {
+      filter: { query: query || undefined, ...filters },
+      page: Number.isFinite(requestedPage) ? requestedPage : 1,
+      withCatalog: mayEdit,
+    });
   const sites = sitePage.rows;
   const banner = noticeFromParam(notice, NOTICES);
-  // Looked up for exactly the imported sites on this page, not read off the whole published catalog
-  // — that catalog pages now, and indexing one page of it would quietly drop the "newer version
-  // published" badge for every site sourced from a template past it.
-  const currentTemplateVersion = await currentGlobalDiveSiteVersions(
-    db,
-    sites.map((site) => site.sourceTemplateId).filter((id): id is string => Boolean(id)),
-  );
-
   const shopAnchor = shopMapAnchor(shop);
 
   const pins: MapPin[] = mapRows
@@ -250,7 +221,7 @@ export async function DiveSitesPageBody({
           ) : (
             <>
               <SiteLibraryLedger
-                groups={groupSiteLibrary(sites)}
+                groups={groups}
                 shopSlug={shopSlug}
                 t={t}
                 diverT={diverT}

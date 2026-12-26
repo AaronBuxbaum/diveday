@@ -25,7 +25,7 @@ import { courses, shops, trips } from "@/db/schema/index";
 import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
-} from "@/db/training/course-forms";
+} from "@/db/training/course-forms-requirements";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";
@@ -503,7 +503,12 @@ export async function coursesAwaitingFormText(
   return roster.filter((course) => awaiting.has(course.id));
 }
 
-export async function editCourse(db: AppDb, shopId: string, courseId: string, input: CoursePatch) {
+export async function editCourse(
+  db: DbExecutor,
+  shopId: string,
+  courseId: string,
+  input: CoursePatch,
+) {
   const [course] = await db
     .update(courses)
     .set({
@@ -715,7 +720,7 @@ export type CourseContentSave =
  * PGlite does not, so every test in this repository was blind to it.
  */
 export async function editCourseContent(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   courseId: string,
   input: CourseContentPatch,

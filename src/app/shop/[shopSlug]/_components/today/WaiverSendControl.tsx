@@ -117,7 +117,6 @@ function reasonText(
       : t("shared.waiverSend.reasonFailed", { count });
   }
   if (reason === "test_recipient") return t("shared.waiverSend.reasonTestRecipient", { count });
-  if (reason === "no_app_origin") return t("shared.waiverSend.reasonNoAppOrigin");
   if (reason === "thread_only") return t("shared.waiverSend.reasonThreadOnly");
   if (reason === "guardian_needed") return t("shared.waiverSend.reasonGuardianNeeded");
   if (reason === "guardian_check") return t("shared.waiverSend.guardianCheck");
@@ -152,7 +151,6 @@ function LinkGroups({
     guardian_check: links.filter((link) => link.reason === "guardian_check"),
     no_email: links.filter((link) => link.reason === "no_email"),
     no_phone: links.filter((link) => link.reason === "no_phone"),
-    no_app_origin: links.filter((link) => link.reason === "no_app_origin"),
     unconfigured: links.filter((link) => link.reason === "unconfigured"),
     test_recipient: links.filter((link) => link.reason === "test_recipient"),
     failed: links.filter((link) => link.reason === "failed"),

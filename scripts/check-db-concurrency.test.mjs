@@ -55,28 +55,16 @@ describe("a function that can receive a transaction", () => {
     expect(lines(findings)).toEqual([3]);
   });
 
-  it("may say on the line why this particular one is not over queries", () => {
-    const findings = findTransactionFanOut(`
-      async function f(tx: DbExecutor, urls: string[]) {
-        await Promise.all(urls.map(fetch)); // diveday:allow-db-concurrency: HTTP, not queries
-      }
-    `);
-
-    expect(findings).toEqual([]);
-  });
-
-  it("is not let off by an empty reason", () => {
+  it("is not let off by a comment on the line", () => {
     const findings = findTransactionFanOut(`
       async function f(tx: DbExecutor) {
-        await Promise.all([one(tx)]); // diveday:allow-db-concurrency:
+        await Promise.all([one(tx)]); // diveday:allow-db-concurrency: a reason
       }
     `);
 
     expect(lines(findings)).toEqual([3]);
   });
-});
 
-describe("a function that only ever sees the pool", () => {
   it("keeps its Promise.all -- the fan-out there is real and worth having", () => {
     // The whole reason this check is narrow. Serializing a hot roster,
     // manifest or Today read would be a regression, not a fix.
@@ -97,6 +85,42 @@ describe("a function that only ever sees the pool", () => {
       }
 
       export async function onPool(db: AppDb) {
+        return Promise.all([a(db), b(db)]);
+      }
+    `);
+
+    expect(findings).toEqual([]);
+  });
+});
+
+describe("the callback of a .transaction( call", () => {
+  it("is refused a Promise.all, with no typed parameter", () => {
+    const findings = findTransactionFanOut(`
+      export async function save(db: AppDb) {
+        await db.transaction(async (tx) => {
+          await Promise.all([tx.select(), tx.select()]);
+        });
+      }
+    `);
+
+    expect(lines(findings)).toEqual([4]);
+  });
+
+  it("is refused one in an expression body, behind a type argument and ?.", () => {
+    const findings = findTransactionFanOut(`
+      const a = db.transaction<Row[]>((tx) => Promise.all([one(tx), two(tx)]));
+      const b = db?.transaction(async (tx: Ex) => Promise.allSettled([one(tx)]));
+    `);
+
+    expect(lines(findings)).toEqual([2, 3]);
+  });
+
+  it("leaves the pool alone once the call has closed", () => {
+    const findings = findTransactionFanOut(`
+      export async function read(db: AppDb) {
+        await db.transaction(async (tx) => {
+          await one(tx);
+        });
         return Promise.all([a(db), b(db)]);
       }
     `);

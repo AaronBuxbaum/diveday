@@ -2,7 +2,7 @@ import { certificationLevel } from "@/db/schema";
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
-import type { ShopExportContext } from ".";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 /**

@@ -2,33 +2,27 @@
 
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { deckReceipt } from "./deck-receipt";
-import { factValue } from "./fact-values";
-import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
   openOnThisPhone,
-  openTripFromBoard,
-  openTripTab,
-} from "./helpers";
+} from "./deck-helpers";
+import { deckReceipt } from "./deck-receipt";
+import { factValue } from "./fact-values";
+import { expect, makeActivitySafe, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, SPANISH, staffCopy } from "./visual-harness";
+import { settleOfflineShellWorker } from "./visual-offline-record";
 import {
-  capture,
   expectOverviewMapSites,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
   liveRosterConfirmation,
   REEF_TRIP,
-  SPANISH,
-  SURFACE_TIMEOUT_MS,
-  settleOfflineShellWorker,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
   waitForSiteLibrary,
-} from "./visual-harness";
+} from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

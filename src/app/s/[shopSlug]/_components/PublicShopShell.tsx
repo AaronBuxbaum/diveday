@@ -44,7 +44,7 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META, demoRoleFor } from "@/lib/demo/demo-roles";
 import { whatsAppChatHref } from "@/lib/messages/contact-links";
 import { deskTimeOn } from "@/lib/messages/desk-hours";
 import {
@@ -71,15 +71,6 @@ import { everHadDepartureRead } from "./schedule-reads";
 
 type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 type Session = Awaited<ReturnType<typeof auth>>;
-
-function demoRoleOf(session: Session): "owner" | "instructor" | "divemaster" | "captain" | "diver" {
-  const roles = session?.user?.roles ?? [];
-  if (roles.includes("owner") || roles.includes("manager")) return "owner";
-  return (
-    (["instructor", "divemaster", "captain"] as const).find((role) => roles.includes(role)) ??
-    "diver"
-  );
-}
 
 function offeredDemoRoles(
   present: Awaited<ReturnType<typeof listShopRolesPresent>> | null,
@@ -111,7 +102,7 @@ function DemoBand({
       switchRole={switchDemoRoleAction}
       dismissStarts={dismissDemoStartsAction}
       startsDismissed={shop.demoStartsDismissedAt != null}
-      currentRole={demoRoleOf(session)}
+      currentRole={demoRoleFor(session?.user?.roles ?? [])}
       starts={DEMO_STARTS.flatMap((start) => {
         const destination = demoStartFrom(start.id);
         return destination
@@ -273,8 +264,8 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           languages={languages}
           setLocale={setLocaleAction}
           languagePickerCopy={{
-            ariaLabel: t("shopChrome.languageAriaLabel"),
-            heading: t("shopChrome.languageHeading"),
+            languageAriaLabel: t("shopChrome.languageAriaLabel"),
+            languageHeading: t("shopChrome.languageHeading"),
           }}
         />
       ) : null}

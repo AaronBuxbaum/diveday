@@ -5,18 +5,16 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { type LanguageChoice, LanguageChoices } from "@/components/LanguageChoices";
 import { GroupLabel } from "@/components/ui/group-label";
 import { MENU_PANEL, MENU_TICK_GUTTER } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
+import type { DiverMessages } from "@/i18n/messages";
 import { motionMs } from "@/lib/platform/motion";
 
-export type LanguagePickerCopy = {
-  /** Names the control for a screen reader — "Change language". */
-  // copy-type-ok: there when the rule was set
-  ariaLabel: string;
-  /** Heads the open panel. */
-  // copy-type-ok: there when the rule was set
-  heading: string;
-};
+export type LanguagePickerCopy = Pick<
+  DiverMessages["shopChrome"],
+  "languageAriaLabel" | "languageHeading"
+>;
 
 type PanelPlacement = {
   top: number;
@@ -72,9 +70,6 @@ export function LanguagePicker({
   copy: LanguagePickerCopy;
 }) {
   const [open, setOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  // The server-rendered button has no handler until this client commit.
-  useLayoutEffect(() => setHydrated(true), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -161,15 +156,13 @@ export function LanguagePicker({
 
   return (
     <div ref={rootRef} className="relative flex shrink-0">
-      <button
-        type="button"
+      <TapButton
         ref={triggerRef}
         data-language-picker=""
-        disabled={!hydrated}
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-label={copy.ariaLabel}
-        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-sunken hover:text-foreground disabled:cursor-wait sm:px-2"
+        aria-label={copy.languageAriaLabel}
+        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-sunken hover:text-foreground disabled:cursor-wait disabled:opacity-100 sm:px-2"
       >
         {/* `min-w-11 justify-center`: below `sm` the globe is the whole visible
             control, and without a width floor the target shrank to the glyph
@@ -198,7 +191,7 @@ export function LanguagePicker({
           direction="down"
           className={`hidden size-3 transition-transform sm:block ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </TapButton>
       {mounted ? (
         // The shared menu panel (`ui/menu.ts`), so the language rows nest in
         // its corner, and the heading on the rows' tick gutter, so it starts
@@ -223,7 +216,7 @@ export function LanguagePicker({
           }
           className={`absolute top-full end-0 z-10 mt-1 min-w-40 overflow-y-auto ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         >
-          <GroupLabel className={MENU_TICK_GUTTER}>{copy.heading}</GroupLabel>
+          <GroupLabel className={MENU_TICK_GUTTER}>{copy.languageHeading}</GroupLabel>
           <div className="mt-1">
             <LanguageChoices
               current={current}

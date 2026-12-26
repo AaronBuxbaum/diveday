@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear";
-import { listFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
-import { listTripIncidentReports } from "@/db/safety/incident-reports";
+import { listFlySafeFollowUps } from "@/db/safety/fly-safe-follow-ups";
+import { listTripIncidentReports } from "@/db/safety/incident-report-reads";
 import { activeCrewOn, diveNotMadeStanding } from "@/db/trips/dive-not-made";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";
@@ -30,29 +30,9 @@ import { CloseOutCard, IncidentsLine, MoneyCard, WhatHappenedCard } from "./Wrap
 import { WrappedRecordLinks } from "./WrappedRecordLinks";
 import { loggableDives, waterStandingOf } from "./water-reading";
 
-/**
- * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the boat is back, and where
- * a cancelled trip opens.
- */
-// length-ok: over the limit when the rule was set
-export async function WrappedPhase({
-  guests,
-  roster,
-  record,
-  sentence,
-  cancelled,
-}: {
-  guests: ReactNode;
-  roster: TripGuests;
-  record: PhaseRecordContext;
-  sentence: TripSentence;
-  cancelled: boolean;
-}) {
-  const { context, tripId, locale, t } = record;
+async function readWrapped({ context, tripId, locale, t }: PhaseRecordContext, cancelled: boolean) {
   const { db, shop, session } = context;
   const personId = session.user.personId;
-  const timeZone = shop.timezone;
-  const words = { locale, timeZone, t };
   const [view, rentalsOut, incidents, money, flySafe, lostItems, notMade, onCrew] =
     await Promise.all([
       readManifestView({ ...context, shopSlug: shop.slug, tripId, locale, t }),
@@ -68,6 +48,67 @@ export async function WrappedPhase({
       diveNotMadeStanding(db, shop.id, tripId),
       cancelled ? false : activeCrewOn(db, { shopId: shop.id, tripId, personId }),
     ]);
+  return { view, rentalsOut, incidents, money, flySafe, lostItems, notMade, onCrew };
+}
+
+type ReadyView = Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
+
+function wrappedRecordsOf(
+  view: ReadyView,
+  shop: PhaseRecordContext["context"]["shop"],
+  lostItems: Awaited<ReturnType<typeof listTripLostItems>>,
+) {
+  return wrappedRecords({
+    sightingsOn: shop.sightingsEnabled,
+    sightings: view.loggedSightings,
+    dives: view.plannedDives.map(({ dive, diveSite }) => ({
+      diveNumber: dive.diveNumber,
+      recorded: view.executedDives.find((row) => row.executed.diveNumber === dive.diveNumber),
+      planned: diveSite,
+    })),
+    lostFoundOn: shop.lostFoundEnabled,
+    lostItems,
+  });
+}
+
+function sightingDivesOf(view: ReadyView): number[] {
+  return hasSailed(view.departureManifest.trip.startsAt, nowDate())
+    ? view.completeManifests.flatMap(({ checkpoint }) => {
+        const match = /^after_dive_(\d+)$/.exec(checkpoint);
+        if (!match) return [];
+        const dive = Number(match[1]);
+        const site = seenSiteFor({
+          recorded: view.executedDives.find((row) => row.executed.diveNumber === dive),
+          planned: view.plannedDives.find((row) => row.dive.diveNumber === dive)?.diveSite ?? null,
+        });
+        return site ? [dive] : [];
+      })
+    : [];
+}
+
+/**
+ * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the boat is back, and where
+ * a cancelled trip opens.
+ */
+export async function WrappedPhase({
+  guests,
+  roster,
+  record,
+  sentence,
+  cancelled,
+}: {
+  guests: ReactNode;
+  roster: TripGuests;
+  record: PhaseRecordContext;
+  sentence: TripSentence;
+  cancelled: boolean;
+}) {
+  const { context, tripId, locale, t } = record;
+  const { shop, session } = context;
+  const timeZone = shop.timezone;
+  const words = { locale, timeZone, t };
+  const { view, rentalsOut, incidents, money, flySafe, lostItems, notMade, onCrew } =
+    await readWrapped(record, cancelled);
   const ids = { shopSlug: shop.slug, tripId };
   const moneyCard = money ? (
     <MoneyCard money={money} cancelled={cancelled} locale={locale} t={t} />
@@ -162,19 +203,7 @@ export async function WrappedPhase({
           turnedAway={released
             .filter(({ booking }) => booking.turnedAwayAt)
             .map(({ person }) => person.fullName)}
-          records={wrappedRecords({
-            sightingsOn: shop.sightingsEnabled,
-            sightings: view.loggedSightings,
-            dives: view.plannedDives.map(({ dive, diveSite }) => ({
-              diveNumber: dive.diveNumber,
-              recorded: view.executedDives.find(
-                (row) => row.executed.diveNumber === dive.diveNumber,
-              ),
-              planned: diveSite,
-            })),
-            lostFoundOn: shop.lostFoundEnabled,
-            lostItems,
-          })}
+          records={wrappedRecordsOf(view, shop, lostItems)}
           print={
             <PrintTripBundleButton
               href={tripPacketPath(shop.slug, tripId)}
@@ -195,21 +224,7 @@ export async function WrappedPhase({
         dives={loggableDives(standing, { back: true }).filter((dive) =>
           view.completeManifests.some((manifest) => manifest.checkpoint === `after_dive_${dive}`),
         )}
-        sightingDives={
-          hasSailed(view.departureManifest.trip.startsAt, nowDate())
-            ? view.completeManifests.flatMap(({ checkpoint }) => {
-                const match = /^after_dive_(\d+)$/.exec(checkpoint);
-                if (!match) return [];
-                const dive = Number(match[1]);
-                const site = seenSiteFor({
-                  recorded: view.executedDives.find((row) => row.executed.diveNumber === dive),
-                  planned:
-                    view.plannedDives.find((row) => row.dive.diveNumber === dive)?.diveSite ?? null,
-                });
-                return site ? [dive] : [];
-              })
-            : []
-        }
+        sightingDives={sightingDivesOf(view)}
         shopSlug={shop.slug}
         tripId={tripId}
         sightingsEnabled={shop.sightingsEnabled}

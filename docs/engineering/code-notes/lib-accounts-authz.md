@@ -11,7 +11,7 @@ Money, legal templates, roster deletion and shop-wide configuration are not ever
 - `readCrewAwayNote`: why a crew member is away can be personal. Its own row so nothing widens it by accident; `authz.test.ts` pins every exporter as a reader.
 - `viewShopActivity`: the activity log names staff person by person.
 - `exportDisputeSheet`: an attendance record leaving the shop on a money argument, so like `refund`. It carries no medical answer at any role.
-- `refund`: money leaving the shop's account. `manageOrders`: raising an invoice, for owner, manager and the front desk, who takes the shop's money all day; re-sending one stays open to any staff. Voiding a paid counter order takes money off Reports, so it is `refund`. `quoteCharter`: pricing; any staff may answer a charter request in words.
+- `refund`: money leaving the shop's account. `manageOrders`: raising an invoice or voiding an open one, for owner, manager and the front desk, who takes the shop's money all day; re-sending one stays open to any staff. Voiding a paid counter order takes money off Reports, so it is `refund`. `quoteCharter`: pricing; any staff may answer a charter request in words.
 - `manageWaiverTemplates`: the legal instrument itself. `manageShopSettings`: every settings card changes something shop-wide and lasting; personal pages like `/me/calendar` are not under it.
 - `manageBoats`, `manageTripTags`, `manageSafetyChecklist`: each register carries its own row (glossary "Register and setting"), today the same roles as settings.
 - `editDiveSites`: a site's gates decide who may buy a seat (`trip-admission.ts`).
@@ -42,7 +42,24 @@ Every one includes the front desk, which records these same facts at the counter
 
 - `callDayBlowout`: owner, manager or captain (ADR 20261009-day-weather-call); a single blow-out stays open.
 - `overrideCertBlock`: seat someone in the water past a missing card, the roles that set a trip's gate (ADR 20261007-participant-types). The boarding gate still asks for the card.
+- `certifyStudent`: certify a student from a course session's roster, which writes a verified card (H-20261225-void-and-certify-roles). Sighting a card a diver holds stays open to any staff.
 - `overrideGearRequest`: overwrite a diver's stated rental fit, an in-water judgement call (ADR 20260724-gear-fit-fallback). Any staff may still substitute and flag for fitting.
+
+- `grantTripCredit`: credit is the shop's money, so the accountable roles.
+- `followEveryCoursePulse`, `followTaughtCoursePulse`: owners and managers open any course departure's preparation summary and release anyone's follow-up; an instructor, only on a departure they teach. `followup-store.ts` reads both rows inside its write.
+- `recordDrysuitExperience`: the people who lead dives and would have watched one; `clearAnyDrysuitExperience` lets an owner or manager clear a note that is not theirs (the recorder may clear their own).
+- `decideIncidentRecord`: discarding a draft and holding a report take it off the ordinary path, so the owner alone.
+- `subscribeShopCalendar`: the whole-shop feed is a rolling export of the operation. Every staff role may subscribe to their own assignments. Losing the row revokes the live feed.
+- `demoMagicSignIn`: in a demo shop, only the owner's account signs in by link.
+- `seeWholeToday`: every other role sees the Today rows its kind's audience names (`KIND_AUDIENCE`).
+
+## Who is told
+
+`AUDIENCES` names who gets a message unless they say otherwise: `seatSold` and `afterHoursPing` to owners and managers, `weeklyDigest` to owners. Nothing in it opens a door. `SHOP_OWNER` is the role a shop may never be left without.
+
+## What the lint rule reads
+
+`roleRules` refuses `owner`, `manager` and `desk` tested under any name. The other role names are also jobs on a departure and kinds of booking, so it refuses those only beside the asker's roles (`role`, `roles`, `…user.roles`, `actorRoles`) or inside a literal list asked about them. It cannot see a role list held in a named constant, passed to a function, or written in a query.
 
 ## readMedicalClearanceDocument
 
@@ -98,5 +115,5 @@ live roles, so this docstring cannot drift away from the code in silence again. 
 `actions.authz.test.ts` files each export under the rule its declaration names
 (`declarationOf` in `src/features/platform/server-action.ts`: `gate: tripConfigGate`, or
 `gate: "staff"` with an `asks:` or `weighs:` gate from `trips/[id]/trip-config.ts`), and the
-`tripActionGates` lint rule keeps role predicates and hand-written `not-authorized` landings out
-of those action files, so a rule can only be one the declaration shows.
+`actionGates` lint rule keeps role predicates and hand-written `not-authorized` landings out
+of every action file under `src/app/shop/[shopSlug]/` and `src/app/actions/`, whose rules `action-gates.test.ts` lists, so a rule can only be one the declaration shows.

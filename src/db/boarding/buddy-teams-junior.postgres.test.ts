@@ -17,13 +17,9 @@ import {
 } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { commitContactImport } from "@/test/words-wiring";
-import {
-  formBuddyTeam,
-  formPartyTeams,
-  listTripBuddyTeams,
-  partyConfirmKey,
-  planPartyTeams,
-} from "./buddy-teams";
+import { formPartyTeams, partyConfirmKey, planPartyTeams } from "./buddy-team-parties";
+import { listTripBuddyTeams } from "./buddy-team-reads";
+import { formBuddyTeam } from "./buddy-teams";
 import { createCard } from "./readiness";
 
 describePostgres("one-tap party decisions against junior evidence changes", () => {

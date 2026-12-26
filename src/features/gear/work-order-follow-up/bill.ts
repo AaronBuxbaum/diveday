@@ -7,7 +7,6 @@ import {
   type NewOrderLineItem,
   recordCounterOrder,
   voidOrder,
-  voidPaidCounterOrder,
 } from "@/db/money/orders";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { type OrderCollection, orders, workOrderBills, workOrders } from "@/db/schema/index";
@@ -167,9 +166,8 @@ export type CounterPaymentOutcome =
  * like any settled one. Any active staff member may record it, as any counter
  * money; `recordCounterOrder` re-checks that, the payer's shop and the lines.
  *
- * One bill per ticket holds here as it does for Send the bill: refused up
- * front while a bill is open or settled, and checked again under the ticket's
- * lock, the loser's order voided rather than left as a second payment.
+ * The ticket is locked, asked for its bill, paid and linked in one transaction, so a second tap
+ * waits and is then refused, and cash is never kept without the ticket it paid for.
  */
 export async function recordWorkOrderCounterPayment(
   db: AppDb,
@@ -182,43 +180,34 @@ export async function recordWorkOrderCounterPayment(
     lineItems: NewOrderLineItem[];
   },
 ): Promise<CounterPaymentOutcome> {
-  const [workOrder] = await db
-    .select({ id: workOrders.id, personId: workOrders.personId })
-    .from(workOrders)
-    .where(
-      and(
-        eq(workOrders.id, input.workOrderId),
-        eq(workOrders.shopId, input.shopId),
-        isNull(workOrders.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!workOrder) return { ok: false, reason: "not_found" };
-  if (!workOrder.personId) return { ok: false, reason: "not_customer" };
-  if (input.lineItems.length === 0) return { ok: false, reason: "no_lines" };
-  const before = await getWorkOrderBill(db, input.shopId, workOrder.id);
-  if (!workOrderBillAllowsAnother(before?.status ?? null)) {
-    return { ok: false, reason: "already_billed" };
-  }
-
-  const recorded = await recordCounterOrder(db, {
-    shopId: input.shopId,
-    personId: workOrder.personId,
-    createdByPersonId: input.actorPersonId,
-    collection: input.collection,
-    description: input.description,
-    lineItems: input.lineItems,
-  });
-  if (!recorded.ok) return { ok: false, reason: "invalid" };
-
-  const linked = await db.transaction(async (tx) => {
-    await tx
-      .select({ id: workOrders.id })
+  return db.transaction(async (tx) => {
+    const [workOrder] = await tx
+      .select({ id: workOrders.id, personId: workOrders.personId })
       .from(workOrders)
-      .where(eq(workOrders.id, workOrder.id))
+      .where(
+        and(
+          eq(workOrders.id, input.workOrderId),
+          eq(workOrders.shopId, input.shopId),
+          isNull(workOrders.deletedAt),
+        ),
+      )
       .for("update");
-    const current = await getWorkOrderBill(tx, input.shopId, workOrder.id);
-    if (current && current.orderId !== before?.orderId) return false;
+    if (!workOrder) return { ok: false, reason: "not_found" };
+    if (!workOrder.personId) return { ok: false, reason: "not_customer" };
+    if (input.lineItems.length === 0) return { ok: false, reason: "no_lines" };
+    const bill = await getWorkOrderBill(tx, input.shopId, workOrder.id);
+    if (!workOrderBillAllowsAnother(bill?.status ?? null)) {
+      return { ok: false, reason: "already_billed" };
+    }
+    const recorded = await recordCounterOrder(tx, {
+      shopId: input.shopId,
+      personId: workOrder.personId,
+      createdByPersonId: input.actorPersonId,
+      collection: input.collection,
+      description: input.description,
+      lineItems: input.lineItems,
+    });
+    if (!recorded.ok) return { ok: false, reason: "invalid" };
     await tx.insert(workOrderBills).values({
       shopId: input.shopId,
       workOrderId: workOrder.id,
@@ -226,13 +215,6 @@ export async function recordWorkOrderCounterPayment(
       createdByPersonId: input.actorPersonId,
       createdAt: nowDate(),
     });
-    return true;
+    return { ok: true, orderId: recorded.order.id };
   });
-  if (!linked) {
-    // A second tap recorded the same money and lost the link: void it so one
-    // payment stands, the way `billWorkOrder` voids a losing invoice.
-    await voidPaidCounterOrder(db, input.shopId, recorded.order.id);
-    return { ok: false, reason: "already_billed" };
-  }
-  return { ok: true, orderId: recorded.order.id };
 }

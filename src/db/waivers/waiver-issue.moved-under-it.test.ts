@@ -17,16 +17,15 @@ import { fileScopedShopContext } from "@/test/db";
 import { withRacingStatement } from "@/test/racing-statement";
 import { insertBooking, insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { emailFreshWaiverLink, issueAndDeliverWaiver } from "./waiver-issue";
 import {
   confirmClaimedSeat,
-  emailFreshWaiverLink,
-  issueAndDeliverPersonWaiver,
-  issueAndDeliverWaiver,
   openJoinSignStep,
   resendConfirmationWithWaiver,
   sendReleasesOnceIdentityKnown,
   settleJoinWaiverDelivery,
-} from "./waiver-issue";
+} from "./waiver-join-send";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
 const ctx = fileScopedShopContext({ realShop: true });
@@ -133,7 +132,11 @@ describe("a seat that changes while its release is being sent", () => {
   it("says failed, or not needed, for a held seat that moved as its release went", async () => {
     const { db, shop, bookingId, personId } = await seat();
     const seatRead = /select .*"boat_id".* from "bookings"/;
-    const corrected = withRacingStatement(db, / for update/, correctEmail(personId));
+    const corrected = withRacingStatement(
+      db,
+      / for no key update of "people"/,
+      correctEmail(personId),
+    );
     expect(await sendReleasesOnceIdentityKnown(corrected, shop.id, [bookingId])).toBe("failed");
     const broken = withRacingStatement(db, seatRead, () => Promise.reject(new Error("offline")));
     expect(await sendReleasesOnceIdentityKnown(broken, shop.id, [bookingId])).toBe("failed");
@@ -164,17 +167,6 @@ describe("a confirmation and the release it carries", () => {
       }),
     ).toBeNull();
     expect(await deliveriesOf(step.waiverRecordId)).toEqual([]);
-  });
-
-  it("carries no release when the app has no address to link to", async () => {
-    const { db, shop, bookingId } = await seat();
-    vi.stubEnv("APP_HOST", "");
-    const { kinds, provider } = mail();
-    expect(await resendConfirmationWithWaiver(db, shop.id, bookingId, provider)).toMatchObject({
-      status: "sent",
-      carriedSignStep: false,
-    });
-    expect(kinds).toEqual(["booking_confirmation"]);
   });
 
   it("carries no release for a seat held as the mail goes, nor when opening it fails", async () => {
@@ -287,17 +279,6 @@ describe("a release with no seat", () => {
         ),
       );
     expect(trail).toEqual([{ params: expect.objectContaining({ link: link?.id }) }]);
-  });
-
-  it("says the app has no address rather than claiming a link went", async () => {
-    vi.stubEnv("APP_HOST", "");
-    const personId = await diver();
-    const actorPersonId = await shopStaffer(ctx.db, ctx.shop.id);
-    for (const options of [{ channel: "link", actorPersonId } as const, {}]) {
-      expect(
-        await issueAndDeliverPersonWaiver(ctx.db, ctx.shop.id, personId, options),
-      ).toMatchObject({ ok: true, delivery: "no_app_origin" });
-    }
   });
 
   it("rescues no dead link for a minor whose address the party's lead typed", async () => {

@@ -19,35 +19,233 @@ import {
 } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
-// length-ok: over the limit when the rule was set
+type SavedDiver = OfflineTripView["manifest"]["divers"][number];
+type RowFacts = ReturnType<typeof offlineDiverRowFacts>;
+
+type DiverFactsProps = {
+  diver: SavedDiver;
+  facts: RowFacts;
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+};
+
+function DiverMark({
+  diver,
+  facts: { state, rowState, missing, showBoardControl },
+  closed,
+  controls,
+}: Omit<DiverFactsProps, "view"> & { closed: boolean }) {
+  const { t, busyBooking, record } = controls;
+  const live = controls.live?.people[diver.bookingId];
+  return (
+    // `ps-3` is the circle's hit area reach, so a miss never opens the name's disclosure.
+    <div className="flex shrink-0 ps-3">
+      {missing ? (
+        // Recorded not back aboard: no tap on the row; both ways out are in the panel
+        // (ADR 20260815-offline-can-unsay-a-missing-diver).
+        <RollCallMark state="notBack" />
+      ) : showBoardControl && !closed ? (
+        <RollCallMarkTap
+          state={rollCallMarkState(rowState)}
+          // The live page's own names: a captain alternates between the two surfaces.
+          label={
+            state?.state === "boarded"
+              ? t("manifest.boardedCheckAriaLabel")
+              : t("shared.offlineManifest.single.markBoarded")
+          }
+          busy={busyBooking === diver.bookingId || state?.evidenceConflict === true}
+          onTap={() =>
+            void record(
+              { bookingId: diver.bookingId },
+              // Re-tapping a settled "Boarded" retracts only this device's own statement.
+              reTap(state, state?.state === "boarded", "boarded", live),
+              state,
+            )
+          }
+        />
+      ) : (
+        // Blocked at the dock: the clearing act is ashore, so the mark is not tappable.
+        <RollCallMark state={rollCallMarkState(rowState, { blockedAtDock: !showBoardControl })} />
+      )}
+    </div>
+  );
+}
+
+function SavedMedicalAlert({
+  alert,
+  view,
+  t,
+}: {
+  alert: NonNullable<SavedDiver["medicalAlert"]>;
+  view: OfflineTripView;
+  t: OfflineTripControls["t"];
+}) {
+  return (
+    <p>
+      <span className="font-bold">{t("manifest.medicalAlertHeading")}</span>
+      {alert.text ? (
+        <>
+          <span className="mt-0.5 block break-words whitespace-pre-wrap">{alert.text}</span>
+          {view.envelope.medicalAlertsSavedBy ? (
+            <span className="mt-0.5 block text-muted">
+              {t("manifest.medicalAlertSavedBy", {
+                name: view.envelope.medicalAlertsSavedBy.name,
+              })}
+            </span>
+          ) : null}
+          <span className="mt-0.5 block text-muted">{t("manifest.medicalAlertNotReviewed")}</span>
+        </>
+      ) : (
+        <span className="mt-0.5 block text-muted">{t("manifest.medicalAlertReadersOffline")}</span>
+      )}
+    </p>
+  );
+}
+
+function MedicalWarnings({
+  warnings,
+  controls: { t, locale },
+}: {
+  warnings: NonNullable<RowFacts["medicalWarnings"]>;
+  controls: OfflineTripControls;
+}) {
+  const warningDate = (day: string) => formatCalendarDate(day, locale);
+  return (
+    <p>
+      {ridingOnlyMedicalSentences(t, warnings, warningDate).map((line) => (
+        <span key={line} className="block font-medium text-warning-strong">
+          {line}
+        </span>
+      ))}
+      {warnings.refusedOn ? (
+        <span className="block font-medium text-warning-strong">
+          {t("manifest.medicalEarlierRefusal", {
+            date: warningDate(warnings.refusedOn),
+          })}
+        </span>
+      ) : null}
+      {warnings.referredOn ? (
+        <span className="mt-0.5 block font-medium text-warning-strong">
+          {t("manifest.medicalReferralUnresolved", {
+            date: warningDate(warnings.referredOn),
+          })}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+function WithheldDiverFacts({ diver, t }: { diver: SavedDiver; t: OfflineTripControls["t"] }) {
+  return (
+    <>
+      <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
+      {/* Only on a row the save withheld; nothing from `emergencyContact*` is read here. */}
+      {diver.identityWithheld && diver.heldEmergencyContact ? (
+        <p>
+          <span className="font-bold">{t("manifest.heldEmergencyContactLabel")}</span>
+          <span className="mt-0.5 block text-muted">
+            {`${diver.heldEmergencyContact.name} · ${diver.heldEmergencyContact.phone}`}
+          </span>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function DiverFactLines({
+  diver,
+  facts: { medicalWarnings, training },
+  view,
+  controls,
+}: DiverFactsProps) {
+  const { t, locale } = controls;
+  return (
+    <>
+      <p>
+        <span className="font-bold">{t("shared.offlineManifest.single.emergencyContact")}</span>
+        <span className="mt-0.5 block text-muted">
+          {diver.emergencyContactName && diver.emergencyContactPhone
+            ? `${diver.emergencyContactName} · ${diver.emergencyContactPhone}`
+            : t("shared.offlineManifest.single.notOnFile")}
+        </span>
+      </p>
+      {/* A fact not recorded is never shown as one. */}
+      {diver.participantType === "rider" ||
+      (diver.rentalFit.state === "not_recorded" && !diver.nitroxRequested) ? null : (
+        <p>
+          <span className="font-bold">{t("shared.offlineManifest.single.rentalFit")}</span>
+          <span className="mt-0.5 block text-muted">
+            {rentalFitLineText(t, locale, diver.rentalFit)}
+            {diver.nitroxRequested
+              ? ` ${t("shared.offlineManifest.single.nitroxRequestedSuffix")}`
+              : ""}
+          </span>
+        </p>
+      )}
+      {diver.dietaryNote ? (
+        <p>
+          <span className="font-bold">{t("manifest.dietaryNoteLabel")}</span>
+          <span className="mt-0.5 block text-muted break-words">{diver.dietaryNote}</span>
+        </p>
+      ) : null}
+      {/*
+                    Words only on a copy a permitted reader saved with them (H-20261023-medical-alert-for-the). Reading writes
+                    no event: the save was recorded.
+                  */}
+      {diver.medicalAlert ? (
+        <SavedMedicalAlert alert={diver.medicalAlert} view={view} t={t} />
+      ) : null}
+      {medicalWarnings ? <MedicalWarnings warnings={medicalWarnings} controls={controls} /> : null}
+      {training.fact ? <p>{training.fact}</p> : null}
+      {training.warnings.map((line) => (
+        <p key={line} className="font-medium text-warning-strong">
+          {line}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function SavedDiverFacts({ diver, facts, view, controls }: DiverFactsProps) {
+  const { t, locale } = controls;
+  return (
+    <div className="mb-1 grid gap-2 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base">
+      {/* Never judges whether the team is split. */}
+      {diver.buddyTeamNames && diver.buddyTeamNames.length > 0 ? (
+        <p className={BUDDY_NAMES_WRAP}>
+          {t("shared.buddyTeam.with", {
+            names: buddyNamesList(locale, diver.buddyTeamNames),
+          })}
+        </p>
+      ) : null}
+      {/* A held seat was saved with the matched person's particulars cleared. Either signal withholds, failing closed. */}
+      {facts.withheld ? (
+        <WithheldDiverFacts diver={diver} t={t} />
+      ) : (
+        <DiverFactLines diver={diver} facts={facts} view={view} controls={controls} />
+      )}
+    </div>
+  );
+}
+
 export function DeckDiverRow({
   diver,
   index,
   view,
   controls,
 }: {
-  diver: OfflineTripView["manifest"]["divers"][number];
+  diver: SavedDiver;
   index: number;
   view: OfflineTripView;
   controls: OfflineTripControls;
 }) {
   const { checkpoint, isDeparture, expired } = view;
-  const { t, locale, busyBooking, record } = controls;
-  const {
-    state,
-    rowState,
-    missing,
-    recordedTone,
-    blockedAtDock,
-    showBoardControl,
-    withheld,
-    medicalWarnings,
-    training,
-    statusLine,
-  } = offlineDiverRowFacts(diver, index, view, controls);
+  const { t } = controls;
+  const facts = offlineDiverRowFacts(diver, index, view, controls);
+  const { state, rowState, missing, recordedTone, blockedAtDock } = facts;
+  const { withheld, medicalWarnings, statusLine } = facts;
   const live = controls.live?.people[diver.bookingId];
   const closed = expired || controls.live?.closed;
-  const warningDate = (day: string) => formatCalendarDate(day, locale);
   return (
     <li
       key={diver.bookingId}
@@ -102,38 +300,7 @@ export function DeckDiverRow({
             {t("shared.offlineManifest.single.record.expiredRecordOnLive")}
           </p>
         ) : (
-          // `ps-3` is the circle's hit area reach, so a miss never opens the name's disclosure.
-          <div className="flex shrink-0 ps-3">
-            {missing ? (
-              // Recorded not back aboard: no tap on the row; both ways out are in the panel
-              // (ADR 20260815-offline-can-unsay-a-missing-diver).
-              <RollCallMark state="notBack" />
-            ) : showBoardControl && !closed ? (
-              <RollCallMarkTap
-                state={rollCallMarkState(rowState)}
-                // The live page's own names: a captain alternates between the two surfaces.
-                label={
-                  state?.state === "boarded"
-                    ? t("manifest.boardedCheckAriaLabel")
-                    : t("shared.offlineManifest.single.markBoarded")
-                }
-                busy={busyBooking === diver.bookingId || state?.evidenceConflict === true}
-                onTap={() =>
-                  void record(
-                    { bookingId: diver.bookingId },
-                    // Re-tapping a settled "Boarded" retracts only this device's own statement.
-                    reTap(state, state?.state === "boarded", "boarded", live),
-                    state,
-                  )
-                }
-              />
-            ) : (
-              // Blocked at the dock: the clearing act is ashore, so the mark is not tappable.
-              <RollCallMark
-                state={rollCallMarkState(rowState, { blockedAtDock: !showBoardControl })}
-              />
-            )}
-          </div>
+          <DiverMark diver={diver} facts={facts} closed={closed === true} controls={controls} />
         )}
       </div>
       <details className="group/offlinefacts mt-2 max-w-xl">
@@ -148,124 +315,7 @@ export function DeckDiverRow({
           </span>
         </summary>
         {live?.facts || (
-          <div className="mb-1 grid gap-2 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base">
-            {/* Never judges whether the team is split. */}
-            {diver.buddyTeamNames && diver.buddyTeamNames.length > 0 ? (
-              <p className={BUDDY_NAMES_WRAP}>
-                {t("shared.buddyTeam.with", {
-                  names: buddyNamesList(locale, diver.buddyTeamNames),
-                })}
-              </p>
-            ) : null}
-            {/* A held seat was saved with the matched person's particulars cleared. Either signal withholds, failing closed. */}
-            {withheld ? (
-              <>
-                <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
-                {/* Only on a row the save withheld; nothing from `emergencyContact*` is read here. */}
-                {diver.identityWithheld && diver.heldEmergencyContact ? (
-                  <p>
-                    <span className="font-bold">{t("manifest.heldEmergencyContactLabel")}</span>
-                    <span className="mt-0.5 block text-muted">
-                      {`${diver.heldEmergencyContact.name} · ${diver.heldEmergencyContact.phone}`}
-                    </span>
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <p>
-                  <span className="font-bold">
-                    {t("shared.offlineManifest.single.emergencyContact")}
-                  </span>
-                  <span className="mt-0.5 block text-muted">
-                    {diver.emergencyContactName && diver.emergencyContactPhone
-                      ? `${diver.emergencyContactName} · ${diver.emergencyContactPhone}`
-                      : t("shared.offlineManifest.single.notOnFile")}
-                  </span>
-                </p>
-                {/* A fact not recorded is never shown as one. */}
-                {diver.participantType === "rider" ||
-                (diver.rentalFit.state === "not_recorded" && !diver.nitroxRequested) ? null : (
-                  <p>
-                    <span className="font-bold">
-                      {t("shared.offlineManifest.single.rentalFit")}
-                    </span>
-                    <span className="mt-0.5 block text-muted">
-                      {rentalFitLineText(t, locale, diver.rentalFit)}
-                      {diver.nitroxRequested
-                        ? ` ${t("shared.offlineManifest.single.nitroxRequestedSuffix")}`
-                        : ""}
-                    </span>
-                  </p>
-                )}
-                {diver.dietaryNote ? (
-                  <p>
-                    <span className="font-bold">{t("manifest.dietaryNoteLabel")}</span>
-                    <span className="mt-0.5 block text-muted break-words">{diver.dietaryNote}</span>
-                  </p>
-                ) : null}
-                {/*
-                    Words only on a copy a permitted reader saved with them (H-20261023-medical-alert-for-the). Reading writes
-                    no event: the save was recorded.
-                  */}
-                {diver.medicalAlert ? (
-                  <p>
-                    <span className="font-bold">{t("manifest.medicalAlertHeading")}</span>
-                    {diver.medicalAlert.text ? (
-                      <>
-                        <span className="mt-0.5 block break-words whitespace-pre-wrap">
-                          {diver.medicalAlert.text}
-                        </span>
-                        {view.envelope.medicalAlertsSavedBy ? (
-                          <span className="mt-0.5 block text-muted">
-                            {t("manifest.medicalAlertSavedBy", {
-                              name: view.envelope.medicalAlertsSavedBy.name,
-                            })}
-                          </span>
-                        ) : null}
-                        <span className="mt-0.5 block text-muted">
-                          {t("manifest.medicalAlertNotReviewed")}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="mt-0.5 block text-muted">
-                        {t("manifest.medicalAlertReadersOffline")}
-                      </span>
-                    )}
-                  </p>
-                ) : null}
-                {medicalWarnings ? (
-                  <p>
-                    {ridingOnlyMedicalSentences(t, medicalWarnings, warningDate).map((line) => (
-                      <span key={line} className="block font-medium text-warning-strong">
-                        {line}
-                      </span>
-                    ))}
-                    {medicalWarnings.refusedOn ? (
-                      <span className="block font-medium text-warning-strong">
-                        {t("manifest.medicalEarlierRefusal", {
-                          date: warningDate(medicalWarnings.refusedOn),
-                        })}
-                      </span>
-                    ) : null}
-                    {medicalWarnings.referredOn ? (
-                      <span className="mt-0.5 block font-medium text-warning-strong">
-                        {t("manifest.medicalReferralUnresolved", {
-                          date: warningDate(medicalWarnings.referredOn),
-                        })}
-                      </span>
-                    ) : null}
-                  </p>
-                ) : null}
-                {training.fact ? <p>{training.fact}</p> : null}
-                {training.warnings.map((line) => (
-                  <p key={line} className="font-medium text-warning-strong">
-                    {line}
-                  </p>
-                ))}
-              </>
-            )}
-          </div>
+          <SavedDiverFacts diver={diver} facts={facts} view={view} controls={controls} />
         )}
       </details>
       {live?.missing}

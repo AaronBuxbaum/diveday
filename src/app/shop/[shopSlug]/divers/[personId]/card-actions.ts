@@ -15,6 +15,7 @@ import type { AppDb } from "@/db/client";
 import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
+import { isDiverRemoved } from "@/features/people/divers";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { undoParams } from "@/features/platform/undo";
@@ -24,8 +25,10 @@ import {
   recordDrysuitExperienceSeen,
 } from "@/features/safety/drysuit-experience";
 import { unreviewedCardState } from "@/lib/boarding/readiness";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import { noticeUrl } from "@/lib/platform/staff-notices";
+import { recordDrysuitGate } from "../diver-gates";
 import { backTo, diverBound, requireDiverActionContext, successUrl } from "./action-helpers";
 import { cardForm, cardIdFromForm } from "./card-form";
 
@@ -70,10 +73,11 @@ export const addCardAction = defineAction({
   run: async (ctx, fields, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff, personId } = context;
-    const card = fields.card;
+    const card = fields.certification;
     const identifier = cardNumberSchema.safeParse(fields.identifier);
     const agency = agencySchema.safeParse(fields.agency);
-    if (!identifier.success || !agency.success) return land(backTo(base, "invalid", "cards"));
+    if (!identifier.success || !agency.success)
+      return land(backTo(base, "card-not-added", "cards"));
     const common = {
       shopId: staff.user.shopId,
       personId,
@@ -88,20 +92,20 @@ export const addCardAction = defineAction({
       saved = await createCard(db, { ...common, kind: "nitrox" });
     } else if (card.startsWith("level:")) {
       const level = levelSchema.safeParse(card.slice("level:".length));
-      if (!level.success) return land(backTo(base, "invalid", "cards"));
+      if (!level.success) return land(backTo(base, "card-not-added", "cards"));
       saved = await createCard(db, { ...common, kind: "level", level: level.data });
     } else if (card.startsWith("specialty:")) {
       const specialty = specialtyOnlySchema.safeParse(card.slice("specialty:".length));
-      if (!specialty.success) return land(backTo(base, "invalid", "cards"));
+      if (!specialty.success) return land(backTo(base, "card-not-added", "cards"));
       saved = await createCard(db, {
         ...common,
         kind: "specialty",
         specialty: specialty.data,
       });
     } else {
-      return land(backTo(base, "invalid", "cards"));
+      return land(backTo(base, "card-not-added", "cards"));
     }
-    return land(backTo(base, saved ? "captured" : "invalid", "cards"));
+    return land(backTo(base, saved ? "captured" : "card-not-added", "cards"));
   },
 });
 
@@ -250,11 +254,16 @@ const drysuitExperienceForm = z.object({ note: formValue() });
 
 export const recordDrysuitExperienceAction = defineAction({
   gate: "staff",
+  asks: recordDrysuitGate,
   bound: diverBound,
   input: drysuitExperienceForm,
   run: async (ctx, { note }, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff, personId } = context;
+    if (await isDiverRemoved(db, staff.user.shopId, personId)) {
+      return land(backTo(base, "drysuit-experience-not-recordable"));
+    }
+    if (!(await ctx.allowed())) return ctx.refuse(base);
     const outcome = await recordDrysuitExperienceSeen(db, {
       shopId: staff.user.shopId,
       personId,
@@ -379,7 +388,7 @@ export const deleteSpecialtyAction = defineAction({
   },
 });
 
-const cardTypeSchema = z.enum(["level", "specialty", "nitrox"]);
+const cardTypeSchema = z.enum(CARD_KINDS);
 type CardType = z.infer<typeof cardTypeSchema>;
 
 /** What the one-tap review did, for the control that posted it. */

@@ -2,11 +2,12 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, notificationDeliveries } from "@/db/schema";
 import { recordWaiverDeliveryAttempt } from "@/db/waivers/waiver-records";
-import type {
-  CourtesyDelivery,
-  Notification,
-  NotificationDelivery,
-  NotificationProvider,
+import {
+  type CourtesyDelivery,
+  deliveryAsStored,
+  type Notification,
+  type NotificationDelivery,
+  type NotificationProvider,
 } from "@/lib/messages/notifications";
 import {
   isOnceOnlyDeliveryKind,
@@ -81,21 +82,22 @@ export async function recordNotificationDelivery(
     .limit(1);
   if (!booking) return null;
 
+  const delivery = deliveryAsStored(input.delivery);
   const row = {
     shopId: input.shopId,
     bookingId: booking.id,
     kind: input.kind,
     channel: input.channel ?? "email",
-    status: input.delivery.status,
-    providerMessageId: input.delivery.status === "sent" ? input.delivery.providerMessageId : null,
+    status: delivery.status,
+    providerMessageId: delivery.status === "sent" ? delivery.providerMessageId : null,
     // A fresh send starts a fresh provider story: the previous message's
     // bounce must not be shown against the replacement we just sent.
     providerStatus: null,
     providerStatusAt: null,
     providerDetail: null,
-    sendHttpStatus: input.delivery.status === "failed" ? (input.delivery.httpStatus ?? null) : null,
-    sendErrorCode: input.delivery.status === "failed" ? (input.delivery.errorCode ?? null) : null,
-    sendError: input.delivery.status === "failed" ? (input.delivery.detail ?? null) : null,
+    sendHttpStatus: delivery.status === "failed" ? (delivery.httpStatus ?? null) : null,
+    sendErrorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
+    sendError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
     attemptedAt: nowDate(),
   };
   if (!isOnceOnlyDeliveryKind(input.kind)) {

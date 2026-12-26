@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: the ring's width and offset come from the `focus-ring` utility in globals.css, which jsdom never compiles or applies, so the clearance is computed from the stylesheet.
 // @vitest-environment jsdom
 
 import { readFileSync } from "node:fs";

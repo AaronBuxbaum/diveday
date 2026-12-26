@@ -64,6 +64,15 @@ export const DEMO_DAWN_BOAT = {
   docks: { hour: 8, minute: 30 },
 } as const;
 
+export function demoDawnSailing(): { startsAt: Date; endsAt: Date } {
+  const { sails, docks } = DEMO_DAWN_BOAT;
+  const day = at(0, docks.hour, docks.minute) <= nowDate() ? 0 : -1;
+  return {
+    startsAt: at(day, sails.hour, sails.minute),
+    endsAt: at(day, docks.hour, docks.minute),
+  };
+}
+
 /** Tomorrow's readiness sailing, after the 7:00 boat is back at 10:30 with the same crew. */
 const DEMO_NEXT_MORNING_SAILING = { hour: 11, minute: 30 } as const;
 

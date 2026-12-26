@@ -21,7 +21,7 @@ import {
   parseRouteZoom,
   type RoutePoint,
 } from "@/lib/sites/dive-site-route";
-import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/sites/diver-planning";
+import { DOCK_DAY_LIMITS, SITE_FIT_TONES, type SiteFitTone } from "@/lib/sites/diver-planning";
 import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { isTideStationId, TIDE_PREFERENCES } from "@/lib/sites/tides";
 
@@ -161,7 +161,7 @@ const diveSiteFormSchema = z.object({
     // Absent as well as blank: an older form, or a hand-rolled post, is saying
     // "work it out", not submitting something unusable.
     (value) => (value === "" || value === undefined ? null : value),
-    z.enum(["welcoming", "demanding", "unknown"]).nullable(),
+    z.enum(SITE_FIT_TONES).nullable(),
   ),
   fitNote: z.string().trim().max(400).optional().default(""),
   fieldGuideTipsHeading: z.string().trim().max(80).optional().default(""),

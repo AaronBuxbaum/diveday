@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
@@ -17,7 +16,8 @@ import {
   setShopTemperatureUnit,
   setShopTimezone,
 } from "@/db/shop-setup/shops";
-import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
+import { convertImportedSiteProseToUnit } from "@/db/sites/dive-site-template-updates";
+import { shopSearchAnchor } from "@/db/sites/dive-sites";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { formValue, trimmedText } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
@@ -40,7 +40,7 @@ import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar
 import { nowDate } from "@/lib/time/clock";
 import { isValidTimeZone } from "@/lib/time/format";
 import { timeZoneAnchor } from "@/lib/time/timezones";
-import { PAYMENT_SETTINGS_GATE, SETTINGS_GATE } from "./action-gates";
+import { PAYMENT_SETTINGS_GATE, SETTINGS_GATE, weighSettings } from "./action-gates";
 
 const contactSchema = z.object({
   // Empty clears the field; anything else must be a real address, because this
@@ -120,24 +120,24 @@ export const saveUnitsAction = defineAction({
       }
       currency = submittedCurrency;
     }
-    if (currency !== null && (await setShopCurrency(db, shopId, currency)) === "money-exists") {
-      return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
-    }
-
     // One transaction: the unit and the prose it carries land together or not at all, so a failed
     // conversion leaves the shop on its old unit and a retry still has a switch to make.
     const sites = await db.transaction(async (tx) => {
+      if (currency !== null && (await setShopCurrency(tx, shopId, currency)) === "money-exists") {
+        return null;
+      }
       const before = await lockShopDepthUnit(tx, shopId);
       await setShopDepthUnit(tx, shopId, depthUnit.data);
       const from = before ?? depthUnit.data;
       const result = await convertImportedSiteProseToUnit(tx, shopId, from, depthUnit.data);
+      await setShopTemperatureUnit(tx, shopId, temperatureUnit.data);
+      // Saving this form *is* the confirmation the setup checklist asks for, even
+      // when nothing changed — the step is "look at these", and a shop that opened
+      // the row and agreed with the derived values has looked.
+      await markShopUnitsConfirmed(tx, shopId);
       return { ...result, from };
     });
-    await setShopTemperatureUnit(db, shopId, temperatureUnit.data);
-    // Saving this form *is* the confirmation the setup checklist asks for, even
-    // when nothing changed — the step is "look at these", and a shop that opened
-    // the row and agreed with the derived values has looked.
-    await markShopUnitsConfirmed(db, shopId);
+    if (!sites) return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
     if (sites.leftAlone > 0) {
       return land(settings, "units-saved-sites-left", {
         extra: {
@@ -162,7 +162,6 @@ async function sendContactEmailConfirmation(shop: {
   timezone: string;
 }): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   // Per shop and per recipient: the form takes any address and a demo owner login is one click
   // away, so without these a resend loop is a branded-mail relay to a victim's inbox.
   const [byShop, byRecipient] = await Promise.all([
@@ -363,11 +362,13 @@ export const saveReopensOnAction = defineAction({
  */
 export const suggestAddressAction = defineAnswer({
   gate: "staff",
+  weighs: weighSettings,
   takes: "args",
   input: z.tuple([z.string()]),
   invalid: (): AddressLookupResult => ({ status: "too_short" }),
-  run: async ({ session, db }, [query]): Promise<AddressLookupResult> => {
-    if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageShopSettings"))) {
+  run: async (ctx, [query]): Promise<AddressLookupResult> => {
+    const { session, db } = ctx;
+    if (!(await ctx.allowed())) {
       // The staffer reads the same sentence either way — the boxes below still
       // work — but the reason separates a demoted actor from a sick geocoder for
       // whoever is looking at the response.

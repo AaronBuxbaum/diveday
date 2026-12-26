@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import type { FormDraftProps } from "@/components/FormDraft";
 import { focusOnMount } from "@/components/focus-on-mount";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -9,12 +9,13 @@ import { buttonClass } from "@/components/ui/button";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { TapButton } from "@/components/ui/TapButton";
+import { useNewestAnswer } from "@/components/use-newest-answer";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
-import { ADD_PANEL_PARAMS } from "./board-search-params";
 import type {
   BuilderActions,
   BuilderInitialCourse,
@@ -26,7 +27,8 @@ import type {
   BuilderRequestPlan,
   BuilderTideWindowInput,
 } from "./builder-types";
-import type { BuilderWeek, WeekDeparture } from "./WeekBoard";
+import { type PanelTrip, useBoardPanels } from "./use-board-panels";
+import type { BuilderWeek, RowActionKind } from "./WeekBoard";
 import { WeekBoard } from "./WeekBoard";
 
 export type {
@@ -39,29 +41,6 @@ export type {
   BuilderRequestPlan,
   BuilderTideWindowInput,
 } from "./builder-types";
-
-/**
- * A week-grid departure as the shared move/copy/remove panels want it — a day cell or a spanning
- * course bar alike, which is why the grid states them as one type.
- */
-function panelTripOf(departure: WeekDeparture): PanelTrip {
-  return {
-    id: departure.tripId,
-    title: departure.title,
-    dateIso: departure.dateIso,
-    startTime: departure.startTime,
-    dayCount: departure.dayCount,
-  };
-}
-
-/** The little a move/copy/remove panel needs to know about its departure. */
-type PanelTrip = {
-  id: string;
-  title: string;
-  dateIso: string;
-  startTime: string;
-  dayCount: number;
-};
 
 /** Take a departure off the board. */
 function RemovePanel({
@@ -90,14 +69,13 @@ function RemovePanel({
         >
           {t("schedule.builder.removeConfirmButton")}
         </SubmitButton>
-        <button
-          type="button"
+        <TapButton
           ref={focusOnMount}
           onClick={onCancel}
           className={buttonClass({ variant: "ghost" })}
         >
           {t("words.dismiss.neverMind")}
-        </button>
+        </TapButton>
       </div>
     </form>
   );
@@ -122,38 +100,11 @@ function MoveImpact({
 }) {
   const t = useStaffTranslations();
   const [preflight, setPreflight] = useState<MovePreflight | null>(null);
-  // Destructured, because `target` is a fresh object on every render of the
-  // panel: depending on it would re-read on each keystroke anywhere in the
-  // form, and the two strings are the whole of what the answer turns on.
-  const targetDate = target?.date ?? null;
-  const targetTime = target?.startTime ?? null;
-  // The newest `loadPreflight`, read when asking rather than subscribed to: every server action on
-  // this page refreshes the route (the session read re-sets its cookie cache), which hands in a
-  // fresh function object, so a dependency on it re-asked after each answer and a panel left open
-  // polled the server without end.
-  const ask = useEffectEvent((id: string, to: { date: string; startTime: string } | null) =>
-    loadPreflight(id, to),
-  );
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let live = true;
-    void ask(
-      tripId,
-      targetDate && targetTime ? { date: targetDate, startTime: targetTime } : null,
-    ).then(
-      (result) => {
-        // `live` is what makes the re-read safe: a staff member picking three dates in a row has
-        // three requests in flight, and without this the slowest one wins whichever it was.
-        if (live) setPreflight(result);
-      },
-      // A failed read leaves the panel exactly as it was before this existed —
-      // two fields and a button. A preview is a courtesy, never a gate.
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [tripId, targetDate, targetTime]);
+  useNewestAnswer({
+    question: [tripId, target?.date, target?.startTime].join("|"),
+    ask: () => loadPreflight(tripId, target),
+    onAnswer: setPreflight,
+  });
 
   if (!preflight) return null;
   // Two lists, split by severity — and split here rather than in
@@ -338,9 +289,9 @@ function MovePanel({
         <SubmitButton pendingLabel={t("schedule.builder.moving")} className={buttonClass()}>
           {t("schedule.builder.moveIt")}
         </SubmitButton>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
+        <TapButton onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
           {t("schedule.builder.cancel")}
-        </button>
+        </TapButton>
       </div>
     </FieldGrid>
   );
@@ -399,12 +350,44 @@ function CopyPanel({
         <SubmitButton pendingLabel={t("schedule.builder.copying")} className={buttonClass()}>
           {t("schedule.builder.copyIt")}
         </SubmitButton>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
+        <TapButton onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
           {t("schedule.builder.cancel")}
-        </button>
+        </TapButton>
       </div>
     </FieldGrid>
   );
+}
+
+function DeparturePanel({
+  kind,
+  trip,
+  context: { locale, timeZoneLabel, actions, loadMovePreflight },
+  onCancel,
+}: {
+  kind: RowActionKind;
+  trip: PanelTrip;
+  context: ScheduleBuilderContext;
+  onCancel: () => void;
+}) {
+  switch (kind) {
+    case "move":
+      return (
+        <MovePanel
+          locale={locale}
+          timeZoneLabel={timeZoneLabel}
+          trip={trip}
+          action={actions.move}
+          loadPreflight={loadMovePreflight}
+          onCancel={onCancel}
+        />
+      );
+    case "copy":
+      return (
+        <CopyPanel locale={locale} trip={trip} action={actions.duplicate} onCancel={onCancel} />
+      );
+    case "remove":
+      return <RemovePanel trip={trip} action={actions.remove} onCancel={onCancel} />;
+  }
 }
 
 /** The staff schedule board, as a builder rather than a list. */
@@ -464,7 +447,6 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
   return <ScheduleBuilderVisit key={useRouter().bfcacheId} context={context} />;
 }
 
-// length-ok: over the limit when the rule was set
 function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) {
   const t = useStaffTranslations();
   const {
@@ -473,14 +455,12 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     addDraft = null,
     loadPattern,
     loadTideWindow,
-    loadMovePreflight,
     loadOptions,
     initialOptions = null,
     price,
     actions,
     defaultDateIso,
     canConfigure,
-    timeZoneLabel,
     more,
     initialCourse,
     initialSite,
@@ -490,108 +470,17 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     returnWeek,
     week,
   } = context;
-  // One of `add:<dateIso>`, `move:<tripId>`, `copy:<tripId>`, or null.
-  const askedByUrl = openAdd === "closed" ? null : "add:top";
-  const [choice, setChoice] = useState<{
-    open: string | null;
-    underOpenAdd: ScheduleBuilderContext["openAdd"];
-  } | null>(null);
-  if (choice !== null && choice.underOpenAdd !== openAdd) {
-    setChoice(
-      openAdd === "closed"
-        ? { open: choice.open === "add:top" ? null : choice.open, underOpenAdd: openAdd }
-        : null,
-    );
-  }
-  const open = choice !== null && choice.underOpenAdd === openAdd ? choice.open : askedByUrl;
-  const setOpen = useCallback(
-    (next: string | null | ((current: string | null) => string | null)) =>
-      setChoice((previous) => {
-        const current =
-          previous !== null && previous.underOpenAdd === openAdd ? previous.open : askedByUrl;
-        return { open: typeof next === "function" ? next(current) : next, underOpenAdd: openAdd };
-      }),
-    [openAdd, askedByUrl],
-  );
-
-  // Cancelling that panel mirrors the link that opened it: clear the opening params so the same
-  // link opens it again, and hand focus back to the header control (server-rendered, so reached by
-  // its data attribute rather than a ref).
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const cancelTopAdd = () => {
-    setOpen(null);
-    const params = new URLSearchParams(searchParams);
-    for (const key of ADD_PANEL_PARAMS) params.delete(key);
-    router.replace(`${pathname}${params.size > 0 ? `?${params}` : ""}`, { scroll: false });
-    document.querySelector<HTMLElement>("[data-board-add]")?.focus();
-  };
-
-  // The week grid's own disclosures, read back out of the one `open` key.
-  const weekDepartures: WeekDeparture[] = week
-    ? [...week.days.flatMap((day) => day.entries), ...week.spans]
-    : [];
-  /**
-   * **The panel a disclosure opens, resolved once.** It renders under the row that opened it
-   * (`WeekBoard`'s `panel`), never at the foot of the week.
-   */
-  const sharedPanel = ((): {
-    kind: "move" | "copy" | "remove";
-    trip: PanelTrip;
-    /** The menu key the panel returns focus to when it closes. */
-    closeKey: string;
-  } | null => {
-    if (!open) return null;
-    for (const kind of ["move", "copy", "remove"] as const) {
-      const prefix = `${kind}:`;
-      if (!open.startsWith(prefix)) continue;
-      const tripId = open.slice(prefix.length);
-      const entry = weekDepartures.find((candidate) => candidate.tripId === tripId);
-      if (entry) return { kind, trip: panelTripOf(entry), closeKey: `menu:${tripId}` };
-    }
-    return null;
-  })();
-
-  const toggle = (panel: string) => {
-    setOpen((current) => (current === panel ? null : panel));
-  };
-  // A row's "⋯" list: choosing an act swaps the list for that act's panel, and the list closes
-  // itself (outside tap, Escape) through `useMenuDismissal` in `WeekBoard`.
-  const chooseRowAction = useCallback(
-    (kind: "move" | "copy" | "remove", tripId: string) => {
-      setOpen(`${kind}:${tripId}`);
-    },
-    [setOpen],
-  );
-  const closeRowMenu = useCallback(() => {
-    setOpen((current) => (current?.startsWith("menu:") ? null : current));
-  }, [setOpen]);
+  const panels = useBoardPanels(openAdd, week);
+  const { open, sharedPanel } = panels;
 
   // The add panel's selects, fetched the first time any add panel opens and kept for the rest of
   // the visit — the catalogue does not change while a staff member schedules a week.
   const [options, setOptions] = useState<BuilderOptions | null>(initialOptions);
-  const optionsRequested = useRef(initialOptions !== null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!isAddKey(open) || optionsRequested.current) return;
-    optionsRequested.current = true;
-    void loadOptions().then(setOptions, () => {
-      optionsRequested.current = false;
-    });
-  }, [open, loadOptions]);
-
-  // Every toggle button that can open a panel, keyed the same way `open` is,
-  // so Cancel can hand keyboard focus back to the exact control that opened
-  // it instead of leaving it on `<body>` when the panel unmounts.
-  const toggleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const registerToggle = (key: string) => (el: HTMLButtonElement | null) => {
-    toggleRefs.current[key] = el;
-  };
-  const closePanel = (key: string) => {
-    setOpen(null);
-    toggleRefs.current[key]?.focus();
-  };
+  useNewestAnswer({
+    question: isAddKey(open) && options === null ? "options" : null,
+    ask: loadOptions,
+    onAnswer: setOptions,
+  });
 
   // What the top panel and every week-row panel share; each adds its own day.
   const addPanelBuilder: AddPanelBuilder = {
@@ -629,7 +518,7 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
           requestPlan={requestPlan}
           carryFrom={carryFrom}
           startExpanded={openAdd === "expanded"}
-          onCancel={cancelTopAdd}
+          onCancel={panels.cancelTopAdd}
         />
       ) : null}
 
@@ -650,10 +539,10 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
             canConfigure={canConfigure}
             shopSlug={shopSlug}
             openKey={open}
-            onToggle={toggle}
-            onChoose={chooseRowAction}
-            onCloseMenu={closeRowMenu}
-            registerToggle={registerToggle}
+            onToggle={panels.toggle}
+            onChoose={panels.chooseRowAction}
+            onCloseMenu={panels.closeRowMenu}
+            registerToggle={panels.registerToggle}
             panel={
               !canConfigure
                 ? null
@@ -662,33 +551,12 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
                       under: "departure",
                       tripId: sharedPanel.trip.id,
                       node: (
-                        <>
-                          {sharedPanel.kind === "move" ? (
-                            <MovePanel
-                              locale={locale}
-                              timeZoneLabel={timeZoneLabel}
-                              trip={sharedPanel.trip}
-                              action={actions.move}
-                              loadPreflight={loadMovePreflight}
-                              onCancel={() => closePanel(sharedPanel.closeKey)}
-                            />
-                          ) : null}
-                          {sharedPanel.kind === "copy" ? (
-                            <CopyPanel
-                              locale={locale}
-                              trip={sharedPanel.trip}
-                              action={actions.duplicate}
-                              onCancel={() => closePanel(sharedPanel.closeKey)}
-                            />
-                          ) : null}
-                          {sharedPanel.kind === "remove" ? (
-                            <RemovePanel
-                              trip={sharedPanel.trip}
-                              action={actions.remove}
-                              onCancel={() => closePanel(sharedPanel.closeKey)}
-                            />
-                          ) : null}
-                        </>
+                        <DeparturePanel
+                          kind={sharedPanel.kind}
+                          trip={sharedPanel.trip}
+                          context={context}
+                          onCancel={() => panels.closePanel(sharedPanel.closeKey)}
+                        />
                       ),
                     }
                   : null

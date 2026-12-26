@@ -2,21 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import type { StaffMessages } from "@/i18n/staff-messages";
 
-export type PullToRefreshCopy = {
-  // copy-type-ok: there when the rule was set
-  pulling: string;
-  // copy-type-ok: there when the rule was set
-  release: string;
-  // copy-type-ok: there when the rule was set
-  refreshing: string;
-};
-
-const DEFAULT_COPY: PullToRefreshCopy = {
-  pulling: "Pull down to sync…",
-  release: "Release to sync",
-  refreshing: "Syncing…",
-};
+export type PullToRefreshCopy = StaffMessages["shared"]["pullToRefresh"];
 
 const THRESHOLD_PX = 60;
 const MAX_PULL_PX = 90;
@@ -34,11 +22,11 @@ const SLOP_PX = 10;
  */
 export function PullToRefresh({
   onRefresh,
-  copy = DEFAULT_COPY,
+  copy,
   children,
 }: {
   onRefresh: () => Promise<void>;
-  copy?: PullToRefreshCopy;
+  copy: PullToRefreshCopy;
   children: React.ReactNode;
 }) {
   const [pullY, setPullY] = useState(0);

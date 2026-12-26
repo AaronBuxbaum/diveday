@@ -129,6 +129,7 @@
     "restored": "Unidad restaurada",
     "updated": "Guardado",
     "deleted": "Unidad eliminada",
+    "unitChanged": "Esta unidad cambió desde que la abriste. Lee lo que dice ahora y luego decide.",
     "unitHeld": "Esa unidad sigue comprometida. Libérala o márcala como devuelta primero.",
     "serviceLogged": "Registrado",
     "returned": "Marcado como devuelto. La unidad está en casa.",

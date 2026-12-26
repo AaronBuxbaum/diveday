@@ -2,7 +2,7 @@ import { IdentityCheck } from "@/components/IdentityCheck";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import { identityCheckWords } from "@/i18n/identity-check-labels";
+import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import { heldContactCarry } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -39,27 +39,9 @@ export type RowIdentityInput = Pick<
   | "identityUnconfirmed"
 >;
 
-// length-ok: over the limit when the rule was set
-export function rowIdentity(seat: RowIdentityInput) {
-  const {
-    booking,
-    person,
-    t,
-    arrival,
-    shopTimezone,
-    locale,
-    splitAsksDateOfBirth,
-    sameNameHeldSeats,
-    sameNamePeople,
-    repointIdentityAction,
-    shopSlug,
-    heldSeatLastDiveDay,
-    packageDivesByBooking,
-    confirmIdentityAction,
-    splitIdentityAction,
-    identityUnconfirmed,
-  } = seat;
-  const identityContact = identityUnconfirmed ? (
+function identityContactLine(seat: RowIdentityInput) {
+  const { person, t, arrival, identityUnconfirmed } = seat;
+  return identityUnconfirmed ? (
     <div
       className={`flex flex-wrap items-center gap-x-3 text-sm ${arrival ? "mt-2" : "-mt-1 pb-2"}`}
       data-testid="identity-contact"
@@ -99,55 +81,54 @@ export function rowIdentity(seat: RowIdentityInput) {
       <span className="basis-full text-muted">{t("shared.identityCheck.remindersHeld")}</span>
     </div>
   ) : null;
-  /**
-   * **A held seat's two answers stand in the open, under its reason line**. The seat attached
-   * itself to an existing diver on something short of proof — a name tapped off the counter's
-   * prompt (H-20260724-one-person-per-email) — and the reason line names both people.
-   */
-  /**
-   * **Unspent package dives, said before anyone takes the fare**
-   * (H-20260916-unconfirmed-identity-withhold-cost: the fare stands).
-   */
+}
+
+/**
+ * **Unspent package dives, said before anyone takes the fare**
+ * (H-20260916-unconfirmed-identity-withhold-cost: the fare stands).
+ */
+function packageNoteFor(seat: RowIdentityInput) {
+  const { booking, person, t, packageDivesByBooking, identityUnconfirmed } = seat;
   const packageDives = isDiver(booking.participantType)
     ? (packageDivesByBooking?.get(booking.id) ?? 0)
     : 0;
-  const packageNote =
-    packageDives === 0
-      ? null
-      : identityUnconfirmed
-        ? t("trips.roster.packageDivesUnusedHeld", { name: person.fullName })
-        : t("trips.roster.packageDivesUnused", { count: packageDives });
-  const sameNameSeats = sameNameHeldSeats?.get(booking.id) ?? [];
-  /**
-   * **The one fact the attestation turns on** (H-20260916-unconfirmed-identity-withhold-cost): the
-   * matched diver's last dive day at this shop, beside the question. It is the
-   * same line the name-match prompt shows staff who seat a diver, and nothing
-   * else from the matched record joins it here. Only a staff-seated hold saw
-   * it before: an online hold (a public booking that reused an email under
-   * another name, H-20260724-one-person-per-email) met no prompt, so the roster is the first place any
-   * staffer reads it.
-   *
-   * "No dive days here yet" is said every time, unlike the name-match
-   * prompt's sibling rule (`noDiveDayNeedsSaying`), which goes quiet when
-   * every candidate lacks a day. That rule compares a list; this is one
-   * deliberate question about one person, and for a walk-in who has never
-   * been here the blank is itself the answer.
-   */
+  return packageDives === 0
+    ? null
+    : identityUnconfirmed
+      ? t("trips.roster.packageDivesUnusedHeld", { name: person.fullName })
+      : t("trips.roster.packageDivesUnused", { count: packageDives });
+}
+
+/**
+ * **The one fact the attestation turns on** (H-20260916-unconfirmed-identity-withhold-cost): the
+ * matched diver's last dive day at this shop, beside the question. It is the
+ * same line the name-match prompt shows staff who seat a diver, and nothing
+ * else from the matched record joins it here. Only a staff-seated hold saw
+ * it before: an online hold (a public booking that reused an email under
+ * another name, H-20260724-one-person-per-email) met no prompt, so the roster is the first place any
+ * staffer reads it.
+ *
+ * "No dive days here yet" is said every time, unlike the name-match
+ * prompt's sibling rule (`noDiveDayNeedsSaying`), which goes quiet when
+ * every candidate lacks a day. That rule compares a list; this is one
+ * deliberate question about one person, and for a walk-in who has never
+ * been here the blank is itself the answer.
+ */
+function heldSeatEvidence(seat: RowIdentityInput) {
+  const { booking, t, locale, shopTimezone, heldSeatLastDiveDay, identityUnconfirmed } = seat;
   const heldSeatLastDive = identityUnconfirmed ? heldSeatLastDiveDay?.get(booking.id) : undefined;
-  const heldSeatEvidence =
-    heldSeatLastDive === undefined
-      ? undefined
-      : heldSeatLastDive
-        ? t("divers.page.confirmMatchesLastDive", {
-            date: formatShortDate(heldSeatLastDive, locale, shopTimezone),
-          })
-        : t("divers.page.confirmMatchesNoDiveDay");
-  const paidGear = identityUnconfirmed
-    ? toRentableKinds(booking.paidRentalKinds ?? []).filter(
-        (kind): kind is RentableItemKind => kind !== "nitrox",
-      )
-    : [];
-  /** **Which emergency contact stands, asked before "Same person"**. */
+  return heldSeatLastDive === undefined
+    ? undefined
+    : heldSeatLastDive
+      ? t("divers.page.confirmMatchesLastDive", {
+          date: formatShortDate(heldSeatLastDive, locale, shopTimezone),
+        })
+      : t("divers.page.confirmMatchesNoDiveDay");
+}
+
+/** **Which emergency contact stands, asked before "Same person"**. */
+function heldContactChoice(seat: RowIdentityInput) {
+  const { booking, person, t, identityUnconfirmed } = seat;
   const contactsDiffer =
     identityUnconfirmed &&
     heldContactCarry(
@@ -159,7 +140,7 @@ export function rowIdentity(seat: RowIdentityInput) {
       },
       undefined,
     ) === "differs";
-  const contactChoice = contactsDiffer ? (
+  return contactsDiffer ? (
     <fieldset className="pb-2" data-testid="held-contact-choice">
       <legend className="text-sm text-muted">{t("trips.roster.heldContactChoice")}</legend>
       <ChoiceRow type="radio" name="heldContact" value="use_held" required>
@@ -177,37 +158,68 @@ export function rowIdentity(seat: RowIdentityInput) {
       </ChoiceRow>
     </fieldset>
   ) : null;
+}
+
+function sameNameSeatsPrompt(seat: RowIdentityInput, sameNameSeats: readonly SameNameHeldSeat[]) {
+  const { booking, t, locale, shopTimezone } = seat;
+  return sameNameSeats.length > 0 && booking.identityBookedAs
+    ? {
+        label: t("shared.identityCheck.sameNameSeats", {
+          count: sameNameSeats.length,
+          bookedAs: booking.identityBookedAs,
+          departures: cachedListFormat(locale, { type: "conjunction" }).format(
+            sameNameSeats.map((namesake) =>
+              t("shared.identityCheck.sameNameDeparture", {
+                date: formatShortDate(namesake.startsAt, locale, shopTimezone),
+                // The time too, so a same-day morning and afternoon run can be told apart.
+                time: formatTimeTz(namesake.startsAt, locale, shopTimezone),
+                trip: namesake.tripTitle,
+              }),
+            ),
+          ),
+        }),
+        bookingIds: sameNameSeats.map((namesake) => namesake.bookingId),
+      }
+    : undefined;
+}
+
+export function rowIdentity(seat: RowIdentityInput) {
+  const {
+    booking,
+    person,
+    t,
+    locale,
+    splitAsksDateOfBirth,
+    sameNameHeldSeats,
+    sameNamePeople,
+    repointIdentityAction,
+    shopSlug,
+    confirmIdentityAction,
+    splitIdentityAction,
+    identityUnconfirmed,
+  } = seat;
+  const sameNameSeats = sameNameHeldSeats?.get(booking.id) ?? [];
+  const paidGear = identityUnconfirmed
+    ? toRentableKinds(booking.paidRentalKinds ?? []).filter(
+        (kind): kind is RentableItemKind => kind !== "nitrox",
+      )
+    : [];
+  /**
+   * **A held seat's two answers stand in the open, under its reason line**. The seat attached
+   * itself to an existing diver on something short of proof — a name tapped off the counter's
+   * prompt (H-20260724-one-person-per-email) — and the reason line names both people.
+   */
   const identityCheck = identityUnconfirmed ? (
     <IdentityCheck
       bookingId={booking.id}
       bookedAs={booking.identityBookedAs}
-      words={identityCheckWords(t, person.fullName)}
+      t={t}
       splitAction={splitIdentityAction}
       asksDateOfBirth={
         splitAsksDateOfBirth || sameNameSeats.some((namesake) => namesake.asksDateOfBirth)
       }
       maxDateOfBirth={maxPlausibleBirthDate()}
-      sameNameSeats={
-        sameNameSeats.length > 0 && booking.identityBookedAs
-          ? {
-              label: t("shared.identityCheck.sameNameSeats", {
-                count: sameNameSeats.length,
-                bookedAs: booking.identityBookedAs,
-                departures: cachedListFormat(locale, { type: "conjunction" }).format(
-                  sameNameSeats.map((namesake) =>
-                    t("shared.identityCheck.sameNameDeparture", {
-                      date: formatShortDate(namesake.startsAt, locale, shopTimezone),
-                      // The time too, so a same-day morning and afternoon run can be told apart.
-                      time: formatTimeTz(namesake.startsAt, locale, shopTimezone),
-                      trip: namesake.tripTitle,
-                    }),
-                  ),
-                ),
-              }),
-              bookingIds: sameNameSeats.map((namesake) => namesake.bookingId),
-            }
-          : undefined
-      }
+      sameNameSeats={sameNameSeatsPrompt(seat, sameNameSeats)}
       otherPeople={(sameNamePeople?.get(booking.id) ?? []).map((other) => ({
         ...other,
         href: `/shop/${shopSlug}/divers/${other.personId}`,
@@ -217,7 +229,7 @@ export function rowIdentity(seat: RowIdentityInput) {
       confirm={
         <form action={confirmIdentityAction}>
           <input type="hidden" name="bookingId" value={booking.id} />
-          {contactChoice}
+          {heldContactChoice(seat)}
           {paidGear.length > 0 ? (
             <ChoiceRow type="checkbox" name="applyPaidGear" defaultChecked className="pb-2">
               {t("trips.roster.applyPaidGear", {
@@ -231,7 +243,7 @@ export function rowIdentity(seat: RowIdentityInput) {
             triggerLabel={t("shared.identityCheck.same")}
             ariaLabel={t("shared.identityCheck.sameAria", { name: person.fullName })}
             message={t("trips.roster.confirmIdentityMessage", { name: person.fullName })}
-            evidence={heldSeatEvidence}
+            evidence={heldSeatEvidence(seat)}
             confirmLabel={t("trips.roster.identityConfirmButton")}
             cancelLabel={t("words.dismiss.neverMind")}
             pendingLabel={t("words.busy.confirming")}
@@ -241,7 +253,11 @@ export function rowIdentity(seat: RowIdentityInput) {
       }
     />
   ) : null;
-  return { identityContact, packageNote, identityCheck };
+  return {
+    identityContact: identityContactLine(seat),
+    packageNote: packageNoteFor(seat),
+    identityCheck,
+  };
 }
 
 export type RowIdentity = ReturnType<typeof rowIdentity>;

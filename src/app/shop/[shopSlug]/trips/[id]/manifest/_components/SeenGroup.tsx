@@ -2,37 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ConnectivityStatus, type ConnectivityStatusCopy } from "@/components/ConnectivityStatus";
+import { ConnectivityStatus } from "@/components/ConnectivityStatus";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { scopedId } from "@/lib/trips/element-id";
 import type { SightingResult } from "../actions";
-import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
-
-/**
- * The words this group needs, resolved on the server and handed down — `staffTranslator` is
- * server-side only, and each row's delete label interpolates a species name.
- */
-export type SeenGroupCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  /** "At Molasses Reef. Divers read this on the trip page." — composed with the site. */
-  // copy-type-ok: there when the rule was set
-  consequence: string;
-  // copy-type-ok: there when the rule was set
-  delete: string;
-  // copy-type-ok: there when the rule was set
-  refusal: string;
-  /** Said before the tap, while the device reports no connection. */
-  // copy-type-ok: there when the rule was set
-  offlineLabel: string;
-  connectivity: ConnectivityStatusCopy;
-};
+import { SeenSaid } from "./SeenSaid";
 
 /** One tappable face, and one already-tallied one. */
 export type SeenChip = { slug: string; name: string };
-export type SeenTally = SeenChip & { count: number; deleteLabel: string };
+export type SeenTally = SeenChip & { count: number };
 
 type SightingAction = (
   previous: SightingResult | undefined,
@@ -135,10 +116,10 @@ export function SeenGroup({
   idPrefix,
   chips,
   tallies,
-  copy,
+  siteName,
   recordAction,
   deleteAction,
-  autocomplete,
+  species,
 }: {
   /** Scopes this section's element ids to one departure — see `scopedId`. */
   idPrefix?: string;
@@ -146,12 +127,14 @@ export function SeenGroup({
   chips: readonly SeenChip[];
   /** What this departure has logged here, most-seen first. */
   tallies: readonly SeenTally[];
-  copy: SeenGroupCopy;
+  /** The reef these taps attach to. */
+  siteName: string;
   recordAction: SightingAction;
   deleteAction: SightingAction;
   /** Full-catalog suggestions with arbitrary crew-written sightings. */
-  autocomplete?: { species: readonly SeenChip[]; copy: SeenSaidCopy };
+  species?: readonly SeenChip[];
 }) {
+  const t = useStaffTranslations();
   // One flag for the group, set by whichever tap answered last.
   const [refused, setRefused] = useState(false);
   const [answers, setAnswers] = useState(0);
@@ -172,7 +155,7 @@ export function SeenGroup({
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className={SECTION_TITLE_CLASS}>
-        {copy.heading}
+        {t("manifest.seen.heading")}
       </h2>
       {/* **Said before the tap, not only after it**. The surface
           interval between two tanks is when a crew taps these chips and it is
@@ -190,10 +173,14 @@ export function SeenGroup({
           through the moment a bar comes back is worth more than the one the
           disabled state would have swallowed. */}
       <ConnectivityStatus
-        offlineLabel={copy.offlineLabel}
+        offlineLabel={t("manifest.seen.offlineLabel")}
         onlyWhenOffline
         className="mt-2"
-        copy={copy.connectivity}
+        copy={{
+          online: t("shared.connectivity.online"),
+          onlineTitle: t("shared.connectivity.onlineTitle"),
+          offlineTitle: t("shared.connectivity.offlineTitle"),
+        }}
       />
       <div className="mt-4 flex flex-wrap gap-2">
         {chips.map((chip) => (
@@ -214,13 +201,8 @@ export function SeenGroup({
           </SeenTap>
         ))}
       </div>
-      {autocomplete ? (
-        <SeenSaid
-          species={autocomplete.species}
-          recordAction={recordAction}
-          onResult={onResult}
-          copy={autocomplete.copy}
-        />
+      {species ? (
+        <SeenSaid species={species} recordAction={recordAction} onResult={onResult} />
       ) : null}
       {tallies.length > 0 ? (
         <ul className="mt-4 divide-y divide-border" aria-live="polite">
@@ -236,7 +218,7 @@ export function SeenGroup({
                 slug={tally.slug}
                 action={deleteAction}
                 onResult={onResult}
-                ariaLabel={tally.deleteLabel}
+                ariaLabel={t("manifest.seen.deleteNamed", { species: tally.name })}
                 className={buttonClass({
                   variant: "danger-ghost",
                   size: "sm",
@@ -244,7 +226,7 @@ export function SeenGroup({
                   flush: true,
                 })}
               >
-                {copy.delete}
+                {t("manifest.seen.delete")}
               </SeenTap>
             </li>
           ))}
@@ -253,8 +235,10 @@ export function SeenGroup({
       {/* The one line that earns its place: which reef these taps attach to,
           and that they are read outside the shop. Both are consequences the
           chips cannot show on their own. */}
-      <p className="mt-2 text-sm text-muted">{copy.consequence}</p>
-      {refused ? <ErrorToast key={answers} message={copy.refusal} /> : null}
+      <p className="mt-2 text-sm text-muted">
+        {t("manifest.seen.consequence", { site: siteName })}
+      </p>
+      {refused ? <ErrorToast key={answers} message={t("manifest.seen.refusal")} /> : null}
     </section>
   );
 }

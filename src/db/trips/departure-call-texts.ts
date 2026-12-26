@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { isRehearsalTrip } from "@/db/demo/rehearsals";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   type CourtesyProvider,
@@ -10,7 +10,6 @@ import {
   departureCallText,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 
@@ -45,7 +44,7 @@ export async function departureCallTexter(
 ): Promise<DepartureCallTexter> {
   // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures).
   if (await isRehearsalTrip(db, shop.id, tripId)) return async () => null;
-  const sms = stopListedSmsProvider(db, channels.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, shop.id, channels.smsProvider);
   const whatsapp =
     (channels.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]))).get(shop.id) ??
     null;

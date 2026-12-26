@@ -1,7 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Field } from "@/components/ui/form";
+import { type ReactNode, useRef } from "react";
+import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
+import { useFormReading } from "@/components/use-form-reading";
 import { fill } from "@/i18n/fill";
 
 /** Follow both form fields, including a change of boat, without blocking a save. */
@@ -9,6 +11,7 @@ export function BoatCapacityField({
   label,
   hint,
   children,
+  picker,
   boats,
   initialMode,
   assignedBoatId,
@@ -17,8 +20,9 @@ export function BoatCapacityField({
 }: {
   label: string;
   hint?: string;
-  children: ReactNode;
-  boats: { id: string; capacity: number }[];
+  children?: ReactNode;
+  picker?: { assigned: string | null; unassigned: string };
+  boats: { id: string; name: string; capacity: number }[];
   initialMode: string;
   /** The persisted assignment when this editor does not submit a boat. */
   assignedBoatId?: string | null;
@@ -27,31 +31,13 @@ export function BoatCapacityField({
   copy: string;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
-  const [limit, setLimit] = useState<number | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    if (!form) return;
-    const update = () => {
-      const data = new FormData(form);
-      const mode = data.get("diveMode") ?? initialMode;
-      const boat =
-        mode === "boat"
-          ? boats.find(
-              (item) => item.id === (data.has("boatId") ? data.get("boatId") : assignedBoatId),
-            )
-          : undefined;
-      const capacity = data.has("capacity") ? Number(data.get("capacity")) : (currentCapacity ?? 0);
-      setLimit(boat && capacity > boat.capacity ? boat.capacity : null);
-    };
-    update();
-    form.addEventListener("input", update);
-    form.addEventListener("change", update);
-    return () => {
-      form.removeEventListener("input", update);
-      form.removeEventListener("change", update);
-    };
-  }, [boats, initialMode, assignedBoatId, currentCapacity]);
+  const limit = useFormReading(anchor, (data) => {
+    const mode = data.get("diveMode") ?? initialMode;
+    const boatId = data.has("boatId") ? data.get("boatId") : assignedBoatId;
+    const boat = mode === "boat" ? boats.find((item) => item.id === boatId) : undefined;
+    const capacity = data.has("capacity") ? Number(data.get("capacity")) : (currentCapacity ?? 0);
+    return boat && capacity > boat.capacity ? boat.capacity : null;
+  });
   return (
     <div ref={anchor} className="contents">
       <Field
@@ -65,7 +51,18 @@ export function BoatCapacityField({
           )
         }
       >
-        {children}
+        {picker ? (
+          <Select name="boatId" defaultValue={picker.assigned ?? ""} className={controlClass}>
+            <option value="">{picker.unassigned}</option>
+            {boats.map((boat) => (
+              <option key={boat.id} value={boat.id}>
+                {boat.name}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          children
+        )}
       </Field>
     </div>
   );

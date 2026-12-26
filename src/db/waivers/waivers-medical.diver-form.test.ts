@@ -21,7 +21,8 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken, type WaiverKey } from "./waivers-completion";
+import { getWaiverForToken, type WaiverKey } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,
@@ -390,6 +391,7 @@ describe("the doctor's form a diver sends", () => {
       shopId: shop.id,
       personId: person.id,
       recordId: record.id,
+      sentAt: later,
       actorPersonId: staff.id,
     });
     expect(
@@ -417,6 +419,7 @@ describe("the doctor's form a diver sends", () => {
         shopId: shop.id,
         personId: person.id,
         recordId: record.id,
+        sentAt: later,
         actorPersonId: staff.id,
       }),
     ).toEqual({ ok: true });
@@ -445,6 +448,28 @@ describe("the doctor's form a diver sends", () => {
     ).toEqual({ ok: false, reason: "diver_form_not_opened" });
   });
 
+  it("keeps a newer form when an old page turns the earlier one away again", async () => {
+    const { db, shop, person, staff, token, record } = await signed();
+    await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+    const turnAwayFirst = () =>
+      rejectDiverMedicalForm(db, {
+        shopId: shop.id,
+        personId: person.id,
+        recordId: record.id,
+        sentAt: later,
+        actorPersonId: staff.id,
+      });
+    expect(await turnAwayFirst()).toEqual({ ok: true });
+    const cleared = await recordFor(db, token);
+    const resent = new Date("2026-07-22T09:00:00.000Z");
+    await attachDiverMedicalForm(db, cleared, STAFF_URL, await contactOnFile(db, cleared), resent);
+
+    expect(await turnAwayFirst()).toEqual({ ok: false, reason: "no_form" });
+    expect((await recordFor(db, token)).diverMedicalFormUrl).toBe(STAFF_URL);
+    expect(await deletionsQueued(db)).not.toContain(STAFF_URL);
+    expect(await trail(db, "medical_diver_form_not_used")).toHaveLength(1);
+  });
+
   it("can be turned away by staff, which deletes it and lets the diver send again", async () => {
     const { db, shop, person, staff, token, record } = await signed();
     await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
@@ -453,6 +478,7 @@ describe("the doctor's form a diver sends", () => {
         shopId: shop.id,
         personId: person.id,
         recordId: record.id,
+        sentAt: later,
         actorPersonId: staff.id,
         ...input,
       });
@@ -467,6 +493,7 @@ describe("the doctor's form a diver sends", () => {
     });
     expect(await reject({ personId: staff.id })).toEqual({ ok: false, reason: "no_form" });
     expect(await reject({ recordId: "not-a-uuid" })).toEqual({ ok: false, reason: "no_form" });
+    expect(await reject({ sentAt: now })).toEqual({ ok: false, reason: "no_form" });
     expect((await recordFor(db, token)).diverMedicalFormUrl).toBe(FORM_URL);
 
     expect(await reject({})).toEqual({ ok: true });
@@ -678,6 +705,7 @@ describe("the doctor's form a diver sends", () => {
           shopId: shop.id,
           personId: person.id,
           recordId: record.id,
+          sentAt: later,
           actorPersonId: staff.id,
         }),
       ).rejects.toThrow("trail line was not written");
