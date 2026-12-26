@@ -124,7 +124,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
       "/shop/blue-mantis/courses/open-water-diver/edit?notice=template-updated",
     );
     expect(pullCourseTemplateUpdates).toHaveBeenCalledWith(
-      {},
+      TRANSACTING_DB,
       SHOP_ID,
       COURSE_ID,
       "preserve-shop-edits",
@@ -420,7 +420,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
     expect(result).toEqual({ ok: false, reason: "conflict" });
     expect(deleted()).toEqual([UPLOADED]);
     expect(queueAndAttemptMediaDeletion).toHaveBeenCalledWith(
-      {},
+      TRANSACTING_DB,
       expect.objectContaining({ shopId: SHOP_ID, kind: "course_photo" }),
     );
   });
@@ -504,8 +504,8 @@ describe("setCourseVisibilityAction", () => {
   it("flips the course in the session's shop and revalidates the editor and the roster", async () => {
     await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
-    expect(getCourseBySlug).toHaveBeenCalledWith({}, SHOP_ID, "open-water-diver");
-    expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, false);
+    expect(getCourseBySlug).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, "open-water-diver");
+    expect(setCourseVisibility).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, COURSE_ID, false);
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/courses/open-water-diver/edit");
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/courses");
   });
@@ -530,7 +530,7 @@ describe("setCourseVisibilityAction", () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, isActive: false });
     await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
-    expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, true);
+    expect(setCourseVisibility).toHaveBeenCalledWith(TRANSACTING_DB, SHOP_ID, COURSE_ID, true);
   });
 
   /**
