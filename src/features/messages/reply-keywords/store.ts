@@ -80,6 +80,7 @@ export type HandleReplyKeywordInput = {
   shopId: string;
   /** The message `recordInboundMessage` just filed. */
   inboundMessageId: string;
+  repeated?: boolean;
   now?: Date;
   provider?: NotificationProvider;
   sms?: SmsProvider;
@@ -449,7 +450,7 @@ async function actOnReplyKeyword(
       personId,
       messageId: message.id,
       now,
-      saidAt: message.receivedAt,
+      saidAt: input.repeated ? message.receivedAt : undefined,
       answer,
       afterCommit,
     });
@@ -509,7 +510,7 @@ async function handleLate(
     personId: string;
     messageId: string;
     now: Date;
-    saidAt: Date;
+    saidAt?: Date;
     answer: KeywordAnswerer;
     afterCommit: AfterCommit[];
   },
