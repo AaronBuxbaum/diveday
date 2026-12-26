@@ -130,7 +130,7 @@ export const createOrderAction = defineAction({
       return land(newOrder, reasonNotice(result.reason), { extra: prefill });
     }
     // `createOrder` enqueued an `order.created` event for every connected integration. Drain it
-    // after this response rather than waiting for the hourly cron (ADR
+    // after this response rather than waiting for the next drain (ADR
     // 20260919-integration-delivery-is-write-driven).
     dispatchIntegrationsAfterResponse();
     const completedAttempt = invoiceAttemptFromForm(formData);

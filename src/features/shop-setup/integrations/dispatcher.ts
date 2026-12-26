@@ -133,7 +133,7 @@ export async function dispatchDueIntegrationDeliveries(
     } catch (error) {
       // A delivery that throws is a failed attempt like any other: rethrowing would strand every
       // delivery behind it, and a stale `processing` row re-enters the queue with no attempt
-      // ceiling, so one poison row would abort each hourly pass at the same place for good.
+      // ceiling, so one poison row would abort each pass at the same place for good.
       if (error instanceof IntegrationDeliveryDeadlineError) {
         result = { status: "failed", code: "integration_delivery_timeout", retryable: true };
       } else {

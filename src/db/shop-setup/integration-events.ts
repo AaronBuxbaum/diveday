@@ -568,7 +568,7 @@ function deliveryIsEligible(at: Date) {
  * drain: the row that has waited longest goes next. `newest-first` is the write path: a freshly
  * enqueued delivery has the latest `next_attempt_at` among due rows, so taking the newest end makes
  * "the order I just wrote is in this batch" true even when a backlog of `limit` rows is waiting.
- * The hourly scheduled drain (`/api/cron/integrations`) stays `oldest-first` and owes old rows
+ * The six-hourly scheduled drain (`/api/cron/integrations`) stays `oldest-first` and owes old rows
  * their turn.
  */
 export type DueDeliveryOrder = "oldest-first" | "newest-first";
