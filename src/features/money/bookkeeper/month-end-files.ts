@@ -1,10 +1,10 @@
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { crewSheetFile } from "@/features/crew-and-boats/crew-sheet";
+import { ordersMonthFile } from "@/features/money/orders-file";
+import { type MonthFileShop, monthReportFile } from "@/features/reports/month-report";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { MonthRef } from "@/lib/time/calendar";
-import { ordersMonthFile } from "../../orders/download/orders-month-file";
-import { crewSheetFile } from "../../settings/export/crew-sheet/crew-sheet-file";
-import { type MonthFileShop, monthReportFile } from "./month-report-file";
 
 /**
  * **A month's three files for the bookkeeper**: the report, the orders and the crew sheet, built by

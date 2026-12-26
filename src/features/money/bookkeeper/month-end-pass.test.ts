@@ -1,14 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { capabilities, personRoles, shops } from "@/db/schema";
-import {
-  consumeBookkeeperConfirmation,
-  issueBookkeeperConfirmation,
-  readBookkeeper,
-  recordBookkeeperDeliveryOutcome,
-  resolveBookkeeperStopToken,
-  setBookkeeper,
-} from "@/features/money/bookkeeper/store";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { messageFor } from "@/lib/messages/notifications/render";
 import { toEmail } from "@/lib/people/email";
@@ -17,16 +9,21 @@ import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
+import {
+  consumeBookkeeperConfirmation,
+  issueBookkeeperConfirmation,
+  readBookkeeper,
+  recordBookkeeperDeliveryOutcome,
+  resolveBookkeeperStopToken,
+  setBookkeeper,
+} from "./store";
 
 // The window between the claim and the send is the files being built, so a
 // test reaches into it there: the real builder runs, then the hook does what an
 // owner or the bookkeeper does in those seconds.
 const afterFilesBuilt = vi.hoisted((): { run: null | (() => Promise<void>) } => ({ run: null }));
-vi.mock("../../../shop/[shopSlug]/reports/download/month-end-files", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("../../../shop/[shopSlug]/reports/download/month-end-files")
-    >();
+vi.mock("./month-end-files", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./month-end-files")>();
   return {
     ...actual,
     monthEndFiles: async (...args: Parameters<typeof actual.monthEndFiles>) => {
@@ -134,6 +131,25 @@ describe("sendDueMonthEndEmails", () => {
     expect(
       await sendDueMonthEndEmails(db, { now: SECOND, provider, origin: ORIGIN }),
     ).toMatchObject({ due: 0 });
+    expect(ofKind(sent, "bookkeeper_month_end")).toHaveLength(1);
+  });
+
+  it("waits for the shop's morning on the 2nd", async () => {
+    const { db } = await shopWithBookkeeper();
+    const { sent, provider } = capturing();
+    const night = new Date("2026-11-02T09:00:00Z");
+    expect(await sendDueMonthEndEmails(db, { now: night, provider, origin: ORIGIN })).toMatchObject(
+      { due: 0, sent: 0 },
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it("sends once when two passes run at the same moment", async () => {
+    const { db } = await shopWithBookkeeper();
+    const { sent, provider } = capturing();
+    const pass = () => sendDueMonthEndEmails(db, { now: SECOND, provider, origin: ORIGIN });
+    const [one, two] = await Promise.all([pass(), pass()]);
+    expect(one.sent + two.sent).toBe(1);
     expect(ofKind(sent, "bookkeeper_month_end")).toHaveLength(1);
   });
 

@@ -2,24 +2,25 @@ import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { sendNotification, sendUnderClaim } from "@/db/messages/notifications";
 import {
+  type NotificationDelivery,
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { isWithinSendWindow } from "@/lib/messages/send-window";
+import { log } from "@/lib/platform/log";
+import { monthKey } from "@/lib/time/calendar";
+import { monthEndFiles } from "./month-end-files";
+import { bookkeeperMonthDue } from "./rules";
+import {
   bookkeeperClaimStands,
-  bookkeeperMonthDue,
   claimBookkeeperMonth,
   keepOnlyNewestBookkeeperStop,
   listBookkeeperShops,
   releaseBookkeeperMonth,
   tellOwnersAboutBookkeeper,
   withdrawBookkeeperClaimStop,
-} from "@/features/money/bookkeeper";
-import {
-  type NotificationDelivery,
-  type NotificationProvider,
-  publicAppUrl,
-  recipientLocale,
-} from "@/lib/messages/notifications";
-import { log } from "@/lib/platform/log";
-import { monthKey } from "@/lib/time/calendar";
-import { monthEndFiles } from "../../../shop/[shopSlug]/reports/download/month-end-files";
+} from "./store";
 
 export type MonthEndPassSummary = {
   due: number;
@@ -53,7 +54,7 @@ export async function sendDueMonthEndEmails(
   for (const shop of await listBookkeeperShops(db)) {
     if (!shop.email || !shop.setByPersonId) continue;
     const due = bookkeeperMonthDue(options.now, shop.timezone, shop.sentMonth);
-    if (!due) continue;
+    if (!due || !isWithinSendWindow(options.now, shop.timezone)) continue;
     summary.due += 1;
     const month = monthKey(due);
     if (!(await canPerson(db, shop.id, shop.setByPersonId, "exportShopData"))) {

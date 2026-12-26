@@ -64,7 +64,6 @@ function ceilingTags(evaluation: CeilingEvaluation) {
 export const GET = cronRoute({
   id: "usage",
   monitorSlug: "diveday-usage-guardrails",
-  crontab: "7 9 * * *",
   // A cost reading arriving a few hours late is not an incident; `maxRuntime`
   // sits above `maxDuration`, so a killed run reads as timed-out.
   checkinMargin: 240,

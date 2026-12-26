@@ -7,7 +7,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 
 ## Owns
 
-- The email's facts (`readWeeklyDigestFacts`), its preview, and the send pass the cron route runs.
+- The email's facts (`readWeeklyDigestFacts`), its preview, and the send pass the shop tick runs.
 
 ## Does not own
 

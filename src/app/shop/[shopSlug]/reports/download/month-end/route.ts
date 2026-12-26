@@ -1,11 +1,11 @@
 import { strToU8, zipSync } from "fflate";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { monthEndFiles } from "@/features/money/bookkeeper";
 import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import { requestLocale } from "@/i18n/request";
 import { monthKey, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
-import { monthEndFiles } from "../month-end-files";
 
 /**
  * **"Download month-end files"**: the month's report, orders and crew sheet as one zip, the three

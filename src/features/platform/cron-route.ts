@@ -7,6 +7,7 @@ import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
 import { log, type ScanCompleteEvent } from "@/lib/platform/log";
 import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
+import { type CronId, cronSchedule } from "@/lib/time/cron-schedule";
 
 export type CronSignals = {
   readonly complete: ScanCompleteEvent | null;
@@ -31,12 +32,10 @@ type CronPass<Summary, Prepared> =
  */
 export type CronRouteOptions<
   Summary extends object = object,
-  Id extends string = string,
+  Id extends CronId = CronId,
   Prepared = undefined,
 > = {
   id: Id;
-  /** config/crons.json; Sentry decides a missed check-in from it. */
-  crontab: string;
   checkinMargin?: number;
   /** Above `maxDuration`. */
   maxRuntime?: number;
@@ -90,15 +89,15 @@ async function preparedOrAnswered<Prepared>(
   }
 }
 
-export function cronRoute<Summary extends object, Id extends string, Prepared = undefined>(
+export function cronRoute<Summary extends object, Id extends CronId, Prepared = undefined>(
   options: CronRouteOptions<Summary, Id, Prepared>,
 ): (request: Request) => Promise<Response> {
-  const { id, crontab } = options;
+  const { id } = options;
   const signals = options.signals ?? derivedSignals(id);
   const configuredSlug = options.slugEnv ? readEnv(options.slugEnv) : derivedMonitorSlug(id);
   const monitorSlug = configuredSlug || options.monitorSlug || `diveday-${id}`;
   const monitorConfig = {
-    schedule: { type: "crontab", value: crontab },
+    schedule: { type: "crontab", value: cronSchedule(id) },
     checkinMargin: options.checkinMargin ?? 20,
     maxRuntime: options.maxRuntime ?? 10,
     timezone: "Etc/UTC",

@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { integrationDeliveries, orders, shopIntegrations } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { cronSchedule } from "@/lib/time/cron-schedule";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { record } from "@/test/narrow";
 import { responseJsonWithinDeadline, untilAborted } from "./delivery-deadline";
-import { dispatchDueIntegrationDeliveries, INTEGRATIONS_CRON_CRONTAB } from "./dispatcher";
+import { dispatchDueIntegrationDeliveries } from "./dispatcher";
 import { recordShopIntegration } from "./store";
 
 // The overlapping-passes race hydrates its own, so the passes are not savepoints of one transaction.
@@ -384,28 +383,14 @@ describe("dispatchDueIntegrationDeliveries", () => {
   });
 });
 
-/**
- * The cadence lives beside the dispatcher it drives, and `config/crons.json` is what
- * actually runs. Asserted here rather than in `src/lib/time/cron-schedule.test.ts`
- * with the other four, because `src/lib` may not import `src/features` —
- * `pnpm check:repo architecture` enforces the direction, and a test is not an
- * exemption from it.
- */
 describe("the outbox drain's cadence", () => {
-  it("matches the deployed config/crons.json schedule for /api/cron/integrations", () => {
-    const raw = readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8");
-    const crons: Array<{ path: string; schedule: string }> = JSON.parse(raw).crons;
-    const drain = crons.find((cron) => cron.path === "/api/cron/integrations");
-    expect(drain?.schedule).toBe(INTEGRATIONS_CRON_CRONTAB);
-  });
-
   it("drains every six hours, at :03, inside the shop tick's wake", () => {
     // `markIntegrationDeliveryFailed` backs off min(60, 2 ** (attempt - 1))
     // minutes, so the cron is the real floor under every rung: a failed
     // delivery retries at the next six-hour pass. Accepted for the compute it
     // saves while there are no users (ADR 20260919-integration-delivery-is-write-driven's
     // amendment).
-    expect(INTEGRATIONS_CRON_CRONTAB).toBe("3 */6 * * *");
+    expect(cronSchedule("integrations")).toBe("3 */6 * * *");
   });
 });
 

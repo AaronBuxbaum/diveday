@@ -185,7 +185,5 @@ export function parsePricingPlanArgs(
  * before they send (`REPORT_RECHECK_AFTER_MS`). It runs on past the 3rd because
  * a month held for review or a lost answer must keep retrying (and keep the
  * check-in red) until it is reported, inside the meter's 34-day window
- * (evaluation 2026-12, money-ai-03); a reported month costs one read. Restated
- * in config/crons.json, and `src/lib/time/cron-schedule.test.ts` holds the two together.
+ * (evaluation 2026-12, money-ai-03); a reported month costs one read.
  */
-export const PRICING_CLOSE_CRONTAB = "8 14 2-31 * *";

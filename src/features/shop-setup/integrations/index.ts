@@ -10,7 +10,6 @@ export { dispatchIntegrationsAfterResponse } from "./dispatch-on-write";
 export {
   dispatchDueIntegrationDeliveries,
   INTEGRATIONS_CRON_BUDGET_MS,
-  INTEGRATIONS_CRON_CRONTAB,
 } from "./dispatcher";
 export {
   exchangeQuickBooksCode,

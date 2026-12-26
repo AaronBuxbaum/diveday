@@ -115,7 +115,7 @@ every rung of the backoff ladder, so a failed delivery now retries at the next h
 write that drains), and the dead-letter horizon stretches from about two hours to about eight. The
 first attempt is unchanged, because it is dispatched on write. No shop has an integration connected
 yet; if a pilot shop's integration needs faster recovery, putting `:30` back is a one-line change to
-`INTEGRATIONS_CRON_CRONTAB` and `vercel.json`, which `dispatcher.test.ts` keeps in lockstep.
+`config/crons.json`, which the route reads.
 
 ## Amendment — 2026-10-27: bound each drain by elapsed time
 

@@ -22,9 +22,10 @@ describe("eventBridgeCron", () => {
 
   it("converts every entry of config/crons.json", () => {
     const { crons } = z
-      .object({ crons: z.array(z.object({ schedule: z.string() })) })
+      .object({ crons: z.record(z.string(), z.string()) })
       .parse(JSON.parse(readFileSync("config/crons.json", "utf8")));
-    expect(crons.length).toBeGreaterThan(10);
-    for (const { schedule } of crons) expect(eventBridgeCron(schedule)).toMatch(/^cron\(.+ \*\)$/);
+    expect(Object.keys(crons).length).toBeGreaterThan(10);
+    for (const schedule of Object.values(crons))
+      expect(eventBridgeCron(schedule)).toMatch(/^cron\(.+ \*\)$/);
   });
 });

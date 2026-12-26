@@ -3,7 +3,6 @@ import { cronRoute } from "@/features/platform/cron-route";
 import {
   dispatchDueIntegrationDeliveries,
   INTEGRATIONS_CRON_BUDGET_MS,
-  INTEGRATIONS_CRON_CRONTAB,
 } from "@/features/shop-setup/integrations";
 
 export const maxDuration = 300;
@@ -26,7 +25,6 @@ export const maxDuration = 300;
  */
 export const GET = cronRoute({
   id: "integrations",
-  crontab: INTEGRATIONS_CRON_CRONTAB,
   run: async () =>
     dispatchDueIntegrationDeliveries(await getDb(), {
       limit: 50,

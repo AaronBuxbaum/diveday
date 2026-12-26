@@ -7,13 +7,6 @@ import { utcToWallTime } from "@/lib/time/zoned";
  */
 
 /**
- * Daily at 13:07 UTC on the 2nd and 3rd. In every zone from UTC-12 to
- * UTC+10 that is some hour of the shop's own 2nd, and from UTC+11 east of
- * the 3rd; the second day is the retry for a send that failed on the first.
- */
-export const BOOKKEEPER_CRON_CRONTAB = "7 13 2,3 * *";
-
-/**
  * The month whose files are due now, or null. From the shop's own 2nd, last
  * month is due until it has been sent (`sentMonth`, `YYYY-MM`); on the 1st,
  * nothing is, since the month only just closed and a late booking or refund

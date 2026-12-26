@@ -8,7 +8,6 @@ import { retryPendingProcessorErasures } from "@/features/records/processor-eras
 import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
-import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /** Four scans run one after another, some asking a third party one row at a time. */
 export const maxDuration = 300;
@@ -82,7 +81,6 @@ export const GET = cronRoute({
   id: "reminders",
   // Sentry's automatic Vercel-cron instrumentation does not reach App Router route handlers under
   // this repo's build (next.config.ts carries the full verification), so the check-in is explicit.
-  crontab: DAILY_TICK_CRONTAB,
   monitorSlug: "diveday-daily-tick",
   slugEnv: "SENTRY_CRON_MONITOR_SLUG",
   checkinMargin: 60,

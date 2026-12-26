@@ -1,10 +1,10 @@
 import { listSeatPaymentsForExport } from "@/db/money/seat-payments";
 import { listOrderLinesForExport, ORDER_EXPORT_MAX_LINES } from "@/features/money/order-export";
+import { ordersCsv } from "@/features/money/orders-file";
 import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import { exportDateStamp } from "@/lib/records/export";
 import { nowDate } from "@/lib/time/clock";
 import { orderIndexFilter } from "../order-index-filter";
-import { ordersCsv } from "./orders-csv";
 
 /** CSV export uses the index filter and includes every matching page. */
 export const GET = staffShopRoute({

@@ -35,12 +35,7 @@ const MINIMUM_USEFUL_DELIVERY_SLICE_MS = 1_000;
  * real floor under every rung. The trade-off is that a failed delivery retries
  * at the next pass, or at the next write that drains, so the dead-letter
  * horizon is longer than a shorter poll would give.
- *
- * Mirrors `config/crons.json`; `src/lib/time/cron-schedule.test.ts` fails if the two
- * drift.
  */
-export const INTEGRATIONS_CRON_CRONTAB = "3 */6 * * *";
-
 export type IntegrationDispatchSummary = {
   scanned: number;
   delivered: number;

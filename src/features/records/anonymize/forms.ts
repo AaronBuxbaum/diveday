@@ -198,7 +198,7 @@ export async function scrubUnfinishedForms(
   ctx: ScrubSectionContext,
 ): Promise<ProcessorErasureTargetInput[]> {
   const { shopId } = ctx;
-  // A `new_diver` draft holds a person's details under the author's `person_id`, and the weekly prune
+  // A `new_diver` draft holds a person's details under the author's `person_id`, and the nightly prune
   // can let it outlive an erasure by days. Deleted, not redacted: the row is the unit about somebody.
   // All three handles, because `people.email` is nullable; the name (NOT NULL) makes the sweep unconditional.
   // Each over-reaches as it does elsewhere and is counted separately.

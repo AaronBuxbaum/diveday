@@ -177,8 +177,8 @@ concurrent departure moves. Bookings, statuses and other booking data survive. A
 leaves earlier completed batches counted and resumable.
 
 The fail-closed bearer gate precedes the daily Sentry check-in. Its compiled monitor identity is
-`diveday-dietary-retention`; the monitor schedule shares `DIETARY_RETENTION_CRONTAB` with a test
-against deployment. Failed or capped outcomes close the monitor with `error`; statement failures
+`diveday-dietary-retention`; the monitor schedule is read from
+`config/crons.json`. Failed or capped outcomes close the monitor with `error`; statement failures
 answer 500, bootstrap failures 503, and caps retain the weekly route's explicit 200 convention.
 `cron_dietary_retention.clear_failed` (including bootstrap) and `.clear_capped` join the existing
 `CronPassFailures` alarm. Reporting contains only counts and outcome codes, never notes,
@@ -238,3 +238,7 @@ The existing admission budget, checkpoint commit boundary and retention windows 
 
 The table is dropped; `notification_deliveries` holds one row per send and keeps the same 400-day
 window, measured on `attempted_at`, for the reason its row above gives.
+
+## Amendment 2026-12-26 — the table prune runs nightly
+
+`GET /api/cron/retention` runs every night at 03:08 UTC (`8 3 * * *` in `config/crons.json`), replacing the Sunday run the sections above describe. Screens promise a group list is deleted 30 days after its trip, and a weekly run could keep one for up to six days longer. The minute is unchanged and the database is already awake then, so it adds no wake. A capped or missed run now waits one day.

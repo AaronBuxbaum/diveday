@@ -1,14 +1,10 @@
 import type { DbExecutor } from "@/db/client";
-import {
-  assembleCrewSheet,
-  buildCrewSheetCsv,
-  crewSheetFileName,
-  crewSheetForMonth,
-} from "@/features/crew-and-boats/crew-sheet";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
 import { type MonthRef, monthKey } from "@/lib/time/calendar";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { assembleCrewSheet, buildCrewSheetCsv, crewSheetFileName } from "./rules";
+import { crewSheetForMonth } from "./store";
 
 /**
  * **One month's crew sheet as a file**: what the Settings door downloads, and the third of the

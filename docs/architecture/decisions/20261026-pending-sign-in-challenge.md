@@ -37,7 +37,7 @@ invalid-code attempts commit their decrement without extending expiry.
 
 Success, Back, restart, password changes, factor disable, account disable/removal, erasure and
 sign-out-everywhere invalidate pending proof. Physical account/shop removal cascades it.
-Expired proof is invalid immediately. Bounded issuance sweeps and the existing weekly retention
+Expired proof is invalid immediately. Bounded issuance sweeps and the existing nightly retention
 job hard-delete expired rows; unused expired rows may remain until a sweep. They are never exported.
 
 ## Alternatives considered

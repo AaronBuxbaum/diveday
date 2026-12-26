@@ -41,7 +41,6 @@ export const GET = cronRoute({
   id: "founder-metrics",
   // 11:00 UTC: past midnight across the Americas and the Caribbean, so a Monday
   // run reads every shop's Sunday as finished, and clear of the other jobs.
-  crontab: "7 11 * * *",
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

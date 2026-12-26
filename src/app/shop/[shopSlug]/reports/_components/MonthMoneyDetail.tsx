@@ -3,20 +3,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { payoutSentence } from "@/features/money/payouts";
-import type { MonthMoneyDetail as Detail, RevenueLine } from "@/features/reports/report-lines";
+import { BY_LINE_KEYS, type MonthMoneyDetail as Detail } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
-
-/** Each revenue line's name in the staff bundle. */
-export const BY_LINE_KEYS = {
-  courses: "reports.byLine.courses",
-  funDives: "reports.byLine.funDives",
-  rentals: "reports.byLine.rentals",
-  gearBench: "reports.byLine.gearBench",
-  packages: "reports.byLine.packages",
-  retail: "reports.byLine.retail",
-  imported: "reports.byLine.imported",
-} as const satisfies Record<RevenueLine, string>;
 
 /**
  * The month's quiet lines under the figures: partner and buddy arrivals, returning divers, and

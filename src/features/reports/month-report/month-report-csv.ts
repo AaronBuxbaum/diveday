@@ -1,7 +1,6 @@
-import type { MonthMoneyDetail } from "@/features/reports/report-lines";
+import { BY_LINE_KEYS, type MonthMoneyDetail } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { buildCsv, type CsvValue } from "@/lib/records/export";
-import { BY_LINE_KEYS } from "../_components/MonthMoneyDetail";
 
 /**
  * **The month's report as one tidy table**: the summary, the money by line and the trips under one

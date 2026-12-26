@@ -752,7 +752,7 @@ export type WeeklyDigestPassSummary = {
 };
 
 /**
- * The hourly pass: every real shop whose own calendar says it is Monday
+ * The pass: every real shop whose own calendar says it is Monday
  * morning. Demo shops never send — the canonical demo and every minted one
  * carry `is_demo`, and their staff are seeded addresses — but their staff can
  * still open the preview.

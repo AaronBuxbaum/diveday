@@ -10,13 +10,12 @@ import { log } from "@/lib/platform/log";
 export const maxDuration = 60;
 
 /**
- * Weekly pruning applies the HD-11 windows in `src/features/records/retention/rules.ts`
+ * Nightly pruning applies the HD-11 windows in `src/features/records/retention/rules.ts`
  * (DATA-M4/PAY-L2; ADR 20260803-append-only-retention).
  */
 export const GET = cronRoute({
   id: "retention",
   monitorSlug: "diveday-retention-prune",
-  crontab: "8 3 * * 0",
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

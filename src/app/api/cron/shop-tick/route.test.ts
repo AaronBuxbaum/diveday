@@ -32,6 +32,8 @@ vi.mock("@/features/bookings/seat-sold-alerts", () => ({ sendSeatSoldAlerts: vi.
 vi.mock("@/db/boarding/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
 vi.mock("@/db/money/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
 vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
+vi.mock("@/features/reports/weekly-digest", () => ({ sendDueWeeklyDigests: vi.fn() }));
+vi.mock("@/features/money/bookkeeper", () => ({ sendDueMonthEndEmails: vi.fn() }));
 
 import * as Sentry from "@sentry/nextjs";
 import { settleOpenBoardingObservations } from "@/db/boarding/boarding-observations";
@@ -61,13 +63,15 @@ import {
 } from "@/features/gear/work-order-follow-up/store";
 import { sendTrailingDeskPings } from "@/features/messages/desk-pings";
 import { type ReminderRunSummary, sendDueReminders } from "@/features/messages/reminders";
+import { sendDueMonthEndEmails } from "@/features/money/bookkeeper";
 import {
   type CheckoutRecoveryRunSummary,
   sendDueCheckoutRecoveries,
 } from "@/features/money/checkout-recovery/store";
 import { grantBuddyCredits } from "@/features/money/trip-credit";
+import { sendDueWeeklyDigests } from "@/features/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
-import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
+import { cronSchedule } from "@/lib/time/cron-schedule";
 import { GET } from "./route";
 
 const secret = "cron-test-secret";
@@ -162,6 +166,8 @@ const ALL_SCANS = [
   settleOpenBoardingObservations,
   sendDuePackageGifts,
   grantBuddyCredits,
+  sendDueWeeklyDigests,
+  sendDueMonthEndEmails,
 ] as const;
 
 function lastCheckInStatus() {
@@ -203,6 +209,17 @@ beforeEach(() => {
     .mockResolvedValue({ shops: 0, sent: 0, failed: 0, seats: 0 });
   vi.mocked(sendDuePackageGifts).mockReset().mockResolvedValue({ sent: 0, failed: 0 });
   vi.mocked(grantBuddyCredits).mockReset().mockResolvedValue({ granted: 0, busy: 0, skipped: 0 });
+  vi.mocked(sendDueWeeklyDigests).mockReset().mockResolvedValue({
+    shopsDue: 0,
+    sent: 0,
+    alreadySent: 0,
+    failed: 0,
+    quietShops: 0,
+    shopErrors: 0,
+  });
+  vi.mocked(sendDueMonthEndEmails)
+    .mockReset()
+    .mockResolvedValue({ due: 0, sent: 0, alreadySent: 0, failed: 0, skipped: 0, setterLapsed: 0 });
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
 });
@@ -219,12 +236,12 @@ describe("GET /api/cron/shop-tick", () => {
     expect(Sentry.captureCheckIn).not.toHaveBeenCalled();
   });
 
-  it("checks in to one monitor on the deployed hourly schedule", async () => {
+  it("checks in to one monitor on the deployed schedule", async () => {
     const response = await GET(cronRequest());
     expect(response.status).toBe(200);
     expect(Sentry.captureCheckIn).toHaveBeenCalledWith(
       { monitorSlug: "diveday-shop-tick", status: "in_progress" },
-      expect.objectContaining({ schedule: { type: "crontab", value: SHOP_TICK_CRONTAB } }),
+      expect.objectContaining({ schedule: { type: "crontab", value: cronSchedule("shop-tick") } }),
     );
     expect(lastCheckInStatus()).toBe("ok");
   });
@@ -317,6 +334,21 @@ describe("GET /api/cron/shop-tick", () => {
     });
     await GET(cronRequest());
     expect(order).toEqual(["minimum-seats", "reminders"]);
+  });
+
+  it("starts the weekly and month-end mail only after every other scan has finished", async () => {
+    const order: string[] = [];
+    vi.mocked(sendMissingDiverAlerts).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push("missing-diver");
+      return NO_MISSING_DIVER;
+    });
+    vi.mocked(sendDueWeeklyDigests).mockImplementation(async () => {
+      order.push("weekly");
+      throw new Error("mail run failed");
+    });
+    await GET(cronRequest());
+    expect(order).toEqual(["missing-diver", "weekly"]);
   });
 
   it("runs only the named scans when asked, and never checks in to the hourly monitor", async () => {

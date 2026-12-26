@@ -147,8 +147,7 @@ export type ClaudeCallContentRetentionSummary = {
 const CLAUDE_CALL_CONTENT_RETENTION_TIME_BUDGET_MS = 5_000;
 
 /**
- * Daily, so "30 days" holds to the day (ADR 20261023-claude-call-content); the weekly prune alone could
- * leave a row to day 36.
+ * Daily, on its own budget, so a table backlog cannot delay it (ADR 20261023-claude-call-content).
  */
 export async function drainExpiredClaudeCallContent(
   db: AppDb,

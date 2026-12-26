@@ -149,16 +149,13 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
 };
 
 /**
- * A bound per statement pair, not per run: the weekly run keeps taking batches until a table is inside
+ * A bound per statement pair, not per run: the nightly run keeps taking batches until a table is inside
  * its window or `PRUNE_TIME_BUDGET_MS` is spent. Still `capped` then logs `cron_retention.prune_capped`, which alarms.
  */
 export const PRUNE_BATCH_LIMIT = 5_000;
 
 /** A lunch note is cleared this many days after its boat sailed: it may reveal health or faith. The booking stays. */
 export const DIETARY_NOTE_RETENTION_DAYS = 30;
-
-/** Shared with its Sentry monitor; deployment parity is tested. */
-export const DIETARY_RETENTION_CRONTAB = "9 3 * * *";
 
 /** A strict cutoff, not a maximum residence guarantee. */
 export function dietaryNoteCutoff(now: Date): Date {

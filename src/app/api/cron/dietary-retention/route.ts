@@ -2,7 +2,6 @@ import { getDb } from "@/db/client";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import {
-  DIETARY_RETENTION_CRONTAB,
   drainExpiredClaudeCallContent,
   drainExpiredDietaryNotes,
 } from "@/features/records/retention";
@@ -13,12 +12,11 @@ import { log } from "@/lib/platform/log";
 export const maxDuration = 60;
 
 /**
- * Daily privacy sweep, independent of the weekly table prune's budget and backlog: food notes past
+ * Daily privacy sweep, independent of the nightly table prune's budget and backlog: food notes past
  * their window, and Claude call content past its 30 days (ADR 20261023-claude-call-content).
  */
 export const GET = cronRoute({
   id: "dietary-retention",
-  crontab: DIETARY_RETENTION_CRONTAB,
   checkinMargin: 240,
   maxRuntime: 5,
   run: async () => {

@@ -21,15 +21,16 @@ function template() {
 
 describe("cron dispatcher", () => {
   const { crons } = z
-    .looseObject({ crons: z.array(z.looseObject({ path: z.string() })) })
+    .looseObject({ crons: z.record(z.string(), z.string()) })
     .parse(JSON.parse(readFileSync("config/crons.json", "utf8")));
 
   it("has one schedule per route, each calling the dispatcher with its path and no retry", () => {
     const t = template();
     expect(() => {
-      for (const { path } of crons) {
+      for (const id of Object.keys(crons)) {
+        const path = `/api/cron/${id}`;
         t.hasResourceProperties("AWS::Scheduler::Schedule", {
-          Name: `diveday-cron-${path.replace("/api/cron/", "")}`,
+          Name: `diveday-cron-${id}`,
           ScheduleExpressionTimezone: "Etc/UTC",
           Target: Match.objectLike({
             Input: JSON.stringify({ path }),
