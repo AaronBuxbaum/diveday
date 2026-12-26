@@ -223,7 +223,7 @@ const weekScene = scene(
     const soonDay = calendarDateInTimezone(soon.startsAt, a.shop.timezone);
     return [
       call(departuresWeekBefore, shopId, weekStart, shop.timezone),
-      call(copyWeekFromYearBefore, shopId, weekStart, shop.timezone, nowDate()),
+      call(copyWeekFromYearBefore, shopId, weekStart, shop.timezone, { actorPersonId: a.staffId }),
       call(shopDayTripsWithCounts, shopId, soonDay, shop.timezone, nowDate()),
       call(weekBoard, shopId, soonDay, shop.timezone, nowDate()),
     ];

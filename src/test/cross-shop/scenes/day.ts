@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { recordShopActivity, recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import { bookings } from "@/db/schema";
 import { call, type Scene, scene } from "../scene";
@@ -13,11 +13,6 @@ export const DAY_SCENES: readonly Scene[] = [
     ({ shopId, staffId }, _arranged, a) => [
       call(sharedWelcomeSeatsByTrip, shopId, [a.tripId]),
       call(recordShopActivity, { shopId, actorPersonId: staffId, write: refundOf(a.orderId) }),
-      call(recordShopActivityWithin, {
-        shopId,
-        actorPersonId: staffId,
-        write: refundOf(a.orderId),
-      }),
     ],
   ),
 ];

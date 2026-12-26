@@ -43,7 +43,13 @@ export async function writeReviewReply(
   if (!isUuid(input.reviewId)) return { ok: false, reason: "not_found" };
   const now = input.now ?? nowDate();
 
-  const result = await db.transaction(async (tx): Promise<WriteReviewReplyResult> => {
+  return db.transaction(async (tx): Promise<WriteReviewReplyResult> => {
+    const line = (code: "review_replied" | "review_reply_edited") =>
+      recordShopActivity(tx, {
+        shopId: input.shopId,
+        actorPersonId: input.personId,
+        write: { code, reviewId: input.reviewId },
+      });
     const [review] = await tx
       .select({
         id: tripReviews.id,
@@ -70,7 +76,10 @@ export async function writeReviewReply(
         ),
       )
       .returning({ id: reviewReplies.id });
-    if (edited) return { ok: true, effect: "edited" };
+    if (edited) {
+      await line("review_reply_edited");
+      return { ok: true, effect: "edited" };
+    }
 
     await tx.insert(reviewReplies).values({
       shopId: input.shopId,
@@ -80,20 +89,9 @@ export async function writeReviewReply(
       createdAt: now,
       updatedAt: now,
     });
+    await line("review_replied");
     return { ok: true, effect: "replied" };
   });
-
-  if (result.ok) {
-    await recordShopActivity(db, {
-      shopId: input.shopId,
-      actorPersonId: input.personId,
-      write: {
-        code: result.effect === "replied" ? "review_replied" : "review_reply_edited",
-        reviewId: input.reviewId,
-      },
-    });
-  }
-  return result;
 }
 
 /**
@@ -108,22 +106,24 @@ export async function deleteReviewReply(
 ): Promise<boolean> {
   if (!isUuid(input.reviewId)) return false;
   const now = input.now ?? nowDate();
-  const [deleted] = await db
-    .update(reviewReplies)
-    .set({ deletedAt: now, updatedAt: now })
-    .where(
-      and(
-        eq(reviewReplies.reviewId, input.reviewId),
-        eq(reviewReplies.shopId, input.shopId),
-        isNull(reviewReplies.deletedAt),
-      ),
-    )
-    .returning({ id: reviewReplies.id });
-  if (!deleted) return false;
-  await recordShopActivity(db, {
-    shopId: input.shopId,
-    actorPersonId: input.personId,
-    write: { code: "review_reply_deleted", reviewId: input.reviewId },
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .update(reviewReplies)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(reviewReplies.reviewId, input.reviewId),
+          eq(reviewReplies.shopId, input.shopId),
+          isNull(reviewReplies.deletedAt),
+        ),
+      )
+      .returning({ id: reviewReplies.id });
+    if (!deleted) return false;
+    await recordShopActivity(tx, {
+      shopId: input.shopId,
+      actorPersonId: input.personId,
+      write: { code: "review_reply_deleted", reviewId: input.reviewId },
+    });
+    return true;
   });
-  return true;
 }

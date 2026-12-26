@@ -52,6 +52,7 @@ export {
   type TripDiveDraft,
 } from "./trips-create";
 export {
+  applyTripCrewChange,
   changeTripCrew,
   changeTripCrewOutcome,
   listCrewMoveTargets,
@@ -76,7 +77,7 @@ export {
   type StaffPerson,
   tripCrewByTrip,
 } from "./trips-crew-reads";
-export { swapTripCrew } from "./trips-crew-swap";
+export { applyCrewSwap, swapTripCrew } from "./trips-crew-swap";
 export {
   livePublicTripForShop,
   noDepartureOrNotRehearsal,

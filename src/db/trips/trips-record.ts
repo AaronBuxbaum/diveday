@@ -5,7 +5,7 @@ import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
 import { asBoolean } from "@/db/platform/sql-values";
@@ -491,7 +491,7 @@ async function recordHoursChange(
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId });
   }
   if (timesMoved && patch.changeActorPersonId) {
-    await recordShopActivityWithin(tx, {
+    await recordShopActivity(tx, {
       shopId,
       actorPersonId: patch.changeActorPersonId,
       write: { code: "departure_moved", tripId },

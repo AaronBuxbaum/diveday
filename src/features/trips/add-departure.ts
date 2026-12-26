@@ -1,6 +1,6 @@
 import { attachDateInterestsToDeparture } from "@/db/bookings/interests";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import {
   createTripOrRefusal,
   createTripSeriesOrRefusal,
@@ -88,7 +88,7 @@ export async function addDeparture(
         return { ok: false as const, inTheYardOn: created?.firstDay ?? null };
       }
       const write = { code: "departure_added" as const, tripId: created.id };
-      await recordShopActivityWithin(tx, { ...author, write });
+      await recordShopActivity(tx, { ...author, write });
       return { ok: true as const, tripId: created.id, crew };
     };
     const first = await add(input.departure);
@@ -122,7 +122,7 @@ export async function addRun(
     const [first] = series?.trips ?? [];
     if (!series || !first) return { ok: false as const, inTheYardOn: null };
     const write = { code: "series_added" as const, tripId: first.id };
-    await recordShopActivityWithin(tx, { ...author, write });
+    await recordShopActivity(tx, { ...author, write });
     const carried = await answerAsks(tx, author, first.id, input.asked);
     return { ok: true as const, tripId: first.id, dates: series.trips, carried };
   });
@@ -145,7 +145,7 @@ export async function copyDeparture(
     if (!copy || copy === "boat_out_of_service") return { ok: false as const, inTheYard: !!copy };
     const crew = input.sameCrew ? await getTripCrewAssignments(tx, shopId, input.tripId) : [];
     const write = { code: "departure_copied" as const, tripId: copy.id };
-    await recordShopActivityWithin(tx, { ...author, write });
+    await recordShopActivity(tx, { ...author, write });
     return { ok: true as const, tripId: copy.id, crew };
   });
   if (!saved.ok) return saved;

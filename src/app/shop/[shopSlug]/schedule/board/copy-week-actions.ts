@@ -1,13 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { recordShopActivity } from "@/db/day/shop-activity";
 import { copyWeekFromYearBefore } from "@/db/trips/trips";
 import { text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { trackEvent } from "@/lib/platform/analytics";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
-import { nowDate } from "@/lib/time/clock";
 import { boardAuthorGate } from "../schedule-gates";
 
 /**
@@ -27,21 +25,13 @@ export const copyLastYearWeekAction = defineAction({
     if (!isValidCalendarDate(weekStart) || calendarDateWeekday(weekStart) !== 1) {
       return land(`${back}?builder=invalid`);
     }
-    const outcome = await copyWeekFromYearBefore(db, shop.id, weekStart, shop.timezone, nowDate());
+    const outcome = await copyWeekFromYearBefore(db, shop.id, weekStart, shop.timezone, {
+      actorPersonId: session.user.personId,
+    });
     const here = `${back}?week=${weekStart}`;
     if (!outcome.ok) {
       return land(`${here}&builder=${outcome.reason.replace(/_/g, "-")}`);
     }
-    // Each copy is logged as the builder's own copy is, one line per departure.
-    await Promise.all(
-      outcome.tripIds.map((tripId) =>
-        recordShopActivity(db, {
-          shopId: shop.id,
-          actorPersonId: session.user.personId,
-          write: { code: "departure_copied", tripId },
-        }),
-      ),
-    );
     await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
     return land(`${here}&builder=week-copied&count=${outcome.tripIds.length}`);
   },

@@ -15,7 +15,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { countRefundToSeat } from "@/db/money/checkout-shares";
 import { allOf, anyOf } from "@/db/platform/conditions";
 import { asInteger } from "@/db/platform/sql-values";
@@ -168,7 +168,7 @@ export async function markReconciliationHoldHandled(
       .returning({ bookingId: paymentOperationIntents.bookingId });
     if (!handled) return "not_found";
     if (handled.bookingId)
-      await recordShopActivityWithin(tx, {
+      await recordShopActivity(tx, {
         shopId: input.shopId,
         actorPersonId: input.actorPersonId,
         write: { code: "payment_hold_handled", bookingId: handled.bookingId },

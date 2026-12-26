@@ -1,7 +1,7 @@
 import { and, asc, eq, getViewSelectedFields, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { spendParkedRefund, takeParkedRefundOffSeat } from "@/db/money/parked-refunds";
 import {
   cameBackToNoSeatYet,
@@ -302,7 +302,7 @@ export async function attributeUnattributedRefund(
 
     const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
 
-    await recordShopActivityWithin(tx, {
+    await recordShopActivity(tx, {
       shopId,
       actorPersonId: input.actorPersonId,
       write: { code: "dashboard_refund_matched", bookingId },

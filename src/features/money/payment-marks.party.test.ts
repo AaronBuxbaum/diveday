@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { getBookingPayment } from "@/db/money/payments";
-import { bookings, tripsWithDeleted } from "@/db/schema/index";
+import { activityEvents, bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
@@ -76,6 +76,11 @@ describe("markPartyPaid", () => {
     expect(result.kind).toBe("split");
     for (const id of [leadId, ...seatIds]) {
       expect(await held(id)).toEqual({ status: "paid", amountCents: FARE });
+      const lines = await db
+        .select({ by: activityEvents.actorPersonId })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.bookingId, id), eq(activityEvents.code, "party_marked_paid")));
+      expect(lines).toEqual([{ by: base.recordedByPersonId }]);
     }
   });
 

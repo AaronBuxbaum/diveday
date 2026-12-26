@@ -569,13 +569,13 @@ export async function requestCrewAssignment(
  * The owner answers a request.
  *
  * **Approving does not assign anybody here.** It stamps the decision and hands
- * the caller the trip and person to run through `changeTripCrew`, which is
+ * `answerCrewRequest` the trip and person to run through `applyTripCrewChange`, which is
  * where the ratio, the course rules and the roll-call guard live. Splitting it
  * that way is the whole point of the model: if this wrote a `trip_assignments`
  * row directly it would be a second, weaker path onto a boat.
  */
 export async function decideCrewAssignmentRequest(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     requestId: string;
@@ -620,9 +620,12 @@ export async function decideCrewAssignmentRequest(
       .limit(1)
       .for("update");
     if (!request) return { ok: false as const, reason: "request_not_found" as const };
-    // Already answered: the answer stands rather than being rewritten, so a
-    // double tap cannot turn a decline into an approval.
+    // Already answered: the answer stands, so another desk's old page can't turn a decline into
+    // an approval, nor report one that was never given.
     if (request.decision) {
+      if (request.decision !== input.decision) {
+        return { ok: false as const, reason: "request_not_found" as const };
+      }
       return {
         ok: true as const,
         id: request.id,
