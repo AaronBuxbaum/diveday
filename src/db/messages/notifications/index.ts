@@ -13,7 +13,7 @@
  * | `confirmations.ts` | booking confirmations sent and resent |
  */
 
-export { sendUnderClaim } from "./claimed-send";
+export { inHandOrRefusedForGood, sendUnderClaim } from "./claimed-send";
 export {
   retryBookingConfirmation,
   sendClaimedSeatConfirmation,

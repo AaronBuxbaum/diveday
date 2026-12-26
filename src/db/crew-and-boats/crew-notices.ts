@@ -1,6 +1,10 @@
 import { and, asc, count, eq, exists, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/messages/notifications";
+import {
+  inHandOrRefusedForGood,
+  sendNotification,
+  sendUnderClaim,
+} from "@/db/messages/notifications";
 import {
   type CrewNoticeOutcomeValue,
   crewNotices,
@@ -23,6 +27,7 @@ import {
 } from "@/lib/crew-and-boats/crew-notices";
 import {
   type Notification,
+  type NotificationDelivery,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
@@ -283,7 +288,7 @@ type SendOptions = { now: Date; provider?: NotificationProvider; origin: string 
  * what became of it — **a row is never settled in silence**: `sent`/`failed`
  * for what the message carried, `netted` for news that cancelled itself out,
  * `skipped` for a departure that had started or stopped running first,
- * `no_recipient` and `demo` for the rest.
+ * `no_recipient` and `demo` for the rest. A `failed` row that may yet go is pending again.
  */
 async function tellCrewMember(
   db: AppDb,
@@ -291,6 +296,7 @@ async function tellCrewMember(
   personId: string,
   claimed: readonly ClaimedRow[],
   options: SendOptions,
+  noteDelivery: (delivery: NotificationDelivery) => void,
 ): Promise<"sent" | "failed" | "quiet"> {
   const stamp = async (ids: string[], outcome: CrewNoticeOutcomeValue) => {
     if (ids.length === 0) return;
@@ -331,6 +337,7 @@ async function tellCrewMember(
   await stamp(unaddressed, "no_recipient");
   if (!draft.notification) return "quiet";
   const delivery = await sendNotification(db, draft.notification, options.provider);
+  noteDelivery(delivery);
   const sent = delivery.status === "sent";
   await stamp(told, sent ? "sent" : "failed");
   return sent ? "sent" : "failed";
@@ -345,9 +352,8 @@ async function tellCrewMember(
  * Demo shops settle without sending: their staff are seeded addresses, as the
  * Monday email decides for the same reason.
  *
- * Not queued on a retryable failure (`notificationIsQueueable`): a crew
- * message a day late can say the wrong thing about a boat that has since
- * changed, and the staffing week and calendar feed say the truth meanwhile.
+ * Not queued on a failure (`notificationIsQueueable`): the next tick nets the
+ * rows again, so a retry says what is true by then, until the departure starts.
  */
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDueCrewNotices(
@@ -465,7 +471,25 @@ async function tellEach(
         .returning(claimedColumns);
       if (claimed.length === 0) continue;
       summary.settled += 1;
-      const told = await tellCrewMember(db, shop, personId, claimed, options);
+      const release = () =>
+        db
+          .update(crewNotices)
+          .set({ settledAt: null })
+          .where(
+            and(
+              eq(crewNotices.shopId, shopId),
+              inArray(
+                crewNotices.id,
+                claimed.map((row) => row.id),
+              ),
+              or(isNull(crewNotices.outcome), eq(crewNotices.outcome, "failed")),
+            ),
+          );
+      const told = await sendUnderClaim(
+        release,
+        (noteDelivery) => tellCrewMember(db, shop, personId, claimed, options, noteDelivery),
+        inHandOrRefusedForGood,
+      );
       if (told === "sent") summary.sent += 1;
       else if (told === "failed") summary.failed += 1;
       else summary.quiet += 1;

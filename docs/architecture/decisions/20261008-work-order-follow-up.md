@@ -41,7 +41,9 @@ Constraints a lower-context agent must not miss:
 
   Each row is claimed *before* the send and settled after: sent, failed, not configured, no
   contact, or opted out. Two passes, or two staff tapping Resend, can never send twice. Both
-  notification kinds are non-queueable, so the row stays truthful about what happened.
+  notification kinds are non-queueable, so the row stays truthful about what happened. A service
+  reminder that did not go and may yet go gives its row back, so the next tick sends it (amended
+  2026-12-26); a refusal for good keeps the row as failed.
 - `work_order_bills` links a ticket to the order its bill raised (`order_id` unique). Send the bill
   builds one order from the ticket's lines through `createOrder`, so the order's own checks apply:
   owner or manager, a payable Stripe account, line and currency limits, a customer email. The link
