@@ -5,6 +5,7 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -48,6 +49,24 @@ it("does not spend credit on an expired hold awaiting the sweep", async () => {
     }),
   ).toEqual([]);
   expect((await readTripCredit(f.db, f.shop.id, f.diver.id, "usd")).balanceCents).toBe(10_000);
+});
+
+it("spends credit on a checked-in seat whose hold time has passed", async () => {
+  const f = await tripCreditTestFixture(ctx.db, ctx.shop);
+  await grantTripCredit(f.db, f.grant);
+  await f.db
+    .update(bookings)
+    .set({ groupHoldUntil: new Date(nowDate().getTime() - 1000) })
+    .where(eq(bookings.id, f.booking.id));
+  await markArrived(f.db, f.booking.id);
+  expect(
+    await tripCreditBookingOptions(f.db, {
+      shopId: f.shop.id,
+      personId: f.diver.id,
+      bookingId: f.booking.id,
+    }),
+  ).toMatchObject([{ bookingId: f.booking.id, fareCents: 10_000 }]);
+  expect(await redeemTripCredit(f.db, f.redeem)).toMatchObject({ ok: true });
 });
 
 it("refuses credit exactly at the hold deadline", async () => {

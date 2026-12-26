@@ -21,6 +21,7 @@ import { allOf, anyOf } from "@/db/platform/conditions";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
+import { groupHoldAllowsPayment } from "@/db/trips/group-hold-lapse";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
@@ -509,7 +510,7 @@ export async function claimBookingsForCheckout(
           eq(bookings.shopId, input.shopId),
           seatHeld,
           isNull(bookings.pendingCheckoutIntentId),
-          or(isNull(bookings.groupHoldUntil), gt(bookings.groupHoldUntil, nowDate())),
+          groupHoldAllowsPayment(nowDate()),
         ),
       )
       .returning({ id: bookings.id });
