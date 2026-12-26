@@ -10,7 +10,7 @@ import {
   recordMedicalEvaluation,
   rejectDiverMedicalForm,
 } from "@/db/waivers/waivers";
-import { formValue, text, trimmedText } from "@/features/platform/form-parse";
+import { formValue, parseForm, single, text, trimmedText } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -229,6 +229,11 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
   staff_not_found: "waiver-error",
 };
 
+const shownFormSchema = z.object({
+  recordId: single(z.uuid()),
+  sentAt: single(z.iso.datetime().transform((sentAt) => new Date(sentAt))),
+});
+
 /**
  * **"Can't use this form"**: the staffer turns
  * away the signed form a diver sent (blurry, the wrong page, unsigned). The
@@ -247,13 +252,15 @@ export const rejectDiverMedicalFormAction = defineAction({
       "waiver",
     );
     const { db, staff, personId } = context;
-    const posted = ctx.form.get("recordId");
-    const result = await rejectDiverMedicalForm(db, {
-      shopId: staff.user.shopId,
-      personId,
-      recordId: uuidParam(typeof posted === "string" ? posted : null) ?? "",
-      actorPersonId: staff.user.personId,
-    });
+    const shown = parseForm(shownFormSchema, ctx.form);
+    const result = shown.ok
+      ? await rejectDiverMedicalForm(db, {
+          shopId: staff.user.shopId,
+          personId,
+          ...shown.data,
+          actorPersonId: staff.user.personId,
+        })
+      : ({ ok: false, reason: "no_form" } as const);
     return land(
       await successUrl(
         context,

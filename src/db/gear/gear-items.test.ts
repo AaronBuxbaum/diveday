@@ -1,5 +1,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { gearReservations } from "@/db/schema";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   gearShopContext,
@@ -267,6 +270,72 @@ describe("gear items", () => {
       serviceNote: "stale words that must not survive",
     });
     expect(back).toMatchObject({ ok: true, item: { status: "in_service", serviceNote: null } });
+  });
+
+  it("leaves a unit alone when a page from before its last change moves it", async () => {
+    const { db, shop } = await gearShopContext(ctx);
+    const item = mustCreate(
+      await createGearItem(db, { shopId: shop.id, kind: "bcd", label: "BCD #old-page" }),
+    );
+    const unit = { shopId: shop.id, gearItemId: item.id };
+    await setGearItemStatus(db, {
+      ...unit,
+      status: "needs_service",
+      serviceNote: "first stage free-flows",
+    });
+    const before = new Date(nowDate().getTime() - 60_000);
+    expect(await setGearItemStatus(db, { ...unit, status: "in_service", seenAt: before })).toEqual({
+      ok: false,
+      reason: "changed",
+    });
+    expect((await getGearItemDetail(db, shop.id, item.id))?.item).toMatchObject({
+      status: "needs_service",
+      serviceNote: "first stage free-flows",
+    });
+    expect(
+      await setGearItemStatus(db, { ...unit, status: "in_service", seenAt: nowDate() }),
+    ).toMatchObject({ ok: true, item: { status: "in_service" } });
+    expect(
+      await setGearItemStatus(db, {
+        shopId: shop.id,
+        gearItemId: crypto.randomUUID(),
+        status: "in_service",
+        seenAt: nowDate(),
+      }),
+    ).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  it("keeps a unit on the bench when it came back with a concern the page never showed", async () => {
+    const { db, shop } = await gearShopContext(ctx);
+    const item = mustCreate(
+      await createGearItem(db, { shopId: shop.id, kind: "bcd", label: "BCD #new-concern" }),
+    );
+    const now = nowDate();
+    const seenAt = new Date(now.getTime() + 60_000);
+    const unit = { shopId: shop.id, gearItemId: item.id };
+    await setGearItemStatus(db, { ...unit, status: "needs_service" });
+    const holder = await shopBooking(db, shop.id, "Noa Returner");
+    const returned = {
+      ...unit,
+      bookingId: holder.bookingId,
+      reservedFrom: calendarDateInTimezone(now, shop.timezone),
+      reservedUntil: calendarDateInTimezone(now, shop.timezone),
+      checkedOutAt: now,
+      returnedAt: new Date(seenAt.getTime() + 60_000),
+    };
+    await db.insert(gearReservations).values({ ...returned, returnOutcome: "all_good" });
+    expect(await setGearItemStatus(db, { ...unit, status: "needs_service", seenAt })).toMatchObject(
+      { ok: true },
+    );
+    await db.insert(gearReservations).values({
+      ...returned,
+      returnOutcome: "service_concern",
+      returnNote: "inflator sticks open",
+    });
+    expect(await setGearItemStatus(db, { ...unit, status: "in_service", seenAt })).toEqual({
+      ok: false,
+      reason: "changed",
+    });
   });
 
   it("deletes a unit softly — off the register, history intact — and other tenants cannot reach it", async () => {

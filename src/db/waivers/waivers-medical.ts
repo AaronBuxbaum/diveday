@@ -558,10 +558,16 @@ async function staffOpenedDiverForm(
   return Boolean(read);
 }
 
-/** "Can't use this form": queue the file for deletion, clear the columns, trail `medical_diver_form_not_used`. Live staff only. */
+/** "Can't use this form": delete the form sent at `sentAt`, never one sent since, and trail it. Live staff only. */
 export async function rejectDiverMedicalForm(
   db: AppDb,
-  input: { shopId: string; personId: string; recordId: string; actorPersonId: string },
+  input: {
+    shopId: string;
+    personId: string;
+    recordId: string;
+    sentAt: Date;
+    actorPersonId: string;
+  },
 ): Promise<RejectDiverMedicalFormResult> {
   return db.transaction(async (tx): Promise<RejectDiverMedicalFormResult> => {
     const actor = await activeStaffAttestorId(tx, input.shopId, input.actorPersonId);
@@ -580,6 +586,7 @@ export async function rejectDiverMedicalForm(
           isNull(waiverRecords.medicalClearanceDeclinedAt),
           isNull(waiverRecords.anonymizedAt),
           isNotNull(waiverRecords.diverMedicalFormUrl),
+          eq(waiverRecords.diverMedicalFormSentAt, input.sentAt),
         ),
       )
       .for("update")
