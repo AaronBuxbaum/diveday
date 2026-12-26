@@ -1,9 +1,9 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { lockSeatRows } from "@/db/bookings/seat-locks";
+import { and, eq, inArray } from "drizzle-orm";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, trips, tripsWithDeleted } from "@/db/schema";
+import { bookings, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
 import { firstRow, mustExist } from "@/lib/platform/must-exist";
@@ -147,25 +147,10 @@ export async function addPartySeat(
   input: { shopId: string; leadBookingId: string; seatName: string },
 ): Promise<AddPartySeatOutcome> {
   return db.transaction(async (tx): Promise<AddPartySeatOutcome> => {
-    const [departure] = await tx
-      .select({ tripId: bookings.tripId })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
-      .limit(1);
-    if (!departure) return { ok: false, reason: "lead_unavailable" };
-    // Match capacity/expiry lock order: departure first, then the organizer.
-    await tx
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(
-        and(
-          eq(tripsWithDeleted.id, departure.tripId),
-          eq(tripsWithDeleted.shopId, input.shopId),
-          isNull(tripsWithDeleted.deletedAt),
-        ),
-      )
-      .for("no key update");
-    const [lead] = await lockSeatRows(
+    // A lead moved while this waited is refused, not chased onto the other departure.
+    const held = await lockSeat(tx, { shopId: input.shopId, bookingId: input.leadBookingId });
+    if (!held) return { ok: false, reason: "lead_unavailable" };
+    const [lead] = await held.seatRows(
       tx
         .select({
           id: bookings.id,

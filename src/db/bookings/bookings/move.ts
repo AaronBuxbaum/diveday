@@ -6,6 +6,7 @@ import {
   lockDateRequestOffer,
   moveDateRequestOfferBooking,
 } from "@/db/bookings/date-request-offer-bookings";
+import { lockPartySeats } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
@@ -633,6 +634,7 @@ export async function moveParty(
         await lock(toTripId, "update");
         await lock(fromTripId, "no key update");
       }
+      await lockPartySeats(tx, shopId, leadBookingId);
       const [lead] = await lockSeatRows(
         tx
           .select({ id: bookings.id })

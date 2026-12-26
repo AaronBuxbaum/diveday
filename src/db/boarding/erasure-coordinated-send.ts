@@ -86,7 +86,7 @@ export async function withErasureCoordinatedBookingSend<T>(
       )
       // Match erasure's person-before-booking ordering, but do not lock the
       // booking until after the subject identity and contact have been checked.
-      .for("update", { of: peopleWithRemoved });
+      .for("no key update", { of: peopleWithRemoved });
     if (
       !recipient ||
       recipient.personId !== input.expectedPersonId ||
