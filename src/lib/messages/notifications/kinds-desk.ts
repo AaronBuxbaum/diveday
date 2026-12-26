@@ -321,7 +321,7 @@ export const deskAfterHoursSchema = z.object({
 });
 
 /**
- * Seats sold since the last pass, at most hourly (glossary "Seat-sold alert"). Staff mail; counts and
+ * Seats sold since the last pass, at most every three hours (glossary "Seat-sold alert"). Staff mail; counts and
  * departures, never divers. One claim (`shops.seat_sold_alerted_through`) is one message. Not queued.
  */
 export const seatSoldDigestSchema = z.object({

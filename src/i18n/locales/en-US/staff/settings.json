@@ -586,7 +586,7 @@
       "seatSoldAlerts": {
         "heading": "Seat-sold email",
         "label": "Email the owners and managers when seats sell",
-        "description": "One email an hour while seats are selling, with the count for each departure. Off until you turn it on."
+        "description": "An email every three hours while seats are selling, with the count for each departure. Off until you turn it on."
       },
       "helpRequests": {
         "heading": "Help requests",

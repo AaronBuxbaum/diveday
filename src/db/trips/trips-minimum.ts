@@ -44,7 +44,7 @@ import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-
  * The minimum-head-count sweep: cancel every departure whose decision moment
  * has passed while it is still short (src/lib/trips/minimum-seats.ts).
  *
- * One pass, cross-shop, run as the `minimum-seats` scan of the hourly shop tick
+ * One pass, cross-shop, run as the `minimum-seats` scan of the shop tick
  * (`src/features/platform/shop-tick`). It is the
  * half of the feature a shop is actually buying — a minimum nobody enforces is
  * the sticky note the shop already had — and it is deliberately the *only*
@@ -381,7 +381,7 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
  * on a day it holds it.
  *
  * Reinstating *is* the shop saying "run it anyway", so the promise the minimum
- * encoded is over — without clearing it the next hourly pass would cancel the
+ * encoded is over — without clearing it the next shop tick would cancel the
  * trip again and the shop would be arguing with a cron job.
  *
  * The two writes are one `UPDATE` rather than a status flip followed by a

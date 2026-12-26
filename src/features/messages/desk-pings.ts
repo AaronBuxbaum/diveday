@@ -281,7 +281,7 @@ async function pingRecipients(
 }
 
 /**
- * **The trailing ping**: the hourly sweep's half of the batching
+ * **The trailing ping**: the shop tick's half of the batching
  * clock. A message that lands while a staffer's clock is still running is
  * `batched` — they were pinged minutes ago — and before this, with nothing
  * arriving after it, it waited until morning.

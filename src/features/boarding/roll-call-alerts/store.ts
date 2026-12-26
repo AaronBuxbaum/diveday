@@ -27,7 +27,7 @@ import {
 } from "./rules";
 
 /**
- * The stale-roll-call alert's hourly pass (rules: `./rules.ts`). Per departure due one, it asks
+ * The stale-roll-call alert's shop tick scan (rules: `./rules.ts`). Per departure due one, it asks
  * `listRollCallGaps`, claims the departure with a conditional update, then emails owners and pushes to
  * followers; on a course once per meeting day. A pass that reached nobody, or threw, releases the claim
  * in `finally`, so no boat is marked alerted with nothing sent. Counts and a link only, never who. Demo

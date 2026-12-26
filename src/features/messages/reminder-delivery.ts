@@ -276,7 +276,7 @@ export async function deliverReminderChannels(
     // **A dead address does not silence the phone** (notifications-03). An
     // email that bounced for good, or was refused outright, will not go on
     // the next pass either, so the text becomes the tracked channel: its
-    // `sent` row is what stops the hourly pass. A throttle is not dead: the
+    // `sent` row is what stops the shop tick. A throttle is not dead: the
     // next pass retries the email itself.
     if (delivery.status === "failed" && !delivery.retryable && work.phone) {
       input.smsWork.push({ ...work, phone: work.phone, standsInForEmail: true });

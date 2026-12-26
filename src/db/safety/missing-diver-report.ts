@@ -249,7 +249,7 @@ export async function raiseMissingDiverAlert(
   const { result } = raised;
   if (!result.ok || !raised.send) return result;
   // After the commit, as filing does: the send never undoes the raise, and a
-  // failed send is given back for the next tap or the hourly pass.
+  // failed send is given back for the next tap or the shop tick.
   try {
     await sendMissingDiverAlerts(db, { ...input, reportId: raised.send });
   } catch {

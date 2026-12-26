@@ -61,7 +61,7 @@ import { DEMO_SHOP_SLUG } from "./demo-shop";
  * gets the count and the log her crew would have written
  * (`bringDemoBoatsAtSeaHome`, `src/db/seed/boat-at-sea.ts`): the seed leaves
  * dive 2's count open as of the instant it ran, and a count left open past
- * `endsAt` reads as divers lost at sea. The hourly shop tick runs it
+ * `endsAt` reads as divers lost at sea. The shop tick runs it
  * too (`/api/cron/shop-tick`), so she is home within an hour
  * of her return rather than at this tick.
  *

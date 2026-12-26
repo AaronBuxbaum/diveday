@@ -106,7 +106,7 @@ export type SeatSoldDigestEmailInput = {
 };
 
 /**
- * "3 seats sold in the last hour", then one line a departure.
+ * "3 seats sold online", then one line a departure.
  * The count is the whole of what is said: no diver, no amount, and the words
  * of any booking stay behind the board's sign-in.
  */

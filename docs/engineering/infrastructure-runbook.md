@@ -968,6 +968,6 @@ photo URLs send `no-referrer` and are unaffected. `Strict-Transport-Security` al
 - **Add or change a schedule**: edit `config/crons.json`, then deploy the stack. The tests that pin each monitor's crontab read the same file.
 - **A pass did not run**: the `diveday-cron-dispatcher-errors` alarm names it; the Lambda log group `/aws/lambda/diveday-cron-dispatcher` has the path and the status. Nothing retries (the schedule and the function's async config both allow zero), so a route that half-ran never runs again on a timer.
 - **Run one by hand**: `aws lambda invoke --function-name diveday-cron-dispatcher --payload '{"path":"/api/cron/usage"}' --cli-binary-format raw-in-base64-out /dev/stdout`.
-- **Sentry**: set `SENTRY_CRON_MONITORS=diveday-shop-tick` in the app so the free plan's single Cron Monitor watches the hourly tick.
+- **Sentry**: set `SENTRY_CRON_MONITORS=diveday-shop-tick` in the app so the free plan's single Cron Monitor watches the shop tick.
 - **Cutover**: deploy the stack, run `pnpm infra:deploy`'s env import so Vercel holds the new `CRON_SECRET` (until it does, the dispatcher's calls answer 401), then deploy the app, whose empty `vercel.json` crons turn Vercel's clock off. Between the stack and the app deploys both clocks run; do not do it near the top of an hour.
 - **Rollback**: a Vercel Instant Rollback restores the old `vercel.json` crons, so every route runs twice (Vercel and AWS) until the next deploy. After a rollback, redeploy the app.

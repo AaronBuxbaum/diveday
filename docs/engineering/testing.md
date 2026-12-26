@@ -296,7 +296,7 @@ two parties (two divers; a diver and a snorkeler) and two lone guests booked and
 states, 36 steps, 12 refused; a party lands whole or not at all.
 `src/db/bookings/seat-capacity.hold.model.test.ts`: a three-place boat, a two-seat public party
 under a group hold and two walk-ins: the hold runs out, a seat is paid (before or after the
-deadline), the hourly sweep runs, walk-ins book and cancel: 37 states, 120 steps, 9 refused. The
+deadline), the shop tick runs, walk-ins book and cancel: 37 states, 120 steps, 9 refused. The
 party lands whole or leaves no seat; a paid seat keeps its place; a seat whose hold ran out still
 counts until the next sale on the boat or the sweep cancels it, and that sale then measures the boat
 without it.

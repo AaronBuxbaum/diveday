@@ -24,7 +24,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /**
- * The owner's How it went email (glossary): once per departure, at the first hourly pass once the recap
+ * The owner's How it went email (glossary): once per departure, at the first shop tick once the recap
  * is due. Only a departure somebody counted; never a demo, rehearsal or cancelled one. Claimed by a
  * conditional update and given back by a pass that reached nobody or threw. Past the lookback, never sent.
  */

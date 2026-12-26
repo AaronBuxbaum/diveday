@@ -43,7 +43,7 @@
   "recap": {
     "summaryHeading": "Recap",
     "waiting": "Automatic recap sending begins in {remaining}.",
-    "due": "Goes out within the hour.",
+    "due": "Goes out within three hours.",
     "paused": "Automatic recap sending is paused.",
     "failed": "Automatic recap sending failed.",
     "noScheduledReturn": "No scheduled return time. Recaps will not be sent automatically.",

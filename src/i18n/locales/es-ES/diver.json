@@ -4885,7 +4885,7 @@
     },
     "seatSold": {
       "subject": "{shopName}: {seats, plural, one {# plaza vendida} other {# plazas vendidas}}",
-      "body": "{seats, plural, one {# plaza vendida} other {# plazas vendidas}} en la última hora.",
+      "body": "{seats, plural, one {# plaza vendida en línea} other {# plazas vendidas en línea}}.",
       "line": "{title}, {when}: {seats, plural, one {# plaza} other {# plazas}}",
       "more": "Y {seats, plural, one {# plaza} other {# plazas}} en otras salidas.",
       "open": "Abrir el tablero",

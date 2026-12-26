@@ -21,7 +21,8 @@ import {
 } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { nowDate } from "@/lib/time/clock";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { SHOP_TICK_INTERVAL_MS } from "@/lib/time/cron-schedule";
 
 /**
  * Tell the desk when a seat sells (glossary "Seat-sold alert"): one email per owner and manager, counts by departure, nothing about buyers.
@@ -29,8 +30,7 @@ import { nowDate } from "@/lib/time/clock";
  * - Exactly once: a compare-and-set on `seat_sold_alerted_through`; a pass whose every send failed gives it back. Reaches back at most {@link LOOK_BACK_MS}.
  * - No sale, no email; demo shops never mailed. Each recipient may opt out (`seat_sold_email`, null means on).
  */
-const HOUR_MS = 60 * 60 * 1000;
-const LOOK_BACK_MS = 3 * HOUR_MS;
+const LOOK_BACK_MS = DAY_MS;
 const SHOWN_DEPARTURES = 40;
 
 const STAFF_SEATED_CODES = ["seat_added", "rider_added_at_dock", "seat_moved_here"] as const;
@@ -167,7 +167,7 @@ export async function sendSeatSoldAlerts(
     if (claimed.length === 0) continue;
 
     const floor = new Date(now.getTime() - LOOK_BACK_MS);
-    const since = shop.cursor ?? new Date(now.getTime() - HOUR_MS);
+    const since = shop.cursor ?? new Date(now.getTime() - SHOP_TICK_INTERVAL_MS);
     const sold = await seatsSoldBetween(db, shop.id, since > floor ? since : floor, now);
     const seats = sold.reduce((sum, row) => sum + Number(row.seats), 0);
     if (seats === 0) continue;

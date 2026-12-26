@@ -490,7 +490,7 @@ async function bringBoatHome(
 ): Promise<boolean> {
   // Take the shop identity lock before the trip lock. Reset/refresh already
   // hold the shop lock while deleting or reseeding trips; the same order here
-  // avoids a trip→shop / shop→trip deadlock with an overlapping hourly pass.
+  // avoids a trip→shop / shop→trip deadlock with an overlapping shop tick.
   if (!(await isDemoShopWithDemoOwnerOrCaptainAccount(db, trip.shopId))) return false;
   const [locked] = await db
     .select({ id: tripsWithDeleted.id })

@@ -97,7 +97,7 @@ As Chloe, I can record a payment and undo it inside a short hold, so a slip does
 **Done when**
 - Undo inside the hold records nothing.
 - The hold running out records the payment once.
-- Leaving the page inside the hold records it then, not at the hourly sweep.
+- Leaving the page inside the hold records it then, not at the shop tick.
 
 ### PAY-06 Cancelling a paid counter booking flags the refund
 
