@@ -123,7 +123,7 @@ export async function markBookingRunningLate(
   );
 }
 
-async function pingWhenMarked(
+export async function pingWhenMarked(
   db: AppDb,
   shopId: string,
   outcome: RunningLateOutcome,
@@ -228,9 +228,9 @@ function openSeatsWhere(now: Date) {
   );
 }
 
-/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list. */
+/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list; the caller pings the crew (`pingWhenMarked`) once it is saved. */
 export async function markPersonRunningLate(
-  db: AppDb,
+  db: DbExecutor,
   input: { shopId: string; personId: string; now: Date },
 ): Promise<RunningLateOutcome> {
   const [next] = await db
@@ -249,11 +249,7 @@ export async function markPersonRunningLate(
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
-  return pingWhenMarked(
-    db,
-    input.shopId,
-    await stampWithParty(db, input.shopId, next.bookingId, input.now),
-  );
+  return stampWithParty(db, input.shopId, next.bookingId, input.now);
 }
 
 /**

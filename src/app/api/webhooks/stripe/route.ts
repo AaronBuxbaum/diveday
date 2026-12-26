@@ -10,10 +10,7 @@ import {
   verifyStripeWebhook,
 } from "@/features/money/payments";
 import { sentry } from "@/features/platform/sentry-server";
-import {
-  claimStripeWebhookEvent,
-  releaseStripeWebhookEventClaim,
-} from "@/features/platform/webhook-events";
+import { handleStripeEventOnce } from "@/features/platform/stripe-event-once";
 import { WebhookRefusal, webhookRoute } from "@/features/platform/webhook-route";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/money/payments/stripe-keys";
 import { liveEnvironment, readEnv } from "@/lib/platform/env";
@@ -141,41 +138,12 @@ export const POST = webhookRoute({
       paymentIntentToResolve(event),
       paymentSourceLookupFromEnvironment(liveEnvironment(), fetch, { livemode: expectedLivemode }),
     );
-    let handlerError: { error: unknown } | null = null;
-    const delivery = await db
-      .transaction(async (tx): Promise<Delivery> => {
-        const claimed = await claimStripeWebhookEvent(tx, {
-          id: event.id,
-          type: event.type,
-          account: claimAccountId,
-          occurredAt,
-        });
-        if (!claimed) return { kind: "duplicate" };
-        try {
-          const handled = await tx.transaction((handlerTx) =>
-            handler({
-              db: handlerTx,
-              event,
-              occurredAt,
-              expectedLivemode,
-              sourceLookup,
-              logOutcome,
-            }),
-          );
-          if (handled === "handled") return { kind: "handled" };
-          await releaseStripeWebhookEventClaim(tx, event.id);
-          return { kind: "deferred" };
-        } catch (error) {
-          handlerError = { error };
-          await releaseStripeWebhookEventClaim(tx, event.id);
-          return { kind: "failed", error };
-        }
-      })
-      .catch(async (error: unknown): Promise<Delivery> => {
-        if (!handlerError) return { kind: "failed", error };
-        await reportClaimReleaseFailure(error, event, accountId);
-        return { kind: "failed", error: handlerError.error };
-      });
+    const delivery = await handleStripeEventOnce(
+      db,
+      { id: event.id, type: event.type, account: claimAccountId, occurredAt },
+      (tx) => handler({ db: tx, event, occurredAt, expectedLivemode, sourceLookup, logOutcome }),
+      (error) => reportClaimReleaseFailure(error, event, accountId),
+    );
 
     if (delivery.kind === "duplicate") {
       logOutcome("duplicate_event");
@@ -197,8 +165,6 @@ export const POST = webhookRoute({
     return new Response(null, { status: 200 });
   },
 });
-
-type Delivery = { kind: "duplicate" | "handled" | "deferred" } | { kind: "failed"; error: unknown };
 
 async function reportClaimReleaseFailure(
   releaseError: unknown,

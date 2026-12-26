@@ -135,13 +135,13 @@ export type BillingEffectOutcome =
  * both pass a read-then-write.
  */
 export async function applyBillingEffect(
-  db: AppDb,
+  executor: DbExecutor,
   effect: BillingEventEffect,
 ): Promise<BillingEffectOutcome> {
   if (effect.kind === "ignored") return "ignored";
   if (effect.kind === "malformed") return "malformed";
 
-  const [row] = await db
+  const [row] = await executor
     .select()
     .from(shopSubscriptions)
     .where(eq(shopSubscriptions.stripeCustomerId, effect.customerId))
@@ -161,138 +161,141 @@ export async function applyBillingEffect(
       inArray(shopSubscriptions.stripeStatus, [...ENDED_STATUSES]),
     );
 
+  const change: Exclude<BillingEventEffect, { kind: "ignored" | "malformed" }> = effect;
   try {
-    switch (effect.kind) {
-      case "checkout_completed": {
-        // The session that just completed can no longer start anything.
-        await db
-          .update(shopSubscriptions)
-          .set({ stripeCheckoutSessionId: null, updatedAt: now })
-          .where(
-            and(sameCustomer, eq(shopSubscriptions.stripeCheckoutSessionId, effect.sessionId)),
-          );
-        // Checkout only links: state belongs to the subscription events, which may land before this.
-        const [linked] = await db
-          .update(shopSubscriptions)
-          .set({
-            stripeSubscriptionId: effect.subscriptionId,
-            subscriptionCurrency: effect.currency,
-            subscribedAt: now,
-            updatedAt: now,
-          })
-          .where(and(sameCustomer, isNull(shopSubscriptions.stripeSubscriptionId)))
-          .returning({ shopId: shopSubscriptions.shopId });
-        if (linked) return "linked";
-        const [current] = await db
-          .select({
-            subscriptionId: shopSubscriptions.stripeSubscriptionId,
-            status: shopSubscriptions.stripeStatus,
-          })
-          .from(shopSubscriptions)
-          .where(sameCustomer)
-          .limit(1);
-        if (current?.subscriptionId === effect.subscriptionId) return "linked";
-        if (current?.status && isEndedStatus(current.status)) return "linked";
-        return "foreign_subscription";
-      }
-      case "subscription_changed": {
-        const [updated] = await db
-          .update(shopSubscriptions)
-          .set({
-            stripeSubscriptionId: effect.subscriptionId,
-            stripeStatus: effect.status,
-            currentPeriodEnd: effect.currentPeriodEnd,
-            cancelAtPeriodEnd: effect.cancelAtPeriodEnd,
-            subscriptionCurrency:
-              effect.currency === null
-                ? sql`case when ${shopSubscriptions.stripeSubscriptionId} = ${effect.subscriptionId}
-                then ${shopSubscriptions.subscriptionCurrency} end`
-                : effect.currency,
-            lastSubscriptionEventAt: effect.occurredAt,
-            // The card-added instant, the floor under billed money: the
-            // earliest word of this subscription, restarted by a new one.
-            subscribedAt: sql`case
-              when ${shopSubscriptions.subscribedAt} is null
-                or ${shopSubscriptions.stripeSubscriptionId} is distinct from ${effect.subscriptionId}
-              then ${effect.occurredAt.toISOString()}::timestamptz
-              else least(${shopSubscriptions.subscribedAt}, ${effect.occurredAt.toISOString()}::timestamptz)
-            end`,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              sameCustomer,
-              mayHoldSubscription(effect.subscriptionId),
-              // Ordering applies within one subscription; a new subscription
-              // after an ended one starts its own clock.
-              or(
-                isNull(shopSubscriptions.lastSubscriptionEventAt),
-                ne(shopSubscriptions.stripeSubscriptionId, effect.subscriptionId),
-                lte(shopSubscriptions.lastSubscriptionEventAt, effect.occurredAt),
-              ),
-              // An ended subscription stays ended. Stripe stamps events to the
-              // second, so "updated: active" and "deleted" can share a
-              // timestamp and arrive in either order; only another ended
-              // status may follow an ended one on the same subscription.
-              isEndedStatus(effect.status)
-                ? undefined
-                : or(
-                    isNull(shopSubscriptions.stripeStatus),
-                    ne(shopSubscriptions.stripeSubscriptionId, effect.subscriptionId),
-                    notInArray(shopSubscriptions.stripeStatus, [...ENDED_STATUSES]),
-                  ),
-            ),
-          )
-          .returning({ shopId: shopSubscriptions.shopId });
-        if (updated) return "subscription_updated";
-        const [current] = await db
-          .select({ subscriptionId: shopSubscriptions.stripeSubscriptionId })
-          .from(shopSubscriptions)
-          .where(sameCustomer)
-          .limit(1);
-        return current?.subscriptionId === effect.subscriptionId
-          ? "stale_event"
-          : "foreign_subscription";
-      }
-      case "invoice_paid": {
-        // A $0 invoice — the one Stripe issues when a deferred subscription
-        // starts — is not a paid month, and adds nothing.
-        if (effect.amountPaid <= 0) return "zero_amount";
-        // An invoice that beats its subscription's events is answered "not linked" and retried.
-        if (row.stripeSubscriptionId === null) return "subscription_not_linked";
-        if (row.stripeSubscriptionId !== effect.subscriptionId) return "foreign_subscription";
-        const sameSubscription = and(
-          sameCustomer,
-          eq(shopSubscriptions.stripeSubscriptionId, effect.subscriptionId),
-        );
-        // Adds once: the ledger claims each delivery first, and a failure rolls the increment back.
-        return await db.transaction(async (tx) => {
-          await tx
+    return await executor.transaction(async (db): Promise<BillingEffectOutcome> => {
+      switch (change.kind) {
+        case "checkout_completed": {
+          // The session that just completed can no longer start anything.
+          await db
+            .update(shopSubscriptions)
+            .set({ stripeCheckoutSessionId: null, updatedAt: now })
+            .where(
+              and(sameCustomer, eq(shopSubscriptions.stripeCheckoutSessionId, change.sessionId)),
+            );
+          // Checkout only links: state belongs to the subscription events, which may land before this.
+          const [linked] = await db
             .update(shopSubscriptions)
             .set({
-              paidTotalCents: sql`${shopSubscriptions.paidTotalCents} + ${effect.amountPaid}`,
+              stripeSubscriptionId: change.subscriptionId,
+              subscriptionCurrency: change.currency,
+              subscribedAt: now,
               updatedAt: now,
             })
-            .where(sameSubscription);
-          if (row.firstPaidAt) return "already_paid" as const;
-          const [first] = await tx
-            .update(shopSubscriptions)
-            .set({ firstPaidAt: effect.paidAt, updatedAt: now })
-            .where(and(sameSubscription, isNull(shopSubscriptions.firstPaidAt)))
+            .where(and(sameCustomer, isNull(shopSubscriptions.stripeSubscriptionId)))
             .returning({ shopId: shopSubscriptions.shopId });
-          if (!first) return "already_paid" as const;
-          // The funnel's activation step (ADR 20261007-founder-metrics).
-          await recordShopMilestone(tx, {
-            shopId: first.shopId,
-            milestone: "first_paid_month",
-            at: effect.paidAt,
+          if (linked) return "linked";
+          const [current] = await db
+            .select({
+              subscriptionId: shopSubscriptions.stripeSubscriptionId,
+              status: shopSubscriptions.stripeStatus,
+            })
+            .from(shopSubscriptions)
+            .where(sameCustomer)
+            .limit(1);
+          if (current?.subscriptionId === change.subscriptionId) return "linked";
+          if (current?.status && isEndedStatus(current.status)) return "linked";
+          return "foreign_subscription";
+        }
+        case "subscription_changed": {
+          const [updated] = await db
+            .update(shopSubscriptions)
+            .set({
+              stripeSubscriptionId: change.subscriptionId,
+              stripeStatus: change.status,
+              currentPeriodEnd: change.currentPeriodEnd,
+              cancelAtPeriodEnd: change.cancelAtPeriodEnd,
+              subscriptionCurrency:
+                change.currency === null
+                  ? sql`case when ${shopSubscriptions.stripeSubscriptionId} = ${change.subscriptionId}
+                then ${shopSubscriptions.subscriptionCurrency} end`
+                  : change.currency,
+              lastSubscriptionEventAt: change.occurredAt,
+              // The card-added instant, the floor under billed money: the
+              // earliest word of this subscription, restarted by a new one.
+              subscribedAt: sql`case
+              when ${shopSubscriptions.subscribedAt} is null
+                or ${shopSubscriptions.stripeSubscriptionId} is distinct from ${change.subscriptionId}
+              then ${change.occurredAt.toISOString()}::timestamptz
+              else least(${shopSubscriptions.subscribedAt}, ${change.occurredAt.toISOString()}::timestamptz)
+            end`,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                sameCustomer,
+                mayHoldSubscription(change.subscriptionId),
+                // Ordering applies within one subscription; a new subscription
+                // after an ended one starts its own clock.
+                or(
+                  isNull(shopSubscriptions.lastSubscriptionEventAt),
+                  ne(shopSubscriptions.stripeSubscriptionId, change.subscriptionId),
+                  lte(shopSubscriptions.lastSubscriptionEventAt, change.occurredAt),
+                ),
+                // An ended subscription stays ended. Stripe stamps events to the
+                // second, so "updated: active" and "deleted" can share a
+                // timestamp and arrive in either order; only another ended
+                // status may follow an ended one on the same subscription.
+                isEndedStatus(change.status)
+                  ? undefined
+                  : or(
+                      isNull(shopSubscriptions.stripeStatus),
+                      ne(shopSubscriptions.stripeSubscriptionId, change.subscriptionId),
+                      notInArray(shopSubscriptions.stripeStatus, [...ENDED_STATUSES]),
+                    ),
+              ),
+            )
+            .returning({ shopId: shopSubscriptions.shopId });
+          if (updated) return "subscription_updated";
+          const [current] = await db
+            .select({ subscriptionId: shopSubscriptions.stripeSubscriptionId })
+            .from(shopSubscriptions)
+            .where(sameCustomer)
+            .limit(1);
+          return current?.subscriptionId === change.subscriptionId
+            ? "stale_event"
+            : "foreign_subscription";
+        }
+        case "invoice_paid": {
+          // A $0 invoice — the one Stripe issues when a deferred subscription
+          // starts — is not a paid month, and adds nothing.
+          if (change.amountPaid <= 0) return "zero_amount";
+          // An invoice that beats its subscription's events is answered "not linked" and retried.
+          if (row.stripeSubscriptionId === null) return "subscription_not_linked";
+          if (row.stripeSubscriptionId !== change.subscriptionId) return "foreign_subscription";
+          const sameSubscription = and(
+            sameCustomer,
+            eq(shopSubscriptions.stripeSubscriptionId, change.subscriptionId),
+          );
+          // Adds once: the ledger claims each delivery first, and a failure rolls the increment back.
+          return await db.transaction(async (tx) => {
+            await tx
+              .update(shopSubscriptions)
+              .set({
+                paidTotalCents: sql`${shopSubscriptions.paidTotalCents} + ${change.amountPaid}`,
+                updatedAt: now,
+              })
+              .where(sameSubscription);
+            if (row.firstPaidAt) return "already_paid" as const;
+            const [first] = await tx
+              .update(shopSubscriptions)
+              .set({ firstPaidAt: change.paidAt, updatedAt: now })
+              .where(and(sameSubscription, isNull(shopSubscriptions.firstPaidAt)))
+              .returning({ shopId: shopSubscriptions.shopId });
+            if (!first) return "already_paid" as const;
+            // The funnel's activation step (ADR 20261007-founder-metrics).
+            await recordShopMilestone(tx, {
+              shopId: first.shopId,
+              milestone: "first_paid_month",
+              at: change.paidAt,
+            });
+            return "first_paid" as const;
           });
-          return "first_paid" as const;
-        });
+        }
       }
-    }
+    });
   } catch (error) {
-    // Another shop's row holds the id: retrying cannot change that.
+    // Another shop's row holds the id: retrying cannot change that, and the savepoint keeps the webhook's transaction usable.
     if (violatesUniqueIndex(error, "shop_subscriptions_stripe_subscription_unique"))
       return "subscription_claimed_elsewhere";
     throw error;

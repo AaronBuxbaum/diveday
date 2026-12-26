@@ -256,7 +256,7 @@ export type SelfCancelResult =
  * only frees the seat, so a refund failure can never block the cancellation.
  */
 export async function selfCancelBooking(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     bookingId: string;
