@@ -1,5 +1,5 @@
 import * as cdk from "aws-cdk-lib";
-import { Template } from "aws-cdk-lib/assertions";
+import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { EmailStack } from "./email-stack";
@@ -76,7 +76,34 @@ describe.each(stacks)("the $name stack's webhook topics", ({ template, paths, un
       built.hasResourceProperties("AWS::CloudWatch::Alarm", {
         AlarmName: undeliveredAlarmNameFor(queue),
         Namespace: "AWS/SQS",
+        MetricName: "ApproximateNumberOfMessagesVisible",
+        ComparisonOperator: "GreaterThanOrEqualToThreshold",
         Threshold: 1,
+        AlarmActions: [Match.anyValue()],
+      });
+    }
+  });
+
+  it("keeps each message two weeks, encrypted, and answers only over TLS", () => {
+    expect(undelivered).not.toHaveLength(0);
+    for (const { queueName } of undelivered) {
+      built.hasResourceProperties("AWS::SQS::Queue", {
+        QueueName: queueName,
+        MessageRetentionPeriod: 14 * 24 * 60 * 60,
+        SqsManagedSseEnabled: true,
+      });
+      const [id] =
+        Object.entries(queues).find(([, q]) => q.Properties.QueueName === queueName) ?? [];
+      built.hasResourceProperties("AWS::SQS::QueuePolicy", {
+        Queues: [{ Ref: id }],
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Effect: "Deny",
+              Condition: { Bool: { "aws:SecureTransport": "false" } },
+            }),
+          ]),
+        },
       });
     }
   });

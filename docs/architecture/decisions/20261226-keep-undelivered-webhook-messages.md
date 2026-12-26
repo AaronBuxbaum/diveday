@@ -1,6 +1,6 @@
 # 20261226-keep-undelivered-webhook-messages — A message the app never took waits in a queue
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Amends:** [20260803-webhook-subscriptions-in-cdk](20260803-webhook-subscriptions-in-cdk.md) (how the subscriptions retry; that the stack makes them stands)
 
