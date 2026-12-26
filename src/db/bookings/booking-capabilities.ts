@@ -95,11 +95,14 @@ export async function issueBookingCapability(
           personId: bookings.personId,
           tripId: bookings.tripId,
           status: bookings.status,
+          tripEndsAt: tripsWithDeleted.endsAt,
           contactTypedByLeadAt: bookings.contactTypedByLeadAt,
           claimedAt: bookings.claimedAt,
         })
         .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+      { of: bookings },
     );
     if (
       !booking ||
@@ -110,14 +113,7 @@ export async function issueBookingCapability(
       refusesDeliveredLink(input, booking)
     )
       return null;
-    const [departure] = await tx
-      .select({ endsAt: tripsWithDeleted.endsAt })
-      .from(includingDeleted(tripsWithDeleted))
-      .where(
-        and(eq(tripsWithDeleted.id, booking.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
-      );
-    if (!departure) return null;
-    const tripBound = capabilityExpiryFor(departure.endsAt, now);
+    const tripBound = capabilityExpiryFor(booking.tripEndsAt, now);
     const expiresAt = input.expiresAt && input.expiresAt < tripBound ? input.expiresAt : tripBound;
     const issued = await getOrCreateLiveLinks(tx, {
       shopId: input.shopId,

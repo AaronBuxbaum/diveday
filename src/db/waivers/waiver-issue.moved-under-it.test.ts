@@ -132,7 +132,11 @@ describe("a seat that changes while its release is being sent", () => {
   it("says failed, or not needed, for a held seat that moved as its release went", async () => {
     const { db, shop, bookingId, personId } = await seat();
     const seatRead = /select .*"boat_id".* from "bookings"/;
-    const corrected = withRacingStatement(db, / for update/, correctEmail(personId));
+    const corrected = withRacingStatement(
+      db,
+      / for no key update of "people"/,
+      correctEmail(personId),
+    );
     expect(await sendReleasesOnceIdentityKnown(corrected, shop.id, [bookingId])).toBe("failed");
     const broken = withRacingStatement(db, seatRead, () => Promise.reject(new Error("offline")));
     expect(await sendReleasesOnceIdentityKnown(broken, shop.id, [bookingId])).toBe("failed");

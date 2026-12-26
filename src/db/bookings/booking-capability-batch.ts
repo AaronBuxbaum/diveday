@@ -105,11 +105,13 @@ export async function mintBookingCapabilities(
           bookingId: bookings.id,
           personId: bookings.personId,
           tripId: bookings.tripId,
+          tripEndsAt: tripsWithDeleted.endsAt,
           status: bookings.status,
           contactTypedByLeadAt: bookings.contactTypedByLeadAt,
           claimedAt: bookings.claimedAt,
         })
         .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             inArray(
@@ -120,30 +122,16 @@ export async function mintBookingCapabilities(
           ),
         )
         .orderBy(bookings.id),
+      { of: bookings },
     );
     const current = new Map(lockedBookings.map((row) => [row.bookingId, row]));
-    const departures = await tx
-      .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
-      .from(includingDeleted(tripsWithDeleted))
-      .where(
-        and(
-          eq(tripsWithDeleted.shopId, input.shopId),
-          inArray(
-            tripsWithDeleted.id,
-            lockedBookings.map((row) => row.tripId),
-          ),
-        ),
-      );
-    const endsAt = new Map(departures.map((trip) => [trip.id, trip.endsAt]));
     const seats = requested.flatMap((seat) => {
       const locked = current.get(seat.bookingId);
       const expected = input.expectedPersonIds?.get(seat.bookingId);
       const expectedTripId = input.expectedTripIds?.get(seat.bookingId);
       const lockedPerson = eligible.find(({ bookingId }) => bookingId === seat.bookingId)?.personId;
-      const tripEndsAt = locked && endsAt.get(locked.tripId);
       const ok =
         locked &&
-        tripEndsAt &&
         locked.status !== "cancelled" &&
         locked.personId === lockedPerson &&
         (!expected || locked.personId === expected) &&
@@ -153,7 +141,7 @@ export async function mintBookingCapabilities(
         ? [
             {
               bookingId: seat.bookingId,
-              expiresAt: capabilityExpiryFor(tripEndsAt, input.now),
+              expiresAt: capabilityExpiryFor(locked.tripEndsAt, input.now),
             },
           ]
         : [];
