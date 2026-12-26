@@ -12,7 +12,7 @@ export const RECENT_SAILINGS: readonly {
 }[] = [
   {
     daysAgo: 1,
-    hour: 8,
+    hour: 9,
     title: "Two-Tank Reef — Molasses & French",
     capacity: 12,
     priceCents: 13000,

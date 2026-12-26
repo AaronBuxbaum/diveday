@@ -2,6 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import {
+  bookingPaymentEvents,
   bookings,
   cards as cardsTable,
   crewMarks,
@@ -10,6 +11,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { bringDemoBoatsAtSeaHome, createDemoShop } from "@/db/seed";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext, unseededTestDb } from "@/test/db";
 
@@ -100,5 +102,37 @@ describe("a seeded boarding keeps what the app would have kept", () => {
     expect(await db.select().from(crewMarks).where(gt(crewMarks.occurredAt, nowDate()))).toEqual(
       [],
     );
+  });
+
+  it("sails the dawn boat paid, with crew on no other boat, in a demo built before dawn", async () => {
+    vi.stubEnv("DIVEDAY_CLOCK", "2026-12-22T09:10:00.000Z");
+    const db = await unseededTestDb();
+    await createDemoShop(db, { shape: "history", slug: "early-shop" });
+    const paid = await db
+      .select({ at: bookingPaymentEvents.occurredAt, sails: tripsWithDeleted.startsAt })
+      .from(bookingPaymentEvents)
+      .innerJoin(bookings, eq(bookings.id, bookingPaymentEvents.bookingId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .where(eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE));
+    expect(paid).toHaveLength(7);
+    expect(paid.filter((row) => row.at >= row.sails)).toEqual([]);
+
+    const aboard = await db
+      .selectDistinct({
+        person: crewMarks.crewPersonId,
+        trip: tripsWithDeleted.title,
+        from: tripsWithDeleted.startsAt,
+        to: tripsWithDeleted.endsAt,
+      })
+      .from(crewMarks)
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, crewMarks.tripId))
+      .where(eq(crewMarks.statementStatus, "boarded"));
+    expect(aboard.length).toBeGreaterThan(0);
+    const twoBoats = aboard.flatMap((a) =>
+      aboard.filter(
+        (b) => a.person === b.person && a.trip !== b.trip && a.from <= b.from && b.from < a.to,
+      ),
+    );
+    expect(twoBoats).toEqual([]);
   });
 });
