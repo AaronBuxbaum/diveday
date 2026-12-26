@@ -2,6 +2,7 @@ import type { AppDb } from "@/db/client";
 import {
   countUnansweredMessages,
   deleteStrangerInboundMessage,
+  findUnansweredDelivery,
   getPendingMoveAsk,
   hasMoveAsk,
   lastInboundAt,
@@ -85,6 +86,12 @@ export const MESSAGES_INBOX_SCENES: readonly Scene[] = [
     call(getPendingMoveAsk, { shopId, bookingId: sent.bookingId }),
     call(hasMoveAsk, { shopId, bookingId: sent.bookingId }),
     call(countUnansweredMessages, shopId),
+    call(findUnansweredDelivery, {
+      shopId,
+      channel: "email",
+      providerMessageId: "swept-email",
+      since: new Date(now.getTime() - 72 * 3_600_000),
+    }),
     call(personThread, shopId, sent.personId),
     call(lastInboundAt, shopId, sent.personId, "whatsapp"),
     call(deleteStrangerInboundMessage, shopId, sent.strangerId),
