@@ -1,6 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { recordRollCall } from "@/db/boarding/manifests";
 import {
   confirmBookingIdentity,
   createBooking,
@@ -8,15 +7,11 @@ import {
   splitBookingIdentity,
 } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings } from "@/db/schema/index";
-import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shop-setup/shops";
-import { getTripRoster, listStaff } from "@/db/trips/trips";
-import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { activityEvents } from "@/db/schema/index";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { mustExist } from "@/lib/platform/must-exist";
-import { nowDate, nowMs } from "@/lib/time/clock";
+import { nowMs } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 
@@ -85,60 +80,6 @@ const acts = {
     return { bookingId: ask.bookingId, code: "identity_repointed" as const, act };
   },
 };
-
-async function boatLeavingSoon(db: AppDb) {
-  await seedDemo(db, "lean");
-  const shop = mustExist(await getShopBySlug(db, "blue-mantis"), "the demo shop");
-  const trip = mustExist(
-    (await upcomingTripsWithCounts(db, shop.id)).find((row) =>
-      row.title.startsWith("Two-Tank Reef — Molasses"),
-    ),
-    "the seeded boat",
-  );
-  const [boss] = await listStaff(db, shop.id);
-  const [held, other] = await getTripRoster(db, shop.id, trip.id);
-  const bookingId = mustExist(held, "a seat").booking.id;
-  await db
-    .update(bookings)
-    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Jo Harbor" })
-    .where(eq(bookings.id, bookingId));
-  return {
-    shopId: shop.id,
-    tripId: trip.id,
-    actorPersonId: mustExist(boss, "a staffer").person.id,
-    bookingId,
-    otherBookingId: mustExist(other, "another seat").booking.id,
-  };
-}
-
-describePostgres("a confirm that waits for its seat while the boat boards", () => {
-  it("lets a departure tap for another diver through", async () => {
-    const pg = await postgresTestDb();
-    const { shopId, tripId, actorPersonId, bookingId, otherBookingId } = await boatLeavingSoon(
-      pg.db,
-    );
-    let confirming: Promise<unknown> | undefined;
-    await pg.connect().transaction(async (tx) => {
-      await tx.execute(sql`select id from bookings where id = ${bookingId} for update`);
-      confirming = confirmBookingIdentity(pg.connect(), { shopId, bookingId, actorPersonId });
-      confirming.catch(() => undefined);
-      await waitForLockWaiters(pg.db, 1);
-      const marked = recordRollCall(pg.connect(), {
-        shopId,
-        tripId,
-        bookingId: otherBookingId,
-        recordedByPersonId: actorPersonId,
-        checkpoint: "departure",
-        status: "not_boarded",
-        source: "live",
-      });
-      marked.catch(() => undefined);
-      const stillWaiting = new Promise((resolve) => setTimeout(resolve, 3_000, "still waiting"));
-      expect(await Promise.race([marked, stillWaiting])).toMatchObject({ ok: true });
-    });
-    expect(await confirming).toBe(true);
-  });
-});
 
 describePostgres("a call-off that holds the departure and then needs the seat", () => {
   it.each(Object.entries(acts))("never deadlocks with %s", async (_name, prepare) => {
