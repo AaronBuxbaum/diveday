@@ -14,7 +14,7 @@
  * partner links, the week-out reminder, the marine forecast, the Morning Report and the dive-site
  * field guide, private charters asked for on the date-request form, and the
  * computer dive files on a diver's record, teaching courses, the widgets a shop frames on
- * its own website, and the hourly seat-sold email to the desk (the one feature that starts off:
+ * its own website, and the seat-sold email to the desk (the one feature that starts off:
  * `OFF_BY_DECISION`, with the public safety record, which a shop publishes only by choosing to). Off hides the feature on every surface that offers it and deletes
  * nothing, so turning it back on finds everything where it was.
  *

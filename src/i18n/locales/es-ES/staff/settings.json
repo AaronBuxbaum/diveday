@@ -586,7 +586,7 @@
       "seatSoldAlerts": {
         "heading": "Correo de plazas vendidas",
         "label": "Enviar un correo a propietarios y gerentes cuando se vendan plazas",
-        "description": "Un correo por hora mientras se venden plazas, con el conteo de cada salida. Desactivado hasta que lo actives."
+        "description": "Un correo cada tres horas mientras se venden plazas, con el conteo de cada salida. Desactivado hasta que lo actives."
       },
       "helpRequests": {
         "heading": "Pedidos de ayuda",

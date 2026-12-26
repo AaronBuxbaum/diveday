@@ -30,7 +30,7 @@ import {
  * it and the order is what it was; the tapping screen's release, or the
  * screen leaving inside the hold (`commitCounterPaymentHold`, sent as the
  * page goes), claims the row and records the payment through the same
- * writers the one-tap button used; the hourly sweep is the fallback for a
+ * writers the one-tap button used; the shop tick is the fallback for a
  * screen that could not say so (a dead battery). Every path records the tap's
  * own time as `paid_at`. A second tap on the same order inside the hold is
  * that hold, never a second one, and the record path refuses an order that is
@@ -141,7 +141,7 @@ export async function pendingCounterPayment(
 /**
  * **The screen left inside the hold** (dde-a F2): the page
  * sends this as it goes (`pagehide`, hidden, or a navigation inside the app),
- * and the hold is recorded now rather than at the hourly sweep, so the order
+ * and the hold is recorded now rather than at the shop tick, so the order
  * stops reading Open and Stripe stops asking the diver within seconds. Only a
  * `counter_payment` row of this shop; any other kind, or a row already taken
  * by Undo, a release or the sweep, is left alone (`gone`).

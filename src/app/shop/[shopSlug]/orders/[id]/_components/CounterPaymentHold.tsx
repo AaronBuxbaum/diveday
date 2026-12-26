@@ -17,7 +17,7 @@ class HoldRefused extends Error {}
 /**
  * Tell the server the screen is going while a hold drains, so it records the
  * payment now (`orders/[id]/leave`). `keepalive` lets the request outlive the
- * page; a request that never lands leaves the hold to the hourly sweep.
+ * page; a request that never lands leaves the hold to the shop tick.
  */
 function sendLeave(url: string, heldId: string): void {
   void fetch(url, {
@@ -40,7 +40,7 @@ function sendLeave(url: string, heldId: string): void {
  * The hold's rules:
  * - **Leaving commits.** Closing the tab, hiding it, or navigating inside the
  *   app while the hold drains sends `leaveUrl`, and the server records the
- *   payment then, at the tap's time; the hourly sweep is only the fallback.
+ *   payment then, at the tap's time; the shop tick is only the fallback.
  * - **Too late is said.** An Undo the server refuses (the hold already ran
  *   out there) reloads on "Too late to undo". A countdown that finds a gone
  *   hold instead reconciles the order, since leaving may have recorded it.

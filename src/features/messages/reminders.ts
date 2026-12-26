@@ -281,7 +281,7 @@ function dueReminderSeats(
       summary.identityHeld += 1;
       continue;
     }
-    // Held, not dropped: a cadence bucket is hours wide, so an hourly pass
+    // Held, not dropped: a cadence bucket is hours wide, so the shop tick
     // inside the shop's hours still reaches it.
     if (!shopClock(row.shop, now).maySend(cadence.kind)) {
       summary.held += 1;

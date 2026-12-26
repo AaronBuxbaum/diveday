@@ -32,7 +32,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * Pending crew news and the hourly pass that tells it (ADR
+ * Pending crew news and the shop tick that tells it (ADR
  * 20261009-crew-hear-about-their-boats). The netting rule is
  * `src/lib/crew-and-boats/crew-notices.ts`; this module stores and sends.
  */
@@ -337,7 +337,7 @@ async function tellCrewMember(
 }
 
 /**
- * **The hourly pass.** Every person whose newest pending notice is at least
+ * **The shop tick.** Every person whose newest pending notice is at least
  * `CREW_NOTICE_SETTLE_MS` old has their settled notices claimed (stamped
  * `settled_at` in the same statement that selects them, so two passes cannot
  * both send), netted, and sent as one message.
@@ -378,7 +378,7 @@ export async function sendDueCrewNotices(
  *
  * Never throws: the change it follows has already committed, and a mail
  * failure must not read as the change failing. Rows it cannot send stay
- * pending for the hourly pass.
+ * pending for the shop tick.
  */
 export async function flushUrgentCrewNotices(
   db: AppDb,

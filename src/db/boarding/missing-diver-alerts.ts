@@ -81,7 +81,7 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * owner has been reached. A failure gives
  * the lease back at once; a crash leaves it to run out
  * (`MISSING_DIVER_LEASE_MS`), so no failure loses the alert. Filing a report
- * calls this for that report; the hourly crew-notices pass calls it for every
+ * calls this for that report; the shop tick's crew-notices scan calls it for every
  * filed report of the last few hours, which is the retry, and says so to the
  * cron monitor when one stays unalerted (`overdue`).
  *
@@ -98,7 +98,7 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * report that is a draft, discarded, or any other kind.
  */
 
-/** How far back the hourly pass looks for a filed report whose owners were never told. */
+/** How far back the shop tick looks for a filed report whose owners were never told. */
 export const MISSING_DIVER_ALERT_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 
 /** How long a pass holds a report before another may take it: past any send, short of the cron. */
@@ -110,7 +110,7 @@ const MISSING_DIVER_PUSH_STALE_MS = 6 * 60 * 60 * 1000;
 /** The push goes with the first sends only; a retry later than this emails alone. */
 const MISSING_DIVER_PUSH_WINDOW_MS = 15 * 60 * 1000;
 
-/** The hourly pass retries an all-clear still owed to an owner for this long after Found. */
+/** The shop tick retries an all-clear still owed to an owner for this long after Found. */
 const ALL_CLEAR_RETRY_MS = 24 * 60 * 60 * 1000;
 
 /** How long an all-clear run holds the report before another may take it. */
@@ -537,7 +537,7 @@ export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
  * **At most one per owner, and retried until each has theirs.** One run at a
  * time under a lease (`missing_all_clear_lease_until`); each sent email stamps
  * its owner's `all_clear_sent_at`, which every later run
- * skips. A second Found tap and the hourly pass call this again, so an owner
+ * skips. A second Found tap and the shop tick call this again, so an owner
  * whose all-clear failed gets it later. Letting go of the lease, a run looks
  * once more for an owner who joined the set meanwhile (an alarm that went out
  * as the diver was found) and takes the lease back if there is one.

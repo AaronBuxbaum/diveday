@@ -73,7 +73,7 @@ export type CheckoutRecoveryRunSummary = {
   /** The address belongs to nobody in this shop; left pending, since a person row can appear later. */
   unaddressable: number;
   failed: number;
-  /** Outside the shop's waking hours; the next hourly tick looks again. */
+  /** Outside the shop's waking hours; the next shop tick looks again. */
   deferred: number;
   /** Open and unpaid at Stripe, but the shop switched reminders off: reconciled, never emailed, left pending. */
   switchedOff: number;

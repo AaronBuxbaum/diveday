@@ -580,7 +580,7 @@ async function deliverServiceNotice(
  * them. Only customers' own gear: the shop's fleet runs its clocks on the
  * register and Today, never by message.
  *
- * Sent only inside the shop's own daytime, so this rides the hourly pass and
+ * Sent only inside the shop's own daytime, so this rides the shop tick and
  * a held reminder goes out on the shop's next morning.
  */
 export async function sendDueServiceReminders(

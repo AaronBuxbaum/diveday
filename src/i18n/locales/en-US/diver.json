@@ -4885,7 +4885,7 @@
     },
     "seatSold": {
       "subject": "{shopName}: {seats, plural, one {# seat sold} other {# seats sold}}",
-      "body": "{seats, plural, one {# seat sold} other {# seats sold}} in the last hour.",
+      "body": "{seats, plural, one {# seat sold online} other {# seats sold online}}.",
       "line": "{title}, {when}: {seats, plural, one {# seat} other {# seats}}",
       "more": "And {seats, plural, one {# seat} other {# seats}} on other departures.",
       "open": "Open the board",

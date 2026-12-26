@@ -25,7 +25,7 @@ export const HELD_SEND_ERROR_CODES: readonly string[] = [
   SUPPRESSED_RECIPIENT_DELIVERY.errorCode,
 ];
 
-/** What an hourly pass leaves alone: a message that went, or one a demo shop's hold kept back. */
+/** What the shop tick leaves alone: a message that went, or one a demo shop's hold kept back. */
 export const deliverySettled = or(
   eq(notificationDeliveries.status, "sent"),
   eq(notificationDeliveries.sendErrorCode, WITHHELD_ERROR_CODES.demo_shop),

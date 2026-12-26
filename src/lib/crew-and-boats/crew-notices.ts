@@ -12,7 +12,7 @@ import { MINUTE_MS } from "@/lib/time/clock";
  *
  * 1. A person's notices wait until their crew has been still for
  *    {@link CREW_NOTICE_SETTLE_MS} — no new notice for them in that window.
- * 2. The hourly pass then takes everything that settled and nets it **per
+ * 2. The shop tick then takes everything that settled and nets it **per
  *    departure** by order (`seq`): what they were before the first change
  *    against what they are after the last. On then off, or off then on, is no
  *    news.

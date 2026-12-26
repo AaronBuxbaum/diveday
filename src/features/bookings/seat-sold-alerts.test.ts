@@ -152,6 +152,17 @@ describe("sendSeatSoldAlerts", () => {
     expect(up.sent.length).toBeGreaterThan(0);
   });
 
+  it("still counts a sale from ten hours ago when the passes between were missed", async () => {
+    const { db } = ctx;
+    await realShop(true);
+    const { trip } = await sellOneSeat("missed@example.com");
+    const { sent, provider } = recorder();
+    const now = new Date(nowMs() + 10 * 60 * 60 * 1000);
+    const summary = await sendSeatSoldAlerts(db, { now, origin: ORIGIN, provider });
+    expect(summary.seats).toBe(1);
+    expect(sent[0]).toMatchObject({ departures: [{ title: trip.title, seats: 1 }] });
+  });
+
   it("never mails a demo shop", async () => {
     const { db, shop } = ctx;
     await db

@@ -32,7 +32,7 @@ const TICK_MS = 250;
  * press it again, and asks the server to **release** it when the hold has run.
  * No countdown, ring or animation: the line is a standard undo affordance.
  * Undo deletes the held row; nothing was sent and the form is back as it was. The hold lives on the
- * server, so a closed tab does not stop the mail: the hourly sweep sends it.
+ * server, so a closed tab does not stop the mail: the shop tick sends it.
  *
  * `hold` receives the form's own `FormData`, submitter included, so the four
  * sends keep their hidden inputs and channel buttons unchanged. `release`

@@ -31,8 +31,9 @@ export const removeDiverAction = defineTokenAction({
   door: linkDoor,
   run: async (token, _input, { form }) => {
     const diverId = z.uuid().safeParse(form.get("diverId"));
-    if (diverId.success) await removeDiverAsLeader(await getDb(), token, diverId.data);
-    return page(token, "removed");
+    if (!diverId.success) return page(token);
+    const result = await removeDiverAsLeader(await getDb(), token, diverId.data);
+    return page(token, result ? "removed" : undefined);
   },
 });
 
