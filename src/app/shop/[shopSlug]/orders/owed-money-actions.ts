@@ -56,6 +56,12 @@ export const refundOwedCancellationAction = defineAction({
   },
 });
 
+const RETURNED_NOTICE = {
+  returned: "owed-refund-marked",
+  nothing_held: "owed-money-gone",
+  in_progress: "paid-after-close-in-progress",
+} as const;
+
 /** The money went back by hand: the seat reads refunded and leaves the list. */
 export const markOwedCancellationReturnedAction = defineAction({
   gate: refundQueueGate,
@@ -68,7 +74,7 @@ export const markOwedCancellationReturnedAction = defineAction({
       personId,
       note: t("orders.index.owedCancellationRefunds.returnedNote"),
     });
-    return land(back, outcome === "returned" ? "owed-refund-marked" : "owed-money-gone");
+    return land(back, RETURNED_NOTICE[outcome]);
   },
 });
 

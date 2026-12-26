@@ -24,7 +24,7 @@ import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { cancellationWindowOutcome } from "@/lib/money/deposits";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { goesBackToCard, isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
@@ -222,13 +222,13 @@ export async function cancelBookingRow(
   });
 }
 
-/** Marked with the cancel, in case the refund step never runs; `refundCancelledSeat` corrects or clears it. A forfeit is the shop's to keep. */
+/** Marked with the cancel, in case the refund step never runs; `refundCancelledSeat` corrects or clears it. A forfeit is the shop's to keep, so it drops any older mark. */
 async function listMoneyStillHeld(
   tx: DbExecutor,
   seat: { shopId: string; bookingId: string; by: CancelledBy; now: Date },
 ): Promise<void> {
   const payment = await getBookingPayment(tx, seat.shopId, seat.bookingId);
-  if (!isCapturedPaymentStatus(payment?.status)) return;
+  if (!payment || !isCapturedPaymentStatus(payment.status)) return;
   const ofSeat = and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId));
   const [row] = await tx
     .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
@@ -238,18 +238,17 @@ async function listMoneyStillHeld(
   if (!row) return;
   const window = cancellationWindowOutcome(row.trip, seat.now);
   const held: Record<typeof window, OwedAfterCancelReason | null> = {
-    refund: "refund_failed",
+    refund: goesBackToCard(payment) ? "refund_failed" : "counter_payment",
     no_policy: "no_policy",
     forfeit: null,
   };
   const reason = row.turnedAwayAt ? "turned_away" : held[window];
-  if (!reason) return;
   await tx
     .update(bookings)
     .set({
-      cancellationRefundOwedAt: seat.now,
+      cancellationRefundOwedAt: reason && seat.now,
       cancellationRefundOwedReason: reason,
-      cancellationRefundOwedBy: seat.by,
+      cancellationRefundOwedBy: reason && seat.by,
     })
     .where(ofSeat);
 }

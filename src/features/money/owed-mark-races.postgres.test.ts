@@ -177,7 +177,7 @@ describePostgres("the owed mark under contention", () => {
       const winner = one(pg.connect());
       await atStripe.promise;
       expect(await two(pg.connect())).toEqual({ status: "in_progress" });
-      expect(await listed(pg.db, shopId)).toEqual([["refund_failed", "shop"]]);
+      expect(await listed(pg.db, shopId)).toEqual([]);
       open.resolve();
       expect((await winner).status).toBe("refunded");
       expect(keys).toHaveLength(1);

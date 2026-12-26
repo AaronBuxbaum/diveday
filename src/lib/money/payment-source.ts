@@ -39,6 +39,14 @@ export function isCapturedPaymentStatus(
   return status != null && isOneOf(capturedPaymentStatuses, status);
 }
 
+export function goesBackToCard(payment: {
+  provider: string | null;
+  alsoByHand: boolean;
+  providerRef: string | null;
+}): boolean {
+  return payment.provider === "stripe" && !payment.alsoByHand && payment.providerRef !== null;
+}
+
 /**
  * How a settled payment was taken, for the roster line. Since checkout-at-booking
  * shipped, a booking can be paid online through Stripe or marked paid by staff at

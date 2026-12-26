@@ -6,13 +6,14 @@
  *
  * Two kinds (`src/lib/money/owed-after-cancel.ts`): money **owed back** (an in-window cancel that could
  * not refund by itself, or a refund that failed) and a **refund-or-keep decision** (no stated
- * window, a turned-away diver, crew who may not move money). A forfeit inside the stated window, a
- * seat with nothing captured and a refund already at Stripe never mark the seat.
+ * window, a turned-away diver, crew who may not move money). A forfeit inside the stated window and
+ * a seat with nothing captured are never marked, and a refund still at Stripe is not listed.
  */
 
 import { and, eq, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { refundAtStripe } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   type CancellationRefundOutcome,
@@ -21,7 +22,7 @@ import {
   type ShopCancellationRefundOutcome,
 } from "@/db/money/refunds";
 import { staffRemovedSeat } from "@/db/platform/operations";
-import { bookings } from "@/db/schema";
+import { bookings, paymentOperationIntents } from "@/db/schema";
 import type {
   AfterDeadline,
   CancelledBy,
@@ -201,9 +202,27 @@ export async function refundOwedCancellationByCard(
     outcome.status === "credit_returned" ||
     outcome.status === "dive_returned"
   ) {
-    await clearCancellationRefundOwed(db, input);
+    await clearMarkIfNothingHeld(db, input);
   }
   return outcome;
+}
+
+async function seatRefundAtStripe(
+  db: DbExecutor,
+  seat: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [intent] = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, seat.shopId),
+        eq(paymentOperationIntents.bookingId, seat.bookingId),
+        refundAtStripe(),
+      ),
+    )
+    .limit(1);
+  return intent !== undefined;
 }
 
 /**
@@ -213,14 +232,16 @@ export async function refundOwedCancellationByCard(
 export async function markOwedCancellationReturned(
   db: AppDb,
   input: { shopId: string; bookingId: string; personId: string; note: string },
-): Promise<"returned" | "nothing_held"> {
+): Promise<"returned" | "nothing_held" | "in_progress"> {
   return db.transaction(async (tx) => {
+    await lockSeatsInOrder(tx, [input.bookingId]);
     if (!(await seatStillCancelled(tx, input))) return "nothing_held";
     const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
     if (!payment || !isCapturedPaymentStatus(payment.status)) {
       await clearCancellationRefundOwed(tx, input);
       return "nothing_held";
     }
+    if (await seatRefundAtStripe(tx, input)) return "in_progress";
     await setSeatSource(tx, {
       source: { from: "decision" },
       shopId: input.shopId,
