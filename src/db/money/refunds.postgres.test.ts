@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
+  bookingPaymentEvents,
   bookings,
   fareCheckouts,
   orders,
@@ -15,11 +16,12 @@ import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payment
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { callOffThenRefund, cancelThenRefund } from "@/test/refund-after-cancel";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import { setBookingPayment } from "@/test/seat-payment";
 import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 import { refundOrder } from "./orders";
+import { refundBookingOnCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
@@ -490,9 +492,10 @@ describePostgres("booking refunds under real concurrency", () => {
     const checkout = countingCheckout(atStripe);
     const insideWindow = new Date(startsAt.getTime() - 72 * 60 * 60 * 1000);
 
+    await pg.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
     const gate = await holdRowLock(pg, bookingRowLock(bookingId));
     const contenders = [0, 1, 2, 3, 4].map(() =>
-      cancelThenRefund(
+      refundBookingOnCancellation(
         pg.connect(),
         { shopId, bookingId, now: insideWindow },
         checkout.provider,
@@ -507,6 +510,27 @@ describePostgres("booking refunds under real concurrency", () => {
     expect(outcomes.filter((outcome) => outcome.status === "in_progress")).toHaveLength(4);
     expect(checkout.keys).toHaveLength(1);
     expect(await bookingRefundIntentCount(pg.db, bookingId)).toBe(1);
+  });
+
+  it("reads what the seat holds only once it has the seat, so money that left meanwhile is not sent twice", async () => {
+    const pg = await postgresTestDb();
+    const { shopId, bookingId, startsAt } = await paidPartyOfTwo(pg.db);
+    const checkout = countingCheckout();
+    const insideWindow = new Date(startsAt.getTime() - 72 * 60 * 60 * 1000);
+    await pg.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
+
+    const gate = await holdRowLock(pg, bookingRowLock(bookingId));
+    const refund = refundBookingOnCancellation(
+      pg.connect(),
+      { shopId, bookingId, now: insideWindow },
+      checkout.provider,
+    );
+    await waitForLockWaiters(pg.db, 1);
+    await pg.db.delete(bookingPaymentEvents).where(eq(bookingPaymentEvents.bookingId, bookingId));
+    await gate.release();
+
+    expect(await refund).toEqual({ status: "unpaid" });
+    expect(checkout.keys).toEqual([]);
   });
 
   it("never blocks a second seat on the same charge", async () => {

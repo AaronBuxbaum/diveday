@@ -249,9 +249,9 @@ async function setUpTripBlowout(
     }
 
     const callId = blowoutId;
-    // Snapshot every seat the cancellation strands. `onConflictDoNothing`
-    // over the booking-unique index makes a resume additive-only: rows that
-    // already settled keep their status, and a booking seated between call
+    // Snapshot every seat the cancellation strands. The booking-unique index
+    // makes a resume additive-only: a row an earlier call never told joins this one,
+    // rows that already settled keep their status, and a booking seated between call
     // and resume (staff undo, walk-in on the cancelled trip) joins the list.
     const active = await tx
       .select({ bookingId: bookings.id, personId: bookings.personId })
@@ -273,7 +273,11 @@ async function setUpTripBlowout(
             personId: row.personId,
           })),
         )
-        .onConflictDoNothing({ target: tripBlowoutDivers.bookingId });
+        .onConflictDoUpdate({
+          target: tripBlowoutDivers.bookingId,
+          set: { blowoutId: callId },
+          setWhere: eq(tripBlowoutDivers.messageStatus, "pending"),
+        });
     }
 
     if (freshCall) {

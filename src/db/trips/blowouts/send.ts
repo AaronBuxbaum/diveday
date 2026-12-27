@@ -156,6 +156,13 @@ async function messageBlownOutSeat(
           { shopId: input.shopId, bookingId: row.diver.bookingId },
           input.checkout,
         );
+  if (refund.status === "not_owed") {
+    await db
+      .update(tripBlowoutDivers)
+      .set({ messageStatus: "pending" })
+      .where(eq(tripBlowoutDivers.id, row.diver.id));
+    return;
+  }
   const offers = await offersForBlownOutSeat(db, input, row);
   const offeredTripIds = offers.map((offer) => offer.id);
 

@@ -9,6 +9,7 @@ import {
   isNull,
   lt,
   ne,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -103,7 +104,7 @@ export async function listDayBlowoutDepartures(
         ),
       rollCallStarted: rollCallStartedOn(tripsWithDeleted.id),
       unsent:
-        sql`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
+        sql`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} inner join ${bookings} seat on seat.id = ${tripBlowoutDivers.bookingId} and seat.trip_id = ${tripBlowouts.tripId} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
           asInteger,
         ),
     })
@@ -221,6 +222,7 @@ export async function getTripBlowout(
       and(
         eq(tripBlowoutDivers.blowoutId, blowout.blowout.id),
         eq(tripBlowoutDivers.shopId, shopId),
+        or(eq(bookings.tripId, tripId), ne(tripBlowoutDivers.messageStatus, "pending")),
       ),
     )
     .orderBy(peopleWithRemoved.fullName);
@@ -280,14 +282,7 @@ export async function getTripBlowout(
       }))
     : [];
   const eventsFor = (id: string) => recoveryEvents.filter((event) => event.blowoutDiverId === id);
-  const actorIds = [...new Set(recoveryEvents.map((event) => event.actorPersonId))];
-  const actors = actorIds.length
-    ? await db
-        .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-        .from(includingRemoved(peopleWithRemoved))
-        .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
-    : [];
-  const recoveryActors = Object.fromEntries(actors.map((actor) => [actor.id, actor.name]));
+  const recoveryActors = await namesOfRecoveryActors(db, shopId, recoveryEvents);
   const payments = await paymentsByBooking(
     db,
     shopId,
@@ -339,6 +334,21 @@ export async function getTripBlowout(
         ),
     })),
   };
+}
+
+async function namesOfRecoveryActors(
+  db: DbExecutor,
+  shopId: string,
+  recoveryEvents: { actorPersonId: string }[],
+): Promise<Record<string, string>> {
+  const actorIds = [...new Set(recoveryEvents.map((event) => event.actorPersonId))];
+  const actors = actorIds.length
+    ? await db
+        .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
+    : [];
+  return Object.fromEntries(actors.map((actor) => [actor.id, actor.name]));
 }
 
 /**
