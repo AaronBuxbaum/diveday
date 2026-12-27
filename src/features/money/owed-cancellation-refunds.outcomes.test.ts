@@ -7,7 +7,8 @@ import type * as Refunds from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { countQueries } from "@/test/query-count";
 import { setBookingPayment } from "@/test/seat-payment";
 
 /**
@@ -31,6 +32,7 @@ const {
   owedAfterCancelReasonOf,
   clearCancellationRefundOwed,
   markCancellationRefundOwed,
+  markFailedRefundOwed,
   markOwedCancellationReturned,
   refundCancelledSeat,
   refundOwedCancellationByCard,
@@ -150,6 +152,24 @@ describe("refundCancelledSeat", () => {
     });
     await refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "shop" });
     expect(await owedAt(db, shop.id, bookingId)).toBeNull();
+  });
+});
+
+describe("markFailedRefundOwed", () => {
+  it("writes to a cancelled seat and never to one still on the boat", async () => {
+    const { db, shop } = await seededShopContext();
+    const bookingId = await seat(db, shop.id);
+    const log = countQueries(db);
+    const writes = () => log.statements.filter((sent) => sent.startsWith("update"));
+
+    await markFailedRefundOwed(log.db, { shopId: shop.id, bookingId });
+    expect(writes()).toEqual([]);
+    expect(await owedAt(db, shop.id, bookingId)).toBeNull();
+
+    await cancelBooking(db, shop.id, bookingId);
+    await markFailedRefundOwed(log.db, { shopId: shop.id, bookingId });
+    expect(writes()).toHaveLength(1);
+    expect(await owedMark(db, shop.id, bookingId)).toMatchObject({ reason: "refund_failed" });
   });
 });
 
