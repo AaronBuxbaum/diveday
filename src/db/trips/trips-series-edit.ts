@@ -1,11 +1,10 @@
 import { and, asc, count, eq, gte, inArray, isNull, max, ne } from "drizzle-orm";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import {
   boats,
   bookings,
   executedDives,
-  shops,
   tripDives,
   tripSeries,
   tripSeriesCrew,
@@ -32,6 +31,8 @@ import { replaceTripDives } from "./trips-create";
 import { setTripCrew } from "./trips-crew";
 import { getTripCrewAssignments, getTripCrewAssignmentsByTrip } from "./trips-crew-reads";
 import { seatHeld } from "./trips-queries";
+import { lockTripSeries } from "./trips-series-lock";
+import { getSeriesStandingCrew } from "./trips-series-materialize";
 import { listOffCadenceSeriesTrips } from "./trips-series-reads";
 import { rollSeriesForward, type SeriesRollResult } from "./trips-series-roll";
 
@@ -162,19 +163,26 @@ export async function setSeriesRepeat(
   keepRepeating: boolean,
   now: Date = nowDate(),
 ): Promise<SeriesRollResult | null> {
-  const [row] = await db
-    .select({ id: tripSeries.id, timeZone: shops.timezone })
-    .from(tripSeries)
-    .innerJoin(shops, eq(shops.id, tripSeries.shopId))
-    .where(and(eq(tripSeries.id, seriesId), eq(tripSeries.shopId, shopId)))
-    .limit(1);
-  if (!row) return null;
-  await db
-    .update(tripSeries)
-    .set({ endsOn: keepRepeating ? null : calendarDateInTimezone(now, row.timeZone) })
-    .where(and(eq(tripSeries.id, seriesId), eq(tripSeries.shopId, shopId)));
+  if (!(await writeSeriesEnd(db, { shopId, seriesId, keepRepeating, now }))) return null;
   if (!keepRepeating) return { created: 0, inTheYard: [] };
   return (await rollSeriesForward(db, shopId, seriesId, now)) ?? { created: 0, inTheYard: [] };
+}
+
+async function writeSeriesEnd(
+  db: DbExecutor,
+  input: { shopId: string; seriesId: string; keepRepeating: boolean; now: Date },
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const run = await lockTripSeries(tx, input.shopId, input.seriesId);
+    if (!run) return false;
+    await tx
+      .update(tripSeries)
+      .set({
+        endsOn: input.keepRepeating ? null : calendarDateInTimezone(input.now, run.timeZone),
+      })
+      .where(and(eq(tripSeries.id, input.seriesId), eq(tripSeries.shopId, input.shopId)));
+    return true;
+  });
 }
 
 /** Cancel every future still-scheduled instance; `docs/engineering/code-notes/db-trips-trips-series.md`. */
@@ -183,22 +191,23 @@ export async function cancelFutureSeriesTrips(
   input: SeriesCallOffInput,
 ): Promise<SeriesCancelResult | null> {
   const now = input.now ?? nowDate();
-  // Which dates to call is read before the repeat stops, so the dates and the
-  // stop are one decision; the run still stops before any date is called.
-  const upcoming = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(
-      and(
-        eq(trips.seriesId, input.seriesId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, now),
-      ),
-    )
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
-  const stopped = await setSeriesRepeat(db, input.shopId, input.seriesId, false, now);
-  if (!stopped) return null;
+  const { shopId, seriesId } = input;
+  const upcoming = await db.transaction(async (tx) => {
+    if (!(await writeSeriesEnd(tx, { shopId, seriesId, keepRepeating: false, now }))) return null;
+    return tx
+      .select({ id: trips.id })
+      .from(trips)
+      .where(
+        and(
+          eq(trips.seriesId, seriesId),
+          eq(trips.shopId, shopId),
+          eq(trips.status, "scheduled"),
+          gte(trips.startsAt, now),
+        ),
+      )
+      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+  });
+  if (!upcoming) return null;
   return callOffSeriesDates(db, input, upcoming, "series_cancelled", now);
 }
 
@@ -221,36 +230,34 @@ export async function setSeriesStandingCrew(
   },
 ): Promise<SeriesCrewApplyResult | null> {
   const now = input.now ?? nowDate();
-  const [source] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .innerJoin(tripSeries, eq(tripSeries.id, trips.seriesId))
-    .where(
-      and(
-        eq(trips.id, input.sourceTripId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.seriesId, input.seriesId),
-        eq(tripSeries.shopId, input.shopId),
-      ),
-    )
-    .limit(1);
-  if (!source) return null;
-  const crew = input.standing
-    ? await getTripCrewAssignments(db, input.shopId, input.sourceTripId)
-    : [];
-  // A date with nobody on it has no crew to stand: turning it "on" from there
-  // would strip every upcoming date's own crew, so it stays off instead.
-  const standing = input.standing && crew.length > 0;
-  // The run's crew is written whole: the rows are the switch, so "off" is none.
-  await db.transaction(async (tx) => {
+  const crew = await db.transaction(async (tx) => {
+    if (!(await lockTripSeries(tx, input.shopId, input.seriesId))) return null;
+    const [source] = await tx
+      .select({ id: trips.id })
+      .from(trips)
+      .where(
+        and(
+          eq(trips.id, input.sourceTripId),
+          eq(trips.shopId, input.shopId),
+          eq(trips.seriesId, input.seriesId),
+        ),
+      )
+      .limit(1);
+    if (!source) return null;
+    // A date with nobody on it has no crew to stand: turning it "on" from there
+    // would strip every upcoming date's own crew, so it stays off instead.
+    const standing = input.standing
+      ? await getTripCrewAssignments(tx, input.shopId, input.sourceTripId)
+      : [];
+    // The run's crew is written whole: the rows are the switch, so "off" is none.
     await tx
       .delete(tripSeriesCrew)
       .where(
         and(eq(tripSeriesCrew.seriesId, input.seriesId), eq(tripSeriesCrew.shopId, input.shopId)),
       );
-    if (standing) {
+    if (standing.length > 0) {
       await tx.insert(tripSeriesCrew).values(
-        crew.map((member) => ({
+        standing.map((member) => ({
           shopId: input.shopId,
           seriesId: input.seriesId,
           personId: member.personId,
@@ -258,8 +265,10 @@ export async function setSeriesStandingCrew(
         })),
       );
     }
+    return standing;
   });
-  if (!standing) return { updated: 0, skipped: 0 };
+  if (!crew) return null;
+  if (crew.length === 0) return { updated: 0, skipped: 0 };
 
   const siblings = await db
     .select({ id: trips.id })
@@ -275,6 +284,14 @@ export async function setSeriesStandingCrew(
     )
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const wanted = crewKey(crew);
+  const stillWanted = async (tx: AppTransaction) => {
+    await tx
+      .select({ id: tripSeries.id })
+      .from(tripSeries)
+      .where(and(eq(tripSeries.id, input.seriesId), eq(tripSeries.shopId, input.shopId)))
+      .for("share");
+    return crewKey(await getSeriesStandingCrew(tx, input.shopId, input.seriesId)) === wanted;
+  };
   // Every date's crew in one read, not one per date; the writes stay one at a
   // time, each through `setTripCrew`.
   const crewByTrip = await getTripCrewAssignmentsByTrip(
@@ -295,7 +312,7 @@ export async function setSeriesStandingCrew(
       input.shopId,
       sibling.id,
       crew.map((member) => ({ personId: member.personId, tripRole: member.tripRole })),
-      { actorPersonId: input.actorPersonId, now, requireScheduledShift: true },
+      { actorPersonId: input.actorPersonId, now, requireScheduledShift: true, stillWanted },
     );
     if (saved) updated += 1;
     else skipped += 1;
@@ -446,6 +463,7 @@ export async function applyDetailsToFutureSeries(
   { shopId, seriesId, sourceTripId, now = nowDate(), actorPersonId = null }: SeriesDetails,
 ): Promise<{ updated: number; skipped: number } | null> {
   return db.transaction(async (tx) => {
+    if (!(await lockTripSeries(tx, shopId, seriesId))) return null;
     const [source] = await tx
       .select()
       .from(trips)

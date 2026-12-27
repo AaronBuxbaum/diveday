@@ -126,7 +126,9 @@ export async function setTripCrew(
   shopId: string,
   tripId: string,
   personIds: readonly TripCrewMemberInput[],
-  options: CrewChangeOptions = {},
+  options: CrewChangeOptions & {
+    stillWanted?: (tx: AppTransaction) => Promise<boolean>;
+  } = {},
 ): Promise<boolean> {
   const staff = await listCrewableStaff(db, shopId);
   const requested = personIds.filter((entry) =>
@@ -134,6 +136,7 @@ export async function setTripCrew(
   );
   const valid = requested.map(crewInputPersonId);
   const changed = await db.transaction(async (tx) => {
+    if (options.stillWanted && !(await options.stillWanted(tx))) return false;
     // Shared: erasure and merge still exclude this write, and a boarding
     // capture elsewhere in the shop no longer waits for it. Crew writers and
     // plan writes serialize on the crew schedule's own lock.
