@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { expect, vi } from "vitest";
 import { createBookingParty, moveBooking } from "@/db/bookings/bookings";
 import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -101,6 +102,7 @@ export function callOffsMidSend(ctx: ReturnType<typeof fileScopedShopContext>) {
     const email = fakeEmail();
     const { sms, texts } = texting();
     let interrupted = false;
+    let brokeWhileSending: unknown = null;
     const provider: NotificationProvider = {
       ...email.provider,
       send: async (notification, ...rest) => {
@@ -114,7 +116,12 @@ export function callOffsMidSend(ctx: ReturnType<typeof fileScopedShopContext>) {
             if (!seat) throw new Error("everyone was told");
             return seat.bookingId;
           };
-          await sending({ tripId: trip.id, ownerId: owner.id, untold, call });
+          try {
+            await sending({ tripId: trip.id, ownerId: owner.id, untold, call });
+          } catch (error) {
+            brokeWhileSending = error;
+            throw error;
+          }
         }
         return email.provider.send(notification, ...rest);
       },
@@ -129,7 +136,14 @@ export function callOffsMidSend(ctx: ReturnType<typeof fileScopedShopContext>) {
     });
     const call = (tripId: string) => callTripBlowout(db, asked(tripId));
     const retry = (tripId: string) => resumeTripBlowout(db, asked(tripId));
-    await call(trip.id);
+    const logged = vi.spyOn(console, "error");
+    const first = await call(trip.id);
+    const errors = logged.mock.calls.join("\n");
+    logged.mockRestore();
+    expect({ first, brokeWhileSending }, errors).toMatchObject({
+      first: { ok: true, failed: 0, queued: 0 },
+      brokeWhileSending: null,
+    });
     const follower = party.bookings[1]?.bookingId;
     if (!follower) throw new Error("no second diver");
     const held = async () => {
