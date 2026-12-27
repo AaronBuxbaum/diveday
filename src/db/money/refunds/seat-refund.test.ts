@@ -1,12 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingPayment } from "@/db/money/payments";
-import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { bookingPaymentEvents, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import type { RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund, cancelThenRefund } from "@/test/refund-after-cancel";
 import {
   BALANCE_CENTS,
   type CheckoutName,
@@ -48,11 +48,7 @@ async function paidInFull() {
 }
 
 const shopCancels = (two: SeatPaidTwice, provider: ReturnType<typeof fakeCheckout>) =>
-  refundBookingOnShopCancellation(
-    ctx.db,
-    { shopId: two.shopId, bookingId: two.bookingId },
-    provider,
-  );
+  callOffThenRefund(ctx.db, { shopId: two.shopId, bookingId: two.bookingId }, provider);
 
 async function newestSource(bookingId: string) {
   const [entry] = await ctx.db
@@ -159,7 +155,7 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
     const { calls, provider } = stripeHolding(two);
 
     expect(
-      await refundBookingOnCancellation(
+      await cancelThenRefund(
         ctx.db,
         { shopId: two.shopId, bookingId: two.bookingId, now: new Date("2031-07-01T12:00:00Z") },
         provider,

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { createPerson } from "@/db/people/people";
 import { bookings, collectionEntries, tripCreditEntries, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
@@ -156,11 +156,11 @@ describePostgres("promotional trip credit under contention", () => {
       pg,
       sql`select id from bookings where id = ${f.booking.id} for update`,
     );
-    const first = refundBookingOnShopCancellation(pg.connect(), {
+    const first = callOffThenRefund(pg.connect(), {
       shopId: f.shop.id,
       bookingId: f.booking.id,
     });
-    const second = refundBookingOnShopCancellation(pg.connect(), {
+    const second = callOffThenRefund(pg.connect(), {
       shopId: f.shop.id,
       bookingId: f.booking.id,
     });

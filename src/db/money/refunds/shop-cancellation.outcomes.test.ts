@@ -6,8 +6,10 @@ import { bookings } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { grantTripCredit, redeemTripCredit } from "@/features/money/trip-credit";
 import { advanceClock } from "@/test/clock";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { countQueries } from "@/test/query-count";
+import { callOffThenQueue, callOffThenRefund } from "@/test/refund-after-cancel";
 import { openMoneyWorld } from "@/test/seat-money-world";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import {
@@ -24,8 +26,8 @@ const card = fakeCheckout({ refundCheckoutSession });
 
 type Seat = { shopId: string; bookingId: string };
 const WAYS = [
-  ["staff who may refund", (seat: Seat) => refundBookingOnShopCancellation(ctx.db, seat, card)],
-  ["staff who may not", (seat: Seat) => queueBookingRefundOnShopCancellation(ctx.db, seat)],
+  ["staff who may refund", (seat: Seat) => callOffThenRefund(ctx.db, seat, card)],
+  ["staff who may not", (seat: Seat) => callOffThenQueue(ctx.db, seat)],
 ] as const;
 
 describe.each(WAYS)("a trip called off by %s", (_who, callOff) => {
@@ -72,6 +74,34 @@ describe.each(WAYS)("a trip called off by %s", (_who, callOff) => {
   });
 });
 
+it.each([
+  ["refund", (seat: Seat) => refundBookingOnShopCancellation(ctx.db, seat, card)],
+  ["queue", (seat: Seat) => queueBookingRefundOnShopCancellation(ctx.db, seat)],
+] as const)("the %s leaves a seat its dives once its trip is back on", async (_name, giveBack) => {
+  const world = await openMoneyWorld(ctx, { seats: ["ana"], package: "covers the seat" });
+  const seat = { shopId: world.shopId, bookingId: world.seatIds.ana };
+  const before = (await world.books(ctx.db)).seats.ana;
+  expect(before?.divesSpent).toBeGreaterThan(0);
+  expect(await giveBack(seat)).toEqual({ status: "not_owed" });
+  expect((await world.books(ctx.db)).seats.ana).toEqual(before);
+});
+
+it("queues a refund only once it holds the seat, and never waits on it for long", async () => {
+  const own = await seededShopContext();
+  const world = await openMoneyWorld(own, { seats: ["ana"] });
+  const seat = { shopId: world.shopId, bookingId: world.seatIds.ana };
+  await setTripStatus(own.db, { ...world, status: "cancelled" });
+  const log = countQueries(own.db);
+
+  expect(await queueBookingRefundOnShopCancellation(log.db, seat)).toEqual({ status: "unpaid" });
+
+  const [bound, held, asked] = log.statements.filter((sent) => !/^(begin|savepoint)/i.test(sent));
+  expect(bound).toMatch(/^set local lock_timeout/);
+  expect(held).toMatch(/from "bookings" .* for update$/);
+  expect(asked).toMatch(/"status"/);
+  expect(asked).not.toMatch(/for update/);
+});
+
 it("leaves a package mark with no dives behind it to a person", async () => {
   const world = await openMoneyWorld(ctx, { seats: ["ana"] });
   const seat = { shopId: world.shopId, bookingId: world.seatIds.ana };
@@ -82,7 +112,7 @@ it("leaves a package mark with no dives behind it to a person", async () => {
     provider: "dive_package",
     source: { from: "dive_package" },
   });
-  expect(await refundBookingOnShopCancellation(ctx.db, seat, card)).toEqual({
+  expect(await callOffThenRefund(ctx.db, seat, card)).toEqual({
     status: "manual",
     reason: "not_stripe",
   });
@@ -91,6 +121,7 @@ it("leaves a package mark with no dives behind it to a person", async () => {
 it.each<[ShopCancellationRefundOutcome, ReturnType<typeof shopCancellationPaymentStory>]>([
   [{ status: "credit_returned" }, "credit_returned"],
   [{ status: "unpaid" }, "none"],
+  [{ status: "not_owed" }, "none"],
   [{ status: "dive_returned" }, "none"],
   [{ status: "refunded", amountCents: 1 }, "refunded"],
   [{ status: "already_refunded" }, "refunded"],

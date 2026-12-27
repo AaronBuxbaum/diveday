@@ -22,10 +22,10 @@ import { DESK_FLAGGED_CODES } from "@/lib/records/activity";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, fakeSms } from "@/test/fakes";
+import { cancelThenRefund } from "@/test/refund-after-cancel";
 import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { getBookingPayment } from "./payments";
-import { refundBookingOnCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -144,12 +144,12 @@ describe("a seat the desk turned away", () => {
     const pastDeadline = new Date(reef.startsAt.getTime() - HOUR_MS);
     const insideWindow = new Date(reef.startsAt.getTime() - 72 * HOUR_MS);
     // The control: an ordinary seat removed past the window forfeits.
-    expect(
-      await refundBookingOnCancellation(db, { shopId: shop.id, bookingId, now: pastDeadline }),
-    ).toEqual({ status: "forfeit" });
+    expect(await cancelThenRefund(db, { shopId: shop.id, bookingId, now: pastDeadline })).toEqual({
+      status: "forfeit",
+    });
     await turnAway(pastDeadline, "cancelled");
     for (const now of [pastDeadline, insideWindow]) {
-      expect(await refundBookingOnCancellation(db, { shopId: shop.id, bookingId, now })).toEqual({
+      expect(await cancelThenRefund(db, { shopId: shop.id, bookingId, now })).toEqual({
         status: "manual",
         reason: "turned_away",
       });

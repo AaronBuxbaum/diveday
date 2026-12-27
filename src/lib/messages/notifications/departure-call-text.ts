@@ -47,6 +47,7 @@ export function departureCallMoney(refund: ShopCancellationRefundOutcome): Depar
     case "dive_returned":
       return "returned";
     case "unpaid":
+    case "not_owed":
       return "none";
     case "failed":
     case "manual":

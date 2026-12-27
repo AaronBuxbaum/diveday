@@ -4,9 +4,9 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { cancelThenRefund } from "@/test/refund-after-cancel";
 import { setBookingPayment } from "@/test/seat-payment";
 import { fakeCheckout, type RefundCall } from "../refunds.test-support";
-import { refundBookingOnCancellation } from "./cancellation";
 
 const ctx = fileScopedShopContext();
 
@@ -44,7 +44,7 @@ async function removedPastTheDeadline(
     ...held,
   });
   const calls: RefundCall[] = [];
-  const outcome = await refundBookingOnCancellation(
+  const outcome = await cancelThenRefund(
     db,
     { shopId: shop.id, bookingId, now, afterDeadline: "refund" },
     fakeCheckout({ status: "refunded", refundId: "re_late" }, calls),

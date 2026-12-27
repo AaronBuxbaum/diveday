@@ -47,7 +47,10 @@ Three suites check the **real code**. They need no such reading:
 | `src/db/boarding/offline-sync.model.test.ts` | every order of live taps, saved copies, offline taps and resends, five steps deep |
 | `src/db/bookings/party-races.postgres.test.ts` | lead cancel, party move, add a seat, claim, hold sweep and party payment, each stopped before every statement |
 | `src/db/money/money-races.postgres.test.ts` | refunds, tips, capped discounts, prepaid dives and checkout starts (pinned in `money-races.test.ts`) |
-| `src/db/trips/crew-seat-races.postgres.test.ts` | crew writes, boat swap, certificate, capacity and diver limits beside seat sales |
+| `src/db/trips/crew-seat-races.postgres.test.ts` | crew writes and cover swaps, boat swap, reinstating, certificate, capacity and diver limits beside seat sales |
+| `src/db/trips/series-races.postgres.test.ts` | a repeating trip's roll beside its bulk edits, stop, deletes, boat and crew writes (pinned in `trips-series-roll.test.ts`, `trips-series-edit.test.ts`) |
+| `src/features/money/call-off-refund-races.postgres.test.ts` | a cancel's or call-off's refund beside an undo, a move, a reinstate and the diver's own cancel |
+| `src/db/trips/minimum-sweep-races.postgres.test.ts` | the minimum-seats sweep beside a sale, an undo, a move in, a new start and a reinstate |
 
 ## Run it
 
@@ -56,7 +59,7 @@ pnpm formal          # two transactions, then each rule turned off; seconds
 pnpm formal --deep   # adds a third transaction; about a minute more, and what CI runs
 export DIVEDAY_TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres
 pnpm test src/db/bookings/seat-races.postgres.test.ts src/db/boarding/offline-sync-races.postgres.test.ts
-pnpm test src/db/bookings/party-races.postgres.test.ts src/db/money/money-races.postgres.test.ts src/db/trips/crew-seat-races.postgres.test.ts
+pnpm test src/db/bookings/party-races.postgres.test.ts src/db/money/money-races.postgres.test.ts src/db/trips/crew-seat-races.postgres.test.ts src/db/trips/series-races.postgres.test.ts
 pnpm test src/db/boarding/offline-sync.model.test.ts
 ```
 
@@ -95,7 +98,8 @@ Never weaken a promise to make a run pass, and never make the crew's count refus
 4. A writer that locks more than one seat locks them in id order (`lockPartySeats`, `lockSeatsInOrder`); one that
    holds a seat never then locks its departure, or the diver `for update`.
 5. A new write to `trip_assignments`, `trips.capacity`, `trips.diver_capacity`, `trips.boat_id` or a boat's
-   certificate gets a door in `crew-seat-races.postgres.test.ts`.
+   certificate gets a door in `crew-seat-races.postgres.test.ts`; one that reads every date of a run, or writes
+   `trip_series` or `trip_series_crew`, takes `lockTripSeries` first and gets a door in `series-races.postgres.test.ts`.
 
 ## What a pass does not cover
 

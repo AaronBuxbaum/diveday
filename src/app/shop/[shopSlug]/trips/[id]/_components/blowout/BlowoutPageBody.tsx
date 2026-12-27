@@ -34,6 +34,7 @@ export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: 
     called: { tone: "success", key: "blowout.notices.called" },
     resumed: { tone: "success", key: "blowout.notices.resumed" },
     departed: { tone: "danger", key: "blowout.notices.departed" },
+    "back-on": { tone: "danger", key: "blowout.notices.backOn" },
     "alternatives-invalid": { tone: "danger", key: "blowout.alternatives.invalid" },
     "recovery-saved": { tone: "success", key: "blowout.recovery.saved" },
     "recovery-busy": { tone: "danger", key: "blowout.recovery.busy" },
@@ -109,15 +110,6 @@ export async function BlowoutPageBody({
   }
 
   const divers = blowout.divers;
-  // `sending` is normally transient, but a crashed pass can strand it — the
-  // retry control reclaims those rows too (see resumeTripBlowout).
-  const retryable = divers.some(
-    (diver) =>
-      diver.messageStatus === "failed" ||
-      diver.messageStatus === "pending" ||
-      diver.messageStatus === "sending",
-  );
-
   return (
     <div>
       <FlashParams params={["notice"]} />
@@ -157,7 +149,7 @@ export async function BlowoutPageBody({
         />
       )}
 
-      {retryable ? (
+      {blowout.unsent > 0 ? (
         <form action={resumeBlowoutAction.bind(null, tripId)} className="mt-6">
           <SubmitButton
             pendingLabel={t("blowout.record.resending")}

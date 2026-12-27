@@ -20,6 +20,7 @@ describe("refundNotice", () => {
     expect(refundNotice({ status: "manual", reason: "not_refundable" })).toBe(
       "booking-removed-refund-review",
     );
+    expect(refundNotice({ status: "not_owed" })).toBe("booking-removed");
     expect(refundNotice({ status: "forfeit" })).toBe("booking-removed-forfeit");
   });
 });

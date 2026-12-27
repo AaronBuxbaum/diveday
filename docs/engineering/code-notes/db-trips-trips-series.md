@@ -24,6 +24,18 @@ cadence's dates and creates only the ones that have neither an instance nor a
 skip. That is what lets a nightly cron, a staff button, and series creation
 itself all be the same call.
 
+## rollSeriesForward
+
+The run's own row (`lockTripSeries`) is what the roll and every run-wide edit queue on, because the
+dates still to be made have no row to lock. Two rolls would otherwise fill one slot twice, and an
+edit that read the dates first would miss the one being added.
+
+It locks `trip_series` alone, never the joined `shops` row: every insert names its shop, so a held
+shop row stops the whole shop's writes and deadlocks with a crew save or a boat save.
+
+Lock order: the run, the crew schedule (only when the run has a standing crew), the date it copies,
+then the boat. The certificate is read after the boat is held.
+
 ## rollAllSeriesForward
 
 Roll every still-running series in every shop forward — the nightly pass
@@ -92,7 +104,9 @@ Every date is set up before any message is written, so nobody is offered
 another date of the run being cancelled. Past and already-cancelled dates
 are left untouched (history is never rewritten).
 
-**Also stops the series repeating**, first: otherwise a nightly roll would
+**Also stops the series repeating**, first, and reads the dates to call off in the same
+transaction, so a roll that was adding a date is either finished and called off or never starts.
+Without the stop a nightly roll would
 re-fill the horizon staff had just cleared, and "cancel every upcoming date"
 would be a button that undoes itself by morning. Staff turn the run back on
 from the same panel.

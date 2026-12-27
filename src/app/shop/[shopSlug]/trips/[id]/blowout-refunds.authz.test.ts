@@ -52,7 +52,11 @@ import {
 import { signInAsPerson } from "@/test/harness";
 import { callDayBlowoutAction } from "../../schedule/blowout/day/[date]/actions";
 import { cancelOffCadenceSeriesAction, cancelSeriesAction } from "../../trips/[id]/series-actions";
-import { callBlowoutAction, releaseBlowoutRefundsAction } from "./blowout-actions";
+import {
+  callBlowoutAction,
+  releaseBlowoutRefundsAction,
+  resumeBlowoutAction,
+} from "./blowout-actions";
 
 const SEEDED_INSTRUCTOR_EMAIL = "marcus@demo.invalid";
 const HOUR = 60 * 60 * 1_000;
@@ -127,6 +131,23 @@ describe("the single-departure blow-out", () => {
     expect(to).toContain("notice=called");
     expect(await statusOf(trip.id)).toBe("cancelled");
     expect(vi.mocked(refundBookingOnShopCancellation).mock.calls.length > 0).toBe(refunds);
+  });
+});
+
+describe("retrying the unsent messages", () => {
+  it("leaves a boat that is back on alone, and says so", async () => {
+    const trip = await tomorrowsTrip();
+    await signInAs(SEEDED_OWNER_EMAIL);
+    await redirectedTo(() => callBlowoutAction(trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(tripsWithDeleted.id, trip.id));
+    vi.mocked(refundBookingOnShopCancellation).mockClear();
+
+    expect(await redirectedTo(() => resumeBlowoutAction(trip.id))).toContain("notice=back-on");
+    expect(await statusOf(trip.id)).toBe("scheduled");
+    expect(refundBookingOnShopCancellation).not.toHaveBeenCalled();
   });
 });
 

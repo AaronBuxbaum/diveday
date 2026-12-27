@@ -56,6 +56,7 @@ export function cancellationMoney(
     case "failed":
       return { story: "shop_will_follow_up" };
     case "not_attempted":
+    case "not_owed":
       return payment && isCapturedPaymentStatus(payment.status)
         ? { story: "shop_will_follow_up" }
         : { story: "none" };

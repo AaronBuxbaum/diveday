@@ -15,11 +15,12 @@ import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { advanceClock } from "@/test/clock";
 import { unseededTestDb } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import { recordCheckoutCollection } from "./collection-ledger";
 import { getBookingPayment, setSeatSource } from "./payments";
-import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "./refunds";
+import { recordStripeChargeRefund } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 async function fixture({ onlineSettled = true } = {}) {
@@ -163,11 +164,7 @@ describe("mixed Stripe deposit and external balance", () => {
       },
     });
     expect(
-      await refundBookingOnShopCancellation(
-        f.db,
-        { shopId: f.shop.id, bookingId: f.booking.id },
-        provider,
-      ),
+      await callOffThenRefund(f.db, { shopId: f.shop.id, bookingId: f.booking.id }, provider),
     ).toMatchObject({ status: "manual", reason: "not_stripe" });
     expect(calls).toBe(0);
   });
@@ -274,7 +271,7 @@ describe("mixed Stripe deposit and external balance", () => {
         return { status: "refunded", amountCents: 5_000, refundId: "re_pending" };
       },
     });
-    const refund = refundBookingOnShopCancellation(
+    const refund = callOffThenRefund(
       f.db,
       { shopId: f.shop.id, bookingId: f.booking.id },
       provider,
@@ -602,7 +599,7 @@ describe("mixed Stripe deposit and external balance", () => {
       detailsSubmitted: true,
     });
     advanceClock();
-    await refundBookingOnShopCancellation(
+    await callOffThenRefund(
       f.db,
       { shopId: f.shop.id, bookingId: f.booking.id },
       fakeCheckout({

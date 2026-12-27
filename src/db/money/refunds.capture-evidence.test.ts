@@ -3,8 +3,8 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { setBookingPayment } from "@/test/seat-payment";
-import { refundBookingOnShopCancellation } from "./refunds";
 
 const ctx = fileScopedShopContext();
 
@@ -80,7 +80,7 @@ describe("a Stripe capture of nothing", () => {
       providerRef: "cs_free",
     });
     const refundCheckoutSession = vi.fn();
-    const outcome = await refundBookingOnShopCancellation(
+    const outcome = await callOffThenRefund(
       db,
       { shopId, bookingId },
       fakeCheckout({ refundCheckoutSession }),

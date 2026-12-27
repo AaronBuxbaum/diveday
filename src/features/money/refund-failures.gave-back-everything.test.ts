@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { bookings, paymentOperationIntents } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import {
   BALANCE_CENTS,
   DEPOSIT_CENTS,
@@ -15,7 +15,7 @@ const ctx = fileScopedShopContext();
 
 const callOff = async (two: SeatPaidTwice, refundId: string) => {
   const calls: [string, number | undefined][] = [];
-  const outcome = await refundBookingOnShopCancellation(
+  const outcome = await callOffThenRefund(
     ctx.db,
     { shopId: two.shopId, bookingId: two.bookingId },
     fakeCheckout({

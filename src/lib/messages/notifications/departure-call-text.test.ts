@@ -61,6 +61,7 @@ describe("departureCallText", () => {
     [{ status: "credit_returned" }, "returned"],
     [{ status: "dive_returned" }, "returned"],
     [{ status: "unpaid" }, "none"],
+    [{ status: "not_owed" }, "none"],
     [{ status: "manual", reason: "not_stripe" }, "owed"],
     [{ status: "failed" }, "owed"],
     [{ status: "needs_reconciliation" }, "owed"],

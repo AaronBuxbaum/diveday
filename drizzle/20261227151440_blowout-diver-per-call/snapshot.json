@@ -1,0 +1,159 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba4caeb1-5d75-4f3e-806e-45da0a747799",
+  "prevIds": [
+    "1ebc75b5-d423-474b-a463-654f126a40db"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_blowout_divers",
+        "trip_blowout_divers_booking_unique"
+      ],
+      "writes": [
+        "s|idx|public.trip_blowout_divers_booking_unique",
+        "n|idx|public.trip_blowout_divers_booking_unique",
+        "e|idx|public.trip_blowout_divers_booking_unique",
+        "n|rel|public.trip_blowout_divers_booking_unique"
+      ],
+      "reads": [
+        "n|tbl|public.trip_blowout_divers",
+        "n|sch|public",
+        "e|col|public.trip_blowout_divers.booking_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.trip_blowout_divers.booking_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_blowout_divers",
+        "trip_blowout_divers_blowout_idx"
+      ],
+      "writes": [
+        "s|idx|public.trip_blowout_divers_blowout_idx",
+        "n|idx|public.trip_blowout_divers_blowout_idx",
+        "e|idx|public.trip_blowout_divers_blowout_idx",
+        "n|rel|public.trip_blowout_divers_blowout_idx"
+      ],
+      "reads": [
+        "e|tbl|public.trip_blowout_divers",
+        "n|sch|public",
+        "e|col|public.trip_blowout_divers.blowout_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_blowout_divers",
+        "trip_blowout_divers_blowout_booking_unique"
+      ],
+      "writes": [
+        "s|idx|public.trip_blowout_divers_blowout_booking_unique",
+        "n|idx|public.trip_blowout_divers_blowout_booking_unique",
+        "e|idx|public.trip_blowout_divers_blowout_booking_unique",
+        "n|rel|public.trip_blowout_divers_blowout_booking_unique"
+      ],
+      "reads": [
+        "n|tbl|public.trip_blowout_divers",
+        "n|sch|public",
+        "n|col|public.trip_blowout_divers.blowout_id",
+        "n|col|public.trip_blowout_divers.booking_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_blowout_divers",
+        "trip_blowout_divers_booking_idx"
+      ],
+      "writes": [
+        "s|idx|public.trip_blowout_divers_booking_idx",
+        "n|idx|public.trip_blowout_divers_booking_idx",
+        "e|idx|public.trip_blowout_divers_booking_idx",
+        "n|rel|public.trip_blowout_divers_booking_idx"
+      ],
+      "reads": [
+        "n|tbl|public.trip_blowout_divers",
+        "n|sch|public",
+        "n|col|public.trip_blowout_divers.booking_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_blowout_divers",
+        "name": "trip_blowout_divers_blowout_booking_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "blowout_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_blowout_divers",
+        "name": "trip_blowout_divers_booking_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"trip_blowout_divers_booking_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"trip_blowout_divers_blowout_idx\"]"
+    }
+  ]
+}

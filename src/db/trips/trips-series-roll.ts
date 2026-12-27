@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, gte, isNull, ne, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
-import { shops, tripSeries } from "@/db/schema";
+import { tripSeries } from "@/db/schema";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { SERIES_HORIZON_DAYS } from "@/lib/trips/recurrence";
+import { lockTripSeries } from "./trips-series-lock";
 import { materializeWindow } from "./trips-series-materialize";
 
 export type SeriesRollResult = {
@@ -28,16 +29,7 @@ export async function rollSeriesForward(
   now: Date = nowDate(),
 ): Promise<SeriesRollResult | null> {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({ series: tripSeries, timeZone: shops.timezone })
-      .from(tripSeries)
-      .innerJoin(shops, eq(shops.id, tripSeries.shopId))
-      .where(and(eq(tripSeries.id, seriesId), eq(tripSeries.shopId, shopId)))
-      .limit(1)
-      // Load-bearing lock: `materializeWindow` reads then inserts, so two overlapping passes under READ COMMITTED
-      // (nightly cron and a staff save) would both fill the same slots with duplicate bookable departures.
-      // The series row is locked because the missing trips have no row; `createTripSeries` already holds it.
-      .for("update");
+    const row = await lockTripSeries(tx, shopId, seriesId);
     if (!row) return null;
     const today = calendarDateInTimezone(now, row.timeZone);
     const created = await materializeWindow(tx, {

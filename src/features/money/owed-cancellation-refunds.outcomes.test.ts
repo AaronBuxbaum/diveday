@@ -1,13 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
 import type * as Refunds from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { countQueries } from "@/test/query-count";
 import { setBookingPayment } from "@/test/seat-payment";
 
 /**
@@ -31,6 +32,7 @@ const {
   owedAfterCancelReasonOf,
   clearCancellationRefundOwed,
   markCancellationRefundOwed,
+  markFailedRefundOwed,
   markOwedCancellationReturned,
   refundCancelledSeat,
   refundOwedCancellationByCard,
@@ -92,6 +94,7 @@ describe("owedAfterCancelReasonOf", () => {
     [{ status: "unpaid" }, null],
     [{ status: "credit_returned" }, null],
     [{ status: "in_progress" }, null],
+    [{ status: "not_owed" }, null],
   ])("%o is held as %s", (outcome, reason) => {
     expect(owedAfterCancelReasonOf(outcome)).toBe(reason);
   });
@@ -101,6 +104,7 @@ describe("refundCancelledSeat", () => {
   it("marks the seat as a failed refund when the refund throws, and still throws", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     refunds.onCancellation.mockRejectedValueOnce(new Error("stripe down"));
     await expect(
       refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "diver" }),
@@ -114,11 +118,13 @@ describe("refundCancelledSeat", () => {
   it("marks a seat a person must reconcile, and leaves a refunded one alone", async () => {
     const { db, shop } = ctx;
     const reconcile = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, reconcile);
     refunds.onCancellation.mockResolvedValueOnce({ status: "needs_reconciliation" });
     await refundCancelledSeat(db, { shopId: shop.id, bookingId: reconcile, by: "diver" });
     expect(await owedAt(db, shop.id, reconcile)).not.toBeNull();
 
     const refunded = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, refunded);
     refunds.onCancellation.mockResolvedValueOnce({ status: "refunded", amountCents: 100 });
     await refundCancelledSeat(db, { shopId: shop.id, bookingId: refunded, by: "diver" });
     expect(await owedAt(db, shop.id, refunded)).toBeNull();
@@ -127,12 +133,43 @@ describe("refundCancelledSeat", () => {
   it("records a turned-away seat the shop removed as the shop's decision", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     refunds.onCancellation.mockResolvedValueOnce({ status: "manual", reason: "turned_away" });
     await refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "shop" });
     expect(await owedMark(db, shop.id, bookingId)).toMatchObject({
       reason: "turned_away",
       by: "shop",
     });
+  });
+
+  it("marks nothing on a seat staff put back while the refund failed", async () => {
+    const { db, shop } = ctx;
+    const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
+    refunds.onCancellation.mockImplementationOnce(async () => {
+      expect(await restoreBooking(db, shop.id, bookingId)).toBe("restored");
+      return { status: "failed" };
+    });
+    await refundCancelledSeat(db, { shopId: shop.id, bookingId, by: "shop" });
+    expect(await owedAt(db, shop.id, bookingId)).toBeNull();
+  });
+});
+
+describe("markFailedRefundOwed", () => {
+  it("writes to a cancelled seat and never to one still on the boat", async () => {
+    const { db, shop } = await seededShopContext();
+    const bookingId = await seat(db, shop.id);
+    const log = countQueries(db);
+    const writes = () => log.statements.filter((sent) => sent.startsWith("update"));
+
+    await markFailedRefundOwed(log.db, { shopId: shop.id, bookingId });
+    expect(writes()).toEqual([]);
+    expect(await owedAt(db, shop.id, bookingId)).toBeNull();
+
+    await cancelBooking(db, shop.id, bookingId);
+    await markFailedRefundOwed(log.db, { shopId: shop.id, bookingId });
+    expect(writes()).toHaveLength(1);
+    expect(await owedMark(db, shop.id, bookingId)).toMatchObject({ reason: "refund_failed" });
   });
 });
 

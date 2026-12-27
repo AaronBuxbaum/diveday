@@ -90,7 +90,7 @@ async function cancelAndRefund(bookingId: string) {
   await ctx.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
   const refund = await refundBookingOnShopCancellation(
     ctx.db,
-    { shopId: ctx.shop.id, bookingId },
+    { shopId: ctx.shop.id, bookingId, owedAfterCancel: true },
     fakeCheckout({
       refundCheckoutSession: async (_account, session, key) => ({
         status: "refunded",

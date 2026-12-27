@@ -71,7 +71,7 @@ export const callBlowoutAction = defineAction({
 
 /**
  * Retry the messages a previous pass left failed — flips them back to pending
- * and walks the cascade again. Never touches sent or queued rows.
+ * and walks the cascade again. Never touches sent or queued rows, and refuses a trip that is back on.
  */
 export const resumeBlowoutAction = defineAction({
   gate: "staff",
@@ -87,7 +87,9 @@ export const resumeBlowoutAction = defineAction({
       calledByPersonId: s.user.personId,
       refunds: (await ctx.allowed()) ? "release" : "queue",
     });
-    if (!outcome.ok) return land(back, "error");
+    if (!outcome.ok) {
+      return land(back, outcome.reason === "trip_scheduled" ? "back-on" : "error");
+    }
     await trackEvent({
       name: "blowout_resumed",
       total: outcome.total,

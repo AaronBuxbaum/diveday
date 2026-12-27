@@ -1,17 +1,6 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  getViewSelectedFields,
-  gt,
-  gte,
-  inArray,
-  lte,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { queryAll } from "@/db/platform/query-helpers";
 import { countWhere } from "@/db/platform/sql-values";
 import {
@@ -47,6 +36,7 @@ import { SERIES_HORIZON_DAYS, seriesOccurrenceDates } from "@/lib/trips/recurren
 import {
   boatServiceWindow,
   firstHeldDayInWindow,
+  HULL_NOT_IN_SHOP,
   hullHeldSpans,
   type ServiceWindow,
 } from "@/lib/trips/service-window";
@@ -59,7 +49,7 @@ import {
   type TripScheduleDayInput,
 } from "./trips-create";
 import { seatStandingCrew } from "./trips-crew-standing";
-import { boatCertifiedPassengers, boatServiceWindowOf, seatNotCancelled } from "./trips-queries";
+import { seatNotCancelled } from "./trips-queries";
 
 /** Recurring series (ADR 20260719-recurring-trip-series, 20260810-open-ended-recurring-trips); `docs/engineering/code-notes/db-trips-trips-series.md`. */
 
@@ -120,19 +110,32 @@ async function loadTemplate(
   tx: DbExecutor,
   shopId: string,
   seriesId: string,
+  options: { lock?: boolean } = {},
 ): Promise<InstanceTemplate | null> {
   // The template's requirement row rides on the same read: a
   // second statement would cost the batched roll one more round trip.
-  const [row] = await tx
-    .select({ trip: getViewSelectedFields(trips), requirement: copiedRequirementColumns })
-    .from(trips)
+  const furthest = tx
+    .select({ trip: tripsWithDeleted, requirement: copiedRequirementColumns })
+    .from(tripsWithDeleted)
     .leftJoin(
       tripRequirements,
-      and(eq(tripRequirements.tripId, trips.id), eq(tripRequirements.shopId, trips.shopId)),
+      and(
+        eq(tripRequirements.tripId, tripsWithDeleted.id),
+        eq(tripRequirements.shopId, tripsWithDeleted.shopId),
+      ),
     )
-    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
-    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
+    .where(
+      and(
+        eq(tripsWithDeleted.seriesId, seriesId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
+    .orderBy(desc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
+  const [row] = options.lock
+    ? await furthest.for("share", { of: tripsWithDeleted })
+    : await furthest;
   if (!row) return null;
   const { trip } = row;
   const { requirement } = row;
@@ -160,6 +163,28 @@ async function loadTemplate(
       travelMinutes: dive.travelMinutes,
     })),
   };
+}
+
+async function holdBoat(
+  tx: AppTransaction,
+  shopId: string,
+  boatId: string | null,
+): Promise<{ yard: ServiceWindow | null; certifiedPassengers: number | null }> {
+  if (!boatId) return { yard: null, certifiedPassengers: null };
+  const [boat] = await tx
+    .select({
+      outOfServiceFrom: boats.outOfServiceFrom,
+      outOfServiceUntil: boats.outOfServiceUntil,
+      outOfServiceReason: boats.outOfServiceReason,
+      certifiedPassengers: boats.certifiedPassengers,
+    })
+    .from(boats)
+    .where(and(eq(boats.id, boatId), eq(boats.shopId, shopId)))
+    .limit(1)
+    .for("share");
+  return boat
+    ? { yard: boatServiceWindow(boat), certifiedPassengers: boat.certifiedPassengers }
+    : { yard: HULL_NOT_IN_SHOP, certifiedPassengers: null };
 }
 
 /** Cadence dates already spoken for between `from` and `through`: ever materialized, or skipped. Bounded to the asked range. */
@@ -357,7 +382,11 @@ export async function materializeWindow(
   if (!proposed) return null;
   if (proposed.length === 0) return { created: [], inTheYard: [] };
 
-  const template = await loadTemplate(tx, series.shopId, series.id);
+  // The run's own standing crew, never the furthest-out date's: a date the
+  // roll had to leave short must not become every later date's crew.
+  const standingCrew = await getSeriesStandingCrew(tx, series.shopId, series.id);
+  if (standingCrew.length > 0) await lockCrewSchedule(tx, series.shopId, "crew");
+  const template = await loadTemplate(tx, series.shopId, series.id, { lock: true });
   if (!template) return null;
   const { ok, course } = await resolveCourse(
     tx,
@@ -365,22 +394,16 @@ export async function materializeWindow(
     template.trip.courseId ?? undefined,
   );
   if (!ok) return null;
+  // A hull in the yard sails nothing: weeks touching the window are left off, not skipped, and returned.
+  const inTheYard: CalendarDate[] = [];
+  const boat = await holdBoat(tx, series.shopId, template.trip.boatId);
   // Every rolled departure starts inside the certificate (H-20261009-certificate-caps-seats): the template may predate it.
   const seats = seatsWithinCertificate(
     { capacity: template.trip.capacity, diverCapacity: template.trip.diverCapacity },
-    await boatCertifiedPassengers(tx, series.shopId, template.trip.boatId),
+    boat.certifiedPassengers,
   );
 
   const spokenFor = await spokenForDates(tx, series, input);
-  // The run's own standing crew, never the furthest-out date's: a date the
-  // roll had to leave short must not become every later date's crew.
-  const standingCrew = await getSeriesStandingCrew(tx, series.shopId, series.id);
-  // A hull in the yard sails nothing: weeks touching the window are left off, not skipped, and returned.
-  const inTheYard: CalendarDate[] = [];
-  const yard = await boatServiceWindowOf(tx, series.shopId, template.trip.boatId, {
-    lock: true,
-  });
-
   // One batch insert: a daily run over the horizon is 121 departures.
   const planned: { days: TripScheduleDayInput[]; params: TripInstanceParams }[] = [];
   for (const occurrenceDate of proposed) {
@@ -389,7 +412,7 @@ export async function materializeWindow(
     const first = days[0];
     const last = days.at(-1);
     if (!first || !last) continue;
-    if (occurrenceMeetsYard(yard, days, timeZone)) {
+    if (occurrenceMeetsYard(boat.yard, days, timeZone)) {
       inTheYard.push(occurrenceDate);
       continue;
     }

@@ -14,6 +14,7 @@ const REFUND_NOTICE = {
   // Nothing owed either way — today's plain "spot is open" notice.
   no_policy: "booking-removed",
   unpaid: "booking-removed",
+  not_owed: "booking-removed",
 } as const satisfies Record<CancellationRefundOutcome["status"], string>;
 
 export function refundNotice(refund: CancellationRefundOutcome) {

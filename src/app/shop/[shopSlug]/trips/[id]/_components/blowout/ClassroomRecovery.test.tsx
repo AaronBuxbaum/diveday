@@ -101,6 +101,7 @@ function preparedOffer({ dateRequestsEnabled = true } = {}) {
       id: "blowout-1",
       calledAt: CALLED_AT,
       cause: "weather",
+      unsent: 0,
       calledByName: "Dana",
       divers: [
         {

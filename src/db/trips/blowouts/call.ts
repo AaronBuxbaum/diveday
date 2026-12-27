@@ -2,7 +2,7 @@ import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
@@ -29,7 +29,7 @@ import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { departureUnderway } from "@/lib/trips/day-blowout";
-import { type BlowoutRefundMode, sendPendingBlowoutMessages } from "./send";
+import { type BlowoutRefundMode, seatsStillOn, sendPendingBlowoutMessages } from "./send";
 
 /**
  * The blow-out cascade (docs ADR 20260804-blowout-cascade, glossary
@@ -81,9 +81,9 @@ export type CallBlowoutOutcome =
       /**
        * `trip_departed`: underway — past its start time or boarding begun
        * (`departureUnderway`). `failed`: a day call's setup for this departure
-       * threw; it was not cancelled (`callDayBlowout`).
+       * threw; it was not cancelled (`callDayBlowout`). `trip_scheduled`: a retry, and it is back on.
        */
-      reason: "not_found" | "trip_departed" | "failed" | "invalid_alternatives";
+      reason: "not_found" | "trip_departed" | "failed" | "invalid_alternatives" | "trip_scheduled";
     };
 
 type CallOffTrailCode = "blowout_called" | "series_cancelled" | "series_date_dropped";
@@ -117,10 +117,18 @@ export async function callTripBlowout(
   db: AppDb,
   input: CallBlowoutInput,
 ): Promise<CallBlowoutOutcome> {
+  return workTripBlowout(db, input, { retrying: false });
+}
+
+async function workTripBlowout(
+  db: AppDb,
+  input: CallBlowoutInput,
+  { retrying }: { retrying: boolean },
+): Promise<CallBlowoutOutcome> {
   const selected = parseBlowoutPreferences(input.preferredAlternativeTripIds ?? []);
   if (!selected) return { ok: false, reason: "invalid_alternatives" };
   const now = input.now ?? nowDate();
-  const setup = await setUpTripBlowout(db, input, now);
+  const setup = await setUpTripBlowout(db, input, now, { retrying });
   if (!setup.ok) return setup;
   const outcome = await finishTripBlowout(db, input, setup, now);
   // Its crew hear it is off now (ADR 20261009-crew-hear-about-their-boats).
@@ -138,7 +146,7 @@ async function setUpTripBlowout(
   db: AppDb,
   input: CallBlowoutInput,
   now: Date,
-  alsoCalled: readonly string[] = [],
+  { alsoCalled = [], retrying = false }: { alsoCalled?: readonly string[]; retrying?: boolean },
 ) {
   return db.transaction(async (tx) => {
     // Match reschedule dispatch ordering: fence before taking the trip row.
@@ -156,6 +164,11 @@ async function setUpTripBlowout(
       .limit(1)
       .for("update");
     if (!trip) return { ok: false as const, reason: "not_found" as const };
+    if (retrying) {
+      if (trip.status === "scheduled")
+        return { ok: false as const, reason: "trip_scheduled" as const };
+      await makeUnsentPending(tx, input);
+    }
 
     const [existing] = await tx
       .select({
@@ -249,9 +262,9 @@ async function setUpTripBlowout(
     }
 
     const callId = blowoutId;
-    // Snapshot every seat the cancellation strands. `onConflictDoNothing`
-    // over the booking-unique index makes a resume additive-only: rows that
-    // already settled keep their status, and a booking seated between call
+    // Snapshot every seat the cancellation strands. One row per seat per
+    // blow-out makes a resume additive-only: rows that already settled keep their status,
+    // a seat another blow-out told is told by this one too, and a booking seated between call
     // and resume (staff undo, walk-in on the cancelled trip) joins the list.
     const active = await tx
       .select({ bookingId: bookings.id, personId: bookings.personId })
@@ -273,7 +286,9 @@ async function setUpTripBlowout(
             personId: row.personId,
           })),
         )
-        .onConflictDoNothing({ target: tripBlowoutDivers.bookingId });
+        .onConflictDoNothing({
+          target: [tripBlowoutDivers.blowoutId, tripBlowoutDivers.bookingId],
+        });
     }
 
     if (freshCall) {
@@ -386,7 +401,7 @@ export async function callDayBlowout(
     try {
       setups.push({
         tripId,
-        setup: await setUpTripBlowout(db, { ...input, tripId }, now, tripIds),
+        setup: await setUpTripBlowout(db, { ...input, tripId }, now, { alsoCalled: tripIds }),
       });
     } catch (error) {
       log("blowout.day_setup_failed", "error", {
@@ -453,23 +468,26 @@ export async function resumeTripBlowout(
   db: AppDb,
   input: CallBlowoutInput,
 ): Promise<CallBlowoutOutcome> {
-  await db
+  return workTripBlowout(db, input, { retrying: true });
+}
+
+async function makeUnsentPending(
+  tx: AppTransaction,
+  { shopId, tripId }: Pick<CallBlowoutInput, "shopId" | "tripId">,
+): Promise<void> {
+  const calls = tx
+    .select({ id: tripBlowouts.id })
+    .from(tripBlowouts)
+    .where(and(eq(tripBlowouts.tripId, tripId), eq(tripBlowouts.shopId, shopId)));
+  await tx
     .update(tripBlowoutDivers)
     .set({ messageStatus: "pending" })
     .where(
       and(
-        eq(tripBlowoutDivers.shopId, input.shopId),
+        eq(tripBlowoutDivers.shopId, shopId),
         inArray(tripBlowoutDivers.messageStatus, ["failed", "sending"]),
-        inArray(
-          tripBlowoutDivers.blowoutId,
-          db
-            .select({ id: tripBlowouts.id })
-            .from(tripBlowouts)
-            .where(
-              and(eq(tripBlowouts.tripId, input.tripId), eq(tripBlowouts.shopId, input.shopId)),
-            ),
-        ),
+        inArray(tripBlowoutDivers.blowoutId, calls),
+        inArray(tripBlowoutDivers.bookingId, seatsStillOn(tx, { shopId, tripId })),
       ),
     );
-  return callTripBlowout(db, input);
 }

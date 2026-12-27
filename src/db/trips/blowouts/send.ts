@@ -1,7 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import {
   queueBookingRefundOnShopCancellation,
@@ -66,6 +66,16 @@ type PendingBlowoutInput = {
   /** Sister departures canceled by the same day call; never offered. */
   alsoCalled?: readonly string[];
 };
+
+export function seatsStillOn(
+  db: DbExecutor,
+  { shopId, tripId }: { shopId: string; tripId: string },
+) {
+  return db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId), seatNotCancelled));
+}
 
 function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopId" | "blowoutId">) {
   return db
@@ -156,6 +166,13 @@ async function messageBlownOutSeat(
           { shopId: input.shopId, bookingId: row.diver.bookingId },
           input.checkout,
         );
+  if (refund.status === "not_owed") {
+    await db
+      .update(tripBlowoutDivers)
+      .set({ messageStatus: "pending" })
+      .where(eq(tripBlowoutDivers.id, row.diver.id));
+    return;
+  }
   const offers = await offersForBlownOutSeat(db, input, row);
   const offeredTripIds = offers.map((offer) => offer.id);
 
@@ -264,7 +281,14 @@ export async function sendPendingBlowoutMessages(
       .update(tripBlowoutDivers)
       .set({ messageStatus: "sending" })
       .where(
-        and(eq(tripBlowoutDivers.id, row.diver.id), eq(tripBlowoutDivers.messageStatus, "pending")),
+        and(
+          eq(tripBlowoutDivers.id, row.diver.id),
+          eq(tripBlowoutDivers.messageStatus, "pending"),
+          inArray(
+            tripBlowoutDivers.bookingId,
+            seatsStillOn(db, { shopId: input.shopId, tripId: input.trip.id }),
+          ),
+        ),
       )
       .returning({ id: tripBlowoutDivers.id });
     if (!claimed) continue;

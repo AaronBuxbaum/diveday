@@ -49,6 +49,7 @@ export function owedAfterCancelReasonOf(
     case "credit_returned":
     case "forfeit":
     case "in_progress":
+    case "not_owed":
     case "refunded":
     case "unpaid":
       return null;
@@ -67,14 +68,37 @@ export async function markCancellationRefundOwed(
       cancellationRefundOwedReason: input.reason,
       cancellationRefundOwedBy: sql`coalesce(${bookings.cancellationRefundOwedBy}, ${input.by})`,
     })
-    .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId)));
+    .where(
+      and(
+        eq(bookings.shopId, input.shopId),
+        eq(bookings.id, input.bookingId),
+        eq(bookings.status, "cancelled"),
+      ),
+    );
+}
+
+async function seatCancelled(
+  db: DbExecutor,
+  seat: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const cancelled = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.shopId, seat.shopId),
+        eq(bookings.id, seat.bookingId),
+        eq(bookings.status, "cancelled"),
+      ),
+    );
+  return cancelled.length !== 0;
 }
 
 export async function markFailedRefundOwed(
   db: DbExecutor,
   seat: { shopId: string; bookingId: string },
 ): Promise<void> {
-  if (!(await seatStillCancelled(db, seat))) return;
+  if (!(await seatCancelled(db, seat))) return;
   await markCancellationRefundOwed(db, {
     ...seat,
     reason: "refund_failed",
@@ -157,29 +181,6 @@ export async function refundCancelledSeat(
 }
 
 /**
- * Whether the seat is still cancelled. A row read off a page loaded before the seat went back
- * on the boat is not owed, and its buttons move no money. The mark is not asked for: a cancelled
- * seat whose refund later failed holds money with no mark, and staff may still send it back.
- */
-async function seatStillCancelled(
-  db: DbExecutor,
-  input: { shopId: string; bookingId: string },
-): Promise<boolean> {
-  const [seat] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.id, input.bookingId),
-        eq(bookings.status, "cancelled"),
-      ),
-    )
-    .limit(1);
-  return seat !== undefined;
-}
-
-/**
  * Staff send the whole captured amount back to the card. Clears the mark once Stripe confirms,
  * or when nothing is left to return.
  */
@@ -187,8 +188,7 @@ export async function refundOwedCancellationByCard(
   db: AppDb,
   input: { shopId: string; bookingId: string },
   checkout?: CheckoutProvider,
-): Promise<ShopCancellationRefundOutcome | { status: "not_owed" }> {
-  if (!(await seatStillCancelled(db, input))) return { status: "not_owed" };
+): Promise<ShopCancellationRefundOutcome> {
   const outcome = await refundBookingOnShopCancellation(
     db,
     { ...input, owedAfterCancel: true },
@@ -216,7 +216,7 @@ export async function markOwedCancellationReturned(
 ): Promise<"returned" | "nothing_held" | "refund_pending"> {
   return db.transaction(async (tx) => {
     await lockSeatsInOrder(tx, [input.bookingId]);
-    if (!(await seatStillCancelled(tx, input))) return "nothing_held";
+    if (!(await seatCancelled(tx, input))) return "nothing_held";
     const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
     if (!payment || !isCapturedPaymentStatus(payment.status)) {
       await clearCancellationRefundOwed(tx, input);
