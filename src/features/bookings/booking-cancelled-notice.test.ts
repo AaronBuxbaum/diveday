@@ -278,6 +278,7 @@ describe("cancellationMoney", () => {
   it("says nothing about money when nothing was captured", () => {
     expect(cancellationMoney({ status: "unpaid" }, paid)).toEqual({ story: "none" });
     expect(cancellationMoney({ status: "not_attempted" }, null)).toEqual({ story: "none" });
+    expect(cancellationMoney({ status: "not_owed" }, null)).toEqual({ story: "none" });
     expect(
       cancellationMoney({ status: "not_attempted" }, { status: "unpaid", currency: "usd" }),
     ).toEqual({ story: "none" });

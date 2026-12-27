@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
+import type { DbExecutor } from "@/db/client";
 import { pagedShopActivity } from "@/db/day/shop-activity";
 import { activityEvents, boats, crewNotices, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -11,6 +12,8 @@ import {
   minimumSeatsDecisionAt,
 } from "@/lib/trips/minimum-seats";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { getTripWithBooked, listStaff, setTripCrew, setTripStatus } from "./trips";
 import { createTrip } from "./trips-create";
 import {
@@ -407,5 +410,56 @@ describe("reinstateTrip and the boat's certificate", () => {
   it.each([2, null])("comes back with two seats on a certificate for %s", async (certificate) => {
     const run = await calledOffWith(2, certificate);
     expect(await run.reinstate()).toMatchObject({ ok: true });
+  });
+});
+
+describe("a sweep the desk gets in front of", () => {
+  const takingTheDeparture = /^select "id" from "trips".*for no key update/;
+  type Arrival = (db: DbExecutor, trip: { id: string; startsAt: Date }) => Promise<unknown>;
+
+  it.each<[string, Arrival]>([
+    [
+      "a seat that makes its numbers",
+      async (db, trip) => {
+        const person = await insertPerson(db, ctx.shop.id, { fullName: "Last Seat" });
+        await insertBooking(db, { shopId: ctx.shop.id, tripId: trip.id, personId: person.id });
+      },
+    ],
+    [
+      "a later start",
+      (db, trip) =>
+        db
+          .update(tripsWithDeleted)
+          .set({
+            startsAt: new Date("2026-09-05T12:00:00Z"),
+            endsAt: new Date("2026-09-05T16:00:00Z"),
+          })
+          .where(eq(tripsWithDeleted.id, trip.id)),
+    ],
+    [
+      "a delete",
+      (db, trip) =>
+        db.update(tripsWithDeleted).set({ deletedAt: NOW }).where(eq(tripsWithDeleted.id, trip.id)),
+    ],
+  ])("leaves alone a departure that gets %s first", async (_name, arrive) => {
+    const trip = await departure(ctx.db, ctx.shop.id, { startsAt: TOMORROW, minimumBookings: 1 });
+    const racing = withRacingStatement(ctx.db, takingTheDeparture, (db) => arrive(db, trip));
+    const { cancelled } = await cancelDeparturesBelowMinimum(racing, { now: NOW });
+    expect(cancelled.map((row) => row.tripId)).not.toContain(trip.id);
+    const [stored] = await ctx.db
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
+    expect(stored?.status).toBe("scheduled");
+  });
+
+  it("tells nobody it is off once staff have put it back on", async () => {
+    const { db, shop } = ctx;
+    const trip = await departure(db, shop.id, { startsAt: TOMORROW });
+    await seat(db, shop.id, trip.id, "Still Coming");
+    await cancelDeparturesBelowMinimum(db, { now: NOW });
+    expect(await listMinimumNotMetRecipients(db, shop.id, trip.id)).toHaveLength(1);
+    await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null });
+    expect(await listMinimumNotMetRecipients(db, shop.id, trip.id)).toEqual([]);
   });
 });

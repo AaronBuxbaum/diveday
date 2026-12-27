@@ -8,6 +8,7 @@ import * as logging from "@/lib/platform/log";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { cancelThenRefund } from "@/test/refund-after-cancel";
 import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { parkStripeReversal, refundBookingOnCancellation } from "./cancellation";
@@ -35,8 +36,18 @@ describe("a diver's cancellation that sends nothing back to the card", () => {
     const { two, seat } = await depositPaid();
     const card = cardThatRefunds();
     expect(
-      await refundBookingOnCancellation(ctx.db, { ...seat, shopId: randomUUID() }, card.checkout),
+      await cancelThenRefund(ctx.db, { ...seat, shopId: randomUUID() }, card.checkout),
     ).toEqual({ status: "failed" });
+    expect(card.refundCheckoutSession).not.toHaveBeenCalled();
+    expect(await two.seat()).toMatchObject({ status: "deposit_paid", amountCents: DEPOSIT_CENTS });
+  });
+
+  it("moves no money for a seat staff have put back on the boat", async () => {
+    const { two, seat } = await depositPaid();
+    const card = cardThatRefunds();
+    expect(await refundBookingOnCancellation(ctx.db, seat, card.checkout)).toEqual({
+      status: "not_owed",
+    });
     expect(card.refundCheckoutSession).not.toHaveBeenCalled();
     expect(await two.seat()).toMatchObject({ status: "deposit_paid", amountCents: DEPOSIT_CENTS });
   });
@@ -48,7 +59,7 @@ describe("a diver's cancellation that sends nothing back to the card", () => {
       .set({ status: "cancelled", turnedAwayAt: INSIDE_WINDOW, turnedAwayReason: "payment" })
       .where(eq(bookings.id, two.bookingId));
     const card = cardThatRefunds();
-    expect(await refundBookingOnCancellation(ctx.db, seat, card.checkout)).toEqual({
+    expect(await cancelThenRefund(ctx.db, seat, card.checkout)).toEqual({
       status: "manual",
       reason: "turned_away",
     });
@@ -65,11 +76,7 @@ describe("a diver's cancellation that sends nothing back to the card", () => {
     for (const _tap of ["first", "second"]) {
       advanceClock();
       expect(
-        await refundBookingOnCancellation(
-          ctx.db,
-          { shopId: shop.id, bookingId: booking.id },
-          card.checkout,
-        ),
+        await cancelThenRefund(ctx.db, { shopId: shop.id, bookingId: booking.id }, card.checkout),
       ).toEqual({ status: "credit_returned" });
     }
     expect(card.refundCheckoutSession).not.toHaveBeenCalled();
@@ -84,11 +91,7 @@ it("reads the trip's cancellation window against today when no time is given", a
   const { two } = await depositPaid();
   const card = cardThatRefunds();
   expect(
-    await refundBookingOnCancellation(
-      ctx.db,
-      { shopId: two.shopId, bookingId: two.bookingId },
-      card.checkout,
-    ),
+    await cancelThenRefund(ctx.db, { shopId: two.shopId, bookingId: two.bookingId }, card.checkout),
   ).toEqual({ status: "refunded", amountCents: DEPOSIT_CENTS });
 });
 

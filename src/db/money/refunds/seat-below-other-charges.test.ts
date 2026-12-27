@@ -7,7 +7,7 @@ import {
 } from "@/db/money/checkouts";
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
 import { getBookingPayment } from "@/db/money/payments";
-import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "@/db/money/refunds";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import {
@@ -18,6 +18,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -140,7 +141,7 @@ it("still sends the balance back when that seat is then cancelled", async () => 
   await dashboardRefund(2 * DEPOSIT);
 
   await ctx.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, sam));
-  const refund = await refundBookingOnShopCancellation(
+  const refund = await callOffThenRefund(
     ctx.db,
     { shopId: ctx.shop.id, bookingId: sam },
     fakeCheckout({

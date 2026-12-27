@@ -19,6 +19,7 @@ import { fakePromotions } from "@/test/fakes";
 import { interruptAtEveryStatement } from "@/test/interrupt-walk";
 import { record } from "@/test/narrow";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { insertBooking } from "@/test/rows";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import {
@@ -41,7 +42,7 @@ import {
 } from "./money-races.test-support";
 import { startPaymentOperation } from "./payment-operations";
 import { reserveDiscountUse } from "./promo-caps";
-import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "./refunds";
+import { recordStripeChargeRefund } from "./refunds";
 import { createShopPromoCode } from "./shop-promos";
 import { startTipCheckout } from "./tips";
 
@@ -370,8 +371,8 @@ describePostgres("money under every interleaving", () => {
     const pg = await postgresTestDb();
     const walk = await interruptAtEveryStatement(pg, {
       makeWorld: async (db) => ({ ...(await paidSeat(db)), card: stripe() }),
-      paused: (db, w) => refundBookingOnShopCancellation(db, w, w.card.provider),
-      meanwhile: [(db, w) => refundBookingOnShopCancellation(db, w, w.card.provider)],
+      paused: (db, w) => callOffThenRefund(db, w, w.card.provider),
+      meanwhile: [(db, w) => callOffThenRefund(db, w, w.card.provider)],
       check: async (_db, w) =>
         w.card.asked.length === 1 ? null : `the card was asked ${w.card.asked.length} times`,
     });
@@ -386,7 +387,7 @@ describePostgres("money under every interleaving", () => {
     const ran = succeeded();
     const walk = await interruptAtEveryStatement(pg, {
       makeWorld: async (db) => ({ ...(await paidSeat(db)), card: stripe() }),
-      paused: (db, w) => refundBookingOnShopCancellation(db, w, w.card.provider),
+      paused: (db, w) => callOffThenRefund(db, w, w.card.provider),
       meanwhile: [
         async (db, w) => {
           if (w.card.asked.length === 0) return { status: "not asked yet" };

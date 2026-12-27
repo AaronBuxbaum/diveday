@@ -15,11 +15,11 @@ import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payment
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { callOffThenRefund, cancelThenRefund } from "@/test/refund-after-cancel";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import { setBookingPayment } from "@/test/seat-payment";
 import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 import { refundOrder } from "./orders";
-import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 /**
@@ -460,12 +460,10 @@ describePostgres("booking refunds under real concurrency", () => {
     const gate = await holdRowLock(pg, bookingRowLock(bookingId));
     // Two genuinely separate connections — a resumed blow-out cascade racing
     // the minimum-seats sweep is exactly this shape, and both are retry loops.
-    const first = refundBookingOnShopCancellation(
-      pg.connect(),
-      { shopId, bookingId },
-      checkout.provider,
-    ).finally(atStripe.arrive);
-    const second = refundBookingOnShopCancellation(
+    const first = callOffThenRefund(pg.connect(), { shopId, bookingId }, checkout.provider).finally(
+      atStripe.arrive,
+    );
+    const second = callOffThenRefund(
       pg.connect(),
       { shopId, bookingId },
       checkout.provider,
@@ -494,7 +492,7 @@ describePostgres("booking refunds under real concurrency", () => {
 
     const gate = await holdRowLock(pg, bookingRowLock(bookingId));
     const contenders = [0, 1, 2, 3, 4].map(() =>
-      refundBookingOnCancellation(
+      cancelThenRefund(
         pg.connect(),
         { shopId, bookingId, now: insideWindow },
         checkout.provider,
@@ -521,12 +519,10 @@ describePostgres("booking refunds under real concurrency", () => {
     const checkout = countingCheckout(atStripe);
 
     const outcomes = await Promise.all([
-      refundBookingOnShopCancellation(
-        pg.connect(),
-        { shopId, bookingId },
-        checkout.provider,
-      ).finally(atStripe.arrive),
-      refundBookingOnShopCancellation(
+      callOffThenRefund(pg.connect(), { shopId, bookingId }, checkout.provider).finally(
+        atStripe.arrive,
+      ),
+      callOffThenRefund(
         pg.connect(),
         { shopId, bookingId: otherBookingId },
         checkout.provider,
@@ -554,7 +550,7 @@ describePostgres("booking refunds under real concurrency", () => {
       sql`select id from booking_checkouts where id = ${charge.id} for no key update`,
     );
     const refunds = [bookingId, otherBookingId].map((seat) =>
-      refundBookingOnShopCancellation(pg.connect(), { shopId, bookingId: seat }, checkout.provider),
+      callOffThenRefund(pg.connect(), { shopId, bookingId: seat }, checkout.provider),
     );
     await waitForLockWaiters(pg.db, 2);
     await gate.release();
@@ -583,11 +579,7 @@ describePostgres("booking refunds under real concurrency", () => {
       answer = resolve;
     });
     const checkout = countingCheckout({ arrive: () => arrived(), open });
-    const refund = refundBookingOnShopCancellation(
-      pg.connect(),
-      { shopId, bookingId },
-      checkout.provider,
-    );
+    const refund = callOffThenRefund(pg.connect(), { shopId, bookingId }, checkout.provider);
     await asked;
     const gate = await holdRowLock(pg, bookingRowLock(bookingId));
     answer();

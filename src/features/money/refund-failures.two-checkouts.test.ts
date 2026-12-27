@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import {
   BALANCE_CENTS,
   DEPOSIT_CENTS,
@@ -77,7 +77,7 @@ it("puts an earlier part refund back on a seat the shop has since given everythi
   const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
   await two.pay("deposit");
   await two.refunded("deposit", 1_000);
-  await refundBookingOnShopCancellation(
+  await callOffThenRefund(
     ctx.db,
     { shopId: two.shopId, bookingId: two.bookingId },
     fakeCheckout({
@@ -135,7 +135,7 @@ describe("a failed refund of one of the two charges a cancellation gave back", (
       const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
       await two.pay("deposit");
       await two.pay("balance");
-      await refundBookingOnShopCancellation(
+      await callOffThenRefund(
         ctx.db,
         { shopId: two.shopId, bookingId: two.bookingId },
         fakeCheckout({

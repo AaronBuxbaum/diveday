@@ -4,7 +4,6 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { checkoutContextFor, REEF_PRICE_CENTS } from "@/db/money/checkouts.test-support";
 import { getBookingPayment } from "@/db/money/payments";
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { bookings, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
@@ -16,6 +15,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   payBalance,
@@ -62,7 +62,7 @@ async function matchTo(bookingId: string) {
 
 async function cancelAndRefund(bookingId: string) {
   await ctx.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
-  const refund = await refundBookingOnShopCancellation(
+  const refund = await callOffThenRefund(
     ctx.db,
     { shopId: ctx.shop.id, bookingId },
     fakeCheckout({

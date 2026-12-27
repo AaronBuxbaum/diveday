@@ -29,13 +29,28 @@ import {
   sendSeatMoveNotice,
 } from "@/db/trips/trip-rescheduled";
 import { seatChannels, tellSeat } from "@/db/trips/trip-rescheduled-seat";
+import { listMinimumNotMetRecipients } from "@/db/trips/trips-minimum";
 import type { SmsProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { openDoor } from "@/test/fakes";
 import { insertPerson } from "@/test/rows";
 import { call, read, type Scene, scene } from "../scene";
 import { connection } from "./messages-inbox";
 import { assignCrew, fromNow, insertReachableDiver, insertScheduledTrip } from "./trips-rows";
+
+const minimumNotMetScene = scene(
+  async (db, a) => {
+    const trip = await insertScheduledTrip(db, a, fromNow(24));
+    await insertReachableDiver(db, a, trip.id);
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns(a.now))
+      .where(eq(tripsWithDeleted.id, trip.id));
+    return trip;
+  },
+  ({ shopId }, trip) => [call(listMinimumNotMetRecipients, shopId, trip.id)],
+);
 
 const blowoutScene = scene(
   async (db, a) => {
@@ -249,6 +264,7 @@ const rehearsalScene = scene(
 
 export const BLOWOUT_SCENES: readonly Scene[] = [
   blowoutScene,
+  minimumNotMetScene,
   noticeScene,
   rehearsalScene,
   seatNoticeScene,

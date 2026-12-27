@@ -49,6 +49,8 @@ Three suites check the **real code**. They need no such reading:
 | `src/db/money/money-races.postgres.test.ts` | refunds, tips, capped discounts, prepaid dives and checkout starts (pinned in `money-races.test.ts`) |
 | `src/db/trips/crew-seat-races.postgres.test.ts` | crew writes and cover swaps, boat swap, reinstating, certificate, capacity and diver limits beside seat sales |
 | `src/db/trips/series-races.postgres.test.ts` | a repeating trip's roll beside its bulk edits, stop, deletes, boat and crew writes (pinned in `trips-series-roll.test.ts`, `trips-series-edit.test.ts`) |
+| `src/features/money/call-off-refund-races.postgres.test.ts` | a cancel's or call-off's refund beside an undo, a move, a reinstate and the diver's own cancel |
+| `src/db/trips/minimum-sweep-races.postgres.test.ts` | the minimum-seats sweep beside a sale, an undo, a move in, a new start and a reinstate |
 
 ## Run it
 

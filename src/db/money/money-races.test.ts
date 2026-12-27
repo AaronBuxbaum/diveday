@@ -13,6 +13,7 @@ import { unseededTestDb } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { countQueries } from "@/test/query-count";
 import { withRacingStatement } from "@/test/racing-statement";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import { insertBooking } from "@/test/rows";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import {
@@ -36,7 +37,6 @@ import {
 import { refundOrder } from "./orders";
 import { fakeInvoicing } from "./orders.test-support";
 import { discountCapReached } from "./promo-caps";
-import { refundBookingOnShopCancellation } from "./refunds";
 
 const pageFor = (w: { shopId: string; tripId: string; bookingId: string }) => ({
   shopId: w.shopId,
@@ -198,7 +198,7 @@ describe("money, when the other side lands in between", () => {
     const db = await unseededTestDb();
     const w = await paidSeat(db);
     let early: string | undefined;
-    await refundBookingOnShopCancellation(
+    await callOffThenRefund(
       db,
       w,
       fakeCheckout({
