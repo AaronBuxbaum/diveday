@@ -84,7 +84,10 @@ past the stated deadline, which is exactly when a weather call happens.
 - One blow-out per trip, ever (`trip_blowouts.trip_id` unique): a reinstated-then-re-cancelled trip
   resumes the same cascade rather than double-messaging the roster. If a real shop hits
   reinstate-then-second-blow-out, the unique constraint is the thing to revisit (cost: key the
-  cascade by `(trip_id, called_at)` and re-point the booking-unique index).
+  cascade by `(trip_id, called_at)`).
+- One diver row per seat per blow-out (`trip_blowout_divers` is unique on `(blowout_id, booking_id)`):
+  a seat moved off one blown-out boat onto another is told and refunded again by the second call,
+  under an email key of its own, and the first boat's record keeps what it did.
 - Follow-ons deliberately out of scope, in order of value: **alternative-day salvage** (offer a pool
   session / shore dive / classroom day the shop can still run — the brainstorm's named quick win on
   top of this cascade), a courtesy SMS/WhatsApp channel for the blow-out message, and trip-credit

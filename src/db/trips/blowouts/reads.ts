@@ -457,7 +457,7 @@ export async function weatherCallsInWindow(
         .where(and(called, isNull(tripsWithDeleted.deletedAt))),
     () =>
       db
-        .select({ divers: count(tripBlowoutDivers.id) })
+        .select({ divers: countDistinct(tripBlowoutDivers.bookingId) })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
@@ -467,7 +467,7 @@ export async function weatherCallsInWindow(
     () => refundedOnSeats(db, shopId, called),
     () =>
       db
-        .select({ moved: countDistinct(tripBlowoutDivers.id) })
+        .select({ moved: countDistinct(tripBlowoutDivers.bookingId) })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))

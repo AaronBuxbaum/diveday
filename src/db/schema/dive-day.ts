@@ -666,9 +666,9 @@ export const tripBlowoutDivers = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // The send loop's resume key: a booking is in at most one blow-out.
-    uniqueIndex("trip_blowout_divers_booking_unique").on(table.bookingId),
-    index("trip_blowout_divers_blowout_idx").on(table.blowoutId),
+    // The send loop's resume key: a seat is told once per blow-out (ADR 20260804-blowout-cascade).
+    uniqueIndex("trip_blowout_divers_blowout_booking_unique").on(table.blowoutId, table.bookingId),
+    index("trip_blowout_divers_booking_idx").on(table.bookingId),
     index("trip_blowout_divers_person_idx").on(table.personId),
     uniqueIndex("trip_blowout_divers_shop_id_id_unique").on(table.shopId, table.id),
     sameShopKey(table.shopId, table.bookingId, bookings),

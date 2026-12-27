@@ -29,7 +29,7 @@ import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { departureUnderway } from "@/lib/trips/day-blowout";
-import { type BlowoutRefundMode, sendPendingBlowoutMessages } from "./send";
+import { type BlowoutRefundMode, seatsStillOn, sendPendingBlowoutMessages } from "./send";
 
 /**
  * The blow-out cascade (docs ADR 20260804-blowout-cascade, glossary
@@ -262,9 +262,9 @@ async function setUpTripBlowout(
     }
 
     const callId = blowoutId;
-    // Snapshot every seat the cancellation strands. The booking-unique index
-    // makes a resume additive-only: a row an earlier call never told joins this one,
-    // rows that already settled keep their status, and a booking seated between call
+    // Snapshot every seat the cancellation strands. One row per seat per
+    // blow-out makes a resume additive-only: rows that already settled keep their status,
+    // a seat another blow-out told is told by this one too, and a booking seated between call
     // and resume (staff undo, walk-in on the cancelled trip) joins the list.
     const active = await tx
       .select({ bookingId: bookings.id, personId: bookings.personId })
@@ -286,10 +286,8 @@ async function setUpTripBlowout(
             personId: row.personId,
           })),
         )
-        .onConflictDoUpdate({
-          target: tripBlowoutDivers.bookingId,
-          set: { blowoutId: callId },
-          setWhere: eq(tripBlowoutDivers.messageStatus, "pending"),
+        .onConflictDoNothing({
+          target: [tripBlowoutDivers.blowoutId, tripBlowoutDivers.bookingId],
         });
     }
 
@@ -481,10 +479,6 @@ async function makeUnsentPending(
     .select({ id: tripBlowouts.id })
     .from(tripBlowouts)
     .where(and(eq(tripBlowouts.tripId, tripId), eq(tripBlowouts.shopId, shopId)));
-  const seats = tx
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId), seatNotCancelled));
   await tx
     .update(tripBlowoutDivers)
     .set({ messageStatus: "pending" })
@@ -493,7 +487,7 @@ async function makeUnsentPending(
         eq(tripBlowoutDivers.shopId, shopId),
         inArray(tripBlowoutDivers.messageStatus, ["failed", "sending"]),
         inArray(tripBlowoutDivers.blowoutId, calls),
-        inArray(tripBlowoutDivers.bookingId, seats),
+        inArray(tripBlowoutDivers.bookingId, seatsStillOn(tx, { shopId, tripId })),
       ),
     );
 }
