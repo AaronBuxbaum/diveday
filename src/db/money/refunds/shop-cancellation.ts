@@ -1,10 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
-import { bookingPaymentEvents, bookings } from "@/db/schema";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { bookingPaymentEvents, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ShopCancellationPaymentStory } from "@/lib/messages/notifications";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
@@ -56,7 +58,8 @@ export type ShopCancellationRefundOutcome =
    * where it is and a refund holder releases it
    * ({@link refundBookingsForShopCancelledTrip}). The diver is told it is owed.
    */
-  | { status: "queued" };
+  | { status: "queued" }
+  | { status: "not_owed" };
 
 /**
  * Refund a booking because the shop cancelled its departure — a weather
@@ -93,6 +96,9 @@ export async function refundBookingOnShopCancellation(
     db,
     input,
     async (tx, payment) => {
+      if (!(await stillCancelled(tx, input))) {
+        return { proceed: false, outcome: { status: "not_owed" } };
+      }
       const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
       const released = await releasePackageCoverageForBooking(tx, input.shopId, input.bookingId);
       if (credit.currentCreditReturned) {
@@ -139,6 +145,14 @@ export async function queueBookingRefundOnShopCancellation(
   input: { shopId: string; bookingId: string },
 ): Promise<ShopCancellationRefundOutcome> {
   return db.transaction(async (tx): Promise<ShopCancellationRefundOutcome> => {
+    await boundLockWaits(tx);
+    await lockSeatRows(
+      tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId))),
+    );
+    if (!(await stillCancelled(tx, input))) return { status: "not_owed" };
     const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
     await releasePackageCoverageForBooking(tx, input.shopId, input.bookingId, false);
     if (credit.currentCreditReturned) return { status: "credit_returned" };
@@ -149,6 +163,18 @@ export async function queueBookingRefundOnShopCancellation(
     }
     return { status: (await everSpentPackageDive(tx, input)) ? "dive_returned" : "unpaid" };
   });
+}
+
+async function stillCancelled(
+  tx: AppTransaction,
+  seat: { shopId: string; bookingId: string; owedAfterCancel?: boolean },
+): Promise<boolean> {
+  const [now] = await tx
+    .select({ seat: bookings.status, departure: tripsWithDeleted.status })
+    .from(bookings)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(and(eq(bookings.shopId, seat.shopId), eq(bookings.id, seat.bookingId)));
+  return (seat.owedAfterCancel ? now?.seat : now?.departure) === "cancelled";
 }
 
 async function everSpentPackageDive(
@@ -186,7 +212,12 @@ export function shopCancellationPaymentStory(
   outcome: ShopCancellationRefundOutcome,
 ): ShopCancellationPaymentStory {
   if (outcome.status === "credit_returned") return "credit_returned";
-  if (outcome.status === "unpaid" || outcome.status === "dive_returned") return "none";
+  if (
+    outcome.status === "unpaid" ||
+    outcome.status === "dive_returned" ||
+    outcome.status === "not_owed"
+  )
+    return "none";
   // `already_refunded` reads the same to the diver as a reversal this pass made
   // — the money is on its way back either way, and a resumed cascade must not
   // tell somebody who paid that they were never charged.

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { callOffThenQueue } from "@/test/refund-after-cancel";
 import { setBookingPayment } from "@/test/seat-payment";
 import { getBookingPayment } from "./payments";
-import { queueBookingRefundOnShopCancellation } from "./refunds";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -47,7 +47,7 @@ describe("queueBookingRefundOnShopCancellation", () => {
       provider: "stripe",
       providerRef: "pi_queued",
     });
-    expect(await queueBookingRefundOnShopCancellation(db, { shopId: shop.id, bookingId })).toEqual({
+    expect(await callOffThenQueue(db, { shopId: shop.id, bookingId })).toEqual({
       status: "queued",
     });
     expect((await getBookingPayment(db, shop.id, bookingId))?.status).toBe("paid");
@@ -64,7 +64,7 @@ describe("queueBookingRefundOnShopCancellation", () => {
       amountCents: 18_000,
       provider: "stripe",
     });
-    expect(await queueBookingRefundOnShopCancellation(db, { shopId: shop.id, bookingId })).toEqual({
+    expect(await callOffThenQueue(db, { shopId: shop.id, bookingId })).toEqual({
       status: "already_refunded",
     });
   });
@@ -80,7 +80,7 @@ describe("queueBookingRefundOnShopCancellation", () => {
       provider: "dive_package",
       operation: "package_consumed",
     });
-    expect(await queueBookingRefundOnShopCancellation(db, { shopId: shop.id, bookingId })).toEqual({
+    expect(await callOffThenQueue(db, { shopId: shop.id, bookingId })).toEqual({
       status: "dive_returned",
     });
   });
@@ -103,14 +103,14 @@ describe("queueBookingRefundOnShopCancellation", () => {
       currency: "usd",
       amountCents: 0,
     });
-    expect(await queueBookingRefundOnShopCancellation(db, { shopId: shop.id, bookingId })).toEqual({
+    expect(await callOffThenQueue(db, { shopId: shop.id, bookingId })).toEqual({
       status: "dive_returned",
     });
   });
 
   it("answers unpaid for a seat nobody paid for", async () => {
     const { db, shop, bookingId } = await seatContext();
-    expect(await queueBookingRefundOnShopCancellation(db, { shopId: shop.id, bookingId })).toEqual({
+    expect(await callOffThenQueue(db, { shopId: shop.id, bookingId })).toEqual({
       status: "unpaid",
     });
   });

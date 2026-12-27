@@ -41,6 +41,7 @@ export async function settleSelfCancelledSeat(
     if (
       refund.status !== "no_policy" &&
       refund.status !== "unpaid" &&
+      refund.status !== "not_owed" &&
       refund.status !== "credit_returned"
     ) {
       await trackEvent({ name: "refund_issued", auto: true, status: refund.status });

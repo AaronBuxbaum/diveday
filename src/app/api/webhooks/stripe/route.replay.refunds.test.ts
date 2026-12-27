@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
@@ -47,7 +48,6 @@ import { checkoutsOfEitherPurpose, integrationEvents, orders, paymentDisputes } 
 const { recordPaymentOperationStripeObject, resolvePaymentOperation, startPaymentOperation } =
   await import("@/db/money/payment-operations");
 
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { paymentOperationIntents } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
@@ -431,11 +431,7 @@ describe("charge.refunded hostile sequences (real handlers, real db)", () => {
 
     // The shop then calls the departure off: DiveDay reverses what the seat
     // still holds, and counts it on the checkout.
-    const own = await refundBookingOnShopCancellation(
-      db,
-      { shopId: shop.id, bookingId },
-      fakeCheckout(),
-    );
+    const own = await callOffThenRefund(db, { shopId: shop.id, bookingId }, fakeCheckout());
     expect(own).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS - 3_000 });
     const after = await checkoutTerminal(db, shop.id, sessionId, bookingId);
 
@@ -578,7 +574,7 @@ describe("charge.refunded hostile sequences (real handlers, real db)", () => {
     // Until then, DiveDay never reverses a seat of that charge itself: the
     // 5,000 may already be this seat's money.
     let asked = 0;
-    const outcome = await refundBookingOnShopCancellation(
+    const outcome = await callOffThenRefund(
       db,
       { shopId: shop.id, bookingId: text(bookingIds[0]) },
       fakeCheckout({

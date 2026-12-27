@@ -47,6 +47,8 @@ Three suites check the **real code**. They need no such reading:
 | `src/db/boarding/offline-sync.model.test.ts` | every order of live taps, saved copies, offline taps and resends, five steps deep |
 | `src/db/bookings/party-races.postgres.test.ts` | lead cancel, party move, add a seat, claim, hold sweep and party payment, each stopped before every statement |
 | `src/db/money/money-races.postgres.test.ts` | refunds, tips, capped discounts, prepaid dives and checkout starts (pinned in `money-races.test.ts`) |
+| `src/features/money/call-off-refund-races.postgres.test.ts` | a cancel's or call-off's refund beside an undo, a move, a reinstate and the diver's own cancel |
+| `src/db/trips/minimum-sweep-races.postgres.test.ts` | the minimum-seats sweep beside a sale, an undo, a move in, a new start and a reinstate |
 | `src/db/trips/crew-seat-races.postgres.test.ts` | crew writes, boat swap, certificate, capacity and diver limits beside seat sales |
 
 ## Run it

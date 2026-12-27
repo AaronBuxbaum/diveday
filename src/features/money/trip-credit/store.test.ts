@@ -3,12 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment } from "@/db/money/payments";
-import {
-  queueBookingRefundOnShopCancellation,
-  refundBookingOnCancellation,
-  refundBookingOnShopCancellation,
-  shopCancellationPaymentStory,
-} from "@/db/money/refunds";
+import { refundBookingOnShopCancellation, shopCancellationPaymentStory } from "@/db/money/refunds";
 import { createPerson } from "@/db/people/people";
 import {
   bookingPaymentEvents,
@@ -24,6 +19,7 @@ import { setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { callOffThenQueue, callOffThenRefund, cancelThenRefund } from "@/test/refund-after-cancel";
 import { insertShop, insertStaff, insertTrip } from "@/test/rows";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -37,12 +33,12 @@ function fixture() {
 
 describe("promotional trip credit lifecycle", () => {
   it.each([
-    ["diver cancellation", refundBookingOnCancellation],
-    ["immediate shop cancellation", refundBookingOnShopCancellation],
-    ["queued shop cancellation", queueBookingRefundOnShopCancellation],
+    ["diver cancellation", cancelThenRefund, "cancelled"],
+    ["immediate shop cancellation", callOffThenRefund, "booked"],
+    ["queued shop cancellation", callOffThenQueue, "booked"],
   ] as const)(
     "restores a called-off departure's promotional fare once through %s",
-    async (_name, refund) => {
+    async (_name, refund, status) => {
       const { db, shop, trip, booking, diver, grant, redeem } = await fixture();
       expect((await grantTripCredit(db, grant)).ok).toBe(true);
       expect((await redeemTripCredit(db, redeem)).ok).toBe(true);
@@ -65,7 +61,7 @@ describe("promotional trip credit lifecycle", () => {
         await db.select().from(collectionEntries).where(eq(collectionEntries.sourceId, booking.id)),
       ).toHaveLength(0);
       expect(await db.select().from(bookings).where(eq(bookings.id, booking.id))).toMatchObject([
-        { status: "booked" },
+        { status },
       ]);
     },
   );
@@ -109,8 +105,14 @@ describe("promotional trip credit lifecycle", () => {
     expect((await redeemTripCredit(db, redeem)).ok).toBe(true);
     expect((await cancelBooking(db, shop.id, booking.id)).ok).toBe(true);
     expect(
-      await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-    ).toMatchObject({ status: "credit_returned" });
+      await refundBookingOnShopCancellation(db, {
+        owedAfterCancel: true,
+        shopId: shop.id,
+        bookingId: booking.id,
+      }),
+    ).toMatchObject({
+      status: "credit_returned",
+    });
     const again = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -135,8 +137,14 @@ describe("promotional trip credit lifecycle", () => {
     });
     expect((await cancelBooking(db, shop.id, booking.id)).ok).toBe(true);
     expect(
-      await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-    ).toMatchObject({ status: "already_refunded" });
+      await refundBookingOnShopCancellation(db, {
+        owedAfterCancel: true,
+        shopId: shop.id,
+        bookingId: booking.id,
+      }),
+    ).toMatchObject({
+      status: "already_refunded",
+    });
   });
   it("does not report an earlier life's restored credit on an unpaid reactivation", async () => {
     const { db, shop, booking, trip, diver, grant, redeem } = await fixture();
@@ -155,8 +163,14 @@ describe("promotional trip credit lifecycle", () => {
     ).toBe(true);
     await cancelBooking(db, shop.id, booking.id);
     expect(
-      await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-    ).toMatchObject({ status: "unpaid" });
+      await refundBookingOnShopCancellation(db, {
+        owedAfterCancel: true,
+        shopId: shop.id,
+        bookingId: booking.id,
+      }),
+    ).toMatchObject({
+      status: "unpaid",
+    });
   });
 });
 
@@ -215,9 +229,9 @@ it("lets the credit a call-off returned be spent again once the departure is bac
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
-  expect(
-    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-  ).toEqual({ status: "credit_returned" });
+  expect(await callOffThenRefund(db, { shopId: shop.id, bookingId: booking.id })).toEqual({
+    status: "credit_returned",
+  });
 
   expect(
     (await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null })).ok,
@@ -240,12 +254,12 @@ it("returns only the spent promotional amount once and never re-spends on a canc
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await cancelBooking(db, shop.id, booking.id);
-  expect(
-    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-  ).toMatchObject({ status: "credit_returned" });
-  expect(
-    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-  ).toMatchObject({ status: "credit_returned" });
+  expect(await callOffThenRefund(db, { shopId: shop.id, bookingId: booking.id })).toMatchObject({
+    status: "credit_returned",
+  });
+  expect(await callOffThenRefund(db, { shopId: shop.id, bookingId: booking.id })).toMatchObject({
+    status: "credit_returned",
+  });
   expect(await redeemTripCredit(db, redeem)).toMatchObject({
     ok: true,
     replay: true,
@@ -456,9 +470,9 @@ it("lets the credit a call-off returned be spent on the departure the seat moves
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
-  expect(
-    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
-  ).toEqual({ status: "credit_returned" });
+  expect(await callOffThenRefund(db, { shopId: shop.id, bookingId: booking.id })).toEqual({
+    status: "credit_returned",
+  });
   const other = await insertTrip(db, shop.id, {
     title: "Other boat",
     startsAt: new Date(trip.startsAt.getTime() + 86_400_000),

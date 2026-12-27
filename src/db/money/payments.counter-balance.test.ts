@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getOrder } from "@/db/money/orders";
-import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { callOffThenRefund } from "@/test/refund-after-cancel";
 import {
   BALANCE_CENTS,
   DEPOSIT_CENTS,
@@ -67,7 +67,7 @@ describe("a deposit paid online and the rest invoiced and taken in cash", () => 
 
   it("leaves the refund to the desk when the shop cancels, and asks Stripe for nothing", async () => {
     const asked: string[] = [];
-    const refund = await refundBookingOnShopCancellation(
+    const refund = await callOffThenRefund(
       ctx.db,
       { shopId: two.shopId, bookingId: two.bookingId },
       fakeCheckout({

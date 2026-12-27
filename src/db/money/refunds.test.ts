@@ -10,15 +10,12 @@ import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { callOffThenRefund, cancelThenRefund } from "@/test/refund-after-cancel";
 import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { startPaymentOperation } from "./payment-operations";
 import { getBookingPayment, setSeatSource } from "./payments";
-import {
-  refundBookingOnCancellation,
-  refundBookingOnShopCancellation,
-  shopCancellationPaymentStory,
-} from "./refunds";
+import { shopCancellationPaymentStory } from "./refunds";
 import { fakeCheckout, REEF_PRICE_CENTS, type RefundCall } from "./refunds.test-support";
 import { createShopPromoCode } from "./shop-promos";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
@@ -183,7 +180,7 @@ async function paidBookingContext(
 describe("refundBookingOnCancellation", () => {
   it("refunds a Stripe payment in full inside the window and flips the row to refunded", async () => {
     const { db, shop, bookingId, capturedCents, insideWindow } = await paidBookingContext(48);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded", refundId: "re_ok" }, [], capturedCents),
@@ -197,7 +194,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("forfeits past the deadline and moves no money", async () => {
     const { db, shop, bookingId, pastDeadline } = await paidBookingContext(48);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: pastDeadline },
       fakeCheckout({ status: "refunded" }),
@@ -208,7 +205,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("declines to automate when the trip states no window", async () => {
     const { db, shop, bookingId, insideWindow } = await paidBookingContext(null);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }),
@@ -228,7 +225,7 @@ describe("refundBookingOnCancellation", () => {
       amountCents: REEF_PRICE_CENTS,
       note: "cash at counter",
     });
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }),
@@ -250,7 +247,7 @@ describe("refundBookingOnCancellation", () => {
       providerRef: byCard?.providerRef,
     });
     const calls: RefundCall[] = [];
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }, calls),
@@ -270,7 +267,7 @@ describe("refundBookingOnCancellation", () => {
       currency: "usd",
       note: "cash at counter",
     });
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }),
@@ -280,7 +277,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("routes a Stripe not_refundable (record/Stripe mismatch) to staff review", async () => {
     const { db, shop, bookingId, insideWindow } = await paidBookingContext(48);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "not_refundable" }),
@@ -301,7 +298,7 @@ describe("refundBookingOnCancellation", () => {
       },
     ]);
     if (!party.ok) throw new Error("booking failed");
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId: party.bookings[0].bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }),
@@ -311,7 +308,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("leaves the payment paid when Stripe refuses the refund", async () => {
     const { db, shop, bookingId, insideWindow } = await paidBookingContext(48);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "failed" }),
@@ -334,7 +331,7 @@ describe("refundBookingOnCancellation", () => {
     );
 
     for (const bookingId of bookingIds) {
-      const outcome = await refundBookingOnCancellation(
+      const outcome = await cancelThenRefund(
         db,
         { shopId: shop.id, bookingId, now: insideWindow },
         provider,
@@ -375,7 +372,7 @@ describe("refundBookingOnCancellation", () => {
     );
 
     // The gear diver's share of what settled: 24000/42000 of 37800 = 21600.
-    const gearOutcome = await refundBookingOnCancellation(
+    const gearOutcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId: bookingIds[0], now: insideWindow },
       provider,
@@ -383,7 +380,7 @@ describe("refundBookingOnCancellation", () => {
     expect(gearOutcome).toEqual({ status: "refunded", amountCents: 21_600 });
     // The other diver's share: 18000/42000 of 37800 = 16200 — less than the
     // $180 list price, which is exactly the money the shop kept.
-    const plainOutcome = await refundBookingOnCancellation(
+    const plainOutcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId: bookingIds[1], now: insideWindow },
       provider,
@@ -428,7 +425,7 @@ describe("refundBookingOnCancellation", () => {
     // Both cancel. Neither is refused, and the second gets exactly as much as
     // the first — the failure mode was the first one draining the pot.
     for (const bookingId of bookingIds) {
-      const outcome = await refundBookingOnCancellation(
+      const outcome = await cancelThenRefund(
         db,
         { shopId: shop.id, bookingId, now: insideWindow },
         provider,
@@ -475,7 +472,7 @@ describe("refundBookingOnCancellation", () => {
     // Both cancel. Neither is refused, and the second gets exactly as much as
     // the first — the failure mode was the first one draining the pot.
     for (const bookingId of bookingIds) {
-      const outcome = await refundBookingOnCancellation(
+      const outcome = await cancelThenRefund(
         db,
         { shopId: shop.id, bookingId, now: insideWindow },
         provider,
@@ -503,22 +500,14 @@ describe("refundBookingOnCancellation", () => {
     const provider = fakeCheckout({ status: "refunded", refundId: "re_once" }, refundCalls);
 
     expect(
-      await refundBookingOnCancellation(
-        db,
-        { shopId: shop.id, bookingId, now: insideWindow },
-        provider,
-      ),
+      await cancelThenRefund(db, { shopId: shop.id, bookingId, now: insideWindow }, provider),
     ).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
     expect(refundCalls).toHaveLength(1);
 
     // `unpaid` is the honest word for it: there is nothing captured left to
     // return. The diver is not refunded twice, and the row is not rewritten.
     expect(
-      await refundBookingOnCancellation(
-        db,
-        { shopId: shop.id, bookingId, now: insideWindow },
-        provider,
-      ),
+      await cancelThenRefund(db, { shopId: shop.id, bookingId, now: insideWindow }, provider),
     ).toEqual({ status: "unpaid" });
     expect(refundCalls).toHaveLength(1);
     const payment = await getBookingPayment(db, shop.id, bookingId);
@@ -531,7 +520,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("is tenant-scoped: another shop cannot refund this booking", async () => {
     const { db, bookingId, insideWindow } = await paidBookingContext(48);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: crypto.randomUUID(), bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded" }),
@@ -576,7 +565,7 @@ describe("the booking refund claim", () => {
     await liveRefundIntent(db, shop.id, bookingId);
     const calls: RefundCall[] = [];
 
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "refunded", refundId: "re_second" }, calls, capturedCents),
@@ -596,7 +585,7 @@ describe("the booking refund claim", () => {
     await liveRefundIntent(db, shop.id, bookingId);
     const calls: RefundCall[] = [];
 
-    const outcome = await refundBookingOnShopCancellation(
+    const outcome = await callOffThenRefund(
       db,
       { shopId: shop.id, bookingId },
       fakeCheckout({ status: "refunded", refundId: "re_second" }, calls, capturedCents),
@@ -621,7 +610,7 @@ describe("the booking refund claim", () => {
     // The bound is read off the *database's* clock, the one that stamped
     // `started_at` — the frozen `DIVEDAY_CLOCK` never reaches it, so a bound
     // derived from `nowDate()` would compare two different clocks (`dbNow`).
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow, staleBefore: await dbNowPlus(db, 1_000) },
       checkout,
@@ -649,7 +638,7 @@ describe("the booking refund claim", () => {
       .where(eq(paymentOperationIntents.id, stalled.id));
     const calls: RefundCall[] = [];
 
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow, staleBefore: await dbNowPlus(db, 1_000) },
       fakeCheckout({ status: "refunded", refundId: "re_second" }, calls, capturedCents),
@@ -668,7 +657,7 @@ describe("the booking refund claim", () => {
     // connection. Stripe may well have reversed the money. Recording that as
     // `failed` let the next press mint a fresh intent, so a fresh idempotency
     // key, and Stripe reversed the seat a second time.
-    const first = await refundBookingOnCancellation(
+    const first = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow },
       fakeCheckout({ status: "unanswered" }, calls, capturedCents),
@@ -679,7 +668,7 @@ describe("the booking refund claim", () => {
 
     // The second press, past the stale horizon, from a staffer who read the
     // first as a failure.
-    const second = await refundBookingOnCancellation(
+    const second = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId, now: insideWindow, staleBefore: await dbNowPlus(db, 1_000) },
       fakeCheckout({ status: "refunded", refundId: "re_second" }, calls, capturedCents),
@@ -695,12 +684,12 @@ describe("the booking refund claim", () => {
     const { db, shop, bookingId, capturedCents } = await paidBookingContext(null);
     const calls: RefundCall[] = [];
 
-    const first = await refundBookingOnShopCancellation(
+    const first = await callOffThenRefund(
       db,
       { shopId: shop.id, bookingId },
       fakeCheckout({ status: "unanswered" }, calls, capturedCents),
     );
-    const second = await refundBookingOnShopCancellation(
+    const second = await callOffThenRefund(
       db,
       { shopId: shop.id, bookingId, staleBefore: await dbNowPlus(db, 1_000) },
       fakeCheckout({ status: "refunded", refundId: "re_second" }, calls, capturedCents),
@@ -721,7 +710,7 @@ describe("the booking refund claim", () => {
     expect(await listUnfinished(db, shop.id, "payment_operation")).toEqual([
       expect.objectContaining({ intent: expect.objectContaining({ bookingId: cancelledId }) }),
     ]);
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId: paidId, now: insideWindow },
       fakeCheckout({ status: "refunded", refundId: "re_beside" }, [], capturedCents),
@@ -739,7 +728,7 @@ describe("the booking refund claim", () => {
     await liveRefundIntent(db, shop.id, first);
     const calls: RefundCall[] = [];
 
-    const outcome = await refundBookingOnCancellation(
+    const outcome = await cancelThenRefund(
       db,
       { shopId: shop.id, bookingId: second, now: insideWindow },
       fakeCheckout({ status: "refunded", refundId: "re_other" }, calls, capturedCents),

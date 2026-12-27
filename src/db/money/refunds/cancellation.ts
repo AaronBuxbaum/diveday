@@ -48,7 +48,8 @@ export type CancellationRefundOutcome =
    */
   | { status: "needs_reconciliation" }
   /** Stripe was asked to refund and failed; staff should retry. */
-  | { status: "failed" };
+  | { status: "failed" }
+  | { status: "not_owed" };
 
 export type RefundOnCancellationInput = {
   shopId: string;
@@ -146,17 +147,22 @@ export async function refundBookingOnCancellation(
 ): Promise<CancellationRefundOutcome> {
   const { now = nowDate() } = input;
 
-  const [row] = await db
-    .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
-    .from(bookings)
-    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
-  if (!row) return { status: "failed" };
-
   return refundSeat<CancellationRefundOutcome>(
     db,
     { shopId: input.shopId, bookingId: input.bookingId, staleBefore: input.staleBefore },
     async (tx, payment) => {
+      const [row] = await tx
+        .select({
+          trip: tripsWithDeleted,
+          status: bookings.status,
+          turnedAwayAt: bookings.turnedAwayAt,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
+      if (row?.status !== "cancelled") {
+        return { proceed: false, outcome: { status: "not_owed" } };
+      }
       const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
       if (credit.currentCreditReturned) {
         return { proceed: false, outcome: { status: "credit_returned" } };
