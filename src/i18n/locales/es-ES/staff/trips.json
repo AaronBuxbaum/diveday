@@ -116,6 +116,8 @@
     "backOnMissedCount": "{count, plural, one {No pudimos avisar a # buceador. Llámalo para decirle que la salida sí sale.} other {No pudimos avisar a # buceadores. Llámalos para decirles que la salida sí sale.}}",
     "reinstateBoatOutOfService": "Sigue cancelada: su barco está en el astillero un día en que saldría. Mueve la salida o elige otro barco primero.",
     "reinstateBoatOutOfServiceOn": "Sigue cancelada: su barco está en el astillero el {date}. Mueve la salida o elige otro barco primero.",
+    "reinstateOverCertificate": "Sigue cancelada: hay más plazas reservadas de las que permite el certificado de su barco. Elige otro barco o cancela reservas primero.",
+    "reinstateOverCertificateCount": "{count, plural, one {Sigue cancelada: hay # plaza por encima del límite de pasajeros del certificado de su barco. Elige otro barco o cancela una reserva primero.} other {Sigue cancelada: hay # plazas por encima del límite de pasajeros del certificado de su barco. Elige otro barco o cancela reservas primero.}}",
     "crew": "Tripulación actualizada",
     "crewMoved": "Listo, ya está en el otro barco.",
     "crewMovedClash": "Listo, pero tiene plaza de buceo en otro barco a la misma hora. Las dos salidas lo muestran.",

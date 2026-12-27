@@ -74,6 +74,12 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.reinstateBoatOutOfService",
     onKey: "trips.notices.reinstateBoatOutOfServiceOn",
   },
+  "reinstate-over-certificate": {
+    form: "lifecycle",
+    tone: "danger",
+    key: "trips.notices.reinstateOverCertificate",
+    countKey: "trips.notices.reinstateOverCertificateCount",
+  },
   crew: { form: "crew", tone: "success", key: "trips.notices.crew" },
   "crew-conflict": { form: "crew", tone: "danger", key: "trips.notices.crewConflict" },
   "crew-moved": { form: "crew", tone: "success", key: "trips.notices.crewMoved" },

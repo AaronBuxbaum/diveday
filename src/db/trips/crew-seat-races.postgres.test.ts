@@ -16,6 +16,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { createBoat, editBoatWithinCertificate } from "@/features/crew-and-boats/boats/store";
+import { setCrewCoverAsked } from "@/features/crew-and-boats/crew-cover";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { interruptAtEveryStatement } from "@/test/interrupt-walk";
 import { describePostgres, type PostgresTestDatabase, postgresTestDb } from "@/test/postgres";
@@ -29,8 +30,10 @@ import {
   insertTripAssignment,
 } from "@/test/rows";
 import { changeTripCrewOutcome, moveTripCrewMember, setTripCrew } from "./trips-crew";
+import { swapTripCrew } from "./trips-crew-swap";
+import { reinstateTrip } from "./trips-minimum";
 import { editTripSection } from "./trips-record";
-import { setTripParticipantTerms } from "./trips-record-status";
+import { setTripParticipantTerms, setTripStatus } from "./trips-record-status";
 
 const SEAT_GRANT_GUARD = `
 create or replace function refuse_an_oversold_grant() returns trigger language plpgsql as $$
@@ -82,8 +85,12 @@ type World = {
 
 type Shape = {
   capacity?: number;
+  wreckCapacity?: number;
   hull?: number;
   course?: boolean;
+  sameHours?: boolean;
+  calledOff?: boolean;
+  coverAsked?: Crew;
   aboard?: readonly Crew[];
   ashore?: readonly Crew[];
   seats?: Partial<
@@ -117,12 +124,12 @@ const harbour =
       });
       courseId = course.id;
     }
-    const departure = async (title: string, inDays: number) => {
+    const departure = async (title: string, inDays: number, capacity = shape.capacity ?? 4) => {
       const startsAt = new Date(nowMs() + inDays * 24 * HOUR_MS);
       const trip = await insertTrip(db, shop.id, {
         title,
         startsAt,
-        capacity: shape.capacity ?? 4,
+        capacity,
         boatId: hulls.one,
         courseId,
       });
@@ -134,7 +141,10 @@ const harbour =
       });
       return trip.id;
     };
-    const departures = { reef: await departure("Reef", 1), wreck: await departure("Wreck", 3) };
+    const departures = {
+      reef: await departure("Reef", 1),
+      wreck: await departure("Wreck", shape.sameHours ? 1 : 3, shape.wreckCapacity),
+    };
     const diver = async (name: Diver) => {
       const person = await insertPerson(db, shop.id, {
         fullName: name,
@@ -168,6 +178,7 @@ const harbour =
         shopId: shop.id,
         tripId: departures.reef,
         personId: crew[name],
+        coverAskedAt: name === shape.coverAsked ? new Date(nowMs()) : null,
       });
     }
     for (const name of shape.ashore ?? []) {
@@ -191,6 +202,9 @@ const harbour =
         },
       );
       seats[name] = row.id;
+    }
+    if (shape.calledOff) {
+      await setTripStatus(db, { shopId: shop.id, tripId: departures.reef, status: "cancelled" });
     }
     return {
       shopId: shop.id,
@@ -272,19 +286,58 @@ const crewAway =
       fromTripId: world.trips.reef,
       toTripId: world.trips.wreck,
     });
+const swapIn =
+  (on: Crew, off: Crew): Op =>
+  (db, world) =>
+    swapTripCrew(db, world.shopId, {
+      tripId: world.trips.reef,
+      onPersonId: world.crew[on],
+      offPersonId: world.crew[off],
+    });
+const withdrawCover =
+  (name: Crew): Op =>
+  async (db, world) => ({
+    ok:
+      (await setCrewCoverAsked(db, {
+        shopId: world.shopId,
+        tripId: world.trips.reef,
+        personId: world.crew[name],
+        asked: false,
+      })) === "saved",
+  });
+const crewTheWreck =
+  (name: Crew): Op =>
+  (db, world) =>
+    changeTripCrewOutcome(db, world.shopId, world.trips.wreck, {
+      operation: "assign",
+      personId: world.crew[name],
+    });
+const reinstate: Op = (db, world) =>
+  reinstateTrip(db, {
+    shopId: world.shopId,
+    tripId: world.trips.reef,
+    actorPersonId: world.staffId,
+  });
+const inTurn =
+  (...steps: Op[]): Op =>
+  async (db, world) => {
+    let last: unknown;
+    for (const step of steps) last = await step(db, world);
+    return last;
+  };
 const seatsSetTo =
   (capacity: number): Op =>
   (db, world) =>
     editTripSection(db, world.shopId, world.trips.reef, { capacity });
 const swapToBoatTwo: Op = (db, world) =>
   editTripSection(db, world.shopId, world.trips.reef, { boatId: world.boats.two });
-const certifyBoatTwo =
-  (certifiedPassengers: number): Op =>
+const certify =
+  (boat: Boat, certifiedPassengers: number): Op =>
   (db, world) =>
     editBoatWithinCertificate(db, {
       shopId: world.shopId,
-      boatId: world.boats.two,
-      name: "Two",
+      boatId: world.boats[boat],
+      name: boat,
       capacity: 8,
       description: null,
       papers: {
@@ -348,12 +401,35 @@ async function departureBroken(db: AppDb, world: World): Promise<string | null> 
   return null;
 }
 
-async function crewBroken(db: AppDb, world: World, course: boolean): Promise<string | null> {
+async function reinstatedBroken(db: AppDb, world: World): Promise<string | null> {
+  const [trip] = await db
+    .select({ status: tripsWithDeleted.status, certificate: boats.certifiedPassengers })
+    .from(tripsWithDeleted)
+    .leftJoin(boats, eq(boats.id, tripsWithDeleted.boatId))
+    .where(eq(tripsWithDeleted.id, world.trips.reef));
+  const held = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.tripId, world.trips.reef), eq(bookings.status, "booked")));
+  const limit = trip?.certificate ?? held.length;
+  return trip?.status === "scheduled" && held.length > limit
+    ? `${held.length} divers sail on a boat certified for ${limit}`
+    : null;
+}
+
+async function crewBroken(
+  db: AppDb,
+  world: World,
+  { course = false, sameHours = false }: Shape,
+): Promise<string | null> {
   const rows = await db
     .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .where(eq(trips.shopId, world.shopId));
+  if (sameHours && new Set(rows.map((row) => row.personId)).size !== rows.length) {
+    return "one person on two boats at once";
+  }
   const instructors = [world.crew.ines, world.crew.ivo];
   if (
     course &&
@@ -370,7 +446,15 @@ const succeeded = (answer: unknown) =>
   (typeof answer === "object" && answer !== null && "ok" in answer && answer.ok === true) ||
   (typeof answer === "object" && answer !== null && "trip" in answer && answer.trip !== null);
 
-async function everyPair(doors: Record<string, Op>, shape: Shape, alone: readonly string[] = []) {
+type Answers = { paused: unknown; meanwhile: unknown[] };
+type Look = (
+  db: AppDb,
+  world: World,
+  answers: Answers,
+  names: readonly [string, string],
+) => Promise<string | null>;
+
+async function everyPair(doors: Record<string, Op>, shape: Shape, look: Look = departureBroken) {
   const pg = await guardedDb();
   const broken: string[] = [];
   const landed = new Set<string>();
@@ -384,8 +468,7 @@ async function everyPair(doors: Record<string, Op>, shape: Shape, alone: readonl
         check: async (db, world, answers) => {
           if (succeeded(answers.paused)) landed.add(name);
           return (
-            (await departureBroken(db, world)) ??
-            (await crewBroken(db, world, shape.course === true))
+            (await look(db, world, answers, [name, other])) ?? (await crewBroken(db, world, shape))
           );
         },
       });
@@ -395,11 +478,7 @@ async function everyPair(doors: Record<string, Op>, shape: Shape, alone: readonl
   }
   expect(broken).toEqual([]);
   expect(waited).toBeGreaterThan(0);
-  expect([...landed].sort()).toEqual(
-    Object.keys(doors)
-      .filter((name) => !alone.includes(name))
-      .sort(),
-  );
+  expect([...landed].sort()).toEqual(Object.keys(doors).sort());
 }
 
 describePostgres("crew, boat and limit writes beside seat sales, at every statement", () => {
@@ -473,10 +552,101 @@ describePostgres("crew, boat and limit writes beside seat sales, at every statem
     await everyPair(
       {
         "swap to boat two": swapToBoatTwo,
-        "certify boat two for two": certifyBoatTwo(2),
+        "certify boat two for two": certify("two", 2),
         "sell Cleo": sell("cleo"),
       },
       { capacity: 3, seats: { ana: { on: "reef" }, ben: { on: "reef" } } },
+    );
+  });
+
+  it("never sails more divers than the boat is certified for once reinstated", {
+    timeout: 180_000,
+  }, async () => {
+    await everyPair(
+      {
+        reinstate,
+        "certify its boat for two": certify("one", 2),
+        "swap to boat two, then certify that for two": inTurn(swapToBoatTwo, certify("two", 2)),
+        "undo Eve's removal": undo("eve"),
+        "move Dev here": bringAcross("dev"),
+      },
+      {
+        calledOff: true,
+        wreckCapacity: 2,
+        seats: {
+          ana: { on: "reef" },
+          ben: { on: "reef" },
+          cleo: { on: "reef" },
+          dev: { on: "wreck" },
+          eve: { on: "reef", status: "cancelled" },
+        },
+      },
+      reinstatedBroken,
+    );
+  });
+
+  it("takes only a crew member still asking for cover off the boat", {
+    timeout: 300_000,
+  }, async () => {
+    const withdraw = "the mate withdraws the ask";
+    await everyPair(
+      {
+        "the captain covers the mate": swapIn("cap", "mate"),
+        "Ivo covers the mate": swapIn("ivo", "mate"),
+        [withdraw]: withdrawCover("mate"),
+        "put the captain on the wreck": crewTheWreck("cap"),
+        "save the crew": crewIs("mate", "ines"),
+        "move the mate away": crewAway("mate"),
+        "sell Cleo": sell("cleo"),
+        "swap to boat two": swapToBoatTwo,
+        "certify the boat for four": certify("one", 4),
+      },
+      {
+        hull: 4,
+        sameHours: true,
+        aboard: ["mate"],
+        coverAsked: "mate",
+        seats: { ana: { on: "reef" }, ben: { on: "reef" } },
+      },
+      async (db, world, answers, [name, other]) => {
+        const kept =
+          (name === withdraw && succeeded(answers.paused)) ||
+          (other === withdraw && succeeded(answers.meanwhile[0]));
+        const covering = [name, other].some((door) => door.endsWith("covers the mate"));
+        const [mate] = await db
+          .select({ personId: tripAssignments.personId })
+          .from(tripAssignments)
+          .where(
+            and(
+              eq(tripAssignments.tripId, world.trips.reef),
+              eq(tripAssignments.personId, world.crew.mate),
+            ),
+          );
+        if (kept && covering && !mate) return "a crew member who withdrew was taken off";
+        return departureBroken(db, world);
+      },
+    );
+  });
+
+  it("keeps an instructor on a session whose instructor is covered", {
+    timeout: 180_000,
+  }, async () => {
+    await everyPair(
+      {
+        "Ivo covers Ines": swapIn("ivo", "ines"),
+        "take Ivo off": unassign("ivo"),
+        "take Ines off": unassign("ines"),
+        "put Ivo on": assign("ivo"),
+        "sell Dev": sell("dev"),
+        "sell Eve": sell("eve"),
+      },
+      {
+        course: true,
+        capacity: 8,
+        aboard: ["ines"],
+        coverAsked: "ines",
+        seats: { ana: { on: "reef" } },
+      },
     );
   });
 

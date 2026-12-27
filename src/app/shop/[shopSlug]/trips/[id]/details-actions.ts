@@ -668,6 +668,9 @@ export const reinstateTripAction = defineAction({
     if (!outcome.ok && outcome.reason === "boat_out_of_service") {
       return land(back, "reinstate-boat-out-of-service", { extra: { on: outcome.on } });
     }
+    if (!outcome.ok && outcome.reason === "over_certificate") {
+      return land(back, "reinstate-over-certificate", { extra: { count: outcome.over } });
+    }
     await flushUrgentCrewNotices(ctx.db, { shopId: s.user.shopId, tripIds: [tripId] });
     return land(back, "reinstated");
   },

@@ -4,7 +4,6 @@ import {
   count,
   eq,
   exists,
-  getViewSelectedFields,
   gt,
   gte,
   isNotNull,
@@ -31,14 +30,19 @@ import {
   shops,
   type Trip,
   tripScheduleDays,
-  trips,
   tripsWithDeleted,
 } from "@/db/schema";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
-import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-queries";
+import {
+  boatCertifiedPassengers,
+  firstYardDayOn,
+  heldSeatCounts,
+  seatNotCancelled,
+  tripSellableSeatsSql,
+} from "./trips-queries";
 
 /**
  * The minimum-head-count sweep: cancel every departure whose decision moment
@@ -378,7 +382,7 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
 /**
  * **The one way a called-off departure goes back on the board**: put it back
  * **and** spend its minimum, in one statement, unless its hull is in the yard
- * on a day it holds it.
+ * on a day it holds it, or is certified for fewer passengers than it has sold.
  *
  * Reinstating *is* the shop saying "run it anyway", so the promise the minimum
  * encoded is over — without clearing it the next shop tick would cancel the
@@ -399,11 +403,18 @@ export async function reinstateTrip(
   return db.transaction(async (tx) => {
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [existing] = await tx
-      .select({ trip: getViewSelectedFields(trips), timeZone: shops.timezone })
-      .from(trips)
-      .innerJoin(shops, eq(shops.id, trips.shopId))
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-      .limit(1);
+      .select({ trip: tripsWithDeleted, timeZone: shops.timezone })
+      .from(tripsWithDeleted)
+      .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
+      .limit(1)
+      .for("no key update", { of: tripsWithDeleted });
     if (!existing) return { ok: false, reason: "not_found" };
     // A second tap, or a stale tab, on a departure already back: nothing to
     // do, and its minimum stays the one the shop set since.
@@ -424,6 +435,11 @@ export async function reinstateTrip(
       existing.timeZone,
     );
     if (yardDay) return { ok: false, reason: "boat_out_of_service", on: yardDay };
+    const certified = await boatCertifiedPassengers(tx, shopId, existing.trip.boatId);
+    const { aboard } = await heldSeatCounts(tx, shopId, tripId, { awaited: false });
+    if (certified !== null && aboard > certified) {
+      return { ok: false, reason: "over_certificate", over: aboard - certified };
+    }
     const [trip] = await tx
       .update(tripsWithDeleted)
       // The call-off date goes with the call-off: a sailing departure that kept
@@ -480,4 +496,5 @@ type ReinstateTripInput = { shopId: string; tripId: string; actorPersonId: strin
 export type ReinstateTripOutcome =
   | { ok: true; trip: Trip }
   | { ok: false; reason: "not_found" }
-  | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };
+  | { ok: false; reason: "boat_out_of_service"; on: CalendarDate }
+  | { ok: false; reason: "over_certificate"; over: number };

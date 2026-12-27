@@ -116,6 +116,8 @@
     "backOnMissedCount": "{count, plural, one {# diver couldn’t be reached. Call them to say it’s back on.} other {# divers couldn’t be reached. Call them to say it’s back on.}}",
     "reinstateBoatOutOfService": "Still canceled: its boat is in the yard on a day it would sail. Move the trip or pick another boat first.",
     "reinstateBoatOutOfServiceOn": "Still canceled: its boat is in the yard on {date}. Move the trip or pick another boat first.",
+    "reinstateOverCertificate": "Still canceled: more seats are booked than its boat’s certificate allows. Pick another boat or cancel bookings first.",
+    "reinstateOverCertificateCount": "{count, plural, one {Still canceled: # seat over the passenger limit on its boat’s certificate. Pick another boat or cancel a booking first.} other {Still canceled: # seats over the passenger limit on its boat’s certificate. Pick another boat or cancel bookings first.}}",
     "crew": "Crew updated",
     "crewMoved": "Moved to the other boat.",
     "crewMovedClash": "Moved, and they’re booked to dive another boat at the same time. Both departures show it.",

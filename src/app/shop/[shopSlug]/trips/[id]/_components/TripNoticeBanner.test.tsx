@@ -15,7 +15,7 @@ const OTHER_TRIP = "22222222-2222-4222-8222-222222222222";
 
 function resolve(
   notice?: string,
-  extra: Pick<TripNoticeInput, "gate" | "form" | "bid" | "roster" | "on"> = {},
+  extra: Pick<TripNoticeInput, "gate" | "form" | "bid" | "roster" | "on" | "count"> = {},
 ) {
   return resolveTripNotice({ notice, tripId: TRIP, locale: "en-US", ...extra });
 }
@@ -259,6 +259,21 @@ describe("a reinstatement refused for the yard (issue #4027)", () => {
       "Still canceled: its boat is in the yard on a day it would sail. Move the trip or pick another boat first.";
     expect(resolve("reinstate-boat-out-of-service")?.text).toBe(plain);
     expect(resolve("reinstate-boat-out-of-service", { on: "2031-02-30" })?.text).toBe(plain);
+  });
+
+  it("says how many seats are over the boat's certificate, or plainly that some are", () => {
+    const over = (count?: string) => resolve("reinstate-over-certificate", { count });
+    expect(over("2")).toEqual({
+      form: "lifecycle",
+      tone: "danger",
+      text: "Still canceled: 2 seats over the passenger limit on its boat’s certificate. Pick another boat or cancel bookings first.",
+    });
+    expect(over("1")?.text).toBe(
+      "Still canceled: 1 seat over the passenger limit on its boat’s certificate. Pick another boat or cancel a booking first.",
+    );
+    expect(over()?.text).toBe(
+      "Still canceled: more seats are booked than its boat’s certificate allows. Pick another boat or cancel bookings first.",
+    );
   });
 
   // Issue #4026: a details save names its first yard day, beside its own form.

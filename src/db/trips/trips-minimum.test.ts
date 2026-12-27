@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "@/db/bookings/bookings";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { pagedShopActivity } from "@/db/day/shop-activity";
-import { activityEvents, crewNotices, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, boats, crewNotices, tripsWithDeleted } from "@/db/schema";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { activityLine } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -10,7 +11,7 @@ import {
   minimumSeatsDecisionAt,
 } from "@/lib/trips/minimum-seats";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { getTripWithBooked, listStaff, setTripCrew } from "./trips";
+import { getTripWithBooked, listStaff, setTripCrew, setTripStatus } from "./trips";
 import { createTrip } from "./trips-create";
 import {
   cancelDeparturesBelowMinimum,
@@ -365,5 +366,46 @@ describe("cancelDeparturesBelowMinimum", () => {
     const again = await cancelDeparturesBelowMinimum(db, { now: NOW });
     expect(again.cancelled.map((row) => row.tripId)).not.toContain(trip.id);
     expect((await getTripWithBooked(db, shop.id, trip.id))?.status).toBe("scheduled");
+  });
+});
+
+describe("reinstateTrip and the boat's certificate", () => {
+  async function calledOffWith(seats: number, certifiedPassengers: number | null) {
+    const { db, shop } = ctx;
+    const boat = await createBoat(db, { shopId: shop.id, name: "Papers", capacity: 12 });
+    const trip = await departure(db, shop.id, { title: "Back on", minimumBookings: null });
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: boat.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
+    const booked = [];
+    for (let n = 1; n <= seats; n += 1) {
+      booked.push(await seat(db, shop.id, trip.id, `Certified ${n}`));
+    }
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
+    await db.update(boats).set({ certifiedPassengers }).where(eq(boats.id, boat.id));
+    const reinstate = () =>
+      reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null });
+    const status = async () => (await getTripWithBooked(db, shop.id, trip.id))?.status;
+    return { db, shop, trip, booked, reinstate, status };
+  }
+
+  it("refuses while more seats are sold than the boat is certified for, and says how many", async () => {
+    const run = await calledOffWith(4, 2);
+    expect(await run.reinstate()).toEqual({ ok: false, reason: "over_certificate", over: 2 });
+    expect(await run.status()).toBe("cancelled");
+  });
+
+  it("comes back once enough seats are cancelled", async () => {
+    const run = await calledOffWith(3, 2);
+    expect(await run.reinstate()).toEqual({ ok: false, reason: "over_certificate", over: 1 });
+    await cancelBooking(run.db, run.shop.id, run.booked[0]?.bookingId ?? "");
+    expect(await run.reinstate()).toMatchObject({ ok: true });
+    expect(await run.status()).toBe("scheduled");
+  });
+
+  it.each([2, null])("comes back with two seats on a certificate for %s", async (certificate) => {
+    const run = await calledOffWith(2, certificate);
+    expect(await run.reinstate()).toMatchObject({ ok: true });
   });
 });
