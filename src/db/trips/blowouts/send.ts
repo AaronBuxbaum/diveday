@@ -67,7 +67,10 @@ type PendingBlowoutInput = {
   alsoCalled?: readonly string[];
 };
 
-function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopId" | "blowoutId">) {
+function pendingBlowoutDivers(
+  db: AppDb,
+  input: Pick<PendingBlowoutInput, "shopId" | "blowoutId" | "trip">,
+) {
   return db
     .select({
       diver: tripBlowoutDivers,
@@ -85,6 +88,8 @@ function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopI
         eq(tripBlowoutDivers.blowoutId, input.blowoutId),
         eq(tripBlowoutDivers.shopId, input.shopId),
         eq(tripBlowoutDivers.messageStatus, "pending"),
+        eq(bookings.tripId, input.trip.id),
+        seatNotCancelled,
       ),
     );
 }

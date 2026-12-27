@@ -33,7 +33,8 @@ past the stated deadline, which is exactly when a weather call happens.
   *retryable* provider failure settles the row as `queued` — the durable retry queue
   (`notification_send_queue`) owns that send and a resume never races it; a non-retryable failure
   settles as `failed`, which the cascade surface's "Retry unsent messages" control flips back to
-  pending. A diver with no email lands `no_email` with their phone surfaced — the honest phone-list
+  pending. That retry, and the count that offers it, covers only seats not cancelled and still on a
+  trip that is still cancelled: on a reinstated trip it is refused, since it would call the boat off again. A diver with no email lands `no_email` with their phone surfaced — the honest phone-list
   fallback, never a silent skip.
 - **Offers come from the real admission gate.** `qualifyingAlternatives` (`src/lib/trips/blowout.ts`,
   pure, test-first) filters near-future scheduled departures through the *same* `decideTripAdmission`
