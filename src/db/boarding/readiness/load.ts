@@ -452,7 +452,7 @@ function seatReadiness(
 
   return {
     ...row,
-    /** Course forms owed whatever `COURSE_FORMS_BLOCK_BOARDING` says: a blocker or a warning. */
+    /** Course forms this enrollment still owes. */
     owedCourseForms: courseForms
       ? outstandingCourseForms({
           ...courseForms,

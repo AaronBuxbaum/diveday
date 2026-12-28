@@ -6,7 +6,7 @@ import {
 } from "@/lib/boarding/readiness";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
-import { COURSE_FORMS_BLOCK_BOARDING, type RequiredCourseForm } from "./course-forms";
+import type { RequiredCourseForm } from "./course-forms";
 import {
   courseInstructorsAboard,
   mixedTrainingDepthAdvisory,
@@ -147,10 +147,8 @@ describe("calculateReadiness — a seat carrying a training mark", () => {
       ...base,
       courseForms: enrollmentForms([signedOn(CHARTER_SEAT)]),
     });
-    expect(result.status).toBe(COURSE_FORMS_BLOCK_BOARDING ? "blocked" : "ready");
-    expect(result.blockers.map((blocker) => blocker.code)).toEqual(
-      COURSE_FORMS_BLOCK_BOARDING ? ["course_form_unsigned"] : [],
-    );
+    expect(result.status).toBe("blocked");
+    expect(result.blockers.map((blocker) => blocker.code)).toEqual(["course_form_unsigned"]);
   });
 
   it("is never cleared by a signature on another course's enrollment", () => {

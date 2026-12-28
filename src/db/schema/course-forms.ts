@@ -33,7 +33,7 @@ export const courseForms = pgTable(
       .notNull()
       .references(() => shops.id),
     /**
-     * A medical statement: it always blocks boarding, whatever `COURSE_FORMS_BLOCK_BOARDING` says
+     * A medical statement: asked of every student whatever their age
      * (ADR 20261008-course-forms). A property of the identity, so changing it asks no new signature.
      */
     medicalScreening: boolean("medical_screening").notNull().default(false),

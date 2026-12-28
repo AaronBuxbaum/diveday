@@ -1,14 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { calculateReadiness } from "@/lib/boarding/readiness";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
-import type { CourseFormSignature, RequiredCourseForm } from "./course-forms";
-
-/**
- * A course form marked medical screening keeps blocking boarding whatever
- * `COURSE_FORMS_BLOCK_BOARDING` says (ADR 20261008-course-forms).
- * The switch is a module constant, so each case sets it before importing
- * readiness afresh.
- */
+import {
+  type CourseFormSignature,
+  outstandingCourseForms,
+  type RequiredCourseForm,
+} from "./course-forms";
 
 const SHOP = "00000000-0000-4000-8000-000000000001";
 const BOOKING = "00000000-0000-4000-8000-0000000000b1";
@@ -55,17 +53,10 @@ function signed(form: RequiredCourseForm): CourseFormSignature {
   };
 }
 
-async function readinessWith(
-  blocks: boolean,
+function readinessWith(
   signatures: CourseFormSignature[],
   participantType: "diver" | "snorkeler" | "rider" = "diver",
 ) {
-  vi.resetModules();
-  vi.doMock("./course-forms", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("./course-forms")>()),
-    COURSE_FORMS_BLOCK_BOARDING: blocks,
-  }));
-  const { calculateReadiness } = await import("@/lib/boarding/readiness");
   return calculateReadiness({
     requirement,
     waiver,
@@ -86,44 +77,33 @@ async function readinessWith(
 }
 
 describe("medical-screening course forms (#2337)", () => {
-  it("with the switch on, every unsigned form blocks, medical or not", async () => {
-    const result = await readinessWith(true, []);
-    expect(result.blockers.map((b) => b.params?.formTitle)).toEqual([
+  it("blocks on every unsigned form, medical or not", () => {
+    expect(readinessWith([]).blockers.map((b) => b.params?.formTitle)).toEqual([
       "Liability release",
       "Medical questionnaire",
     ]);
   });
 
-  it("with the switch off, an unsigned medical form still blocks and the plain one only warns", async () => {
-    const result = await readinessWith(false, []);
-    expect(result.status).toBe("blocked");
-    expect(result.blockers).toEqual([
-      { code: "course_form_unsigned", params: { formTitle: "Medical questionnaire" } },
-    ]);
-  });
-
-  it("asks no course form of a snorkeler or rider on the session, medical or not (#2226)", async () => {
+  it("asks no course form of a snorkeler or rider on the session, medical or not (#2226)", () => {
     for (const type of ["snorkeler", "rider"] as const) {
-      const result = await readinessWith(true, [], type);
+      const result = readinessWith([], type);
       expect(result.blockers.filter((b) => b.code.startsWith("course_form_"))).toEqual([]);
     }
   });
 
-  it("with the switch off, signing the medical form clears it", async () => {
-    const result = await readinessWith(false, [signed(medical)]);
-    expect(result).toEqual({ status: "ready", blockers: [] });
+  it("is ready once both are signed", () => {
+    expect(readinessWith([signed(release), signed(medical)])).toEqual({
+      status: "ready",
+      blockers: [],
+    });
   });
 
-  it("with the switch off, signing only the plain form leaves the medical one blocking", async () => {
-    const result = await readinessWith(false, [signed(release)]);
-    expect(result.blockers.map((b) => b.params?.formTitle)).toEqual(["Medical questionnaire"]);
-  });
-
-  it("with the switch off, a medical form signed at an older version still blocks", async () => {
-    const result = await readinessWith(false, [
+  it("still blocks on a medical form signed at an older version", () => {
+    const result = readinessWith([
+      signed(release),
       { ...signed(medical), formVersionId: "medical-v0" },
     ]);
-    expect(result.blockers).toHaveLength(1);
+    expect(result.blockers.map((b) => b.params?.formTitle)).toEqual(["Medical questionnaire"]);
   });
 });
 
@@ -132,8 +112,7 @@ describe("medical-screening course forms (#2337)", () => {
  * age bound on a medical-screening form is never honoured, whoever wrote it.
  */
 describe("a medical-screening form with an age bound", () => {
-  it("is still asked of an adult", async () => {
-    const { outstandingCourseForms } = await import("./course-forms");
+  it("is still asked of an adult", () => {
     const bounded = { ...medical, maxAgeYears: 11, sessionFirstDay: "2026-10-20" };
     expect(
       outstandingCourseForms({

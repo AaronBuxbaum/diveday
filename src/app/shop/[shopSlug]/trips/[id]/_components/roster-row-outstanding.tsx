@@ -13,7 +13,6 @@ import { isDiver, isHeldToMedical } from "@/lib/bookings/participant-types";
 import { paymentStanding } from "@/lib/money/payment-status";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
-import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
 import { CourseFormsRowControl } from "./CourseFormsRowControl";
 import { ElearningCheck } from "./ElearningCheck";
 import { PartyPaymentSection } from "./PartyPaymentSection";
@@ -335,7 +334,6 @@ function courseFormsRemedyFor(seat: RowOutstandingInput) {
       bookingId={booking.id}
       personName={person.fullName}
       owed={readinessByBooking.get(booking.id)?.owedCourseForms ?? []}
-      warnOnly={!COURSE_FORMS_BLOCK_BOARDING}
       offerSend={!waiverControl.action}
       requiresGuardian={requiresGuardian}
       recordAction={recordPaperCourseFormAction}

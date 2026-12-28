@@ -15,7 +15,6 @@ export function CourseFormsRowControl({
   bookingId,
   personName,
   owed,
-  warnOnly,
   offerSend,
   requiresGuardian,
   recordAction,
@@ -25,8 +24,6 @@ export function CourseFormsRowControl({
   bookingId: string;
   personName: string;
   owed: readonly RequiredCourseForm[];
-  /** Forms do not block: say what is owed, since no blocker line will. */
-  warnOnly: boolean;
   /** The release is signed, so the row's waiver send is not drawn and this one is. */
   offerSend: boolean;
   requiresGuardian: boolean;
@@ -37,17 +34,8 @@ export function CourseFormsRowControl({
   // A youth form is co-signed whatever the record holds (H6); a guardian
   // typed beside another form is ignored by the writer.
   const guardianAsked = requiresGuardian || owed.some(isYouthForm);
-  const warned = warnOnly ? owed.filter((form) => !form.medicalScreening) : [];
   return (
     <div className="mt-3 flex flex-col gap-2" data-course-forms-owed={bookingId}>
-      {warned.length > 0 ? (
-        <p className="text-sm text-warning-strong">
-          {t("trips.roster.courseForms.owed", {
-            count: warned.length,
-            forms: warned.map((form) => form.title).join(", "),
-          })}
-        </p>
-      ) : null}
       <div>
         <CourseFormsQrButton bookingId={bookingId} name={personName} />
       </div>

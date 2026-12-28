@@ -23,11 +23,8 @@ import { PhysicianDoor } from "./PhysicianDoor";
  * step rather than only its headline: a course form owed beside an unsigned
  * release must not hide the release's button (ADR 20261008-course-forms).
  *
- * **The forms door opens on what is owed, not only on what blocks**. With
- * `COURSE_FORMS_BLOCK_BOARDING` at warn-only, readiness never
- * raises `course_form_unsigned`, and the door drawn only from that blocker
- * left the send's direct link as the one way in. `courseFormsOwed` is the
- * enrollment's own outstanding list, read whatever the switch says.
+ * **The forms door opens on what is owed, not only on the blocker**:
+ * `courseFormsOwed` is the enrollment's own outstanding list.
  */
 export function SignStepActions({
   token,

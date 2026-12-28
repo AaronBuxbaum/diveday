@@ -20,8 +20,8 @@ Constraints that shaped this decision:
   `src/lib/boarding/readiness/`). A student may always buy a place on a course before signing its forms.
 - Forms are personal records. Export, erasure and merge have to treat them the way they treat
   signed releases (H-20260730-evidence-retention-period-deletion).
-- Whether an unsigned form should *block* a student or only *warn* is the owner's call. The owner
-  chose block.
+- An unsigned form blocks a student from boarding. The owner chose this over a warning, and on
+  2026-12-28 asked for the unused warn-only setting to be removed.
 
 ## Decision
 
@@ -122,20 +122,15 @@ sent, owed or blocking. The waivers page marks it "Needs your text", and the cou
 course list say "Paste the agency's wording". Pasting the text in is a normal save, a new version
 that names the staffer who saved it, and from that moment it is asked like any other form.
 
-**Gating is one switch.** `COURSE_FORMS_BLOCK_BOARDING` in `src/lib/training/course-forms.ts` is `true`.
-An unsigned required form then adds the `course_form_unsigned` blocker (or
+**An unsigned required form blocks boarding.** It adds the `course_form_unsigned` blocker (or
 `course_form_guardian_missing`) and the student reads as Blocked, using the words in
-`src/i18n/readiness-labels.ts`. With the switch at `false`, the form is still owed and still named
-on the roster as a warning line, but no student turns Blocked. `trip-admission.ts` never reads the
-switch.
+`src/i18n/readiness-labels.ts`. `trip-admission.ts` never reads course forms.
 
-**A medical statement blocks whatever the switch says** (issue #2337, decided by the owner,
+**A medical statement is asked of everyone** (issue #2337, decided by the owner,
 2026-10-13). `course_forms.medical_screening` marks a form as one; an owner or manager ticks it on
 the form beside its words. The marker belongs to the form's identity, so ticking it writes no new
-version and asks no student to sign again. It is a *statement* (signature only, no answers screened), never the glossary's **Medical questionnaire**. A save that names no marker leaves it as it is, the form posts an explicit `unmarked` when the box is clear, and every flip writes a `course_form_medical_changed` activity line naming the staffer. Readiness raises `course_form_unsigned` for such a form
-even with the switch at `false`, because the dive medical always blocks and a medical statement pasted
-into a course form must not quietly become a warning. The roster's warning line leaves a marked
-form out, since its blocker line already names it. No standard template is marked: the shipped
+version and asks no student to sign again. It is a *statement* (signature only, no answers screened), never the glossary's **Medical questionnaire**. A save that names no marker leaves it as it is, the form posts an explicit `unmarked` when the box is clear, and every flip writes a `course_form_medical_changed` activity line naming the staffer. Such a form is
+asked of every student whatever their age, so no age bound ever drops it. No standard template is marked: the shipped
 forms are releases and safe-practices statements, and DiveDay ships no medical wording.
 
 **An age bound on a requirement** (amended 2026-10-16, issue #2265, Aaron 2026-10-13, option 1):
@@ -195,8 +190,7 @@ Risks Acknowledgment (10615) at 11.
   re-seals only a record that verified before the move. Records signed before the seal shipped
   read `unsealed`; there is no backfill.
   The shop export checks every seal as it writes `course_form_records.csv` (`integrity_check`).
-- The prep page's sign step offers the forms door whenever the enrollment owes a form, whatever
-  the switch says, so warn-only still has a way in besides the direct link the send delivers.
+- The prep page's sign step offers the forms door whenever the enrollment owes a form.
 - Training dives that ride a regular charter are the training mark of ADR
   20261012-course-forms-on-charters-and-counter (issue #2275): the charter seat reads and writes
   the enrollment's records, so "signed per booking" still means the course seat. Handing one

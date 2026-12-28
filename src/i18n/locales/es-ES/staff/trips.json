@@ -830,7 +830,6 @@
       "qrClose": "Cerrar",
       "qrLoading": "Preparando código",
       "qrFailed": "No se pudo preparar el código. Cierra y revisa los formularios del estudiante.",
-      "owed": "{count, plural, one {Formulario del curso pendiente: {forms}} other {Formularios del curso pendientes: {forms}}}",
       "send": "Enviar formularios del curso",
       "recordPaper": "Firmado en papel",
       "formLabel": "Formulario",

@@ -1732,8 +1732,7 @@
   **forms-only link** staff send, which opens that page and nothing else; staff can also record a
   paper copy from the guest list. An unsigned one is the `course_form_unsigned` blocker (a minor's
   with no guardian, `course_form_guardian_missing`), so the student reads Blocked until it is
-  signed. One switch,
-  `COURSE_FORMS_BLOCK_BOARDING`, turns that into a warning instead, and buying a seat never waits on
+  signed. Buying a seat never waits on
   it (ADR 20261008-course-forms). A course template names its agency's **standard forms** by title.
   Creating or syncing the course sets them up empty, and a form with no text is asked of nobody
   until the shop pastes the agency's wording in. A course may bound a form to an **age**
