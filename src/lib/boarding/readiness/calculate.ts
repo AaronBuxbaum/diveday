@@ -12,7 +12,6 @@ import { guardianSignatureMissing } from "@/lib/people/guardian";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
-  COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
   courseFormGaps,
   type RequiredCourseForm,
@@ -213,8 +212,7 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
     }
   }
 
-  // One blocker per unsigned course form, independent of the waiver setting (ADR 20261008-course-forms);
-  // a medical-screening form blocks whatever the switch says.
+  // One blocker per unsigned course form, independent of the waiver setting (ADR 20261008-course-forms).
   if (input.courseForms && student) {
     for (const { form, gap, ageUnknown } of courseFormGaps({
       ...input.courseForms,
@@ -224,7 +222,6 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
         timezone: input.courseForms.timezone,
       },
     })) {
-      if (!COURSE_FORMS_BLOCK_BOARDING && !form.medicalScreening) continue;
       blockers.push({
         code: gap === "guardian_missing" ? "course_form_guardian_missing" : "course_form_unsigned",
         params:

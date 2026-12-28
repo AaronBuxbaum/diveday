@@ -73,7 +73,7 @@ export type ThreadStepsInput = {
   carriedFactsConfirmed: boolean;
   /** ADR 20261007-participant-types: a rider has no gear step; a non-diving seat's day-of is already done. */
   participantType: ParticipantType;
-  /** Course form owed (ADR 20261008-course-forms); keeps the sign step the diver's turn while forms are warn-only. */
+  /** Course form owed (ADR 20261008-course-forms); keeps the sign step the diver's turn. */
   courseFormsOwed?: boolean;
 };
 

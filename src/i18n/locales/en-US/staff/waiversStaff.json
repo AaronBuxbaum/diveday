@@ -141,7 +141,7 @@
     "titleLabel": "Title",
     "bodyLabel": "Text students sign",
     "medicalScreeningLabel": "This is a medical statement",
-    "medicalScreeningHint": "Signature only; no answers are screened. Keeps blocking boarding for a student who has not signed it, whatever the course forms setting.",
+    "medicalScreeningHint": "Signature only; no answers are screened. Asked of every student, whatever their age.",
     "bodyPlaceholder": "Paste the form’s full text here.",
     "notice": {
       "saved": "Saved",

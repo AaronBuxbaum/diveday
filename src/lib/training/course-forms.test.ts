@@ -11,7 +11,6 @@ import type { GuardianSigner } from "@/lib/people/guardian";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
 import {
-  COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
   courseFormAwaitingText,
   courseFormGaps,
@@ -368,10 +367,6 @@ describe("calculateReadiness — course forms", () => {
     required,
     signatures,
     timezone: "America/New_York",
-  });
-
-  it("is the shipped default: an unsigned form blocks boarding", () => {
-    expect(COURSE_FORMS_BLOCK_BOARDING).toBe(true);
   });
 
   it("blocks with one blocker per unsigned form, each naming its form", () => {

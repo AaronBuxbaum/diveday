@@ -13,22 +13,6 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
  * (`src/lib/boarding/readiness/`) turns the answer into blockers.
  */
 
-/**
- * **Whether an unsigned course form holds a student off the boat.**
- *
- * `true`: an unsigned required form makes the student Blocked for boarding,
- * exactly like a missing release (`course_form_unsigned` in
- * `src/lib/boarding/readiness/`). `false`: the form is still owed and still shown on
- * the course roster and the trip's Trip page, but as a warning that never
- * flips a student to Blocked.
- *
- * One switch on purpose, pending the owner's call (ADR 20261008-course-forms):
- * flipping it is the whole change. Booking-time admission
- * (`src/lib/bookings/trip-admission.ts`) never reads it — a student may always *buy* a
- * place on a course before signing its forms.
- */
-export const COURSE_FORMS_BLOCK_BOARDING = true;
-
 /** The longest title and body a shop may save, the release's own body limit. */
 export const COURSE_FORM_TITLE_MAX = 120;
 export const COURSE_FORM_BODY_MIN = 40;
@@ -43,10 +27,7 @@ export type RequiredCourseForm = {
   version: number;
   title: string;
   position: number;
-  /**
-   * A medical statement: blocks boarding whatever
-   * `COURSE_FORMS_BLOCK_BOARDING` says.
-   */
+  /** A medical statement: asked of every student whatever their age, and never a youth form. */
   medicalScreening?: boolean;
   /**
    * Asked only of a student this age or younger on `sessionFirstDay`. Absent asks every student.

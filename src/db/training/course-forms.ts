@@ -35,7 +35,7 @@ export type CourseFormSummary = {
   version: number;
   versionId: string;
   updatedAt: Date;
-  /** A medical statement: keeps blocking boarding whatever the switch says. */
+  /** A medical statement: asked of every student, whatever their age. */
   medicalScreening: boolean;
 };
 

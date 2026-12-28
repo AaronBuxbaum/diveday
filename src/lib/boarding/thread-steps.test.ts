@@ -396,9 +396,8 @@ describe("theBoatIsHome", () => {
 });
 
 describe("a course form still owed (issue #2266)", () => {
-  // Warn-only (`COURSE_FORMS_BLOCK_BOARDING = false`) raises no blocker, so
-  // the release's item reads done. The step must not, while its forms door
-  // still asks for a signature.
+  // The release's item can read done while a form is owed. The step must not,
+  // while its forms door still asks for a signature.
   it("keeps the sign step the diver's turn over a signed release", () => {
     const sign = spine({ courseFormsOwed: true }).steps.find((step) => step.id === "sign");
     expect(sign?.state).toBe("your_turn");

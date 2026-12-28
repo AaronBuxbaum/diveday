@@ -296,9 +296,8 @@ export async function clearTrainingDive(
         (await readTrainingEnrollments(tx, input.shopId, [seat.enrollmentBookingId])).get(
           seat.enrollmentBookingId,
         ) ?? null;
-      // Owed whatever the course-forms switch says: a warned form is still a
-      // form nobody signed. Read off the enrollment's own records, whether or
-      // not the mark still stands (build review T6).
+      // Read off the enrollment's own records, whether or not the mark still
+      // stands (build review T6).
       const formsOwed = await enrollmentOwesForms(tx, input.shopId, enrollment, seat, now);
       // What this clear relaxes, if anything, and so what the seat is stamped.
       const reason = formsOwed ? "forms_owed" : state?.valid ? null : "mark_invalid";
