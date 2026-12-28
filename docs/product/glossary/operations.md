@@ -1740,7 +1740,7 @@
   age or younger on the session's first day in the shop's zone, and of one whose birthday the shop
   does not know. Open Water's template bounds PADI's Youth Diving acknowledgment (10615) at 11. A form the shop ticks as a **medical
   statement** (signature only; no answers are screened, unlike the **Medical questionnaire**
-  below) keeps blocking even with that switch at warn-only.
+  below) is asked of every student, whatever their age.
 - **Training mark** — a staff mark on a seat on an ordinary departure saying its dive is a training
   dive for one of the diver's course seats (the **enrollment**), such as an Advanced adventure dive
   on a fun-dive charter (issue #2275, ADR 20261012-course-forms-on-charters-and-counter). The seat

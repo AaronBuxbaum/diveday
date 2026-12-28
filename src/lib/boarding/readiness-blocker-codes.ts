@@ -18,7 +18,7 @@ export type ReadinessBlockerCode =
   | "waiver_seal_failed"
   /** A minor signed alone; a parent or guardian has not (ADR 20260907-guardian-co-signature). */
   | "guardian_signature_missing"
-  /** One per unsigned course form (ADR 20261008-course-forms), while the switch blocks, and always for medical screening. */
+  /** One per unsigned course form (ADR 20261008-course-forms). */
   | "course_form_unsigned"
   /** Signed as a minor with no guardian beside them; the fix is the guardian's signature. */
   | "course_form_guardian_missing"
