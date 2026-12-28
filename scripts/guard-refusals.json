@@ -1,5 +1,5 @@
 {
-  "scannedThrough": "2026-12-20T16:39:17Z",
+  "scannedThrough": "2026-12-28T00:48:09Z",
   "guards": {
     "action-pins": {
       "firstSeen": "2026-10-15",
@@ -36,20 +36,25 @@
       "lastRefused": null,
       "refusals": 0
     },
+    "client-values": {
+      "firstSeen": "2026-12-22",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "closing-keywords": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-03",
       "refusals": 12
     },
-    "comment-total": {
-      "firstSeen": "2026-12-17",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "comments": {
       "firstSeen": "2026-12-04",
-      "lastRefused": "2026-12-17",
-      "refusals": 3
+      "lastRefused": "2026-12-26",
+      "refusals": 22
+    },
+    "component-state": {
+      "firstSeen": "2026-12-23",
+      "lastRefused": null,
+      "refusals": 0
     },
     "context-budget": {
       "firstSeen": "2026-10-15",
@@ -61,6 +66,11 @@
       "lastRefused": "2026-11-12",
       "refusals": 6
     },
+    "copy-types": {
+      "firstSeen": "2026-12-22",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "critical-journeys": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -68,8 +78,8 @@
     },
     "db-concurrency": {
       "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-25",
-      "refusals": 1
+      "lastRefused": "2026-12-21",
+      "refusals": 2
     },
     "db-mocks": {
       "firstSeen": "2026-12-12",
@@ -101,8 +111,23 @@
       "lastRefused": null,
       "refusals": 0
     },
+    "enum-copies": {
+      "firstSeen": "2026-12-25",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "env": {
       "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "excuses": {
+      "firstSeen": "2026-12-24",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "floating-promises": {
+      "firstSeen": "2026-12-23",
       "lastRefused": null,
       "refusals": 0
     },
@@ -136,6 +161,11 @@
       "lastRefused": "2026-11-20",
       "refusals": 3
     },
+    "id-params": {
+      "firstSeen": "2026-12-23",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "image-sizes": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -148,8 +178,8 @@
     },
     "intl-providers": {
       "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-08",
-      "refusals": 2
+      "lastRefused": "2026-12-24",
+      "refusals": 3
     },
     "label-maps": {
       "firstSeen": "2026-12-17",
@@ -193,8 +223,8 @@
     },
     "page-length": {
       "firstSeen": "2026-10-15",
-      "lastRefused": "2026-12-10",
-      "refusals": 136
+      "lastRefused": "2026-12-24",
+      "refusals": 148
     },
     "palette": {
       "firstSeen": "2026-12-17",
@@ -203,11 +233,16 @@
     },
     "raw-messages": {
       "firstSeen": "2026-12-17",
-      "lastRefused": null,
-      "refusals": 0
+      "lastRefused": "2026-12-25",
+      "refusals": 3
     },
     "route-coverage": {
       "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "route-doors": {
+      "firstSeen": "2026-12-22",
       "lastRefused": null,
       "refusals": 0
     },
@@ -240,6 +275,16 @@
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
+    },
+    "type-casts": {
+      "firstSeen": "2026-12-23",
+      "lastRefused": "2026-12-24",
+      "refusals": 11
+    },
+    "unit-words": {
+      "firstSeen": "2026-12-24",
+      "lastRefused": "2026-12-24",
+      "refusals": 1
     },
     "uuid-segments": {
       "firstSeen": "2026-10-15",
