@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
 
 const staff = staffTranslator("en-US");
+const PAGE_THAT_SAVES_NOTHING_AS_IT_OPENS = "/shop/blue-mantis/divers";
 
 test("the diver search keeps its initial focus after session verification", async ({ page }) => {
   await signInAsOwner(page);
@@ -30,7 +31,7 @@ test("real staff input renews the session; an expired warm cookie reaches sign-i
     (response) =>
       response.url().endsWith("/api/staff-activity") && response.request().method() === "GET",
   );
-  await page.reload();
+  await page.goto(PAGE_THAT_SAVES_NOTHING_AS_IT_OPENS);
   expect((await confirmed).status()).toBe(200);
   await expect(page.locator("#staff-session-content")).not.toHaveAttribute("inert");
   const activity = page.waitForResponse(
