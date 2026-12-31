@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -96,7 +96,8 @@ function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopI
         eq(tripBlowoutDivers.shopId, input.shopId),
         eq(tripBlowoutDivers.messageStatus, "pending"),
       ),
-    );
+    )
+    .orderBy(asc(peopleWithRemoved.fullName), asc(tripBlowoutDivers.id));
 }
 
 async function offersForBlownOutSeat(

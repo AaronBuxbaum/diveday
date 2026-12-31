@@ -138,6 +138,18 @@ describe("callTripBlowout — the one-tap cascade", () => {
     expect(record?.divers.every((diver) => diver.notifiedAt !== null)).toBe(true);
   });
 
+  it("tells the divers in name order, whatever order they were booked in", async () => {
+    const ctx = await context([
+      { fullName: "Cleo Squall", email: "cleo.squall@example.com" },
+      { fullName: "Ada Storm", email: "ada.storm@example.com" },
+      { fullName: "Ben Gale", email: "ben.gale@example.com" },
+    ]);
+    const [cleo, ada, ben] = ctx.bookingIds;
+    const email = fakeEmail();
+    await callTripBlowout(ctx.db, callInput(ctx, email.provider));
+    expect(blowoutSends(email.sent).map((send) => send.bookingId)).toEqual([ada, ben, cleo]);
+  });
+
   it("is idempotent: calling again resumes and re-sends nobody", async () => {
     const ctx = await context([{ fullName: "Ada Storm", email: "ada.storm@example.com" }]);
     const first = fakeEmail();
