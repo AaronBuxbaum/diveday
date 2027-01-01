@@ -11,6 +11,8 @@ and that the app is throwing errors. Decision and rationale:
 > that Sentry never sees, while a stack trace and a release attribution are things CloudWatch has no
 > idea about.
 
+Who reads them: the [production error routine](../agents/error-routine.md), every four hours.
+
 Both degrade to "not configured" with none of this set — the app runs, sends nothing, throws no
 error of its own for a missing key.
 
