@@ -150,7 +150,7 @@ Every step has a trap that a careful person executing a list still walks into; t
    GitHub does not expose the saved secret to jobs using another environment, so those values must be present there too.
 9. **Re-confirm both webhook subscriptions** (manual action `verify-webhook-subscriptions`), *after* the redeploy above and not with the other verifications.
    A move replaces both topics, so both subscriptions are recreated pointing at an app that does not yet know the new ARNs, and each route answers 503 until its ARN is in the running app's environment.
-   SNS deletes an unconfirmed subscription after roughly three days, so a check run before the redeploy passes nothing and buys nothing.
+   SNS deletes an unconfirmed subscription after 48 hours, so a check run before the redeploy passes nothing and buys nothing.
 
    ```
    aws sns list-subscriptions-by-topic --region <new region> --topic-arn <SesEventNotificationsTopicArn>

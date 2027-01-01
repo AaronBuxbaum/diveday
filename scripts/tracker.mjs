@@ -68,6 +68,8 @@ export function toIssue(raw) {
     state: String(raw.state ?? "").toUpperCase(),
     url: raw.html_url ?? "",
     createdAt: raw.created_at ?? "",
+    closedAt: raw.closed_at ?? "",
+    stateReason: raw.state_reason ?? "",
     labels: (raw.labels ?? []).map((label) => ({
       name: typeof label === "string" ? label : label.name,
     })),
@@ -282,6 +284,10 @@ export function createTracker({ repo = repoSlug(), run = ghApi, log = console.lo
     createIssue({ title, body, labels = [] }, options) {
       const created = write("POST", `${base}/issues`, { title, body, labels }, options);
       return created ? { number: created.number, url: created.html_url ?? "" } : null;
+    },
+
+    updateIssue(issueNumber, fields, options) {
+      return write("PATCH", `${base}/issues/${number(issueNumber)}`, fields, options);
     },
 
     comment(issueNumber, body, options) {

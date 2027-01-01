@@ -330,7 +330,7 @@ function realTmpDir() {
  * A false positive costs one `DID NOT FILE` and a re-run; a false negative is
  * permanent, public and indexed.
  */
-const SECRET_SHAPED_TEXT = [
+export const SECRET_SHAPED_TEXT = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\bsk_(live|test)_[A-Za-z0-9]{8,}/,
   /\bAKIA[0-9A-Z]{16}\b/,

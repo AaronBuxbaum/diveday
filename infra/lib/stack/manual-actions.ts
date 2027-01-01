@@ -628,7 +628,7 @@ export function addManualActions(
       title: "Confirm both SNS webhook subscriptions",
       category: "Verification",
       when: "after every deploy that created or replaced a subscription",
-      why: "An HTTPS subscription is only real once the endpoint answers SNS's handshake, and both routes answer 503 until their topic ARN is in the app's environment. On a fresh environment the stack therefore creates a subscription the app cannot yet confirm, and SNS deletes it after roughly three days. Nothing else detects this: every hop either side reads healthy while no event ever arrives.",
+      why: "An HTTPS subscription is only real once the endpoint answers SNS's handshake, and both routes answer 503 until their topic ARN is in the app's environment. On a fresh environment the stack therefore creates a subscription the app cannot yet confirm, and SNS deletes it after 48 hours. Nothing else detects this: every hop either side reads healthy while no event ever arrives.",
       run: [
         `aws sns list-subscriptions-by-topic --region ${SES_REGION} --topic-arn <SesEventNotificationsTopicArn>`,
         "aws sns list-subscriptions-by-topic --topic-arn <SmsDeliveryReceiptsTopicArn>",
@@ -636,7 +636,7 @@ export function addManualActions(
 
       verify: ['Both list a real SubscriptionArn, not "PendingConfirmation".'],
       onFailure:
-        '"PendingConfirmation" means the endpoint answered non-2xx -- SES_SNS_TOPIC_ARN or SMS_SNS_TOPIC_ARN is missing from the running app. Set it, redeploy the app, then `aws sns unsubscribe --subscription-arn <pending>` and redeploy this stack to re-issue the handshake. Redeploying this stack alone will not fix it: CloudFormation still believes the subscription exists.',
+        '"PendingConfirmation" means the endpoint answered non-2xx -- SES_SNS_TOPIC_ARN or SMS_SNS_TOPIC_ARN is missing from the running app. Set it and redeploy the app. Then, for a pending or an empty list, raise SUBSCRIPTION_ROUND in infra/lib/stack/webhook-topic.ts and deploy: CloudFormation still believes the old subscription exists, so nothing less makes a new one.',
     },
     {
       id: "confirm-observability-alarms",

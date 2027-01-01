@@ -151,6 +151,10 @@ jobs:
       # twelve lines of node in this file instead of by a third-party action
       # that held the diff role.
       #
+      # An SNS subscription may be replaced but never destroyed. Replacing one is
+      # the only repair for a subscription SNS deleted, and it holds no data
+      # (docs/engineering/infrastructure-runbook.md S9).
+      #
       # Pull requests only: a dispatched `diff` or `deploy` run reads the diff
       # in its log and was never failed by it.
       - name: Find destructive changes
@@ -160,12 +164,14 @@ jobs:
           node --input-type=module - <<'EOF'
           import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
           const allowed = new Set(["AWS::Budgets::Budget"]);
+          const replaceable = new Set(["AWS::SNS::Subscription"]);
           const ansi = /\u001b\[[0-9;]*m/g;
           const found = readFileSync("cdk-diff.txt", "utf8")
             .replace(ansi, "")
             .split("\n")
             .map((line) => line.match(/^\[[-~]\] (AWS::\S+) .*\b(destroy|orphan|replace)\s*$/))
             .filter((match) => match && !allowed.has(match[1]))
+            .filter(([, type, action]) => !(action === "replace" && replaceable.has(type)))
             .map((match) => match[0]);
           writeFileSync("destructive.txt", found.join("\n"));
           appendFileSync(process.env.GITHUB_OUTPUT, `found=${found.length > 0}\n`);
