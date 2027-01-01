@@ -61,7 +61,9 @@ describe.each(stacks)("the $name stack's webhook topics", (stack) => {
   it("replaces a subscription SNS has deleted, where an update would fail the deploy", () => {
     expect(Object.keys(subscriptions).sort()).toEqual(deployedAs);
     for (const { Endpoint } of webhooks) {
-      expect(new URL(z.string().parse(Endpoint)).search).toMatch(/^\?round=\d+$/);
+      const { origin, search } = new URL(z.string().parse(Endpoint));
+      expect(origin).toBe("https://www.dive.day");
+      expect(search).toMatch(/^\?round=\d+$/);
     }
   });
 
