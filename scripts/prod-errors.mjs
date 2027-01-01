@@ -38,15 +38,18 @@ export function messageShape(message) {
 }
 
 export function errorKey(sighting) {
-  const { source, id, event, message, route } = sighting;
+  const { source, id, event, detail, message, route } = sighting;
   if (source === "sentry" && /^[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(id ?? "")) return `sentry:${id}`;
-  if (source === "log" && /^[a-z][a-z0-9_.]{2,80}$/.test(event ?? "")) return `log:${event}`;
+  if (source === "log" && /^[a-z][a-z0-9_.]{2,80}$/.test(event ?? "")) {
+    if (detail === undefined) return `log:${event}`;
+    if (/^[a-z][a-z0-9_./-]{0,80}$/.test(detail)) return `log:${event}:${detail}`;
+  }
   if (source === "vercel" && message && route) {
     const hash = createHash("sha256").update(messageShape(message)).digest("hex").slice(0, 12);
     return `vercel:${safeRoute(route)}:${hash}`;
   }
   throw new Error(
-    "a sighting is {source: sentry, id} or {source: log, event} or {source: vercel, route, message}, each with lastSeen",
+    "a sighting is {source: sentry, id} or {source: log, event, detail?} or {source: vercel, route, message}, each with lastSeen",
   );
 }
 
