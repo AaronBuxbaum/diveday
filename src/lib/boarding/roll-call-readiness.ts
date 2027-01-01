@@ -9,8 +9,7 @@ import type { RollCallCheckpoint } from "./roll-call";
  * snapshot. A record of what was true at the rail, never a gate.
  */
 export type ReadinessSnapshot =
-  | { status: "ready"; blockers: null }
-  | { status: "blocked"; blockers: ReadinessBlocker[] };
+  { status: "ready"; blockers: null } | { status: "blocked"; blockers: ReadinessBlocker[] };
 
 export function readinessSnapshotOf(readiness: ReadinessResult): ReadinessSnapshot {
   return readiness.status === "ready"

@@ -302,8 +302,7 @@ export async function sharedWelcomeSeatsByTrip(
 }
 
 export type SetWelcomeConsentResult =
-  | { ok: true }
-  | { ok: false; reason: "unknown_booking" | "trip_over" };
+  { ok: true } | { ok: false; reason: "unknown_booking" | "trip_over" };
 
 /**
  * The diver's own answer, from their own readiness link, and the only writer of

@@ -20,9 +20,7 @@ import { type ProviderEmailStatus, timestampFrom } from "@/lib/messages/notifica
  */
 
 export type WhatsAppWebhookVerification =
-  | { status: "verified" }
-  | { status: "not_configured" }
-  | { status: "invalid_signature" };
+  { status: "verified" } | { status: "not_configured" } | { status: "invalid_signature" };
 
 /**
  * Verify the raw request body against `X-Hub-Signature-256`.

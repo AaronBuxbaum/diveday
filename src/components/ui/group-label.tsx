@@ -16,8 +16,7 @@ const GROUP_LABEL_INK = {
 } as const satisfies Record<GroupLabelTone, string>;
 
 export type GroupLabelTone =
-  | "muted"
-  | Extract<ToneName, "primary" | "success" | "warning" | "danger">;
+  "muted" | Extract<ToneName, "primary" | "success" | "warning" | "danger">;
 
 /**
  * The small-caps line that owns a group's shared facts. A function because the ink is part of the

@@ -28,9 +28,7 @@ export const MAX_PASSWORD_LENGTH = 72;
  * its confirmation with no other fields.
  */
 export type PasswordConfirmErrorCode =
-  | "password_too_short"
-  | "password_too_long"
-  | "passwords_mismatch";
+  "password_too_short" | "password_too_long" | "passwords_mismatch";
 
 export const passwordConfirmSchema = z
   .object({

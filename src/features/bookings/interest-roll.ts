@@ -119,8 +119,7 @@ function seatedOn(tripId: string) {
 }
 
 export type CarryInterestsOutcome =
-  | { ok: true; carried: number }
-  | { ok: false; reason: "not_found" | "target_unavailable" };
+  { ok: true; carried: number } | { ok: false; reason: "not_found" | "target_unavailable" };
 
 /** "Carry the wait list" from the demand banner: staff choose the departure, and nobody is messaged until staff invite. */
 export async function carryInterests(

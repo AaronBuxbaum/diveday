@@ -35,8 +35,7 @@ export const COURSE_FORM_INTEGRITY_VERSION_SIGNED = 1;
 export const COURSE_FORM_INTEGRITY_VERSION_ERASED = 2;
 
 export type CourseFormIntegrityVersion =
-  | typeof COURSE_FORM_INTEGRITY_VERSION_SIGNED
-  | typeof COURSE_FORM_INTEGRITY_VERSION_ERASED;
+  typeof COURSE_FORM_INTEGRITY_VERSION_SIGNED | typeof COURSE_FORM_INTEGRITY_VERSION_ERASED;
 
 export type CourseFormIntegrityState = "valid" | "invalid" | "unsealed";
 

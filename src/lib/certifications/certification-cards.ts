@@ -96,10 +96,7 @@ export type CertificationCardKind = CardKind;
  * site and never re-derived inside the row component.
  */
 export type CertificationCardRowState =
-  | "verified"
-  | "pending"
-  | "self_declared"
-  | "imported_unconfirmed";
+  "verified" | "pending" | "self_declared" | "imported_unconfirmed";
 
 /**
  * **Which of the four a card is, and the H-20260725-two-findings-dive-domain rule that decides it.**

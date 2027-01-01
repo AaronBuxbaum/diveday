@@ -124,8 +124,7 @@ export async function createCourseForm(
 }
 
 export type SaveCourseFormOutcome =
-  | { ok: true; versioned: boolean; marked: boolean }
-  | { ok: false; reason: "not_found" };
+  { ok: true; versioned: boolean; marked: boolean } | { ok: false; reason: "not_found" };
 
 /** New words make a new version, never an update; identical words write nothing (a version re-asks every student). */
 export async function recordCourseFormVersion(

@@ -2,7 +2,7 @@
  * Properties of `netOfRefund` (src/features/money/trip-money/rules.ts): what
  * is left of a part of a payment once some of the payment went back.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import { netOfRefund } from "./rules";

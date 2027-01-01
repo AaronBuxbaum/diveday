@@ -30,7 +30,6 @@ const AUTO_SAVE_LOCK = "diveday-offline-auto-save";
 const INSTALLED_PRIMED_KEY = "diveday-installed-app-saved";
 
 function runsInstalled(): boolean {
-  if (typeof window.matchMedia !== "function") return false;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     fieldOf(navigator, "standalone") === true

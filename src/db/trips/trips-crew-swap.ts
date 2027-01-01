@@ -22,8 +22,7 @@ class CrewSwapRefused extends Error {
 }
 
 export type CrewSwapOutcome =
-  | { ok: true; tookPlace: boolean }
-  | Extract<TripCrewOutcome, { ok: false }>;
+  { ok: true; tookPlace: boolean } | Extract<TripCrewOutcome, { ok: false }>;
 
 export async function applyCrewSwap(
   within: AppTransaction,

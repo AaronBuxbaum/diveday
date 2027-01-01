@@ -19,12 +19,7 @@ export const REVIEW_MODERATION_REASONS = reviewModerationReason.enumValues;
 export type ReviewModerationReason = (typeof reviewModerationReason.enumValues)[number];
 
 export type SetReviewPublishedResult =
-  | true
-  | "not_found"
-  | "not_published"
-  | "reason_required"
-  | "note_required"
-  | "note_too_long";
+  true | "not_found" | "not_published" | "reason_required" | "note_required" | "note_too_long";
 
 /**
  * Hiding clears `publishedAt`, so a restored review sorts by its new release. A

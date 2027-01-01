@@ -1,13 +1,13 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { instance } from "./narrow";
 import { checkProperty, settingsFromEnv } from "./property";
 
 describe("checkProperty", () => {
-  it("replays the same generated cases for the same seed", () => {
-    const draw = () => {
+  it("replays the same generated cases for the same seed", async () => {
+    const draw = async () => {
       const seen: number[] = [];
-      checkProperty(
+      await checkProperty(
         [fc.integer()],
         (value) => {
           seen.push(value);
@@ -16,15 +16,15 @@ describe("checkProperty", () => {
       );
       return seen;
     };
-    const first = draw();
+    const first = await draw();
     expect(first).toHaveLength(20);
-    expect(draw()).toEqual(first);
+    expect(await draw()).toEqual(first);
   });
 
-  it("fails with the shrunk counterexample and the rerun command", () => {
+  it("fails with the shrunk counterexample and the rerun command", async () => {
     let message = "";
     try {
-      checkProperty([fc.integer({ min: 0, max: 1000 })], (value) => value < 10, {
+      await checkProperty([fc.integer({ min: 0, max: 1000 })], (value) => value < 10, {
         runs: 200,
         seed: 7,
         file: "src/lib/example.properties.test.ts",
@@ -36,14 +36,14 @@ describe("checkProperty", () => {
     expect(message).toContain("FC_SEED=7 pnpm test src/lib/example.properties.test.ts");
   });
 
-  it("passes when the rule holds", () => {
-    expect(() =>
+  it("passes when the rule holds", async () => {
+    await expect(
       checkProperty([fc.integer()], (value) => Number.isInteger(value), {
         runs: 50,
         seed: 1,
         file: "x",
       }),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 });
 

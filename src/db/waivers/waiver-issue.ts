@@ -370,12 +370,7 @@ export async function issueAndDeliverWaiver(
 
 /** A dead-link rescue's outcome, as a code (ADR 20260731-domain-layer-copy-leaks). */
 export type WaiverLinkRescue =
-  | "sent"
-  | "no_email"
-  | "already_signed"
-  | "current_link_live"
-  | "unavailable"
-  | "failed";
+  "sent" | "no_email" | "already_signed" | "current_link_live" | "unavailable" | "failed";
 
 /**
  * A diver's rescue for a dead seatless release link: a fresh one mailed to the address on file, never to the

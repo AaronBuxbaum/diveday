@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { PRICING_BOUNDS } from "@/lib/money/billing/pricing-plans";
 import { majorToMinor, SHOP_CURRENCIES } from "@/lib/money/money";

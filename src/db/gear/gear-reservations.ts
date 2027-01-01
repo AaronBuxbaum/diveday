@@ -333,8 +333,7 @@ export async function returnTripGearSet(
 
 /** How many units the return pulled to the bench, so "Pulled for service" is said only when one moved. */
 export type GearSetReturnOutcome =
-  | { ok: true; pulled: number }
-  | Extract<GearReservationActionOutcome, { ok: false }>;
+  { ok: true; pulled: number } | Extract<GearReservationActionOutcome, { ok: false }>;
 
 /** The pull step both set returns share: concern only, closed units only, `in_service` only; no service event. */
 export async function pullReturnedUnitsForService(

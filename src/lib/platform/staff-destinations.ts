@@ -10,13 +10,7 @@ import { ALL_SWITCHES_ON, type ShopSwitchesOn } from "@/lib/shop-setup/shop-feat
 
 /** A gated destination is absent, never disabled (ADR 20260724-role-gated-surfaces-hide-not-explain). */
 type StaffDestinationGate =
-  | "waivers"
-  | "reports"
-  | "team"
-  | "settings"
-  | "boats"
-  | "tripTags"
-  | "safetyChecklist";
+  "waivers" | "reports" | "team" | "settings" | "boats" | "tripTags" | "safetyChecklist";
 
 export type StaffDestinationGates = Record<StaffDestinationGate, boolean>;
 

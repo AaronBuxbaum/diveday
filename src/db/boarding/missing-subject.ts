@@ -28,8 +28,7 @@ import { markKindIs } from "./roll-call-subject";
 
 /** Who is missing: a diver by their seat, or a crew member of this departure. */
 export type MissingSubject =
-  | { kind: "diver"; bookingId: string }
-  | { kind: "crew"; personId: string };
+  { kind: "diver"; bookingId: string } | { kind: "crew"; personId: string };
 
 /**
  * When the subject's standing "not back aboard" began, as the live manifest

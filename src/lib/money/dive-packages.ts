@@ -30,10 +30,7 @@ export type DivePackageDefinition = {
 
 /** Why a package definition was refused. The UI picks the words. */
 export type DivePackageRefusal =
-  | "name_required"
-  | "dive_count_out_of_range"
-  | "price_required"
-  | "valid_until_invalid";
+  "name_required" | "dive_count_out_of_range" | "price_required" | "valid_until_invalid";
 
 /**
  * A submitted package, or the reason it is not one. Refused rather than

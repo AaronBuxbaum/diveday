@@ -117,11 +117,7 @@ const FAILED_PROVIDER_STATUSES = new Set(["bounced", "complained", "failed", "su
  * appears on the other two.
  */
 export type WaiverChannelDeliveryState =
-  | "unknown"
-  | "sent"
-  | "copied"
-  | "failed"
-  | "not_configured";
+  "unknown" | "sent" | "copied" | "failed" | "not_configured";
 
 export type WaiverChannelDeliveryStates = Record<WaiverDeliveryChannel, WaiverChannelDeliveryState>;
 

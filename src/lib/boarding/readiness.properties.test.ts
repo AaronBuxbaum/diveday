@@ -3,7 +3,7 @@
  * fails closed. Rules: `src/features/certifications/README.md` and
  * `src/features/waivers/README.md`. Example tests: readiness.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import type {
   Certification,

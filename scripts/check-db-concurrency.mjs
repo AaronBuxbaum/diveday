@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { createScanner, LanguageVariant, SyntaxKind } from "typescript/unstable/ast";
+import { createScanner, LanguageVariant, SyntaxKind } from "typescript/ast";
 import { repoFiles } from "./source-tree.mjs";
 
 /**
@@ -22,11 +22,11 @@ import { repoFiles } from "./source-tree.mjs";
  *
  * ## If a TypeScript upgrade just broke this
  *
- * The scanner comes from `typescript/unstable/ast`, which TypeScript 7 may move in a major; that
+ * The scanner comes from `typescript/ast`, which TypeScript 7 may move in a major; that
  * risk was accepted (amendment on `docs/architecture/decisions/20260718-typescript7-next-preview.md`)
  * because the failure is loud: the check throws or its tests go red. Two names are load-bearing:
  * the end-of-file token is `SyntaxKind.EndOfFile` (the old name reads `undefined` and the loop
- * hangs), and the scanner emits trivia tokens. The migration target is `typescript/unstable/sync`'s
+ * hangs), and the scanner emits trivia tokens. The migration target is `typescript/sync`'s
  * `Program`/`Project`; measure first, it builds a program per run.
  *
  * @guard db-concurrency

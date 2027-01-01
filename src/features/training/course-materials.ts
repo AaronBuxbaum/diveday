@@ -6,8 +6,7 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 export type CourseMaterialsDoneOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_a_course_session" | "changed" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_a_course_session" | "changed" };
 
 /**
  * How far apart two departures of one course may start and still be one

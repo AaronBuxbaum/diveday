@@ -59,8 +59,7 @@ export function parsePlatformBackupCensusKey(key: string): PlatformBackupCensus 
 
 /** A distinct key per delivery, so an out-of-order upload never replaces a newer backup. */
 export type BackupObjectAttempt =
-  | { trigger: "scheduled"; attemptNumber: number }
-  | { trigger: "manual"; deliveryId: string };
+  { trigger: "scheduled"; attemptNumber: number } | { trigger: "manual"; deliveryId: string };
 
 export function backupObjectKey(
   prefix: string,

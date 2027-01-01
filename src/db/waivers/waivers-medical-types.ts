@@ -83,12 +83,10 @@ export type MedicalEvaluationResult =
     };
 
 export type RetireMedicalRefusalResult =
-  | { ok: true; personId: string }
-  | { ok: false; reason: "not_authorized" | "no_refusal" };
+  { ok: true; personId: string } | { ok: false; reason: "not_authorized" | "no_refusal" };
 
 export type RejectDiverMedicalFormResult =
-  | { ok: true }
-  | { ok: false; reason: "not_authorized" | "no_form" };
+  { ok: true } | { ok: false; reason: "not_authorized" | "no_form" };
 
 /**
  * **What the doctor's page shows before anything is unlocked**

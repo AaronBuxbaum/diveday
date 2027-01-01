@@ -166,8 +166,7 @@ export async function counterRentalHasNitroxFillCard(db: AppDb, shopId: string, 
 
 /** A card a staffer holds in their hand at the counter, and what it is. */
 export type CounterRentalCardSighting =
-  | { card: "level"; level: CertificationLevel }
-  | { card: "drysuit" };
+  { card: "level"; level: CertificationLevel } | { card: "drysuit" };
 
 /**
  * **"Card seen"** — the counter's way past the card rule, and the only one.
@@ -773,8 +772,7 @@ export async function releaseCounterRental(
 }
 
 export type CorrectCounterTankFillOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | CounterTankFillRefusal };
+  { ok: true } | { ok: false; reason: "not_found" | CounterTankFillRefusal };
 
 /**
  * **Correct the gas recorded on one counter tank** (domain reviews A3/F6,

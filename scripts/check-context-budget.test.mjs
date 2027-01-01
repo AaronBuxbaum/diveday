@@ -80,14 +80,36 @@ describe("what counts as always-loaded context", () => {
       path.join("..", "..", ".agents/skills/imported"),
       path.join(root, ".claude/skills/imported"),
     );
-    // pnpm writes `pnpm-<package>-<skill>` here on install; installedSkillFiles counts it.
-    await mkdir(path.join(root, ".claude/skills/pnpm-drizzle-kit-drizzle"), { recursive: true });
+    // pnpm links a dependency's skill here on install; installedSkillFiles counts it.
+    await mkdir(path.join(root, "node_modules/drizzle-kit/skills/drizzle"), { recursive: true });
+    await symlink(
+      path.join("..", "..", "node_modules/drizzle-kit/skills/drizzle"),
+      path.join(root, ".claude/skills/drizzle"),
+    );
+    await writeFile(
+      path.join(root, "pnpm-workspace.yaml"),
+      "permissions:\n  drizzle-kit:\n    skills: true\n",
+    );
+    await writeFile(
+      path.join(root, "node_modules/drizzle-kit/skills/drizzle/SKILL.md"),
+      "---\nname: drizzle\ndescription: one\n---\n",
+    );
+    // A package not allowed to install skills gets no exemption.
+    await mkdir(path.join(root, "node_modules/other/skills/rogue"), { recursive: true });
+    await writeFile(
+      path.join(root, "node_modules/other/skills/rogue/SKILL.md"),
+      "---\nname: rogue\ndescription: two words\n---\n",
+    );
+    await symlink(
+      path.join("..", "..", "node_modules/other/skills/rogue"),
+      path.join(root, ".claude/skills/rogue"),
+    );
     // A dangling link is not a skill and must not throw.
     await symlink(path.join(root, "nowhere"), path.join(root, ".claude/skills/broken"));
 
-    expect(await listDirs(root, ".claude/skills")).toEqual(["example", "imported"]);
+    expect(await listDirs(root, ".claude/skills")).toEqual(["example", "imported", "rogue"]);
     const measured = await measure(root);
-    expect(measured[".claude/skills/*/SKILL.md (description lines)"]).toBe(7);
+    expect(measured[".claude/skills/*/SKILL.md (description lines)"]).toBe(10);
   });
 
   it("counts a skill a dependency installs, which every session lists like one of ours", async () => {

@@ -1,7 +1,7 @@
 import path from "node:path";
 import process from "node:process";
-import { SyntaxKind } from "typescript/unstable/ast";
-import { API, SignatureKind } from "typescript/unstable/sync";
+import { SyntaxKind } from "typescript/ast";
+import { API, SignatureKind } from "typescript/sync";
 
 /** A database query or promise that nothing awaits, returns, holds or marks `void` is refused.
  *
@@ -146,7 +146,7 @@ export function floatingPromises(root, projects = PROJECTS) {
   const configs = projects.map((project) => path.join(root, project));
   const api = new API({ cwd: root });
   try {
-    const snapshot = api.updateSnapshot({ openProjects: configs });
+    const snapshot = api.createSnapshot({ openProjects: configs });
     const checked = new Set();
     return configs.flatMap((config) => {
       const project = snapshot.getProject(config);

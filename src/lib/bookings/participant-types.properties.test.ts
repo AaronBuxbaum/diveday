@@ -7,7 +7,7 @@
  * under the trip-row lock; the race itself is pinned by the real-Postgres
  * suite, not here.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { divemasterRatioGap } from "@/features/crew-and-boats/divemaster-ratio";
 import { property } from "@/test/property";

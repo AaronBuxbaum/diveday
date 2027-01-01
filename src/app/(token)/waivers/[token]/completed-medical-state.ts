@@ -12,11 +12,7 @@ export type CompletedMedicalRecord = Pick<
   | "diverMedicalFormSentAt"
 >;
 export type CompletedMedicalState =
-  | "complete"
-  | "referral"
-  | "shop_review"
-  | "form_sent"
-  | "declined";
+  "complete" | "referral" | "shop_review" | "form_sent" | "declined";
 
 /** Presentation only: incomplete answers still hold under the existing domain gate. */
 export function completedMedicalState(record: CompletedMedicalRecord): CompletedMedicalState {

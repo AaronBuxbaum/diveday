@@ -102,9 +102,7 @@ type InvoiceSnapshot = {
 };
 
 export type InvoiceLookupResult =
-  | { status: "ok"; invoice: InvoiceSnapshot }
-  | { status: "not_configured" }
-  | { status: "failed" };
+  { status: "ok"; invoice: InvoiceSnapshot } | { status: "not_configured" } | { status: "failed" };
 
 export type VoidInvoiceResult = { status: "voided" | "not_configured" | "failed" };
 /**

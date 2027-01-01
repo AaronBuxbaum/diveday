@@ -29,10 +29,7 @@ import { type BackupUploadErrorCode, putS3Object } from "./s3-client";
 
 /** Why a shop's bundle did not reach DiveDay's bucket. Codes, never sentences. */
 type PlatformBackupErrorCode =
-  | "shop_missing"
-  | "bundle_failed"
-  | "media_incomplete"
-  | BackupUploadErrorCode;
+  "shop_missing" | "bundle_failed" | "media_incomplete" | BackupUploadErrorCode;
 
 export type PlatformBackupResult =
   | { status: "stored"; objectKey: string; byteCount: number }

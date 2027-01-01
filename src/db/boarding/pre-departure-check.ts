@@ -150,8 +150,7 @@ export async function listChecklistItemsAsOf(
 }
 
 export type CreateChecklistItemOutcome =
-  | { ok: true; id: string }
-  | { ok: false; reason: "not_authorized" | "duplicate_label" };
+  { ok: true; id: string } | { ok: false; reason: "not_authorized" | "duplicate_label" };
 
 /**
  * Add one line to the shop's own list. `sortOrder` is set to one past the

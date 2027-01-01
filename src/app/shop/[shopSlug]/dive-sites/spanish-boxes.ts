@@ -14,8 +14,7 @@ import { spanishFromName, spanishTextName } from "./spanish-box-names";
 export type SpanishBox = { field: string; text: string; translatedFrom: string; original: string };
 
 export type SpanishPlan =
-  | { ok: true; boxes: readonly SpanishBox[] }
-  | { ok: false; reason: "stale" | "refused" };
+  { ok: true; boxes: readonly SpanishBox[] } | { ok: false; reason: "stale" | "refused" };
 
 export async function planSpanishBoxes(
   db: AppDb,

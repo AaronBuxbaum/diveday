@@ -192,8 +192,8 @@ automatically instead — see
 [ADR 20260811-ci-deploy-full-wizard](../architecture/decisions/20260811-ci-deploy-full-wizard.md) —
 once the required-reviewer approval on `infra-deploy` has already gated the run. SES DNS defaults to
 the `dive.day` Vercel zone; set `VERCEL_DNS_ZONE=example.com` for a different authoritative zone. The
-Vercel CLI is pinned in this repository's dev dependencies and is invoked with `pnpm exec vercel`,
-never a floating version.
+Vercel CLI runs as `pnpm dlx vercel@69.12.0`, never a floating version; `scripts/vercel-cli.mjs`
+holds the version, and its test holds every workflow and runbook to it.
 
 Each of `.env.local`, `.env.vercel`, and `.env.github` is rendered fresh on every deploy, from
 exactly two sources: the `diveday/env` credentials document CloudFormation just produced, and

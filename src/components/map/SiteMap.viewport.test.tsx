@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import "@/test/leaflet-without-animation";
 import SiteMap, { type MapPin } from "./SiteMap";
 
 beforeAll(async () => {

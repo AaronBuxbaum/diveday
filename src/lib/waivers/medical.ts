@@ -2,15 +2,7 @@ import type { MedicalAnswers, MedicalJurisdiction } from "@/db/schema";
 import { mustExist } from "@/lib/platform/must-exist";
 
 type MedicalQuestionSection =
-  | "primary"
-  | "box_a"
-  | "box_b"
-  | "box_c"
-  | "box_d"
-  | "box_e"
-  | "box_f"
-  | "box_g"
-  | "dental";
+  "primary" | "box_a" | "box_b" | "box_c" | "box_d" | "box_e" | "box_f" | "box_g" | "dental";
 
 export type MedicalQuestion = {
   id: string;

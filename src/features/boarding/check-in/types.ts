@@ -51,10 +51,7 @@ export type ArrivalOfflineInput = {
 
 /** Refusals only an offline queue can earn, excluded from the counter's `?notice=` map. */
 export type ArrivalOfflineRefusal =
-  | "newer_event_exists"
-  | typeof ARRIVAL_RETRACTION_SUPERSEDED
-  | "snapshot_invalid"
-  | "boarded";
+  "newer_event_exists" | typeof ARRIVAL_RETRACTION_SUPERSEDED | "snapshot_invalid" | "boarded";
 
 export type CheckInOutcome =
   | { ok: true; bookingId: string; personName: string; duplicate?: boolean }

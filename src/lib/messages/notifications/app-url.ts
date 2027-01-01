@@ -38,11 +38,7 @@ export function publicAppUrl(env: Environment = liveEnvironment()): string {
 }
 
 export type PublicHostProblem =
-  | "not_a_url"
-  | "not_https"
-  | "has_credentials"
-  | "has_path"
-  | "has_query";
+  "not_a_url" | "not_https" | "has_credentials" | "has_path" | "has_query";
 
 export type PublicHostCheck =
   | { status: "valid"; origin: string }

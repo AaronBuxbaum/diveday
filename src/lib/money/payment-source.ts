@@ -24,13 +24,7 @@ export const capturedPaymentStatuses = keysOf(PAYMENT_STATUS_TABLE)
   .filter((status): status is SeatStatusHoldingMoney => PAYMENT_STATUS_TABLE[status].holdsMoney);
 
 export type PaymentSourceCode =
-  | "online"
-  | "mixed"
-  | "package"
-  | "credit"
-  | "credit_returned"
-  | "counter"
-  | "waived";
+  "online" | "mixed" | "package" | "credit" | "credit_returned" | "counter" | "waived";
 
 /** True when the shop holds money on this seat that a refund could return. */
 export function isCapturedPaymentStatus(

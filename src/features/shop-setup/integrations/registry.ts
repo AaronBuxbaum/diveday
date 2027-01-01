@@ -1,16 +1,10 @@
 import type { IntegrationProvider } from "@/db/schema";
 
 export type IntegrationEventType =
-  | "order.created"
-  | "order.paid"
-  | "order.refunded"
-  | "order.voided";
+  "order.created" | "order.paid" | "order.refunded" | "order.voided";
 
 type IntegrationCapability =
-  | "catalog_sync"
-  | "accounting_export"
-  | "outbound_events"
-  | "receipt_link";
+  "catalog_sync" | "accounting_export" | "outbound_events" | "receipt_link";
 
 export type IntegrationProviderDefinition = {
   id: IntegrationProvider;

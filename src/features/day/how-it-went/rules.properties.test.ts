@@ -4,7 +4,7 @@
  * off the departure's date or after the diver was counted aboard. Example
  * tests: rules.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { mustExist } from "@/lib/platform/must-exist";

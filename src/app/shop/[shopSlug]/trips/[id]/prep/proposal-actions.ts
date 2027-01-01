@@ -33,8 +33,7 @@ const confirmSchema = z.object({
 
 /** How many proposals became reservations, and how many the write refused. */
 export type ConfirmProposalsResult =
-  | { ok: true; assigned: number; refused: number }
-  | { ok: false; reason: "invalid" };
+  { ok: true; assigned: number; refused: number } | { ok: false; reason: "invalid" };
 
 /**
  * **Every proposed unit on the Gear tab, confirmed in one tap**.

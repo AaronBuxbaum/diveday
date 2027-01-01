@@ -4,7 +4,7 @@
  * the database; its idempotence rests on the pure statement pinned here.
  * Example tests: recurrence.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { text } from "@/test/narrow";

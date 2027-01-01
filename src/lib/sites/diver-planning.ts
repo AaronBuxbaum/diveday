@@ -297,11 +297,7 @@ export function siteFit(facts: SitePlanningFacts): { tone: SiteFitTone } {
 
 /** What the shop hands every diver regardless of their rental fit — a fixed pair of codes. */
 export type ProvidedItemCode =
-  | "scubaUnit"
-  | "tanksAndWeights"
-  | "tanks"
-  | "crewBriefing"
-  | "instructorBriefing";
+  "scubaUnit" | "tanksAndWeights" | "tanks" | "crewBriefing" | "instructorBriefing";
 
 /** Which `rental_fit_profiles` boolean field toggles which rentable kind, in display order. */
 const RENTAL_FIELD_KINDS: ReadonlyArray<readonly [string, RentableItemKind]> = [

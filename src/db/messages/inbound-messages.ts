@@ -217,9 +217,7 @@ async function recordMatchedInboundMessage(
 }
 
 type RecordMoveAskResult =
-  | { status: "recorded"; id: string }
-  | { status: "already" }
-  | { status: "not_found" };
+  { status: "recorded"; id: string } | { status: "already" } | { status: "not_found" };
 
 /**
  * A diver asks to move a seat (H-20261014-ask-to-move): a request filed in the Inbox, never a move. One standing

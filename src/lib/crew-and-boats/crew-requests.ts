@@ -56,8 +56,7 @@ export type AwayStatus = "pending" | "approved" | "declined";
  * prints no note at all (Today, the board, a crew chip, the diver pages).
  */
 export type AwayNoteReader =
-  | { personId: string | undefined; canReadCrewAwayNote: boolean }
-  | "dates_only";
+  { personId: string | undefined; canReadCrewAwayNote: boolean } | "dates_only";
 
 /** The block's note as `reader` may see it: the note, or null. */
 export function awayNoteFor(

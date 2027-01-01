@@ -103,8 +103,7 @@ export async function queueMediaDeletion(
 }
 
 export type ResolveMediaDeletionInput =
-  | { status: "succeeded" }
-  | { status: "failed"; error: string };
+  { status: "succeeded" } | { status: "failed"; error: string };
 
 /**
  * Record how a delete attempt resolved. A `failed` row is deliberately left

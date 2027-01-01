@@ -43,11 +43,7 @@ import { hasSailed } from "@/lib/trips/trips";
 
 /** Why a tap did not land. Each one is a fact about the request, never about the reef. */
 type TripSightingRefusal =
-  | "unknown_trip"
-  | "unknown_site"
-  | "unknown_recorder"
-  | "unknown_species"
-  | "not_sailed";
+  "unknown_trip" | "unknown_site" | "unknown_recorder" | "unknown_species" | "not_sailed";
 
 export type RecordTripSightingResult =
   | { ok: true; sighting: typeof tripSightings.$inferSelect }

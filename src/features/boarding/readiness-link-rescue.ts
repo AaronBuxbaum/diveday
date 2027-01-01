@@ -29,11 +29,7 @@ import { nowDate } from "@/lib/time/clock";
  * terminal state.
  */
 export type ReadinessLinkRescue =
-  | "sent"
-  | "no_email"
-  | "current_link_live"
-  | "unavailable"
-  | "failed";
+  "sent" | "no_email" | "current_link_live" | "unavailable" | "failed";
 
 /** Bounds a leaked dead URL independently of the rate limiter, which fails open. */
 export const RESCUE_RESEND_COOLDOWN_MS = 15 * 60 * 1000;

@@ -78,11 +78,7 @@ export function juniorAgeCeiling(age: number): DepthCeiling {
 
 /** Why a diver's ceiling is what it is — the UI needs to say which rule bit. */
 export type DepthLimitBasis =
-  | "certification"
-  | "junior_age"
-  | "junior_card"
-  | "deep_specialty"
-  | "no_card";
+  "certification" | "junior_age" | "junior_card" | "deep_specialty" | "no_card";
 
 export type JuniorVerificationReason = "card_status" | "junior_limits";
 

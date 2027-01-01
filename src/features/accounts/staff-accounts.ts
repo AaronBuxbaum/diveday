@@ -170,8 +170,7 @@ export async function listShopStaff(db: DbExecutor, shopId: string): Promise<Sta
  * would make every existing caller handle a reason it can never receive.
  */
 export type StaffEmergencyContactResult =
-  | { ok: true }
-  | { ok: false; reason: "half_filled" | "not_found" };
+  { ok: true } | { ok: false; reason: "half_filled" | "not_found" };
 
 /**
  * Set (or clear) one staff member's emergency contact.
@@ -642,8 +641,7 @@ export async function setStaffAccountStatus(
 }
 
 export type RestoreStaffResult =
-  | { ok: true; resendInvite: boolean }
-  | { ok: false; reason: "last_owner" | "not_found" };
+  { ok: true; resendInvite: boolean } | { ok: false; reason: "last_owner" | "not_found" };
 
 /**
  * The Undo after a removal: puts the roles back and re-enables the account. An invitee who never

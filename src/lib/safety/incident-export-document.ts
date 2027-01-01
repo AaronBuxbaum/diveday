@@ -41,11 +41,7 @@ export type IncidentCertificationEvidence = {
 
 /** Waiver codes this sealed document prints, frozen for the content hash; one {@link waiverStanding} via {@link INCIDENT_WAIVER_CODES}. */
 type IncidentWaiverState =
-  | "not_sent"
-  | "awaiting_signature"
-  | "complete"
-  | "medical_review"
-  | "medical_not_cleared";
+  "not_sent" | "awaiting_signature" | "complete" | "medical_review" | "medical_not_cleared";
 
 export const INCIDENT_WAIVER_CODES: Record<RecordWaiverStanding, IncidentWaiverState> = {
   none: "not_sent",

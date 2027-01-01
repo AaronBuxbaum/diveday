@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { Map as LeafletMap } from "leaflet";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import "@/test/leaflet-without-animation";
 import { record } from "@/test/narrow";
 import SiteMap, { type MapPin } from "./SiteMap";
 
@@ -339,8 +340,7 @@ describe("SiteMap labels through Leaflet", () => {
 
   it("keeps one popup DOM node when selecting a site with Leaflet fade animation enabled", async () => {
     const L = await import("leaflet");
-    const original = Object.getOwnPropertyDescriptor(L.Browser, "any3d");
-    Object.defineProperty(L.Browser, "any3d", { configurable: true, value: true });
+    L.Map.mergeOptions({ fadeAnimation: true });
     try {
       const { container } = render(
         <SiteMap center={CENTER} pins={[PIN]} clusterLabel="dive sites" />,
@@ -352,7 +352,7 @@ describe("SiteMap labels through Leaflet", () => {
       expect(container.querySelector(".leaflet-site-marker button")).toBe(button);
       expect(button).toHaveClass("ring-4");
     } finally {
-      if (original) Object.defineProperty(L.Browser, "any3d", original);
+      L.Map.mergeOptions({ fadeAnimation: false });
     }
   });
 

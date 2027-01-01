@@ -263,8 +263,7 @@ export async function listTodayHelpWork(
 }
 
 export type SaveHelpRequestResult =
-  | { ok: true; request: HelpRequest | null }
-  | { ok: false; reason: "unavailable" | "handled" };
+  { ok: true; request: HelpRequest | null } | { ok: false; reason: "unavailable" | "handled" };
 
 /** Create, replace, or withdraw the one small request attached to a seat. */
 export async function recordHelpRequest(

@@ -35,8 +35,7 @@ type Slot = { name: string; optional: boolean; typed?: TypedFill };
 export const FILLED_NUMBER = 1;
 
 export type TypedFill =
-  | { value: string | number | boolean }
-  | { like: "now" | "windowStart" | "windowEnd" };
+  { value: string | number | boolean } | { like: "now" | "windowStart" | "windowEnd" };
 
 /**
  * A parameter: a plain value, an object whose fields were read, or (`each`) a

@@ -16,9 +16,7 @@ import type { ShopSwitch } from "./shop-features";
  * (`staffDestinationOffered`), so classifying one is also wiring it.
  */
 export type FeatureCoverage =
-  | ShopSwitch
-  | { readonly anyOf: readonly ShopSwitch[] }
-  | { readonly core: string };
+  ShopSwitch | { readonly anyOf: readonly ShopSwitch[] } | { readonly core: string };
 
 /** Home-screen entry is a device convenience for the existing core staff shell, not a new service. */
 export const STAFF_SHELL_COVERAGE = {

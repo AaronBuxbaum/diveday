@@ -3,8 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { SES_REGION } from "../config/aws-regions.mjs";
 import { committedContext, runPostDeployWizard } from "./post-deploy-wizard.mjs";
-
-const VERCEL_COMMAND = ["exec", "vercel"];
+import { VERCEL_CLI, VERCEL_COMMAND } from "./vercel-cli.mjs";
 
 const allHandoffsNeedUpdate = {
   awsProfiles: true,
@@ -124,7 +123,7 @@ describe("the wizard's SES DNS records", () => {
     const added = commands.filter(({ arguments_ }) => arguments_[3] === "add");
     expect(added).toEqual([]);
     expect(logs.join("\n")).toContain("rec_2 mail.ses.example.com MX 10");
-    expect(logs.join("\n")).toContain("vercel dns rm");
+    expect(logs.join("\n")).toContain(`${VERCEL_CLI} dns rm`);
   });
 
   it("passes the Vercel org scope to SES DNS checks and additions", async () => {
@@ -571,7 +570,7 @@ describe("the wizard's SES DNS records", () => {
     expect(
       commands.some(
         ({ command, arguments_ }) =>
-          command === "pnpm" && arguments_?.[1] === "vercel" && arguments_?.includes("--prod"),
+          command === "pnpm" && arguments_?.[1] === VERCEL_CLI && arguments_?.includes("--prod"),
       ),
     ).toBe(true);
   });

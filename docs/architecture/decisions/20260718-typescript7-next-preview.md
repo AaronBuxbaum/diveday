@@ -1,6 +1,6 @@
 # 20260718-typescript7-next-preview — Adopt TypeScript 7 with the Next.js 16.3 preview
 
-- **Status:** Accepted, **amended 2026-08-15** (a repository check imports `typescript/unstable/ast` —
+- **Status:** Accepted, **amended 2026-08-15** (a repository check imports `typescript/ast` —
   see the [Amendment](#amendment-2026-08-15--one-repository-check-rides-an-unstable-typescript-entry-point))
 - **Date:** 2026-07-18
 
@@ -53,11 +53,11 @@ where a function *body* begins and ends — so that a `Promise.all` in a comment
 sibling function is not a match. It gets that from TypeScript's own lexer:
 
 ```js
-import { createScanner, LanguageVariant, SyntaxKind } from "typescript/unstable/ast";
+import { createScanner, LanguageVariant, SyntaxKind } from "typescript/ast";
 ```
 
-That entry point is named `unstable` by the package and TypeScript 7 means it, so a TypeScript major
-upgrade may remove or reshape it and take `pnpm check` with it. **If you are reading this mid-upgrade
+TypeScript 7.0 named that entry point `typescript/unstable/ast`; 7.1 made it public as
+`typescript/ast` and took one import rename. A TypeScript upgrade may still remove or reshape it and take `pnpm check` with it. **If you are reading this mid-upgrade
 because that just happened: this is the expected failure, and the decision was already made to accept
 it rather than design around it.** The reason is that it breaks *loudly* — the check throws, or the
 twelve cases in `scripts/check-db-concurrency.test.mjs` go red — so the rule can never silently stop
@@ -75,7 +75,7 @@ rather than skipping them. The classic `ts.createSourceFile` / `ts.forEachChild`
 the package's exports altogether.
 
 The supported replacement, and the migration target when this does break, is
-`typescript/unstable/sync`'s `Program`/`Project`. Measure before porting rather than assuming: it wants
+`typescript/sync`'s `Program`/`Project`. Measure before porting rather than assuming: it wants
 a real project setup rather than the one string of source that check's tests hand it, and it builds a
 program per run while the check reads every file under `src/db` and `src/features`. If a program build
 over those two directories comes in under a second, take it — that is the stable answer and this stops

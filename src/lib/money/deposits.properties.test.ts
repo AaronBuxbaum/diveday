@@ -2,7 +2,7 @@
  * Properties of `cancellationWindowOutcome` (src/lib/money/deposits.ts): when an
  * automated cancellation returns the money. Example tests: deposits.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbMoment, property } from "@/test/property";
 import { cancellationWindowOutcome } from "./deposits";

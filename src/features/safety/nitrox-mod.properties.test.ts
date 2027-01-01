@@ -5,7 +5,7 @@
  * takes no MOD from its caller (its one parameter is the mix), so "a
  * caller-supplied MOD is never trusted" is pinned by its signature, not here.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { parseTankFill } from "@/lib/gear/counter-rentals";
 import { property } from "@/test/property";

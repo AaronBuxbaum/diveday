@@ -99,10 +99,7 @@ type StatusLine =
   | "syncPaused"
   | "tenantChanged";
 type CountedLine =
-  | "listPendingRejected"
-  | "pendingRejectedSingle"
-  | "pendingWaiting"
-  | "savedCount";
+  "listPendingRejected" | "pendingRejectedSingle" | "pendingWaiting" | "savedCount";
 const line = (key: StatusLine) => t(`shared.offlineManifest.reconcile.${key}`);
 const counted = (key: CountedLine, count: number) =>
   t(`shared.offlineManifest.reconcile.${key}`, { count });

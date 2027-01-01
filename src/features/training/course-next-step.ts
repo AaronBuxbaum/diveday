@@ -7,8 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 const MAX_COURSE_NEXT_STEP_LENGTH = 280;
 
 export type CourseNextStepOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_a_course_session" | "too_long" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_a_course_session" | "too_long" };
 
 /**
  * **What the instructor tells this student to do next** (delight reports D36 and D45), written from

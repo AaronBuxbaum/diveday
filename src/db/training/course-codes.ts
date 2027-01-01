@@ -7,8 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { parseElearningCodes } from "@/lib/training/course-codes";
 
 export type AddCodesOutcome =
-  | { ok: true; added: number; skipped: number }
-  | { ok: false; reason: "too_many" | "too_long" };
+  { ok: true; added: number; skipped: number } | { ok: false; reason: "too_many" | "too_long" };
 
 export type AssignCodeOutcome =
   | { ok: true; code: string; alreadyHeld: boolean }

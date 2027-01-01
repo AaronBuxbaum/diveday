@@ -18,9 +18,7 @@ export type SealedManifestRecord = {
 
 /** Small device-local values kept beside the records. Never personal data. */
 export type OfflineMetaName =
-  | "tenant-verification-round"
-  | "discarded-pending-roll-call"
-  | "storage-persistence";
+  "tenant-verification-round" | "discarded-pending-roll-call" | "storage-persistence";
 
 export interface OfflineBlobStore {
   /** The device's one AES-GCM key, created on first use and never extractable by page code. */

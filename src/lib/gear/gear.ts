@@ -370,12 +370,7 @@ export function tripReservationWindow(
  * `overdue` (out with a diver: call) vs `never_picked_up` (release it).
  */
 export type GearReservationPhase =
-  | "reserved"
-  | "out"
-  | "due_back_today"
-  | "overdue"
-  | "never_picked_up"
-  | "returned";
+  "reserved" | "out" | "due_back_today" | "overdue" | "never_picked_up" | "returned";
 
 export function reservationPhase(
   reservation: {

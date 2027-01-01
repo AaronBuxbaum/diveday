@@ -25,8 +25,7 @@ import {
  * - `not_sent`: tried and failed. Never retried (the SMS budget is $50 a month).
  */
 export type SeatConfirmationText =
-  | { status: "sent"; channel: CourtesyChannel }
-  | { status: "no_number" | "held" | "not_sent" };
+  { status: "sent"; channel: CourtesyChannel } | { status: "no_number" | "held" | "not_sent" };
 
 /**
  * A staff-seated diver with a phone gets their readiness link by text (`sendCourtesyMessage`), one per seating, never retried. It is the same live capability the email carries.

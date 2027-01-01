@@ -12,10 +12,7 @@ export type DuplicateSignals = {
 };
 
 export type DiverDuplicateReason =
-  | "same_email"
-  | "same_phone"
-  | "same_name_and_birth_date"
-  | "same_name";
+  "same_email" | "same_phone" | "same_name_and_birth_date" | "same_name";
 
 /**
  * The address as a comparison key — trimmed and lowercased, nothing else — or

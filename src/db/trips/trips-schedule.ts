@@ -259,8 +259,7 @@ export async function moveTrip(
 }
 
 export type DeleteTripOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "has_roster" | "already_sailed" };
+  { ok: true } | { ok: false; reason: "not_found" | "has_roster" | "already_sailed" };
 
 /**
  * Take an untouched departure off the board: soft (ADR 20260820-every-delete-is-soft), checked under a row lock.
@@ -506,8 +505,7 @@ export async function departuresWeekBefore(
 }
 
 export type CopyWeekOutcome =
-  | { ok: true; tripIds: string[] }
-  | { ok: false; reason: "week_not_empty" | "nothing_to_copy" };
+  { ok: true; tripIds: string[] } | { ok: false; reason: "week_not_empty" | "nothing_to_copy" };
 
 /**
  * "Last year this week": copy each departure 52 weeks on via `duplicateTrip`, never the crew. Refuses a week that

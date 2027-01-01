@@ -42,10 +42,7 @@ export function signS3Request(input: SignRequestInput): Record<string, string> {
 
 /** Coarse codes the UI translates (ADR 20260731-domain-layer-copy-leaks). The response body is untrusted and never read. */
 export type BackupUploadErrorCode =
-  | "upload_unauthorized"
-  | "bucket_not_found"
-  | "upload_rejected"
-  | "network_unreachable";
+  "upload_unauthorized" | "bucket_not_found" | "upload_rejected" | "network_unreachable";
 
 export type PutObjectResult = { ok: true } | { ok: false; errorCode: BackupUploadErrorCode };
 

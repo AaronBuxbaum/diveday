@@ -279,7 +279,7 @@ export type AnswerSpec<
   readonly takes?: T;
   /** Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (ctx: ActionContext, refused: InvalidForm, bound: BoundValue<Bound>) => Answer;
-  readonly failed?: FailedAnswer<Answer>;
+  readonly failed?: FailedAnswer<NoInfer<Answer>>;
   readonly run: (
     ctx: ContextFor<Asks, Weighs, Each>,
     input: z.infer<Schema>,

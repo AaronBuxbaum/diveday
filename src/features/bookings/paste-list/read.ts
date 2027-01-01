@@ -44,12 +44,7 @@ export type PastedSkip = {
 };
 
 export type PasteListRefusal =
-  | "empty"
-  | "too_large"
-  | "too_many_columns"
-  | "too_many_rows"
-  | "cell_too_long"
-  | "no_names";
+  "empty" | "too_large" | "too_many_columns" | "too_many_rows" | "cell_too_long" | "no_names";
 
 export type PasteListRead =
   | {

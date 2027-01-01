@@ -569,9 +569,7 @@ export const answerSnagAction = defineAnswer({
  * item 4) — the strip says so and offers the roll call. Never a refusal.
  */
 export type TripStageResult =
-  | { ok: true; rollCallOpen: boolean }
-  | { ok: false; reason: "error" }
-  | null;
+  { ok: true; rollCallOpen: boolean } | { ok: false; reason: "error" } | null;
 
 export const setTripStageAction = defineAnswer({
   gate: "staff",

@@ -13,11 +13,7 @@ import { DAY_MS } from "@/lib/time/clock";
  * credential over account takeover and must be individually revocable.
  */
 export type AccountTokenPurpose =
-  | "email_verification"
-  | "password_reset"
-  | "invite"
-  | "magic_sign_in"
-  | "demo_sign_in";
+  "email_verification" | "password_reset" | "invite" | "magic_sign_in" | "demo_sign_in";
 
 /** Low stakes — only confirms the address works, so a generous window. */
 export const EMAIL_VERIFICATION_TTL_MS = 3 * DAY_MS;

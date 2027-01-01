@@ -34,8 +34,7 @@ import {
  * with Reports by the shop's main revenue stream.
  */
 export type LedgerRow =
-  | ({ kind: "order" } & ShopOrderListRow)
-  | { kind: "seat"; seat: SeatPaymentRow };
+  ({ kind: "order" } & ShopOrderListRow) | { kind: "seat"; seat: SeatPaymentRow };
 
 /**
  * One shop-local day of the order ledger: the rows that landed on this page,

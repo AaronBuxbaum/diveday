@@ -4,8 +4,7 @@ export const MAX_ELEARNING_CODE_LENGTH = 64;
 export const MAX_ELEARNING_CODES_PER_PASTE = 500;
 
 export type ParsedElearningCodes =
-  | { ok: true; codes: string[]; repeated: number }
-  | { ok: false; reason: "too_many" | "too_long" };
+  { ok: true; codes: string[]; repeated: number } | { ok: false; reason: "too_many" | "too_long" };
 
 /**
  * **Read what a shop pasted into its codes box** (ADR 20261120-course-elearning-codes): one code

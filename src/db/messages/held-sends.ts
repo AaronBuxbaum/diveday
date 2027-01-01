@@ -139,8 +139,7 @@ export async function pendingHeldSend(
 }
 
 export type HeldSendClaim =
-  | { status: "claimed"; row: HeldSendRow }
-  | { status: "pending" | "gone" };
+  { status: "claimed"; row: HeldSendRow } | { status: "pending" | "gone" };
 
 /** The one compare-and-swap that starts a held send: `queued` → `processing`. */
 export async function claimRow(db: AppDb, shopId: string, sendId: string) {

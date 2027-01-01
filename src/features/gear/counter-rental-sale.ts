@@ -15,8 +15,7 @@ type Rental = Extract<CreateCounterRentalOutcome, { ok: true }>;
 type Refusal = Extract<CreateCounterRentalOutcome, { ok: false }>;
 
 export type PaidCounterRentalOutcome =
-  | Refusal
-  | (Rental & { payment: "recorded" | "refused" | "none" });
+  Refusal | (Rental & { payment: "recorded" | "refused" | "none" });
 
 /**
  * Lend the units and record the cash or card-machine payment taken for them, as one act: gear on

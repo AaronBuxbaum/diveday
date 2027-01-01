@@ -16,8 +16,7 @@ export function parseDeckCount(raw: unknown): number | null {
 }
 
 export type DeckCountComparison =
-  | { kind: "matches"; counted: number }
-  | { kind: "differs"; counted: number; aboard: number };
+  { kind: "matches"; counted: number } | { kind: "differs"; counted: number; aboard: number };
 
 /** Null when nobody has entered one. */
 export function compareDeckCount(

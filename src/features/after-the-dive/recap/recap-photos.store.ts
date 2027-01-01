@@ -154,8 +154,7 @@ function boatShares(tripId: string, bookingId: string): SQL {
 }
 
 export type RecapPhotoEligibility =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "cancelled" | "limit" };
+  { ok: true } | { ok: false; reason: "not_found" | "cancelled" | "limit" };
 
 /** Off, every upload door refuses; photos already added stay, and staff can still take one down. */
 async function diverPhotosOn(db: DbExecutor, shopId: string): Promise<boolean> {
@@ -194,8 +193,7 @@ export async function canAddRecapPhoto(
 }
 
 export type AddRecapPhotoResult =
-  | { ok: true; photo: RecapPhotoView }
-  | { ok: false; reason: "not_found" | "cancelled" | "limit" };
+  { ok: true; photo: RecapPhotoView } | { ok: false; reason: "not_found" | "cancelled" | "limit" };
 
 /**
  * The booking row is locked `FOR UPDATE` so two concurrent uploads cannot both
@@ -285,8 +283,7 @@ export async function listRecapPhotosForTrips(
 }
 
 export type DeleteRecapPhotoResult =
-  | { deleted: true; imageUrl: string; personId: string }
-  | { deleted: false };
+  { deleted: true; imageUrl: string; personId: string } | { deleted: false };
 
 /** Returns the removed row's URL: the caller queues the blob's deletion. */
 export async function deleteRecapPhoto(
@@ -333,8 +330,7 @@ export async function unshareRecapPhoto(
 export type CrewRecapPhoto = { id: string; imageUrl: string };
 
 export type CrewRecapPhotoEligibility =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_ended" | "not_staff" | "limit" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_ended" | "not_staff" | "limit" };
 
 async function canStaffUploadCrewRecapPhoto(db: AppDb, shopId: string, personId: string) {
   const roles = await loadActiveStaffRoles(db, shopId, personId);

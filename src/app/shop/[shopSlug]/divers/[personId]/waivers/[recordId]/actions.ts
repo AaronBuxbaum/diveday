@@ -13,8 +13,7 @@ import { medicalAlertOnRecordGate, medicalAnswersGate } from "../../../diver-gat
 const waiverBound = z.object({ personId: z.string(), recordId: z.string() });
 
 export type ShowMedicalAnswersResult =
-  | { ok: true; answers: AnsweredMedicalQuestion[] }
-  | { ok: false };
+  { ok: true; answers: AnsweredMedicalQuestion[] } | { ok: false };
 
 /**
  * **"Show answers" on a signed release**.

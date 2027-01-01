@@ -404,8 +404,7 @@ const NO_CARDS: TripAdmissionEvidence = {
 };
 
 export type CooledInvitation =
-  | { status: "created"; interestId: string }
-  | { status: "cooldown" | "unavailable" | "refused" };
+  { status: "created"; interestId: string } | { status: "cooldown" | "unavailable" | "refused" };
 
 /**
  * **One invite under the 30-day cooldown** (H-20261014-one-to-one-invite; the suggestions and the

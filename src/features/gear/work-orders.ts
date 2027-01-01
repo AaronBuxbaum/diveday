@@ -145,8 +145,7 @@ export type CustomerGearItemInput = {
 };
 
 export type SaveCustomerGearItemOutcome =
-  | { ok: true; item: CustomerGearItem }
-  | { ok: false; reason: "not_found" | "invalid_date" };
+  { ok: true; item: CustomerGearItem } | { ok: false; reason: "not_found" | "invalid_date" };
 
 /**
  * Record one piece of a diver's own kit on their record. The diver is checked
@@ -426,8 +425,7 @@ export async function createWorkOrder(
 }
 
 export type SetWorkOrderStatusOutcome =
-  | { ok: true; workOrder: WorkOrder }
-  | { ok: false; reason: "not_found" | "already" | "closed" };
+  { ok: true; workOrder: WorkOrder } | { ok: false; reason: "not_found" | "already" | "closed" };
 
 /**
  * Move a ticket and stamp what the move means. **Nothing else.** A move —
@@ -608,8 +606,7 @@ export async function recordWorkOrder(
 }
 
 export type DeleteWorkOrderOutcome =
-  | { ok: true; deleted: WorkOrder }
-  | { ok: false; reason: "not_found" };
+  { ok: true; deleted: WorkOrder } | { ok: false; reason: "not_found" };
 
 /**
  * Delete a ticket raised in error — soft, with who (ADR

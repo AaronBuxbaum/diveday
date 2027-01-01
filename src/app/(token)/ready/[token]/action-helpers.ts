@@ -56,8 +56,7 @@ export type ReadyContext = {
   delivered: boolean;
 };
 export type ReadyContextResult =
-  | ({ ok: true } & ReadyContext)
-  | { ok: false; reason: "rate_limited" | "invalid" };
+  ({ ok: true } & ReadyContext) | { ok: false; reason: "rate_limited" | "invalid" };
 
 export type AwaitedDb = Awaited<ReturnType<typeof getDb>>;
 

@@ -18,9 +18,7 @@ import { purgeS3Versions } from "./s3-versions";
  * share validation but keep separate key prefixes so namespaces never mix.
  */
 export type StoredImage =
-  | { status: "stored"; url: string }
-  | { status: "not_configured" }
-  | { status: "failed" };
+  { status: "stored"; url: string } | { status: "not_configured" } | { status: "failed" };
 
 /**
  * Every key prefix this module may write. `infra/lib/infra-stack.ts` derives its CloudFront

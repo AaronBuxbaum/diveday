@@ -7,8 +7,7 @@ import type { ReferralPaper } from "@/features/training/referral-student";
 import { nowDate } from "@/lib/time/clock";
 
 export type ReferralOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_a_course_session" | "not_referred" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_a_course_session" | "not_referred" };
 
 /** The seat, read under its shop, on a live departure, still held. */
 async function readSeat(db: AppDb, shopId: string, bookingId: string) {
