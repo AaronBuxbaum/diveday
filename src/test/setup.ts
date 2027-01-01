@@ -26,6 +26,9 @@ if (typeof window !== "undefined") {
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = function scrollIntoView() {};
   }
+  const acceptPointerJsdomNeverSawGoDown = () => {};
+  Element.prototype.setPointerCapture = acceptPointerJsdomNeverSawGoDown;
+  Element.prototype.releasePointerCapture = acceptPointerJsdomNeverSawGoDown;
   // The `ui` project runs in `vmForks` (vitest.config.ts): each file gets a
   // fresh VM context holding jsdom, and a VM context starts without the
   // globals Node adds to its own — the WHATWG streams, `CryptoKey`,

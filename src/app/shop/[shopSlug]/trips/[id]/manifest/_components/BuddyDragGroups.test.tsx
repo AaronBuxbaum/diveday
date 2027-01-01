@@ -52,8 +52,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   under = null;
   document.elementFromPoint = () => under;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
 });
 
 afterEach(() => {

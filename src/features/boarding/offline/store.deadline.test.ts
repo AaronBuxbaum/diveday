@@ -250,7 +250,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
         posts += 1;
         return new HttpResponse(new ReadableStream({ start() {} }), {
           status: 200,
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", "content-length": "512" },
         });
       }),
     );
