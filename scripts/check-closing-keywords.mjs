@@ -55,6 +55,8 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  * @rule scripts
  */
 
+/** @typedef {{ sha: string, subject: string, message: string }} Commit */
+
 const KEYWORDS = [
   "close",
   "closes",
@@ -146,11 +148,14 @@ function defaultRun(args) {
  * On `main` itself the merge base is `HEAD`, so the range is empty and the
  * guard passes on nothing — which is right: `main`'s history is already merged
  * and its closing keywords have already had whatever effect they were going to.
+ * @param {(args: string[]) => { ok: boolean, out: string }} [run]
+ * @returns {{ ok: true, commits: Commit[] } | { ok: false, reason: string }}
  */
 export function readBranchCommits(run = defaultRun) {
   const head = run(["rev-parse", "HEAD"]);
   if (!head.ok) return { ok: false, reason: "not a git repository (git rev-parse HEAD failed)" };
 
+  /** @type {string | null} */
   let base = null;
   for (const trunk of ["origin/main", "main"]) {
     const resolved = run(["merge-base", trunk, "HEAD"]);

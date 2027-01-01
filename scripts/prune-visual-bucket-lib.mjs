@@ -47,6 +47,9 @@ const GITHUB_API = process.env.GITHUB_API_URL || "https://api.github.com";
  * "no baseline anywhere", which is the input that makes the caller delete the
  * most. The probe and the delete must share credentials or the failure mode is
  * destruction.
+ * @param {string} bucket
+ * @param {string} commitSha
+ * @param {{ s3Client?: import("@aws-sdk/client-s3").S3Client }} options
  */
 export async function snapshotExists(bucket, commitSha, { s3Client } = {}) {
   if (!s3Client) throw new Error("snapshotExists needs the authenticated s3Client");
@@ -115,6 +118,7 @@ function commitDateMs(value) {
  *
  * `--first-parent` because that is the history the keep rule is about; `%P`
  * still lists every parent, so the chain walk reads the same field either way.
+ * @param {{ git?: (args: string[]) => string, branch?: string, limit?: number }} options
  */
 export function fetchGitBranchCommits({
   git,
@@ -165,6 +169,7 @@ export function fetchGitBranchCommits({
  *    branch resolves its fork point or an ancestor of it that is still there.
  * 5. If no tip has one, say so (`verified: false`) rather than nominating a
  *    prefix that is not in the bucket — see `pruneVisualBucket`.
+ * @param {{ bucket?: string, repo?: string, branch?: string, explicitCommit?: string, token?: string, fetchImpl?: typeof fetch, s3Client?: import("@aws-sdk/client-s3").S3Client, git?: (args: string[]) => string, now?: number, keepBaselines?: number, keepAgeMs?: number }} options
  */
 export async function resolveActiveBaseline({
   bucket = DEFAULT_BUCKET,
@@ -356,6 +361,7 @@ export async function listPrefixObjects({ s3Client, bucket, prefix }) {
  * of this treated "found no baseline" as "keep nothing", so one broken probe
  * emptied the bucket; there is no state in which deleting every baseline is the
  * right answer, so it is not reachable from here.
+ * @param {{ s3Client: import("@aws-sdk/client-s3").S3Client, bucket?: string, keepShas?: string[], dryRun?: boolean, batchSize?: number, minAgeMs?: number, now?: number, log?: (line: string) => void }} options
  */
 export async function pruneVisualBucket({
   s3Client,
@@ -366,7 +372,7 @@ export async function pruneVisualBucket({
   minAgeMs = MIN_PRUNE_AGE_MS,
   now = Date.now(),
   log = console.log,
-} = {}) {
+}) {
   const keepSet = new Set(keepShas.map((sha) => sha.trim().toLowerCase().replace(/\/$/, "")));
   if (keepSet.size === 0) {
     throw new Error(
@@ -493,6 +499,7 @@ export async function pruneVisualBucket({
  * when no kept main report names it and it is older than `retentionMs`. Refuses
  * (returns `skipped`) when a manifest cannot be read, parsed, or names nothing;
  * see `planBlobPrune`. Rides the same authenticated client as everything else.
+ * @param {{ s3Client: import("@aws-sdk/client-s3").S3Client, bucket?: string, keepShas: string[], dryRun?: boolean, retentionMs?: number, now?: number, batchSize?: number }} options
  */
 export async function pruneBlobsInBucket({
   s3Client,
@@ -502,7 +509,7 @@ export async function pruneBlobsInBucket({
   retentionMs = BLOB_RETENTION_MS,
   now = Date.now(),
   batchSize = 1000,
-} = {}) {
+}) {
   return pruneBlobs({
     keepShas,
     dryRun,
@@ -512,6 +519,7 @@ export async function pruneBlobsInBucket({
       const res = await s3Client.send(
         new GetObjectCommand({ Bucket: bucket, Key: `${sha}/out.json` }),
       );
+      if (!res.Body) throw new Error(`${sha}/out.json came back without a body`);
       return JSON.parse(await res.Body.transformToString());
     },
     listBlobs: async () =>
@@ -526,10 +534,12 @@ export async function pruneBlobsInBucket({
       const errors = [];
       for (let i = 0; i < rows.length; i += batchSize) {
         const eligible = rows.slice(i, i + batchSize);
-        for (const row of eligible) if (!row.etag) errors.push(`${row.key}: MissingETag`);
-        const chunk = eligible
-          .filter((row) => row.etag)
-          .map((row) => ({ Key: row.key, ETag: row.etag }));
+        /** @type {import("@aws-sdk/client-s3").ObjectIdentifier[]} */
+        const chunk = [];
+        for (const row of eligible) {
+          if (row.etag) chunk.push({ Key: row.key, ETag: row.etag });
+          else errors.push(`${row.key}: MissingETag`);
+        }
         if (chunk.length === 0) continue;
         const res = await s3Client.send(
           new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: chunk, Quiet: false } }),

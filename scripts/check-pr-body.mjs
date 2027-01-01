@@ -394,7 +394,7 @@ export function reviewReceived(agent, receipts, onBranch, isOlder) {
  * `receipts`, a "launched" line also needs a receipt `receiptsFor` accepts, and such a receipt
  * answers with no line at all.
  */
-export function bodyProblems({ body, files, receipts, onBranch = () => false, isOlder }) {
+export function bodyProblems({ body, files, receipts, onBranch = (_sha) => false, isOlder }) {
   const problems = [];
   if (receipts) {
     problems.push(...receiptLineProblems(reviewsSection(body), receipts, onBranch, isOlder));
@@ -434,6 +434,7 @@ export function changedFilesArgs(base) {
   return ["diff", "--name-only", "--no-renames", `${base ?? "origin/main"}...HEAD`];
 }
 
+/** @param {{ base?: string, filesFile?: string }} source */
 export function changedFiles({ base, filesFile }) {
   if (filesFile) {
     return readFileSync(filesFile, "utf8")

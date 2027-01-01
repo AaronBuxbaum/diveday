@@ -29,6 +29,11 @@ import { gitReader, readStack, stackSummary } from "./stack-map.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { tracker } from "./tracker.mjs";
 
+/** @typedef {(args: string[]) => string | null} Git */
+/** @typedef {{ git?: Git, pinnedMajor?: typeof pinnedNodeMajor, commandWorks?: typeof commandWorks, fetchAge?: typeof fetchHeadAgeMs, installNeed?: typeof installNeed, strayCount?: typeof strayCount }} MachineReaders */
+/** @typedef {{ readStack?: typeof readStack, hooksCheckout?: typeof hooksCheckoutLag, readLog?: typeof readLog, scheduledRuns?: typeof scheduledRuns, remoteHeads?: typeof remoteHeads, openPullHeads?: typeof openPullHeads }} RepositoryReaders */
+/** @typedef {{ strays?: boolean, remote?: boolean, scheduled?: boolean, readers?: MachineReaders & RepositoryReaders, fetched?: string | null, mergeDriversInstall?: string | null, projectDir?: string | null }} FactOptions */
+
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** origin/main older than this, by its last fetch, is reported stale. */
@@ -158,6 +163,8 @@ function scheduledRuns(root, git) {
 /**
  * The raw facts, each null when it could not be read. Every reader is injectable through
  * `readers` so the tests need no git, no `gh` and no process table.
+ * @param {string} [root]
+ * @param {FactOptions} [options]
  */
 export function gatherFacts(
   root = ROOT,

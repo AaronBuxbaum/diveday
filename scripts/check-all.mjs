@@ -66,6 +66,11 @@ export const phases = [
       args: ["exec", "tsc", "--noEmit", "-p", "src/worker/tsconfig.product.json"],
     },
   },
+  {
+    label: "typecheck:scripts",
+    command: "pnpm",
+    args: ["exec", "tsc", "--noEmit", "-p", "tsconfig.scripts.json"],
+  },
   { label: "test", command: "pnpm", args: ["exec", "vitest", "run", "--reporter=dot"] },
 ];
 

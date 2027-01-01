@@ -47,6 +47,11 @@ import { withoutComments } from "./source-tree.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { parseNameStatus } from "./warn-untested-logic.mjs";
 
+/** @typedef {{ file: string | null, removed: string[], added: string[] }} Hunk */
+/** @typedef {{ path: string, status: string, added: number, removed: number }} Change */
+/** @typedef {(file: string) => string | null} ReadText */
+/** @typedef {{ changes: Change[], before: ReadText, after: ReadText, hunks: Hunk[], body: string, releaseCommit?: (repo: string, release: string) => string | null, excusable?: (file: string) => boolean }} RefereeInput */
+
 export const REFEREE_AGENT = "referee-reviewer";
 
 /** Areas where a weakened test is a decision for Aaron rather than a line in a list. */
@@ -120,9 +125,13 @@ export function parseExpect(line) {
 
 /** Hunks of a `git diff -U0` text: `{ file, removed, added }` with the lines' own text. */
 export function parseHunks(patch) {
+  /** @type {Hunk[]} */
   const hunks = [];
+  /** @type {string | null} */
   let file = null;
+  /** @type {string | null} */
   let fallback = null;
+  /** @type {Hunk | null} */
   let hunk = null;
   for (const line of String(patch).split("\n")) {
     if (line.startsWith("--- ")) {
@@ -290,6 +299,7 @@ const quoteProse = (text, limit = 220) => {
  *   before / after   `(path) => text | null` for the file at the fork and at the head
  *   hunks     parseHunks(-U0 patch over the changed files)
  *   body      the pull request body
+ * @param {RefereeInput} input
  */
 export function refereeReport({
   changes,
@@ -503,7 +513,7 @@ export function refereeReport({
   }
 
   const suppressions = hunks
-    .filter((hunk) => /^src\//.test(hunk.file) && !isTestFile(hunk.file))
+    .filter(({ file }) => file !== null && /^src\//.test(file) && !isTestFile(file))
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>

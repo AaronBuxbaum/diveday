@@ -1,3 +1,5 @@
+/** @typedef {{ name: string, path: string, since: string, url: string, streak?: number, waiting?: boolean }} RedWorkflow */
+
 /**
  * Which scheduled GitHub workflows are red or stuck waiting, from GitHub's own run objects. Pure, and
  * read by two callers that must agree: the session doctor (`scripts/scheduled-runs.mjs`) and the
@@ -47,6 +49,7 @@ export function redScheduledWorkflows(runs, now = Date.now()) {
     if (!byPath.has(run.path)) byPath.set(run.path, []);
     byPath.get(run.path).push(run);
   }
+  /** @type {RedWorkflow[]} */
   const red = [...waiting.values()].map((run) => ({
     name: run.name,
     path: run.path,

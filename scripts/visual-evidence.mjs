@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+/** @typedef {{ fingerprint: string, buildId: string }} Build */
+
 /** No live URL: token-bearing routes must be supplied as route templates by the reviewer. */
 export function writeCaptureEvidence({
   directory,
@@ -47,8 +49,12 @@ export function matchesRoute(template, pathname) {
   return new RegExp(`^${segments.join("/")}/?$`).test(pathname);
 }
 
-/** Hash at worker/spec boundaries, not for every image. Drift invalidates the run. */
+/**
+ * Hash at worker/spec boundaries, not for every image. Drift invalidates the run.
+ * @param {() => Build} checkFresh
+ */
 export function captureBuildBoundary(checkFresh) {
+  /** @type {Build | null} */
   let build = null;
   return {
     begin() {

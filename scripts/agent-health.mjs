@@ -131,6 +131,7 @@ for (const [event, entries] of Object.entries(settings.hooks ?? {})) {
 }
 const denied = settings.permissions?.deny ?? [];
 console.log(`  ${denied.length} deny rules keep secrets and generated data out of the file tools`);
+/** @type {ReturnType<typeof readRevertRate> | null} */
 let reverts = null;
 try {
   reverts = readRevertRate();

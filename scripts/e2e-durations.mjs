@@ -104,6 +104,7 @@ function checkRecord(record, label) {
   return record;
 }
 
+/** @type {(a: [string, unknown], b: [string, unknown]) => number} */
 const byKey = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**

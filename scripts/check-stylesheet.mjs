@@ -479,13 +479,15 @@ function paperFace(rawCss, { document }) {
       "a packet backstop (`trip-print-bundle`, `print-bundle-page`, `data-paper-screen`) is back",
     );
   const print = printBlocks(css).join("\n");
-  for (const [pattern, what] of [
+  /** @type {[RegExp, string][]} */
+  const printDress = [
     [/--(?:primary|foreground|background|surface|danger)\s*:/, "repaints a colour token"],
     [/(?:^|[\s,}])html\s*\{/, "restyles `html`"],
     [/(?:^|[{}])\s*\*,\s*\*::before/, "restyles every element"],
     [/button\[type="submit"\]/, "restyles submit buttons"],
     [/data-trip-details-paper|data-sticky-actions|data-print-content/, "dresses a screen surface"],
-  ]) {
+  ];
+  for (const [pattern, what] of printDress) {
     if (pattern.test(print))
       add(`a \`@media print\` block ${what}: there is no print face for a screen`);
   }
@@ -513,11 +515,13 @@ function paperFace(rawCss, { document }) {
 
   const strip = rules.find((rule) => rule.selector.startsWith(".paper-sheet *,"));
   if (!strip) add("no `.paper-sheet *,` strip outside any media query");
-  for (const [pattern, what] of [
+  /** @type {[RegExp, string][]} */
+  const switchedOff = [
     [/background:\s*transparent/, "background"],
     [/box-shadow:\s*none/, "box-shadow"],
     [/text-shadow:\s*none/, "text-shadow"],
-  ]) {
+  ];
+  for (const [pattern, what] of switchedOff) {
     if (strip && !pattern.test(strip.body))
       add(`the sheet's strip does not switch \`${what}\` off`);
   }
@@ -756,7 +760,11 @@ export const CONTRACTS = [
   { id: "boat-motion", read: "raw", find: boatMotion },
 ];
 
-/** Every contract `rawCss` breaks, as `{ contract, text, line? }`. */
+/**
+ * Every contract `rawCss` breaks, as `{ contract, text, line? }`.
+ * @param {string} rawCss
+ * @param {{ document?: Document, rungs?: typeof MOTION_RUNGS }} options
+ */
 export function stylesheetProblems(rawCss, { document, rungs = MOTION_RUNGS } = {}) {
   const ownDocument = document ?? new JSDOM("<!doctype html><body></body>").window.document;
   const commentFree = withoutCssComments(rawCss);

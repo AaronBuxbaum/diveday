@@ -5,6 +5,15 @@ import { fileURLToPath } from "node:url";
 import { expandVisualPipeline } from "./ci-merge-verdict.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
+/** @typedef {{ name: string, conclusion: string | null, started_at?: string | null, completed_at?: string | null }} ApiStep */
+/** @typedef {{ id: number, name: string, conclusion: string | null, html_url: string, started_at?: string | null, completed_at?: string | null, steps?: ApiStep[] }} ApiJob */
+/** @typedef {{ job: string, items: { path?: string, message?: string }[] | null }} JobAnnotations */
+/** @typedef {{ name: string, archive_download_url: string, expired: boolean }} ApiArtifact */
+/** @typedef {{ number: number, title: string, html_url: string, head?: { sha?: string } }} ApiPull */
+/** @typedef {{ number: number, title: string, url: string, files: string[] }} SpecOwner */
+/** @typedef {{ files: string[], pulls: ApiPull[] | null, filesFor: (pull: number) => { filename: string }[] | null, headSha?: string | null }} OwnerQuery */
+/** @typedef {{ needs?: Record<string, { result: string }>, jobs?: ApiJob[], annotations?: JobAnnotations[], artifacts?: ApiArtifact[], specOwners?: SpecOwner[], env?: NodeJS.ProcessEnv }} EvidenceInput */
+
 // `repo-safeguards` runs Lint, Typecheck and check:repo as steps of one job (ci.yml, 2026-10-24).
 const REPRO = {
   "repo-safeguards": "pnpm lint && pnpm typecheck && pnpm check:repo",
@@ -65,6 +74,10 @@ export function failureGroups(jobs, annotations) {
 }
 // Open PRs whose changed files include a failing spec: the one to comment on instead of a second fix.
 // `pulls` null (API unavailable) or a PR whose files cannot be read yields no owner, quietly.
+/**
+ * @param {OwnerQuery} query
+ * @returns {SpecOwner[]}
+ */
 export function specOwners({ files, pulls, filesFor, headSha = null }) {
   if (!files.length || !Array.isArray(pulls)) return [];
   const owners = [];
@@ -83,6 +96,7 @@ export function specOwners({ files, pulls, filesFor, headSha = null }) {
   }
   return owners;
 }
+/** @param {EvidenceInput} input */
 export function evidenceManifest({
   needs = {},
   jobs = [],

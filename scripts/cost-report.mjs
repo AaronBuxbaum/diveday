@@ -6,6 +6,11 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { parseDotenv } from "./dotenv.mjs";
 
+/** @typedef {{ status: string, value?: number, reason?: string }} Sample */
+/** @typedef {{ samples?: Record<string, Sample>, neonProjects?: object[] }} UsageEvidence */
+/** @typedef {{ now?: Date, collect?: (probe: object) => Promise<UsageEvidence>, fetcher?: typeof fetch, quotaEvidence?: unknown }} LiveOptions */
+/** @typedef {Sample & { metric: string, source: string, unit: string, currency: string | null, scope: string, plan: string, period: object, requestedAt: string, lastVerifiedAt: string | null }} Measurement */
+
 const ROOT = process.cwd();
 const MANUAL_ENV_PATH = join(ROOT, ".env.manual");
 const LOCAL_ENV_PATH = join(ROOT, ".env.local");
@@ -110,6 +115,7 @@ export function generateCostReport(env = getEnvironment(), { now = new Date() } 
       sentryStats: "console_only",
       metaWhatsApp: "console_only_billing_account_and_rates_unknown",
     },
+    /** @type {Measurement[]} */
     measurements: [],
     coverageLimits: [
       "No all-provider total or current price/plan verification is available.",
@@ -162,7 +168,11 @@ const MEASUREMENT_SOURCES = {
   },
 };
 
-/** Opt-in reuse of the cron's collectors; missing or failed readings never become zero. */
+/**
+ * Opt-in reuse of the cron's collectors; missing or failed readings never become zero.
+ * @param {ReturnType<typeof getEnvironment>} [env]
+ * @param {LiveOptions} [options]
+ */
 export async function generateLiveCostReport(
   env = getEnvironment(),
   { now = new Date(), collect, fetcher, quotaEvidence = [] } = {},

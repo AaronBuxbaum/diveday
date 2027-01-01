@@ -118,16 +118,18 @@ export function selectCaptures({
   const missing = spans.find((span) => span.sourceMissing);
   if (missing)
     return { mode: "all", why: `${missing.file} was not read for its capture locations` };
-  let edits = { at: new Set(), helpers: new Set() };
+  const edits = { at: new Set(), helpers: new Set() };
   if (reach.visualSpec) {
     if (!visualLines) return { mode: "all", why: `${file} changed in lines not read` };
-    edits = editedCaptures(
+    const edited = editedCaptures(
       spans.filter((span) => span.file === span.rootFile),
       source,
       visualLines,
       file,
     );
-    if (edits.all) return { mode: "all", why: edits.all };
+    if (edited.all) return { mode: "all", why: edited.all };
+    for (const at of edited.at ?? []) edits.at.add(at);
+    for (const name of edited.helpers ?? []) edits.helpers.add(name);
   }
   for (const module of reach.helpersEdited ?? []) {
     const edit = helperEdits.get(module);
@@ -136,7 +138,7 @@ export function selectCaptures({
     }
     const touched = editedHelpers(edit.source, edit.lines, module);
     if (touched.all) return { mode: "all", why: touched.all };
-    for (const name of touched.helpers) edits.helpers.add(name);
+    for (const name of touched.helpers ?? []) edits.helpers.add(name);
   }
   const lines = new Set();
   const why = new Map();
@@ -175,7 +177,7 @@ export function selectCaptures({
       why.set(span.line, "names no route");
       continue;
     }
-    for (const changedRoute of reach.routes) {
+    for (const changedRoute of reach.routes ?? []) {
       const hit = [...named].find(
         (visited) =>
           covers(visited, changedRoute.route) ||
@@ -426,6 +428,7 @@ async function main() {
   const every = listedTests(report);
   let result;
   // The diff's paths, or null when there is no diff to read (dark mode is then kept).
+  /** @type {string[] | null} */
   let changedFiles = null;
   if (args.includes("--all")) {
     result = { mode: "all", why: "complete visual capture requested" };

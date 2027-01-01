@@ -14,7 +14,7 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 
-/** @typedef {{ timeoutMs: number }} Bound */
+/** @typedef {{ timeoutMs: number, detached?: boolean }} Bound */
 /** @typedef {{ status: number, signal?: NodeJS.Signals | null, error?: string }} Exit */
 /** @typedef {{ status: number, timedOut: boolean, error?: Error, stdout: string, stderr: string, output: string }} Captured */
 

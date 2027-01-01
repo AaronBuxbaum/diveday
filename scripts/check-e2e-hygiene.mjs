@@ -266,6 +266,7 @@ export function findQuarantines(source) {
   const found = [];
   lines.forEach((line, index) => {
     if (isCommentLine(line) || !QUARANTINE_TAG.test(line)) return;
+    /** @type {string | null} */
     let marker = null;
     for (let at = index; at >= Math.max(0, index - QUARANTINE_WINDOW); at -= 1) {
       if (lines[at].includes(QUARANTINE_MARKER)) {
@@ -501,6 +502,7 @@ async function main() {
     const contents = await readFile(path.join(root, file), "utf8");
     for (const violation of findHygieneViolations(contents)) {
       const rule = rules.find((r) => r.id === violation.rule);
+      if (!rule) throw new Error(`e2e-hygiene: no rule is called "${violation.rule}"`);
       problems.push(
         `${file}:${violation.line} [${violation.rule}]: ${violation.text}\n    ${rule.message}`,
       );

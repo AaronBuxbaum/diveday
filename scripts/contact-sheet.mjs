@@ -187,6 +187,7 @@ async function main() {
   const failed = [];
   try {
     const storageState = await signInOnce(browser, args.base, "owner");
+    /** @type {import("@playwright/test").BrowserContextOptions} */
     const contextOptions = {
       viewport: TILE,
       colorScheme: "light",
@@ -274,15 +275,17 @@ async function main() {
     const full = await sheet.png().toBuffer();
     // Smaller and softer until it fits under the canvas guard's cap: quality
     // first, then width, so the sheet stays legible as long as it can.
-    let bytes = null;
-    for (const scale of [0.5, 0.4, 0.33, 0.25, 0.2]) {
-      for (const quality of [72, 60, 50, 40]) {
-        bytes = await sharp(full)
-          .resize({ width: Math.round(geometry.width * scale) })
-          .jpeg({ quality, mozjpeg: true })
-          .toBuffer();
-        if (bytes.length <= MAX_SHEET_BYTES) break;
-      }
+    const sized = (scale, quality) =>
+      sharp(full)
+        .resize({ width: Math.round(geometry.width * scale) })
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+    const attempts = [0.5, 0.4, 0.33, 0.25, 0.2].flatMap((scale) =>
+      [72, 60, 50, 40].map((quality) => ({ scale, quality })),
+    );
+    let bytes = full;
+    for (const { scale, quality } of attempts) {
+      bytes = await sized(scale, quality);
       if (bytes.length <= MAX_SHEET_BYTES) break;
     }
     const sheetPath = path.join(args.out, "contact-sheet.jpg");

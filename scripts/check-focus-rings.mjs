@@ -145,6 +145,7 @@ export function outlinesRemoved(source, file) {
  * `[file under src, anchor the element's class string carries, the tokens that keep its ring
  * uncut]`: rows flush inside a clipping container take the ring inset, with the container's radius
  * where they meet its corner.
+ * @type {[file: string, anchor: string, needs: string[]][]}
  */
 export const CUT_RINGS = [
   [

@@ -138,6 +138,7 @@ export function ruleTableProblems(root = ROOT, assignment = RULE_FILES, all = ho
   return { problems, proseOnly, total };
 }
 
+/** @param {string[]} args */
 function main([name]) {
   const all = holders();
   console.log(name ? renderTable(name, all) : renderPage(all));

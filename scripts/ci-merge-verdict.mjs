@@ -3,6 +3,8 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
+/** @typedef {{ head?: { sha: string }, base?: { sha: string }, merge_commit_sha: string }} PullEvidence */
+
 export const CI_JOBS = [
   "repo-safeguards",
   "unit-tests",
@@ -47,9 +49,12 @@ export function expandVisualPipeline(needs) {
 const SHA = /^[0-9a-f]{40}$/i;
 const isSha = (value) => typeof value === "string" && SHA.test(value);
 
-/** Refuse a green verdict when the run no longer names the PR's live candidate. */
+/**
+ * Refuse a green verdict when the run no longer names the PR's live candidate.
+ * @param {{ event?: string, ref?: string, sha?: string, prNumber?: string, headSha?: string, baseSha?: string, currentPullRequest?: PullEvidence | null, candidateCommits?: { run: unknown, current: unknown } | null }} candidate
+ */
 export function ciCandidateProblems({
-  event,
+  event = "",
   ref = "",
   sha = "",
   prNumber = "",

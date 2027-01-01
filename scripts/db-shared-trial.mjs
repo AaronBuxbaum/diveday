@@ -80,7 +80,7 @@ export function compareTrial(rows) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = process.argv[2];
-  const rows = readdirSync(root, { recursive: true })
+  const rows = readdirSync(root, { encoding: "utf8", recursive: true })
     .filter((file) => file.endsWith("receipt.json"))
     .map((file) => JSON.parse(readFileSync(path.join(root, file), "utf8")));
   console.log(compareTrial(rows));

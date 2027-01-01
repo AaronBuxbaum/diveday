@@ -15,6 +15,12 @@ import https from "node:https";
 import { gunzipSync } from "node:zlib";
 import { comparePublicationIds, isPublicationId } from "./visual-publication-id.mjs";
 
+/** @typedef {{ ok: true, body: Buffer, url: string } | { ok: false, status: number, url: string }} BucketRead */
+/** @typedef {{ fetchImpl?: ((url: string) => Promise<ObjectResponse>) | null, requestImpl?: typeof https.get, timeoutMs?: number, maxBytes?: number, maxDecompressedBytes?: number }} FetchOptions */
+/** @typedef {{ width: number, height: number }} Size */
+/** @typedef {{ expected?: Size | null, actual?: Size | null }} Sizes */
+/** @typedef {{ ok: boolean, status: number, bodyBuffer?: Buffer, arrayBuffer?: () => Promise<ArrayBuffer>, location?: string }} ObjectResponse */
+
 export const DEFAULT_BUCKET = "diveday-vrt";
 export const GZIP_MAGIC = Buffer.from([0x1f, 0x8b]);
 export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -61,6 +67,7 @@ export function readPngSize(bytes) {
  *
  * Every branch says something. An omitted line reads as "nothing to report",
  * which is the failure this is here to prevent.
+ * @param {Sizes} sizes
  */
 export function geometryLine({ expected, actual }) {
   const size = (s) => `${s.width}x${s.height}`;
@@ -84,6 +91,7 @@ export function geometryLine({ expected, actual }) {
  * The markdown block for one item: its heading, one line per downloaded image,
  * then its geometry. `files` arrives already relativized so this stays free of
  * `process.cwd()` and therefore testable.
+ * @param {{ name: string, kind: string, files?: Record<string, string>, sizes?: Sizes }} item
  */
 export function itemRows({ name, kind, files = {}, sizes = {} }) {
   const rows = [`## ${name} (${kind})`];
@@ -154,6 +162,7 @@ export function previousCommitFromComment(body) {
 // fingerprint, so it is rewritten once.
 export const FINGERPRINT_MARKER_PATTERN = /<!-- diveday:visual-state: ([0-9a-f]{64}) -->/;
 
+/** @param {{ bucket: string, summary: Record<string, unknown>, snapshotVersion?: string | null, note?: string, freshBaselineBootstrap?: boolean }} comment */
 export function summaryFingerprint({
   bucket,
   summary,
@@ -201,6 +210,11 @@ export function objectUrl(bucket, key) {
   return `https://${bucket}.s3.amazonaws.com/${key}`;
 }
 
+/**
+ * @param {string} bucket
+ * @param {string} commit
+ * @param {string | null} [snapshotVersion]
+ */
 export function hostedReportUrl(bucket, commit, snapshotVersion = null) {
   const reportPath = snapshotVersion ? `snapshots/${snapshotVersion}/index.html` : "index.html";
   return objectUrl(bucket, `${commit}/${reportPath}`);
@@ -251,6 +265,7 @@ export function publicationReportStatus(report, expectedPublicationId) {
 // S3 closed a response stream. Use node:https for the bounded CI read instead;
 // it returns stored gzip bytes, while injected fetch clients may already decode
 // them. Trust the magic number, not the Content-Encoding header.
+/** @returns {Promise<ObjectResponse>} */
 function requestHttpsObject(url, { requestImpl = https.get, timeoutMs, maxBytes }) {
   return new Promise((resolve, reject) => {
     let request;
@@ -269,7 +284,7 @@ function requestHttpsObject(url, { requestImpl = https.get, timeoutMs, maxBytes 
 
     try {
       request = requestImpl(url, (response) => {
-        const status = Number.isInteger(response.statusCode) ? response.statusCode : 0;
+        const status = response.statusCode ?? 0;
         const location = response.headers?.location;
         if (REDIRECT_STATUSES.has(status) && typeof location === "string") {
           response.on("error", (error) => finish(error));
@@ -342,6 +357,12 @@ async function requestS3Object(url, { bucket, requestImpl, timeoutMs, maxBytes, 
   });
 }
 
+/**
+ * @param {string} bucket
+ * @param {string} key
+ * @param {FetchOptions} [options]
+ * @returns {Promise<BucketRead>}
+ */
 export async function fetchFromBucket(
   bucket,
   key,
@@ -360,7 +381,9 @@ export async function fetchFromBucket(
   if (!res.ok) {
     return { ok: false, status: res.status, url };
   }
-  const buf = res.bodyBuffer ?? Buffer.from(await res.arrayBuffer());
+  const read = res.bodyBuffer ?? (await res.arrayBuffer?.());
+  if (!read) throw new Error(`S3 object has no body: ${url}`);
+  const buf = Buffer.isBuffer(read) ? read : Buffer.from(read);
   let body = buf;
   if (buf.subarray(0, 2).equals(GZIP_MAGIC)) {
     try {
@@ -643,6 +666,7 @@ function deltaSection(delta, limit) {
  * pixels need human review; unapproved blind runs fail in the workflow, while
  * an approved full-baseline bootstrap passes with parity marked unknown
  * (ADR 20260802-visual-diff-pr-comment).
+ * @param {{ commit: string, bucket: string, summary: ReturnType<typeof summarizeReport>, snapshotVersion?: string | null, note?: string, delta?: { previousCommit: string, entered: string[], left: string[] } | null, limit?: number, freshBaselineBootstrap?: boolean }} comment
  */
 export function formatPrComment({
   commit,

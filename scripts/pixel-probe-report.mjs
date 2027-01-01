@@ -112,8 +112,9 @@ export function routeForPath(urlPath, routes) {
 }
 
 export function familyForRoute(route) {
-  if (!route) return FAMILIES.at(-1);
-  return FAMILIES.find((family) => family.match(route)) ?? FAMILIES.at(-1);
+  const family = (route && FAMILIES.find((candidate) => candidate.match(route))) || FAMILIES.at(-1);
+  if (!family) throw new Error("pixel-probe-report: FAMILIES is empty");
+  return family;
 }
 
 /** A regex that matches exactly this test's title under Playwright's `--grep`. */
@@ -290,7 +291,7 @@ export function buildReport(records, { settled = [], ledger = {} } = {}) {
   const severityRank = { S1: 0, S2: 1, S3: 2 };
   const ordered = [...clusters.values()].sort(
     (a, b) =>
-      (b.captures.size > 1) - (a.captures.size > 1) ||
+      Number(b.captures.size > 1) - Number(a.captures.size > 1) ||
       severityRank[a.severity] - severityRank[b.severity] ||
       b.captures.size - a.captures.size ||
       b.occurrences.length - a.occurrences.length,

@@ -71,6 +71,7 @@ export function verdict({
       real.some((entry) => {
         const receipt = parseReceipt(entry.text);
         return (
+          receipt !== null &&
           receipt.verdict === "ISSUES" &&
           receiptProblems(receipt).length === 0 &&
           known(receipt.head)

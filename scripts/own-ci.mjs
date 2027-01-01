@@ -121,6 +121,8 @@ function ghJson(args) {
  * Reads the verdict of `branch`'s latest completed CI run, or `{ unknown: "<why>" }`. A green
  * run is `{ green: true, sha }`; a red one adds `sha` and `url` to {@link ownVerdict}'s fields.
  * `gh` is injectable for the tests.
+ * @param {string | null | undefined} branch
+ * @param {{ repo?: string | null, gh?: typeof ghJson }} [options]
  */
 export function readOwnVerdict(branch, { repo, gh = ghJson } = {}) {
   if (!repo || !branch) return { unknown: "no GitHub repository or branch to ask about" };

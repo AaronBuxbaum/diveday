@@ -1705,8 +1705,13 @@ export const ENV_GROUPS = /** @type {const} */ ([
   },
 ]);
 
+/** @typedef {(typeof ENV_GROUPS)[number]["keys"][number]} EnvEntry */
+
 /** Every entry, flattened, in `.env.example` order. */
-export const ENV_ENTRIES = ENV_GROUPS.flatMap((group) => group.keys);
+export const ENV_ENTRIES = ENV_GROUPS.flatMap(
+  /** @returns {readonly EnvEntry[]} */
+  (group) => group.keys,
+);
 
 /** Every key name, in `.env.example` order. */
 export const ENV_KEYS = ENV_ENTRIES.map((entry) => entry.key);

@@ -45,7 +45,10 @@ export function regressionTestsFor(reviewTest, changed) {
 }
 
 /** One line per check: `{ ok, line }`. `run(sha, file)` returns the test run's exit status. */
-export function proveReceipts(receipts, { changedSince, run, isOlder = () => false }) {
+export function proveReceipts(
+  receipts,
+  { changedSince, run, isOlder = (_older, _newer) => false },
+) {
   const results = [];
   for (const receipt of receipts) {
     const laterPass = receipts.find(
@@ -142,7 +145,8 @@ export function proveOnThisBranch(receipts) {
 function main() {
   const receipts = localReceipts()
     .map((entry) => parseReceipt(entry.text))
-    .filter((receipt) => receipt && receiptProblems(receipt).length === 0)
+    .filter((receipt) => receipt !== null)
+    .filter((receipt) => receiptProblems(receipt).length === 0)
     .filter((receipt) => isOnThisBranch(receipt.head));
   const results = proveOnThisBranch(receipts);
   for (const result of results) console.log(`${result.ok ? "ok" : "FAIL"} ${result.line}`);

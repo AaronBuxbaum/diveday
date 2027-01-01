@@ -38,15 +38,17 @@ export function reviewTestNamedBy(proof) {
 }
 
 function sections(report) {
+  /** @type {Record<string, string[]>} */
   const found = {};
+  /** @type {string[] | null} */
   let current = null;
   for (const line of report.split("\n")) {
     const heading = line.match(/^##\s+(.+?)\s*$/);
     if (heading) {
-      current = heading[1].toLowerCase();
-      found[current] = [];
+      current = [];
+      found[heading[1].toLowerCase()] = current;
     } else if (current) {
-      found[current].push(line);
+      current.push(line);
     }
   }
   return found;
@@ -59,7 +61,7 @@ export function parseReport(report) {
   const parts = sections(text);
   const findings = (parts.findings ?? [])
     .map((line) => line.match(/^\s*[-*]\s+\**([a-z]+)\**:\s*(.*)$/i))
-    .filter(Boolean)
+    .filter((match) => match !== null)
     .map(([, label, rest]) => ({
       label: label.toLowerCase(),
       text: rest,
@@ -77,7 +79,7 @@ export function reportProblems(agent, report) {
     return [`${agent} is not a receipt agent (${Object.keys(RECEIPT_AGENTS).join(", ")})`];
   const { verdict, findings, dropped, blocked } = parseReport(report);
   const problems = [];
-  if (!VERDICTS.includes(verdict)) {
+  if (verdict === null || !VERDICTS.includes(verdict)) {
     problems.push(`the first line is "Verdict: ${VERDICTS.join(" | ")}"`);
   }
   for (const finding of findings) {
@@ -217,13 +219,17 @@ function unprovenBlocking(receipt) {
  * review-proof.mjs holds to failing before the fix, or once a PASS for a later commit follows it;
  * a BLOCKED never counts. `onBranch(sha)` says whether the reviewed commit belongs to this
  * branch, `isOlder(a, b)` whether commit `a` is an ancestor of `b`.
+ * @param {string} agent
+ * @param {{ source: string, text: string }[]} found
+ * @param {(sha: string) => boolean} onBranch
+ * @param {(sha: string, other: string) => boolean} [isOlder]
  */
 export function receiptsFor(agent, found, onBranch, isOlder = () => false) {
   const valid = [];
   const setAside = [];
   for (const { source, text } of found) {
     const receipt = parseReceipt(text);
-    if (receipt?.agent !== agent) continue;
+    if (!receipt || receipt.agent !== agent) continue;
     const problems = receiptProblems(receipt);
     if (problems.length > 0) setAside.push(`${source}: ${problems.join("; ")}`);
     else if (!onBranch(receipt.head)) {
@@ -306,14 +312,14 @@ function main(args) {
   const pr = rest[0] === "--pr" ? Number(rest[1]) : Number.NaN;
   if (command === "post" && Number.isInteger(pr) && pr > 0) {
     const posted = new Set(postedReceipts(pr).map((receipt) => receipt.text.trim()));
-    const fresh = localReceipts().filter(
-      (receipt) =>
-        !posted.has(receipt.text.trim()) &&
-        receiptProblems(parseReceipt(receipt.text)).length === 0 &&
-        isOnThisBranch(parseReceipt(receipt.text).head),
-    );
-    for (const { text } of fresh) {
-      const { agent, head } = parseReceipt(text);
+    const fresh = localReceipts().flatMap(({ text }) => {
+      const receipt = parseReceipt(text);
+      if (!receipt || posted.has(text.trim()) || receiptProblems(receipt).length > 0) return [];
+      return isOnThisBranch(receipt.head)
+        ? [{ text, agent: receipt.agent, head: receipt.head }]
+        : [];
+    });
+    for (const { text, agent, head } of fresh) {
       tracker().putArtifact(pr, `${agent} ${head.slice(0, 12)}`, { body: text, commit_oid: head });
     }
     console.log(`review-receipt: published ${fresh.length} receipt(s) on #${pr}`);

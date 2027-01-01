@@ -86,7 +86,10 @@ const SESSION_FETCH_TIMEOUT_MS = 20_000;
 /** A fetch younger than this (by `FETCH_HEAD`'s mtime) is this session's; skip it. */
 const FETCH_FRESH_MS = 10 * 60_000;
 
-/** Whether this SessionStart should fetch: startup or resume, not opted out, not just done. */
+/**
+ * Whether this SessionStart should fetch: startup or resume, not opted out, not just done.
+ * @param {{ source?: string, env?: NodeJS.ProcessEnv, fetchHeadAgeMs?: number | null }} start
+ */
 export function fetchNeed({ source, env = process.env, fetchHeadAgeMs = null }) {
   if (env.DIVEDAY_SESSION_FETCH === "0") return false;
   if (source !== "startup" && source !== "resume") return false;
@@ -152,6 +155,10 @@ const IN_PROGRESS = [
 ];
 const FASTFORWARD_TIMEOUT_MS = 60_000;
 
+/**
+ * @param {(args: string[]) => string | null} git
+ * @param {{ source?: string, env?: NodeJS.ProcessEnv, exists?: (file: string) => boolean }} options
+ */
 export function fastForwardPlan(git, { source, env = process.env, exists = existsSync } = {}) {
   try {
     if (env.DIVEDAY_SESSION_FASTFORWARD === "0") return null;
@@ -175,7 +182,11 @@ export function fastForwardPlan(git, { source, env = process.env, exists = exist
   }
 }
 
-/** Plans and makes the fast-forward; the plan when HEAD is now `origin/main`, else null. */
+/**
+ * Plans and makes the fast-forward; the plan when HEAD is now `origin/main`, else null.
+ * @param {string} cwd
+ * @param {{ source?: string, env?: NodeJS.ProcessEnv, git?: (args: string[]) => string | null, run?: typeof runBounded }} options
+ */
 export function fastForwardShared(
   cwd,
   { source, env = process.env, git = gitReader(cwd), run = runBounded } = {},
@@ -248,6 +259,7 @@ export function checkoutState(git) {
   // reported "650 unpushed commits" on a detached checkout of a pushed commit; a detached HEAD
   // has nothing to push to, so it gets no count at all. A branch with no upstream yet is the
   // one case `--not --remotes` answers honestly: none of its commits is on any remote branch.
+  /** @type {number | null} */
   let unpushed = null;
   if (upstream) unpushed = ahead;
   else if (!detached) {
@@ -460,7 +472,11 @@ export function promptLine(
   return [parts.join(" · "), refusals, papercut].filter(Boolean).join("\n");
 }
 
-/** The block for `SessionStart`, given the state and the session's `source`. */
+/**
+ * The block for `SessionStart`, given the state and the session's `source`.
+ * @param {ReturnType<typeof checkoutState>} state
+ * @param {{ source?: string, nodeMajor?: number | null, pinnedMajor?: number | null, installed?: string | null, nodeSelection?: { status: string, bin?: string, via?: string } | null, fetched?: string | null, fastForwarded?: { from: string, to: string, behind: number } | null, mergeDrivers?: string | null, doctor?: string[] }} facts
+ */
 export function sessionBlock(
   state,
   {

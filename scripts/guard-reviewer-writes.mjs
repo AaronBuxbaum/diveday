@@ -11,7 +11,7 @@ const REVIEW_TEST = /\.review\.test\.(?:ts|tsx|mjs)$/;
 
 export function reviewerWriteRefusal(payload) {
   const agent = payload?.agent_type;
-  if (typeof agent !== "string" || !REVIEWERS.has(agent.split(":").pop())) return null;
+  if (typeof agent !== "string" || !REVIEWERS.has(agent.split(":").pop() ?? "")) return null;
   const file = payload?.tool_input?.file_path ?? payload?.tool_input?.notebook_path;
   if (typeof file === "string" && REVIEW_TEST.test(file)) return null;
   return `${agent} proves a finding with a test it writes and runs, and edits nothing else: name the file <beside the code>/<name>.review.test.ts (the rubric in docs/agents/review-rubric.md). The implementer turns it into the regression test; ${file ?? "this path"} is not a review test.`;

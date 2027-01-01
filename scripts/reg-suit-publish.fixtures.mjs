@@ -50,11 +50,11 @@ export function checksum(bytes) {
 }
 
 export function s3Error(name, status) {
-  const error = new Error(name);
-  error.name = name;
-  error.Code = name;
-  error.$metadata = { httpStatusCode: status };
-  return error;
+  return Object.assign(new Error(name), {
+    name,
+    Code: name,
+    $metadata: { httpStatusCode: status },
+  });
 }
 
 export function fixture({
@@ -136,7 +136,7 @@ export function fixture({
   });
   entries.sort((a, b) => a.key.localeCompare(b.key));
   for (const entry of entries) {
-    entry.gz = gzipSync(entry.bytes, { level: 9, mtime: 0 });
+    entry.gz = gzipSync(entry.bytes, { level: 9 });
     const file = path.join(payload, `${entry.key}.gz`);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, entry.gz);
@@ -154,6 +154,22 @@ export function fixture({
   };
 }
 
+/** @typedef {{ key: string, bytes: Buffer, contentType: string, prNumber?: string, snapshotVersion?: string }} Upload */
+/** @typedef {{ publicationId?: string, checksumPresent?: boolean, metadataOverrides?: Record<string, string> }} UploadDetails */
+/** @typedef {{ ContentLength: number, ContentType: string, ContentEncoding: string, Metadata: Record<string, string>, ETag: string }} ObjectFacts */
+/** @typedef {{ ChecksumSHA256?: string, ChecksumCRC64NVME?: string, LastModified?: Date }} ObjectStamps */
+/** @typedef {{ bytes: Buffer, head: ObjectFacts & ObjectStamps }} StoredObject */
+/** @typedef {{ Bucket: string, Key: string, IfMatch?: string, IfNoneMatch?: string, ChecksumMode?: string, CopySource?: string, CopySourceIfMatch?: string }} Conditions */
+/** @typedef {{ Body: AsyncIterable<Buffer>, ContentLength: number, ContentType: string, ChecksumSHA256: string, Metadata: Record<string, string> }} PutBody */
+/** @typedef {Conditions & PutBody} PutInput */
+/** @typedef {{ key: string, input: PutInput, objects: Map<string, StoredObject> }} Put */
+/** @typedef {{ initial?: Map<string, StoredObject>, onPut?: (put: Put) => unknown }} Bucket */
+/** @typedef {{ failPutKey?: string, conflictOnceKey?: string, hangHeadKey?: string, hangGetKey?: string }} Faults */
+
+/**
+ * @param {Upload & UploadDetails} upload
+ * @returns {StoredObject}
+ */
 export function storedObject({
   key,
   bytes,
@@ -164,6 +180,7 @@ export function storedObject({
   checksumPresent = true,
   metadataOverrides = {},
 }) {
+  /** @type {Record<string, string>} */
   const metadata = {
     "diveday-sha256": digest(bytes),
     "diveday-size": String(bytes.length),
@@ -175,6 +192,7 @@ export function storedObject({
   if (key === `${BUCKET}/${COMMIT}/out.json` && publicationId)
     metadata["diveday-publication-id"] = publicationId;
   const etag = `"${digest(bytes).slice(0, 32)}"`;
+  /** @type {ObjectFacts & ObjectStamps} */
   const head = {
     ContentLength: bytes.length,
     ContentType: contentType,
@@ -210,6 +228,7 @@ export function mapFromFixture(
   return result;
 }
 
+/** @param {Bucket & Faults} options */
 export function fakeS3({
   initial = new Map(),
   failPutKey = "",
@@ -229,6 +248,10 @@ export function fakeS3({
     get maxActive() {
       return maxActive;
     },
+    /**
+     * @param {{ input: PutInput }} command
+     * @param {{ abortSignal?: AbortSignal }} options
+     */
     async send(command, { abortSignal } = {}) {
       if (abortSignal?.aborted) throw abortSignal.reason;
       const kind = command.constructor.name;

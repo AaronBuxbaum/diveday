@@ -34,6 +34,7 @@ const TEXT_EXTENSIONS = new Set([
 const NEVER_WALKED = new Set(["node_modules", ".next", "cdk.out", ".git"]);
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+/** @type {[string, RegExp][]} */
 const CREDENTIALS = [
   ["a Stripe live key", /\b[sr]k_live_[0-9A-Za-z]{24,}/],
   ["an AWS access key id", /\bAKIA(?!IOSFODNN7EXAMPLE)[0-9A-Z]{16}\b/],

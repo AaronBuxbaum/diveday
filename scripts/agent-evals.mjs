@@ -66,7 +66,7 @@ const commitsOf = (task) => [
 ];
 
 /** Every way `tasks` is not gradable, as sentences; `known(sha)` says a commit exists. */
-export function validateTasks(tasks, known = () => true) {
+export function validateTasks(tasks, known = (_sha) => true) {
   const problems = [];
   const ids = new Set();
   if (!Array.isArray(tasks) || tasks.length === 0) return ["no tasks"];

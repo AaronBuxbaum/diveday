@@ -108,7 +108,7 @@ function main() {
   const read = (file) => readFileSync(path.join(root, file), "utf8");
   const copy = globSync(["src/i18n/locales/**/*.json", "src/**/*.tsx"], { cwd: root })
     .sort()
-    .map((file) => [file, read(file)]);
+    .map(/** @returns {[string, string]} */ (file) => [file, read(file)]);
   const problems = fontProblems({
     fonts: read(FONTS),
     stylesheet: read(STYLESHEET),

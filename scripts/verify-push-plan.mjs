@@ -1,4 +1,5 @@
-import { captureGrep, withinBudget } from "./e2e-affected.mjs";
+import { captureGrep } from "./capture-titles.mjs";
+import { withinBudget } from "./e2e-affected.mjs";
 import { testArgs, testPlan } from "./test-affected.mjs";
 
 /** Specs per Playwright step: about twenty local minutes at two workers. */
@@ -40,6 +41,7 @@ function staticSteps(changed) {
 /**
  * `--quick`: static checks plus native dependency/source-reader selection, direct
  * changed leaf tests, or a full fallback for global/unknown/deleted inputs.
+ * @param {{ changed: string[], selection?: { mode: string, files: string[] } | null, specs?: string[], captures?: string[] }} diff
  */
 export function quickPlan({ changed, selection, specs = [], captures = [] }) {
   const steps = staticSteps(changed);
@@ -58,6 +60,7 @@ export function quickPlan({ changed, selection, specs = [], captures = [] }) {
  * The steps for a diff. `changed` is the file list against the base, `specs` the Playwright
  * files to run, `captures` the titles of the visual captures to run (light mode only, after
  * the functional specs).
+ * @param {{ changed: string[], specs: string[], captures?: string[] }} diff
  */
 export function plan({ changed, specs, captures = [] }) {
   const steps = staticSteps(changed);
@@ -84,7 +87,10 @@ export function plan({ changed, specs, captures = [] }) {
   return steps;
 }
 
-/** Shared build reuse, chunk bounds and worker policy for both verification modes. */
+/**
+ * Shared build reuse, chunk bounds and worker policy for both verification modes.
+ * @param {{ specs: string[], captures?: string[] }} browser
+ */
 function browserSteps({ specs, captures = [] }) {
   const steps = [];
   if (specs.length > 0 || captures.length > 0) {
@@ -141,6 +147,7 @@ export function browserSpecs({ changed, strong, reach, rank, record }) {
 /**
  * What this run did not run, said plainly in the output and the stamp, so "verify --push is
  * green" is never read as "every test passed here". CI runs all of it.
+ * @param {{ docsOnly: boolean, testsOnly: boolean, specs: string[], allSpecs: string[], captures?: string[], quick?: boolean }} round
  */
 export function notRunHere({ docsOnly, testsOnly, specs, allSpecs, captures = [], quick = false }) {
   if (quick) {

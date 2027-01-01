@@ -142,9 +142,15 @@ export function lastLabelledAt(events, label) {
   return at;
 }
 
+/** @typedef {{ status: number | null, stdout?: string, stderr?: string, error?: NodeJS.ErrnoException }} RunResult */
+/** @typedef {(args: string[], input?: string) => RunResult} Run */
+/** @typedef {{ label?: string, state?: string, comments?: boolean, limit?: number }} IssueQuery */
+/** @typedef {{ dryRun?: boolean }} WriteOptions */
+
 /**
  * A tracker bound to one repository and one runner. `run(args, input)` returns a `spawnSync`-like
  * `{ status, stdout, stderr }`; the tests pass recorded responses, the scripts take the default.
+ * @param {{ repo?: string, run?: Run, log?: (line: string) => void }} options
  */
 export function createTracker({ repo = repoSlug(), run = ghApi, log = console.log } = {}) {
   const base = `repos/${repo}`;
@@ -208,6 +214,7 @@ export function createTracker({ repo = repoSlug(), run = ghApi, log = console.lo
     /**
      * Open (or `state`) issues carrying `label`, pull requests excluded. `comments: true` reads
      * each issue's comments too, one request per issue; only the claims gate needs them.
+     * @param {IssueQuery} query
      */
     listIssues({ label, state = "open", comments = false, limit = 500 } = {}) {
       const query = [`state=${encodeURIComponent(state)}`];
@@ -294,7 +301,12 @@ export function createTracker({ repo = repoSlug(), run = ghApi, log = console.lo
       return write("POST", `${base}/issues/${number(issueNumber)}/comments`, { body }, options);
     },
 
-    /** Adds and removes labels; removing one the issue does not carry is not an error. */
+    /**
+     * Adds and removes labels; removing one the issue does not carry is not an error.
+     * @param {number | string} issueNumber
+     * @param {{ add?: string[], remove?: string[] }} labels
+     * @param {WriteOptions} [options]
+     */
     editLabels(issueNumber, { add = [], remove = [] } = {}, options) {
       const n = number(issueNumber);
       if (add.length > 0) write("POST", `${base}/issues/${n}/labels`, { labels: add }, options);

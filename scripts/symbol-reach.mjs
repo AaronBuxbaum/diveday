@@ -23,6 +23,7 @@ import path from "node:path";
 
 const SOURCE_EXT = /\.(?:ts|tsx|mts|mjs|js|jsx)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs)$/;
+/** @type {"all"} */
 const ALL = "all";
 const IDENT = /[A-Za-z_$][\w$]*/g;
 const COMMENT = /\/\*[\s\S]*?\*\/|(?<![:"'`])\/\/[^\n]*/g;
@@ -64,31 +65,56 @@ function resolver(modules) {
   };
 }
 
+/** @typedef {{ local: string, target?: string | null, imported?: string }} Binding */
+/** @typedef {{ start: number, end: number, text: string, names: Set<string>, kind: string }} ItemText */
+/** @typedef {{ locals: Binding[], exports: string[], reexported?: string[] | "all", aliases?: { imported: string, local: string }[] }} ItemNames */
+/** @typedef {ItemText & ItemNames} Item */
+/** @typedef {{ local: string, target: string, imported: string }} ModuleImport */
+/** @typedef {{ exported: string, target: string, imported: string }} Reexport */
+/** @typedef {{ imports: ModuleImport[], wholeImports: string[], dynamicImports: { target: string, item: Item }[] }} Inward */
+/** @typedef {{ file: string, items: Item[], reexports: Reexport[], stars: string[] }} Outward */
+/** @typedef {Inward & Outward} ParsedModule */
+/** @typedef {(from: string, spec: string) => string | null} Resolve */
+/** @typedef {{ index: Map<string, ParsedModule>, importers: Map<string, Set<string>>, resolve?: Resolve }} ModuleIndex */
+/** @typedef {Set<string> | "all"} Exports */
+
 /** `a, type b, c as d` → [{ imported, local }]. */
 function specifiers(list) {
   return list
     .split(",")
     .map((part) => part.trim().replace(/^type\s+/, ""))
     .map((part) => part.match(/^([\w$]+)(?:\s+as\s+([\w$]+))?$/))
-    .filter(Boolean)
-    .map((match) => ({ imported: match[1], local: match[2] ?? match[1] }));
+    .flatMap((match) => (match ? [{ imported: match[1], local: match[2] ?? match[1] }] : []));
 }
 
 /**
  * One module as top-level items, each with its lines (1-based, inclusive), the identifiers its
  * text names, and what it declares, imports or exports.
+ * @returns {ParsedModule}
  */
 export function parseModule(file, source, resolve) {
   const lines = source.split("\n");
   const starts = [];
   for (let i = 0; i < lines.length; i += 1) if (ITEM_START.test(lines[i])) starts.push(i);
-  const items = starts.map((start, n) => {
-    const end = (starts[n + 1] ?? lines.length) - 1;
-    const text = lines.slice(start, end + 1).join("\n");
-    // Names from code only: a docblock that mentions a function does not call it.
-    const code = text.replace(COMMENT, "");
-    return { start: start + 1, end: end + 1, text, names: new Set(code.match(IDENT) ?? []) };
-  });
+  const items = starts.map(
+    /** @returns {Item} */ (start, n) => {
+      const end = (starts[n + 1] ?? lines.length) - 1;
+      const text = lines.slice(start, end + 1).join("\n");
+      // Names from code only: a docblock that mentions a function does not call it.
+      const code = text.replace(COMMENT, "");
+      const names = new Set(code.match(IDENT));
+      return {
+        start: start + 1,
+        end: end + 1,
+        text,
+        names,
+        kind: "statement",
+        locals: [],
+        exports: [],
+      };
+    },
+  );
+  /** @type {ParsedModule} */
   const parsed = {
     file,
     items: [],
@@ -101,8 +127,6 @@ export function parseModule(file, source, resolve) {
   for (const item of items) {
     const { text } = item;
     const head = text.replace(COMMENT, "").trimStart();
-    item.locals = [];
-    item.exports = [];
     let match = head.match(/^import\s+(type\s+)?([\s\S]*?)\s+from\s*["']([^"']+)["']/);
     if (match) {
       // A package or a JSON file resolves to no module, but its bindings still count: a
@@ -120,7 +144,9 @@ export function parseModule(file, source, resolve) {
           item.locals.push({ local, target, imported });
         }
       }
-      parsed.imports.push(...item.locals.filter((binding) => binding.target));
+      for (const { local, target: from, imported } of item.locals) {
+        if (from && imported) parsed.imports.push({ local, target: from, imported });
+      }
       parsed.items.push(item);
       continue;
     }
@@ -171,14 +197,15 @@ export function parseModule(file, source, resolve) {
         ? [match[3]]
         : (match[4] ?? match[5] ?? "")
             .split(",")
-            .map((part) =>
-              part
-                .trim()
-                .replace(/^\.\.\./, "")
-                .split(/\s*[:=]\s*/)
-                .pop(),
+            .map(
+              (part) =>
+                part
+                  .trim()
+                  .replace(/^\.\.\./, "")
+                  .split(/\s*[:=]\s*/)
+                  .pop() ?? "",
             )
-            .filter((name) => /^[\w$]+$/.test(name ?? ""));
+            .filter((name) => /^[\w$]+$/.test(name));
       item.locals.push(...declared.map((local) => ({ local })));
       if (match[1]) item.exports.push(...(match[2] ? ["default"] : declared));
       parsed.items.push(item);
@@ -192,7 +219,6 @@ export function parseModule(file, source, resolve) {
     }
     // A directive ("use client") changes how the whole module runs; any other statement runs
     // at load. Both read as the module itself.
-    item.kind = "statement";
     parsed.items.push(item);
   }
   // A dynamic import reads a whole module into the item that runs it.
@@ -206,7 +232,10 @@ export function parseModule(file, source, resolve) {
   return parsed;
 }
 
-/** Every module parsed, keyed by path, with the reverse edges the walk follows. */
+/**
+ * Every module parsed, keyed by path, with the reverse edges the walk follows.
+ * @param {Map<string, string>} modules
+ */
 export function moduleIndex(modules) {
   const resolve = resolver(modules);
   const index = new Map();
@@ -256,12 +285,21 @@ export function changedLinesByFile(diffText) {
  * `"all"`. Returns a map from every touched module to its touched exports (a Set of names, or
  * `"all"`); a module present with an empty Set changed inside but exports nothing touched (a
  * page whose body changed still renders differently, so callers read presence, not exports).
+ * @param {ModuleIndex} modules
+ * @param {Map<string, Iterable<number> | "all">} seeds
+ * @param {{ before?: (file: string) => string | null | undefined }} options
+ * @returns {Map<string, Exports>}
  */
 export function symbolReach({ index, importers, resolve }, seeds, { before } = {}) {
+  /** @type {Map<string, { exports: Exports }>} */
   const touched = new Map();
+  /** @type {Map<string, Set<Item> | "all">} */
   const initial = new Map();
+  /** @type {Map<string, Set<string>>} */
   const initialLocals = new Map();
+  /** @type {Map<string, Exports>} */
   const initialExports = new Map();
+  /** @type {string[]} */
   const queue = [];
   for (const [file, lines] of seeds) {
     const parsed = index.get(file);
@@ -273,6 +311,7 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
     }
     const items = new Set();
     const locals = new Set();
+    /** @type {Exports} */
     let exported = new Set();
     // An import's bindings are compared with the fork point's: a binding that is new or now
     // comes from elsewhere is changed; one only rewrapped is not; a removed one leaves its
@@ -299,9 +338,9 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
         }
       } else if (item.kind === "reexport") {
         if (item.reexported === ALL) exported = ALL;
-        else if (exported !== ALL) for (const name of item.reexported) exported.add(name);
+        else if (exported !== ALL) for (const name of item.reexported ?? []) exported.add(name);
       } else if (item.kind === "exportList") {
-        if (exported !== ALL) for (const { local } of item.aliases) exported.add(local);
+        if (exported !== ALL) for (const { local } of item.aliases ?? []) exported.add(local);
       } else {
         items.add(item);
       }
@@ -320,13 +359,15 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
     return exports.has(imported);
   };
   const queued = new Set(queue);
-  while (queue.length > 0) {
-    const file = queue.shift();
+  for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
     queued.delete(file);
     const parsed = index.get(file);
+    if (!parsed) throw new Error(`${file} is imported but is not in the module index`);
     let whole = initial.get(file) === ALL;
     const tainted = new Set(initialLocals.get(file) ?? []);
-    const taintedItems = new Set(initial.get(file) instanceof Set ? initial.get(file) : []);
+    const edited = initial.get(file) ?? ALL;
+    /** @type {Set<Item>} */
+    const taintedItems = new Set(edited === ALL ? [] : edited);
     for (const target of parsed.wholeImports) if (exportsOf(target)) whole = true;
     for (const { target, item } of parsed.dynamicImports) {
       if (exportsOf(target)) taintedItems.add(item);
@@ -354,6 +395,7 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
         grew = true;
       }
     }
+    /** @type {Exports} */
     let exports;
     if (whole || initialExports.get(file) === ALL) {
       exports = ALL;
@@ -362,7 +404,7 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
       for (const item of taintedItems) for (const name of item.exports) exports.add(name);
       for (const item of parsed.items) {
         if (item.kind !== "exportList") continue;
-        for (const { imported, local } of item.aliases) {
+        for (const { imported, local } of item.aliases ?? []) {
           if (tainted.has(imported)) exports.add(local);
         }
       }
@@ -371,9 +413,11 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
       }
       for (const target of parsed.stars) {
         const theirs = exportsOf(target);
-        if (theirs === ALL) exports = ALL;
-        else if (theirs && exports !== ALL) for (const name of theirs) exports.add(name);
-        if (exports === ALL) break;
+        if (theirs === ALL) {
+          exports = ALL;
+          break;
+        }
+        for (const name of theirs ?? []) exports.add(name);
       }
     }
     // Read by an importer that names nothing touched: not reached.
@@ -381,7 +425,7 @@ export function symbolReach({ index, importers, resolve }, seeds, { before } = {
     // Monotone: a dependency's touched exports only grow, so a module's only grow.
     const prior = exportsOf(file);
     const grown =
-      !touched.has(file) ||
+      prior === undefined ||
       (prior !== ALL && (exports === ALL || [...exports].some((name) => !prior.has(name))));
     if (!grown) continue;
     touched.set(file, { exports });

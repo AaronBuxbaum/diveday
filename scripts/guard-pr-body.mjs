@@ -53,6 +53,7 @@ async function main() {
   if (!args) return;
 
   const dir = mkdtempSync(path.join(tmpdir(), "pr-body-"));
+  /** @type {string | null} */
   let refusal = null;
   try {
     const file = path.join(dir, "body.md");

@@ -85,6 +85,7 @@ export function mergeDurationsText(baseText, oursText, theirsText) {
 const NOTE = (file) =>
   `merge-drivers: ${file} merged mechanically; run \`pnpm regen\` before you commit the merge.`;
 
+/** @param {string[]} paths */
 function durations([base, ours, theirs, file]) {
   try {
     writeFileSync(
@@ -101,6 +102,7 @@ function durations([base, ours, theirs, file]) {
   return 0;
 }
 
+/** @param {string[]} paths */
 function generated([base, ours, theirs, file]) {
   const result = runBounded("git", ["merge-file", "--ours", ours, base, theirs], {
     encoding: "utf8",

@@ -47,8 +47,10 @@ export function bootstrapPnpm({
     if (output.trim()) log(output.trimEnd());
     if (result?.status === 0)
       return platform === "darwin" ? linkNativeBinary(prefix, run, log) : true;
-    if (result?.error?.code === "ETIMEDOUT") log("pnpm bootstrap: npm timed out");
-    if (attempt === 3 || (!transient(output) && result?.error?.code !== "ETIMEDOUT")) return false;
+    const failure = result?.error;
+    const timedOut = failure && "code" in failure && failure.code === "ETIMEDOUT";
+    if (timedOut) log("pnpm bootstrap: npm timed out");
+    if (attempt === 3 || (!transient(output) && !timedOut)) return false;
     sleep(attempt * 1000);
   }
   return false;

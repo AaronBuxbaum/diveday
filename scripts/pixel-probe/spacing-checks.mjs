@@ -184,8 +184,8 @@ export function checkOverflow(ix, enabled) {
   for (const el of ix.els) {
     if (!isVisible(el)) continue;
     const lines = el.text || [];
-    if (enabled.has("text-spill") && lines.length > 0 && el.disp !== "inline" && !el.clips) {
-      const ink = union(lines);
+    const ink = union(lines);
+    if (enabled.has("text-spill") && ink && el.disp !== "inline" && !el.clips) {
       const spillX = Math.max(right(ink) - right(el), el.x - ink.x);
       // A Range rect is the font's content area, which is *meant* to overhang
       // a line box set tighter than it (`leading-none`, `leading-[1.1]`) by

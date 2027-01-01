@@ -41,6 +41,7 @@ import {
  * never "unchanged".
  */
 export function compareCaptures(fromEtags, toEtags) {
+  /** @type {Record<"same" | "differs" | "onlyFrom" | "onlyTo" | "unknown", string[]>} */
   const result = {
     same: [],
     differs: [],
@@ -192,16 +193,13 @@ async function main() {
     captureNames(args.bucket, args.from),
     captureNames(args.bucket, args.to),
   ]);
-  for (const [commit, published] of [
-    [args.from, from],
-    [args.to, to],
-  ]) {
-    if (!published) {
+  if (!from || !to) {
+    for (const commit of [from ? null : args.from, to ? null : args.to].filter(Boolean)) {
       console.error(
         `visual-diff-layers: ${commit} published no out.json to "${args.bucket}", so there are no captures to compare. Its visual job did not run or did not finish.`,
       );
-      process.exit(1);
     }
+    process.exit(1);
   }
 
   const [fromEtags, toEtags] = await Promise.all([
@@ -238,6 +236,7 @@ async function main() {
     writeFileSync(path.join(outDir, `${base}.to.png`), b.body);
     const fromSize = readPngSize(a.body);
     const toSize = readPngSize(b.body);
+    /** @type {ReturnType<typeof pixelDifference> | null} */
     let diff = null;
     if (
       fromSize &&
@@ -251,11 +250,13 @@ async function main() {
     lines.push(describeDifference(name, { fromSize, toSize, diff }));
   }
   if (result.differs.length > 0) lines.push("");
-  for (const [title, list] of [
+  /** @type {[string, string[]][]} */
+  const sections = [
     [`Only at ${short(args.to)} (new captures)`, result.onlyTo],
     [`Only at ${short(args.from)} (captures removed)`, result.onlyFrom],
     ["Unreadable (HEAD failed; not known to be unchanged)", result.unknown],
-  ]) {
+  ];
+  for (const [title, list] of sections) {
     if (list.length === 0) continue;
     lines.push(`## ${title}`, "", ...list.map((name) => `- \`${name}\``), "");
   }

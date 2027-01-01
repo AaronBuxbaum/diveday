@@ -42,9 +42,11 @@ export function parseStories(markdown, file) {
       .find((line) => line.startsWith("# "))
       ?.slice(2)
       .trim() ?? file;
+  /** @type {{ id: string, title: string, persona: string, file: string, line: number, gap: number | null, judged: boolean, gapWithoutIssue: boolean }[]} */
   const stories = [];
-  let current = null;
-  lines.forEach((text, index) => {
+  let current = stories[0];
+  let inStory = false;
+  for (const [index, text] of lines.entries()) {
     const heading = text.match(STORY_HEADING);
     if (heading) {
       current = {
@@ -58,10 +60,11 @@ export function parseStories(markdown, file) {
         gapWithoutIssue: false,
       };
       stories.push(current);
-      return;
+      inStory = true;
+      continue;
     }
-    if (/^#{1,3}\s/.test(text)) current = null;
-    if (!current) return;
+    if (/^#{1,3}\s/.test(text)) inStory = false;
+    if (!inStory) continue;
     const gap = text.match(/^\*\*Gap:\*\*\s*(.*)$/);
     if (gap) {
       const issue = gap[1].match(/#(\d+)/);
@@ -69,7 +72,7 @@ export function parseStories(markdown, file) {
       else current.gapWithoutIssue = true;
     }
     if (/^\*\*Judged:\*\*\s*\S/.test(text)) current.judged = true;
-  });
+  }
   return stories;
 }
 

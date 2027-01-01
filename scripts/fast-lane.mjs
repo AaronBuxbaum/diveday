@@ -39,13 +39,8 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import {
-  affectedSpecs,
-  captureGrep,
-  captureMs,
-  durations,
-  UNRECORDED_MS,
-} from "./e2e-affected.mjs";
+import { captureGrep, captureMs } from "./capture-titles.mjs";
+import { affectedSpecs, durations, UNRECORDED_MS } from "./e2e-affected.mjs";
 import { newestFailedSpecs, pages, readFailureHistory } from "./e2e-recent-failures.mjs";
 import { readOwnVerdict } from "./own-ci.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
@@ -76,6 +71,8 @@ export const HOT_MAX = 8;
 /** A main-run test this close to its own budget is the next timeout: the fill runs it. */
 export const NEAR_BUDGET_SHARE = 0.9;
 
+/** @type {(file: string) => boolean} */
+const inTree = () => true;
 const LINE_PICK = /:\d+$/;
 
 /** Recorded CI milliseconds for one pick: a spec file, or one test as `file:line`. */
@@ -108,13 +105,14 @@ function tier(why) {
  * Returns `{ specs, captures, left, strongMs, ownMs, fillMs, filled }`: `specs` to run (own
  * first), `captures` titles to run, `left` the picks the budgets left to the shards, `filled` the
  * fill's picks (also in `specs`).
+ * @param {{ strong?: Map<string, Iterable<string>> | Record<string, Iterable<string>>, own?: { specs?: string[], captures?: string[] }, record?: Record<string, number>, captureCost?: (title: string) => number, exists?: (file: string) => boolean, hot?: string[], slow?: string[], budgetMs?: number, ownBudgetMs?: number }} lists
  */
 export function planFastLane({
   strong = new Map(),
   own = {},
   record = {},
   captureCost = () => 0,
-  exists = () => true,
+  exists = inTree,
   hot = [],
   slow = [],
   budgetMs = FAST_LANE_BUDGET_MS,
@@ -213,11 +211,9 @@ const ghApi = (endpoint) =>
 /**
  * The repository's recent-failure specs, newest first: failed Playwright and visual shard jobs
  * of the last three days' newest ten failed runs. `{ specs }` or `{ unknown }`, never a throw.
+ * @returns {{ specs: string[], unknown?: undefined } | { specs?: undefined, unknown: string }}
  */
-export function readHotSpecs(
-  repo,
-  { request = ghApi, exists = () => true, now = Date.now() } = {},
-) {
+export function readHotSpecs(repo, { request = ghApi, exists = inTree, now = Date.now() } = {}) {
   const since = new Date(now - 3 * 86_400_000).toISOString().slice(0, 10);
   try {
     const { perJob } = readFailureHistory(repo, since, request, { maxRuns: 10 });
@@ -231,6 +227,7 @@ export function readHotSpecs(
  * The tests the newest finished push run of main measured over {@link NEAR_BUDGET_SHARE} of their
  * own budget, as `file:line`, from the `e2e test at N% of its budget` annotations its Playwright
  * shards wrote (`scripts/e2e-budget-report.mjs --annotate`). `{ picks }` or `{ unknown }`.
+ * @returns {{ picks: string[], sha?: string, unknown?: undefined } | { picks?: undefined, sha?: undefined, unknown: string }}
  */
 export function readNearBudget(repo, { request = ghApi, share = NEAR_BUDGET_SHARE } = {}) {
   try {
@@ -307,8 +304,8 @@ function main() {
       ? readOwnVerdict(args.branch, { repo: args.repo })
       : { unknown: "no branch or repository given" };
   let ownLine;
-  if (verdict.unknown) ownLine = `unknown (${verdict.unknown}).`;
-  else if (verdict.green) ownLine = `green (${verdict.sha.slice(0, 9)}).`;
+  if ("unknown" in verdict) ownLine = `unknown (${verdict.unknown}).`;
+  else if ("green" in verdict) ownLine = `green (${verdict.sha.slice(0, 9)}).`;
   else
     ownLine =
       `red (${verdict.sha.slice(0, 9)}): ${verdict.specs.length} spec(s), ` +
@@ -317,16 +314,18 @@ function main() {
   const exists = (file) => existsSync(path.join(ROOT, file));
   const hot = args.repo ? readHotSpecs(args.repo, { exists }) : { unknown: "no repository given" };
   const slow = args.repo ? readNearBudget(args.repo) : { unknown: "no repository given" };
-  const hotLine = hot.unknown
-    ? `skipped (${hot.unknown}).`
-    : `${hot.specs.length} spec(s) named by the newest failed runs.`;
-  const slowLine = slow.unknown
-    ? `skipped (${slow.unknown}).`
-    : `${slow.picks.length} test(s) over ${NEAR_BUDGET_SHARE * 100}% of their budget on ${slow.sha?.slice(0, 9)}.`;
+  const hotLine =
+    hot.specs === undefined
+      ? `skipped (${hot.unknown}).`
+      : `${hot.specs.length} spec(s) named by the newest failed runs.`;
+  const slowLine =
+    slow.picks === undefined
+      ? `skipped (${slow.unknown}).`
+      : `${slow.picks.length} test(s) over ${NEAR_BUDGET_SHARE * 100}% of their budget on ${slow.sha?.slice(0, 9)}.`;
 
   const plan = planFastLane({
     strong: affected?.strong ?? new Map(),
-    own: verdict.unknown || verdict.green ? {} : verdict,
+    own: "unknown" in verdict || "green" in verdict ? {} : verdict,
     record: durations(),
     captureCost: (title) => captureMs([title]),
     exists,

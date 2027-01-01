@@ -117,6 +117,14 @@ const IMPACT_RANK = { critical: 0, serious: 1, moderate: 2, minor: 3, judged: 4 
 /** The band the judged pass files under; `judge.mjs` is where it is minted. */
 const JUDGED = "judged";
 
+/** @typedef {{ path: string, personas: string[], detail: string }} Surface */
+/** @typedef {{ probe: string, impact: string, surfaces: Surface[] }} FindingClass */
+/** @typedef {{ number: number, title?: string, body?: string, labels?: (string | { name: string })[] }} Issue */
+/** @typedef {{ file: FindingClass[], comment: (FindingClass & { issue: Issue })[], suppressed: (FindingClass & { issue: Issue })[] }} Filing */
+/** @typedef {{ deferred: (FindingClass & { why: string })[], brake: string | null, inbox: ReturnType<typeof inboxCount> }} Holding */
+/** @typedef {Filing & Holding} Plan */
+/** @typedef {{ runUrl?: string | null, artifactName?: string, screenshots?: Record<string, string> }} RunContext */
+
 /**
  * Raw findings → one class per probe, with the surfaces it fired on.
  *
@@ -124,6 +132,7 @@ const JUDGED = "judged";
  * impact, then by how many surfaces the class reaches, then by probe id, so
  * two runs over the same tree rank identically and the cap always cuts the
  * same tail.
+ * @returns {FindingClass[]}
  */
 export function classify(findings) {
   const classes = new Map();
@@ -167,13 +176,12 @@ export function classify(findings) {
 /**
  * The whole volume policy in one pure function.
  *
- * @param classes  from {@link classify}
- * @param openIssues   open `needs-triage` issues (`{ number, title, body, labels }`)
- * @param closedIssues closed `needs-triage` issues, for rule 3
- * @returns what the run will do, and why it will not do the rest
+ * @param {{ classes: FindingClass[], openIssues?: Issue[], closedIssues?: Issue[] }} options
+ * @returns {Plan}
  */
 export function planRun({ classes, openIssues = [], closedIssues = [] }) {
   const inbox = inboxCount(openIssues);
+  /** @type {Plan} */
   const plan = { file: [], comment: [], suppressed: [], deferred: [], brake: null, inbox };
 
   if (inbox.counted >= INBOX_BRAKE) {
@@ -211,8 +219,7 @@ export function planRun({ classes, openIssues = [], closedIssues = [] }) {
 /** `Nadia (1), Tomas (2)` — the personas a class was found under, named. */
 function namePersonas(ids) {
   const named = [...new Set(ids)]
-    .map((id) => personaById(id))
-    .filter(Boolean)
+    .flatMap((id) => personaById(id) ?? [])
     .sort((a, b) => a.number - b.number)
     .map((persona) => `${persona.name} (${persona.number})`);
   return named.length > 0 ? named.join(", ") : "the persona walk";
@@ -249,7 +256,8 @@ export function sourceFileForPath(urlPath, routes, exists) {
  * breaks is quoted, and the prompt names the files to open and ends by telling
  * the session to close the issue.
  *
- * @param runContext `{ runUrl, artifactName, screenshots }` — where the pictures are
+ * @param {FindingClass} entry
+ * @param {{ runContext?: RunContext, touches?: string[] }} options
  */
 export function renderIssue(entry, { runContext = {}, touches = [] } = {}) {
   const probe = probeFor(entry.probe);
@@ -356,7 +364,11 @@ function promptLines(entry, probe, touches, judged = false) {
   ];
 }
 
-/** The comment left on an issue this class already has open. */
+/**
+ * The comment left on an issue this class already has open.
+ * @param {FindingClass} entry
+ * @param {{ runContext?: RunContext }} options
+ */
 export function renderComment(entry, { runContext = {} } = {}) {
   const surfaces = entry.surfaces.map((surface) => `- \`${surface.path}\``).join("\n");
   const where = runContext.runUrl ? ` Run: ${runContext.runUrl}` : "";
