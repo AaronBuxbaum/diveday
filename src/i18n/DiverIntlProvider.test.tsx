@@ -43,4 +43,16 @@ describe("DiverIntlProvider", () => {
     expect(screen.getByText("course.certificationLevels.open_water")).toBeInTheDocument();
     expect(logged).toHaveBeenCalled();
   });
+
+  it("reads no live clock while Next may still be prerendering the page", () => {
+    vi.stubEnv("DIVEDAY_CLOCK", "");
+    const clock = vi.spyOn(Date, "now");
+    DiverIntlProvider({
+      locale: "en-US",
+      timeZone: "America/New_York",
+      namespaces: ["common"],
+      children: null,
+    });
+    expect(clock).not.toHaveBeenCalled();
+  });
 });
