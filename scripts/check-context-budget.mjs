@@ -129,17 +129,20 @@ export function isPathScoped(contents) {
  * The directories under `relative`, following symlinks. Many of `.claude/skills/` are links into
  * `.agents/skills/`, and a `Dirent` reports a link as a link, not a directory — filtering on
  * `isDirectory()` alone left every imported skill's description out of the count. A link into
- * `node_modules` is one pnpm wrote on install for a dependency's skills; `installedSkillFiles`
- * reads those.
+ * a package allowed to install skills is pnpm's; `installedSkillFiles` reads those.
  */
 export async function listDirs(root, relative) {
   const entries = await readdir(path.join(root, relative), { withFileTypes: true });
+  const workspace = await readFile(path.join(root, "pnpm-workspace.yaml"), "utf8").catch(() => "");
+  const installed = skillInstallingPackages(workspace).map((name) =>
+    path.join("node_modules", name, "skills", path.sep),
+  );
   const dirs = [];
   for (const entry of entries) {
     if (entry.isDirectory()) dirs.push(entry.name);
     else if (entry.isSymbolicLink()) {
       const target = await realpath(path.join(root, relative, entry.name)).catch(() => null);
-      if (!target || target.split(path.sep).includes("node_modules")) continue;
+      if (!target || installed.some((prefix) => target.includes(prefix))) continue;
       if ((await stat(target)).isDirectory()) dirs.push(entry.name);
     }
   }
