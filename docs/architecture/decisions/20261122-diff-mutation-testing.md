@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-22
-- **Amended:** 2026-12-24: the weekly run stores no score. 2026-12-25: no comment exempts a line; a break that cannot matter is rewritten so it is impossible.
+- **Amended:** 2026-12-24: the weekly run stores no score. 2026-12-25: no comment exempts a line; a break that cannot matter is rewritten so it is impossible. 2027-01-01: a file red in the weekly run blocks every code pull request until it passes whole there (`scripts/mutation/main-red.mjs`).
 - **Supersedes:** the Stryker half of [20261015-coverage-and-mutation-testing](20261015-coverage-and-mutation-testing.md)
 
 ## Context

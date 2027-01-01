@@ -28,6 +28,8 @@ const jobs = [
   "coverage-floors",
   "visual-flakes",
   "mutation-diff",
+  "mutation-main-plan",
+  "mutation-main",
 ];
 const green = () => Object.fromEntries(jobs.map((id) => [id, { result: "success" }]));
 
@@ -201,6 +203,25 @@ describe("CI merge verdict", () => {
     needs["mutation-diff"].result = "failure";
     expect(ciMergeVerdict(needs, { ...context, mutation: "false" })).toEqual([
       "mutation-diff: failure",
+    ]);
+  });
+  it("holds a code change while a whole-file drill is red on main, until the file passes here", () => {
+    const needs = green();
+    for (const id of ["unit-tests-docs", "real-postgres", "visual-flakes", "mutation-main"])
+      needs[id].result = "skipped";
+    const context = { code: "true", db: "false", event: "pull_request" };
+    expect(ciMergeVerdict(needs, { ...context, redOnMain: "[]" })).toEqual([]);
+    for (const redOnMain of ['["src/a.ts"]', "", undefined])
+      expect(ciMergeVerdict(needs, { ...context, redOnMain })).toEqual(["mutation-main: skipped"]);
+    needs["mutation-main"].result = "failure";
+    expect(ciMergeVerdict(needs, { ...context, redOnMain: '["src/a.ts"]' })).toEqual([
+      "mutation-main: failure",
+    ]);
+    needs["mutation-main"].result = "skipped";
+    needs["mutation-main-plan"].result = "failure";
+    expect(ciMergeVerdict(needs, { ...context, redOnMain: undefined })).toEqual([
+      "mutation-main-plan: failure",
+      "mutation-main: skipped",
     ]);
   });
   it("lets the browser lanes skip only when change detection says unit-test files alone changed", () => {

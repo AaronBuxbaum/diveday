@@ -6,8 +6,8 @@ name: Agent evals
 # runs real sessions, so it is a dispatch (base against head, commented on the pull request) and
 # a monthly calibration (A/A and knock-out against main), never part of ci.yml.
 #
-# `ANTHROPIC_API_KEY` is a repository secret a human adds. Absent, the measured job says DID NOT
-# RUN and passes: a missing key is not a finding about the instructions.
+# `ANTHROPIC_API_KEY` is a repository secret a human adds. Absent, the run cancels itself, so the
+# run list shows it gray: nothing was measured, which is neither a pass nor a finding.
 on:
   pull_request:
     paths:
@@ -66,8 +66,32 @@ jobs:
           node scripts/agent-evals.mjs --recorded evals/agents/recordings | tee -a "$GITHUB_STEP_SUMMARY"
           printf '\nAgent instructions changed; no model ran. Measure the score change with:\n\n    gh workflow run agent-evals.yml -f base=%s -f head=%s -f pr=%s\n' "$BASE_SHA" "$HEAD_SHA" "$PR_NUMBER" >> "$GITHUB_STEP_SUMMARY"
 
-  measured:
+  key:
+    name: An API key to measure with
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    outputs:
+      present: ${{ steps.key.outputs.present }}
+    steps:
+      - id: key
+        env:
+          PRESENT: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          if [ "$PRESENT" != "true" ]; then
+            echo "DID NOT RUN: no ANTHROPIC_API_KEY secret" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+            sleep 120
+            exit 1
+          fi
+
+  measured:
+    needs: key
+    if: needs.key.outputs.present == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
@@ -86,10 +110,6 @@ jobs:
           RUNS: ${{ inputs.runs || '3' }}
         run: |
           node scripts/agent-evals.mjs --validate
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "DID NOT RUN: no ANTHROPIC_API_KEY secret" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           npm install --global @anthropic-ai/claude-code@2.1.346
           if [ -n "$HEAD" ]; then
             arms=("base=$BASE" "head=$HEAD")
