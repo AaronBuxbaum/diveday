@@ -6,11 +6,7 @@ import { byPlace } from "@/components/ui/by-place";
  * a shop typed. A blank fact is dropped.
  */
 export type Fact =
-  | string
-  | { value: ReactNode; className?: string; wraps?: boolean }
-  | null
-  | undefined
-  | false;
+  string | { value: ReactNode; className?: string; wraps?: boolean } | null | undefined | false;
 
 /** A no-break space, the dot, then the one ordinary space: no line opens with "·". */
 export const FACT_SEPARATOR = " · ";

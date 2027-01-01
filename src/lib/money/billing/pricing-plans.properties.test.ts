@@ -2,7 +2,7 @@
  * Properties of `percentFeeCents` (src/lib/money/billing/pricing-plans.ts): the
  * percent plan's monthly fee. Example tests: pricing-plans.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import { percentFeeCents } from "./pricing-plans";

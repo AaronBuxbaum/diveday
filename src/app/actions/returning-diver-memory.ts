@@ -18,8 +18,7 @@ import { nowDate } from "@/lib/time/clock";
 const MAX_DEVICE_SLOTS_PER_REQUEST = 32;
 
 export type ReturningDiverMemoryScope =
-  | { kind: "shop"; shopSlug: string }
-  | { kind: "readiness"; readinessToken: string };
+  { kind: "shop"; shopSlug: string } | { kind: "readiness"; readinessToken: string };
 
 const validReceiptId = isUuid;
 const SHOP_SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

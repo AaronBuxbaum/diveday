@@ -37,11 +37,7 @@ import {
  *    unknown token runs none, so a guessed string cannot reach any update.
  */
 export type UnsubscribeKind =
-  | "interest"
-  | "courtesy"
-  | "weeklyDigest"
-  | "shoreAlert"
-  | "bookkeeper";
+  "interest" | "courtesy" | "weeklyDigest" | "shoreAlert" | "bookkeeper";
 
 export type UnsubscribeResolution = {
   kind: UnsubscribeKind;

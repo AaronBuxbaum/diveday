@@ -9,8 +9,7 @@ import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { lostItemRefusalText } from "./lost-item-refusals";
 
 export type RecordLostItemState =
-  | { status: "recorded"; id: string }
-  | { status: "refused"; reason: string };
+  { status: "recorded"; id: string } | { status: "refused"; reason: string };
 
 /**
  * Write down something found aboard (batch 4, J2), optionally at a seat. The

@@ -3,7 +3,7 @@
  * (src/lib/trips/trips.ts): what a departure says about its open seats; and
  * `hasSailed`/`hasReturned`, the clock ladder's two named questions.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbMoment, property } from "@/test/property";
 import { capacityLabel, hasReturned, hasSailed, isFull, spotsRemaining } from "./trips";

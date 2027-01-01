@@ -2,7 +2,7 @@
  * Properties of `compareMonth` (src/features/money/fee-comparison.ts): the
  * /pricing comparison of a month's fees.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import { compareMonth } from "./fee-comparison";

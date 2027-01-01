@@ -3,7 +3,7 @@
  * hold is the one word on a boat not yet out, with its names kept so the
  * divers still find their boat. Example tests: rules.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import { boardDepartureStage, boardName, boardNamesShown } from "./rules";

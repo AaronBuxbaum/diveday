@@ -15,13 +15,7 @@ import { medicalWarningDays } from "@/lib/waivers/medical-mark";
  * block reads it to say the *other* facts without repeating this one.
  */
 type DiverCapsuleKind =
-  | "buddy"
-  | "blocked"
-  | "medicalHold"
-  | "medical"
-  | "minor"
-  | "depth"
-  | "birthday";
+  "buddy" | "blocked" | "medicalHold" | "medical" | "minor" | "depth" | "birthday";
 
 /**
  * **What one diver's row is, before anything is drawn**: the recorded

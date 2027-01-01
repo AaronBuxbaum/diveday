@@ -309,10 +309,7 @@ export type SendWhatsAppReopenInput = {
  * not this one's: a diver who has written in the last day gets a typed answer.
  */
 export type SendWhatsAppReopenRefusal =
-  | "message_not_found"
-  | "whatsapp_window_open"
-  | "already_asked"
-  | "whatsapp_not_connected";
+  "message_not_found" | "whatsapp_window_open" | "already_asked" | "whatsapp_not_connected";
 
 export type SendWhatsAppReopenResult =
   | { status: "sent"; replyId: string }

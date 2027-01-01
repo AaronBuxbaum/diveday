@@ -9,8 +9,7 @@ import {
 } from "@/db/schema/index";
 
 export type CourseStepOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_a_course_session" | "unknown_step" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_a_course_session" | "unknown_step" };
 
 /** Who ticked a course step done, and when. */
 export type CourseStepDone = { at: Date; byName: string | null };

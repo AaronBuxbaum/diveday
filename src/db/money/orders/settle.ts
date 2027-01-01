@@ -464,8 +464,7 @@ export async function voidOrder(
 }
 
 export type ResendInvoiceOutcome =
-  | { status: "sent" }
-  | { status: "not_found" | "not_open" | "not_configured" | "failed" };
+  { status: "sent" } | { status: "not_found" | "not_open" | "not_configured" | "failed" };
 
 /** Resend an open invoice's email (Today's "resend invoice"); never creates one, and re-checks status against a stale page. */
 export async function resendOrderInvoice(

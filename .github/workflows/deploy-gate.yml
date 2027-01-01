@@ -112,7 +112,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.13.1
+          node-version: 26.15.1
       - name: Confirm the Vercel credentials and Vercel's half of the switch
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           # The CLI reads VERCEL_TOKEN from the environment; it is never on argv.
-          url=$(pnpm dlx vercel@62.5.0 deploy --prod --archive=tgz --yes --build-env DEPLOY_GATE_SHA="$SHA")
+          url=$(pnpm dlx vercel@69.12.0 deploy --prod --archive=tgz --yes --build-env DEPLOY_GATE_SHA="$SHA")
           echo "Production now serves \`${SHA}\`: ${url}" >> "$GITHUB_STEP_SUMMARY"
 
   # A failed production deploy is an issue, not a red run nobody opens

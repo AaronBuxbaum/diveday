@@ -1,12 +1,7 @@
 import type { TripPatch } from "@/db/trips/trips";
 
 export type DepartureDetailsSection =
-  | "plan"
-  | "meeting"
-  | "timing"
-  | "booking"
-  | "boat"
-  | "departure";
+  "plan" | "meeting" | "timing" | "booking" | "boat" | "departure";
 
 export const DEPARTURE_SECTION_FIELDS = {
   departure: ["title", "description", "lensId"],

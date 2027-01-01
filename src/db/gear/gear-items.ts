@@ -179,8 +179,7 @@ export async function editGearItem(
 }
 
 export type SetGearItemStatusOutcome =
-  | { ok: true; item: GearItem }
-  | { ok: false; reason: "not_found" | "changed" };
+  { ok: true; item: GearItem } | { ok: false; reason: "not_found" | "changed" };
 
 /**
  * The service note travels with `needs_service` ("inflator sticks") and is cleared on the way back
@@ -247,8 +246,7 @@ export async function setGearItemStatus(
 }
 
 export type DeleteGearItemOutcome =
-  | { ok: true; deleted: GearItem }
-  | { ok: false; reason: "not_found" | "reserved" };
+  { ok: true; deleted: GearItem } | { ok: false; reason: "not_found" | "reserved" };
 
 /**
  * Take a unit off the register — soft, like every other delete (ADR
@@ -325,8 +323,7 @@ export async function deleteGearItem(
 }
 
 export type RestoreGearItemOutcome =
-  | { ok: true; item: GearItem }
-  | { ok: false; reason: "not_found" | "duplicate_label" };
+  { ok: true; item: GearItem } | { ok: false; reason: "not_found" | "duplicate_label" };
 
 /**
  * Put a deleted unit back on the register — the undo toast's action, and the

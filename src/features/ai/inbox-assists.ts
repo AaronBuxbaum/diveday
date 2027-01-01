@@ -314,8 +314,7 @@ export async function draftReplyFor(
  * (the thread holds no message from the diver).
  */
 export type DraftReplyOutcome =
-  | { text: string }
-  | { text: null; reason: "unavailable" | "declined" | "nothing-to-answer" };
+  { text: string } | { text: null; reason: "unavailable" | "declined" | "nothing-to-answer" };
 
 /** Bind the lookup to the authenticated caller's shop, never to model input. */
 async function draftCallWithShopLookup(

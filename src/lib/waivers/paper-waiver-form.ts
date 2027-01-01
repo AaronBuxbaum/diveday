@@ -51,11 +51,7 @@
  *   reaching one of these means the request did not come from it.
  */
 export type PaperWaiverRefusal =
-  | "medical_attestation"
-  | "guardian_name"
-  | "identity_unconfirmed"
-  | "awaits_physician"
-  | "error";
+  "medical_attestation" | "guardian_name" | "identity_unconfirmed" | "awaits_physician" | "error";
 
 /**
  * The three things the staffer typed, echoed back so the form can stand them

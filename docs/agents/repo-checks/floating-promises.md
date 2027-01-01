@@ -8,4 +8,4 @@ Any other promise is refused outside `*.test.*` files. Await it, or write `void`
 
 It also looks at a list of promises left on its own line or awaited (`await ids.map(save)` waits for nothing) and at a `forEach` callback that returns one. It does not follow a promise into a variable that is never read, or into another callback whose result its caller drops.
 
-Biome 2.6.10's `noFloatingPromises` was tried first and reported none of the Drizzle statements planted for it, because it cannot infer their types; `noMisusedPromises` reported only the `forEach`. The checker comes from `typescript/unstable/sync`, which a TypeScript major may move; the guard's tests go red if it does. There is no list of allowed lines.
+Biome 2.6.10's `noFloatingPromises` was tried first and reported none of the Drizzle statements planted for it, because it cannot infer their types; `noMisusedPromises` reported only the `forEach`. The checker comes from `typescript/sync`, which a TypeScript major may move; the guard's tests go red if it does. There is no list of allowed lines.

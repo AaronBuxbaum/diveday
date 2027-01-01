@@ -72,8 +72,7 @@ function fold(raw: string | null | undefined): string {
 type MedicalAlertRefusal = "too_long" | "control_character";
 
 export type MedicalAlertReading =
-  | { ok: true; value: string | null }
-  | { ok: false; reason: MedicalAlertRefusal };
+  { ok: true; value: string | null } | { ok: false; reason: MedicalAlertRefusal };
 
 /**
  * One raw form value read as an alert: folded (`fold`), trimmed. Blank, or a

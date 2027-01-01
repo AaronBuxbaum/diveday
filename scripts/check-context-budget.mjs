@@ -28,7 +28,7 @@
 // @guard context-budget
 // @rule scripts
 
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -94,7 +94,7 @@ export function skillInstallingPackages(workspaceYaml) {
 
 /**
  * The SKILL.md files of every skill a dependency installs on `pnpm install`. pnpm links each into
- * `.claude/skills/pnpm-<package>-<skill>`, gitignored, and every session lists its description
+ * `.claude/skills/<skill>`, gitignored, and every session lists its description
  * like one of ours. A package allowed to install skills but absent from node_modules throws: a
  * checkout without dependencies would otherwise measure light and bank the wrong number.
  */
@@ -128,19 +128,19 @@ export function isPathScoped(contents) {
 /**
  * The directories under `relative`, following symlinks. Many of `.claude/skills/` are links into
  * `.agents/skills/`, and a `Dirent` reports a link as a link, not a directory — filtering on
- * `isDirectory()` alone left every imported skill's description out of the count. A `pnpm-*`
- * directory is one pnpm wrote on install for a dependency's skills; `installedSkillFiles` reads
- * those from node_modules.
+ * `isDirectory()` alone left every imported skill's description out of the count. A link into
+ * `node_modules` is one pnpm wrote on install for a dependency's skills; `installedSkillFiles`
+ * reads those.
  */
 export async function listDirs(root, relative) {
   const entries = await readdir(path.join(root, relative), { withFileTypes: true });
   const dirs = [];
   for (const entry of entries) {
-    if (entry.name.startsWith("pnpm-")) continue;
     if (entry.isDirectory()) dirs.push(entry.name);
     else if (entry.isSymbolicLink()) {
-      const target = await stat(path.join(root, relative, entry.name)).catch(() => null);
-      if (target?.isDirectory()) dirs.push(entry.name);
+      const target = await realpath(path.join(root, relative, entry.name)).catch(() => null);
+      if (!target || target.split(path.sep).includes("node_modules")) continue;
+      if ((await stat(target)).isDirectory()) dirs.push(entry.name);
     }
   }
   return dirs.sort();

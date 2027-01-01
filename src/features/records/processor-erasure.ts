@@ -214,8 +214,7 @@ export async function attemptProcessorErasures(
 }
 
 export type RetryProcessorErasureResult =
-  | { ok: true; outcome: AttemptProcessorErasureOutcome }
-  | { ok: false; reason: "not_found" };
+  { ok: true; outcome: AttemptProcessorErasureOutcome } | { ok: false; reason: "not_found" };
 
 /** Re-read under the shop scope, as `retryMediaDeletion`, so another tenant's id resolves to nothing. */
 export async function retryProcessorErasure(

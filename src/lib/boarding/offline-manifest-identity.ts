@@ -35,9 +35,7 @@ export function isOfflineManifestReturn(value: string | null | undefined): boole
 
 /** A shop, `signedOut`, or null when no answer could be had. */
 export type OfflineManifestIdentity =
-  | { shopSlug: string }
-  | { signedOut: true; words: { title: string; body: string } | null }
-  | null;
+  { shopSlug: string } | { signedOut: true; words: { title: string; body: string } | null } | null;
 
 /**
  * The tenant slug from an unvalidated body, or null: `{}` has none, and

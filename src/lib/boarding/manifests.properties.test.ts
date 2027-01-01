@@ -5,7 +5,7 @@
  * result or a stated "not back" is unaccounted for. Example tests:
  * manifests-capacity.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import {
   countParticipants,

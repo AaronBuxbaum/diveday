@@ -221,9 +221,7 @@ export async function connectShopWhatsAppAccount(
 }
 
 export type WhatsAppNumberClaim<T> =
-  | { status: "held_elsewhere" }
-  | { status: "busy" }
-  | { status: "claimed"; value: T };
+  { status: "held_elsewhere" } | { status: "busy" } | { status: "claimed"; value: T };
 
 /** `set local` bounds for the claim transaction: the idle timeout covers the Graph calls (3 x 10 s) between statements. */
 const CLAIM_BOUNDS = [

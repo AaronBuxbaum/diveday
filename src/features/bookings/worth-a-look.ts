@@ -11,11 +11,7 @@ import { requirementWithin } from "@/lib/waivers/requirement";
  * Every reason is a printed fact; nothing is inferred about the anonymous reader. Shop experience tags (D02) would rank above `same_course` once they exist.
  */
 export type WorthALookReason =
-  | "same_course"
-  | "same_site"
-  | "gentler"
-  | "same_time_of_day"
-  | "more_room";
+  "same_course" | "same_site" | "gentler" | "same_time_of_day" | "more_room";
 
 const REASON_RANK: readonly WorthALookReason[] = [
   "same_course",

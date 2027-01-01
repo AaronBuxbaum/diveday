@@ -54,8 +54,7 @@ export type NewCounterOrderInput = {
 };
 
 export type RecordCounterOrderOutcome =
-  | { ok: true; order: Order }
-  | { ok: false; reason: "invalid" };
+  { ok: true; order: Order } | { ok: false; reason: "invalid" };
 
 const COUNTER_COLLECTIONS: ReadonlySet<string> = new Set<CounterCollection>([
   "cash",

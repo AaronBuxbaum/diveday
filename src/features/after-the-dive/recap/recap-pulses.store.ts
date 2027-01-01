@@ -45,8 +45,7 @@ export type OpenRecapPulse = {
 };
 
 export type SubmitRecapPulseResult =
-  | { ok: true; withdrawn: boolean }
-  | { ok: false; reason: "not_found" | "did_not_dive" | "empty" };
+  { ok: true; withdrawn: boolean } | { ok: false; reason: "not_found" | "did_not_dive" | "empty" };
 
 /** A posted list narrowed to real category codes, deduped, order preserved. */
 export function parseRecapPulseCategories(values: readonly unknown[]): RecapPulseCategory[] {

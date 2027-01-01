@@ -7,6 +7,7 @@ import { PRIMARY_REGION } from "../config/aws-regions.mjs";
 import { ensureAwsLogin } from "./aws-login.mjs";
 import { dotenvMap } from "./dotenv.mjs";
 import { isTimeout, readBounded, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
+import { VERCEL_COMMAND } from "./vercel-cli.mjs";
 
 // Never a bare `process.env.CI`: it is a generic convention many local dev
 // tools set, not proof this is really the unattended CI deploy job. `--ci-unattended`
@@ -191,7 +192,7 @@ function readVercelState() {
   try {
     output = readBounded(
       "pnpm",
-      ["exec", "vercel", "env", "ls", "--environment", environment, "--format", "json"],
+      [...VERCEL_COMMAND, "env", "ls", "--environment", environment, "--format", "json"],
       {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -327,7 +328,7 @@ try {
     // value from stdin; --force makes rerunning a rotation deterministic.
     const result = runBounded(
       "pnpm",
-      ["exec", "vercel", "env", "add", key, "--environment", environment, "--force", sensitivity],
+      [...VERCEL_COMMAND, "env", "add", key, "--environment", environment, "--force", sensitivity],
       {
         input: value,
         stdio: ["pipe", "inherit", "inherit"],

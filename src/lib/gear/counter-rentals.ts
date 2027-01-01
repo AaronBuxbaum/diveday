@@ -246,10 +246,7 @@ export function fillO2CleanGap(
 }
 
 export type CounterTankFillRefusal =
-  | "fill_invalid"
-  | "fill_not_tank"
-  | "fill_missing"
-  | "no_nitrox_card";
+  "fill_invalid" | "fill_not_tank" | "fill_missing" | "no_nitrox_card";
 
 /**
  * Whether these recorded fills may go on this rental, as a refusal or null.

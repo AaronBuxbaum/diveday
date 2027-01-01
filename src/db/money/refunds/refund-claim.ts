@@ -36,8 +36,7 @@ type BookingRefundPlan = SeatRefundSource & { stripeAccountId: string; currency:
  * a diver cancelling can be `forfeit`, a shop cancelling never can.
  */
 export type BookingRefundDecision<Outcome> =
-  | { proceed: true; plan: BookingRefundPlan }
-  | { proceed: false; outcome: Outcome };
+  { proceed: true; plan: BookingRefundPlan } | { proceed: false; outcome: Outcome };
 
 type BookingRefundClaim<Outcome> =
   | { status: "claimed"; intent: PaymentOperationIntent; plan: BookingRefundPlan }

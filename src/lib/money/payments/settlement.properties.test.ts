@@ -3,7 +3,7 @@
  * (src/lib/money/payments/settlement.ts): what a percent-off code leaves, and how
  * one settled payment splits across a party. Example tests: settlement.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbCents, property } from "@/test/property";
 import { allocateSettledTotal, netOfPercentDiscount } from "./settlement";

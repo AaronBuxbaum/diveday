@@ -26,8 +26,7 @@ const CREW = [SEEDED_OWNER_EMAIL, SEEDED_CAPTAIN_EMAIL] as const;
 type Seat = "held" | "released" | null;
 type State = { seats: readonly Seat[]; crew: readonly boolean[] };
 type Step =
-  | { kind: "book" | "cancel" | "restore"; guest: number }
-  | { kind: "crew"; member: number };
+  { kind: "book" | "cancel" | "restore"; guest: number } | { kind: "crew"; member: number };
 type Real = readonly (string | null)[];
 type World = { shopId: string; tripId: string; timeZone: string; crewIds: readonly string[] };
 

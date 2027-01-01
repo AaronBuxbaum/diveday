@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SES_REGION } from "../config/aws-regions.mjs";
 import { contextValue, runPostDeployWizard } from "./post-deploy-wizard.mjs";
 import { SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
-
-const VERCEL_COMMAND = ["exec", "vercel"];
+import { VERCEL_CLI, VERCEL_COMMAND } from "./vercel-cli.mjs";
 
 const allHandoffsNeedUpdate = {
   awsProfiles: true,
@@ -190,7 +189,7 @@ describe("post-deploy wizard", () => {
       });
       return commands.find(
         ({ command, arguments_ }) =>
-          command === "pnpm" && arguments_[1] === "vercel" && arguments_[2] === "--prod",
+          command === "pnpm" && arguments_[1] === VERCEL_CLI && arguments_[2] === "--prod",
       );
     };
 

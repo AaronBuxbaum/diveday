@@ -54,8 +54,7 @@ type PriorHistoryEntry<TVisit> = {
 };
 
 export type HistoryEntry<TBooking, TVisit> =
-  | NativeHistoryEntry<TBooking>
-  | PriorHistoryEntry<TVisit>;
+  NativeHistoryEntry<TBooking> | PriorHistoryEntry<TVisit>;
 
 /**
  * Merge native bookings and imported prior visits into one reverse-chronological

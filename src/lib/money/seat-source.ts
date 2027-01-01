@@ -25,9 +25,7 @@ export type ReceiptChange =
   | { from: ReceiptSource; tookBack: number };
 
 export type SeatSourceChange =
-  | ReceiptChange
-  | HandChange
-  | { from: Exclude<NoReceiptKind, "hand"> };
+  ReceiptChange | HandChange | { from: Exclude<NoReceiptKind, "hand"> };
 
 export type SeatSourceLine = {
   sourceKind: SeatSourceKind;

@@ -4,7 +4,7 @@
  * That the locked writer does what this function says, for every pair, is
  * src/db/money/payments.test.ts ("agrees with the transition rule for every pair").
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { type PaymentStatus, paymentStatus } from "@/db/schema";
 import { property } from "@/test/property";

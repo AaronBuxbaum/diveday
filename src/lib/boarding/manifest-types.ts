@@ -176,16 +176,10 @@ export type CrewRollCallCounts = {
 
 /** Codes, not sentences (`docs/engineering/code-notes/lib-boarding-manifests.md`, "CrewIncompleteReason"). */
 export type CrewIncompleteReason =
-  | "crew_not_back_aboard"
-  | "crew_none_assigned"
-  | "crew_none_aboard"
-  | "crew_awaiting";
+  "crew_not_back_aboard" | "crew_none_assigned" | "crew_none_aboard" | "crew_awaiting";
 
 export type RollCallIncompleteReason =
-  | "no_divers"
-  | "divers_not_back_aboard"
-  | "divers_awaiting"
-  | CrewIncompleteReason;
+  "no_divers" | "divers_not_back_aboard" | "divers_awaiting" | CrewIncompleteReason;
 
 export type RollCallCompleteness = {
   complete: boolean;

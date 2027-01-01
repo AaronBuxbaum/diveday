@@ -9,9 +9,7 @@ import { SETUP_LINK_COOKIE, SETUP_LINK_PARAM } from "@/lib/shop-setup/setup-link
  * 20261009-single-use-setup-links).
  */
 export type SetupLinkDoor =
-  | { door: "none" }
-  | { door: "spent" }
-  | { door: "open"; token: string; link: OpenSetupLink };
+  { door: "none" } | { door: "spent" } | { door: "open"; token: string; link: OpenSetupLink };
 
 export async function setupLinkDoor(
   fromUrl: string | string[] | undefined,

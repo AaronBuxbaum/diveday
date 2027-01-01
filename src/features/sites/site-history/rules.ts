@@ -28,8 +28,7 @@ export type SiteHistoryRecord = {
 };
 
 export type SiteHistory =
-  | ({ kind: "dived" } & SiteHistoryRecord)
-  | ({ kind: "moved" } & SiteHistoryRecord);
+  ({ kind: "dived" } & SiteHistoryRecord) | ({ kind: "moved" } & SiteHistoryRecord);
 
 /**
  * The newer of the two facts, or null for a site with no history. On a tie

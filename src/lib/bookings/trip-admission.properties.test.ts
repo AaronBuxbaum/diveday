@@ -3,7 +3,7 @@
  * `calculateReadiness` (src/lib/boarding/readiness/): the booking-time gate is weaker
  * than the boarding-time one. Example tests: trip-admission.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { calculateReadiness, type ReadinessBlocker } from "@/lib/boarding/readiness";
 import {

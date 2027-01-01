@@ -104,8 +104,7 @@ function paperWaiverTypedFrom(formData: FormData): PaperWaiverTypedValues {
 }
 
 type PaperWaiverRefusalReason =
-  | Extract<InPersonWaiverOutcome, { ok: false }>["reason"]
-  | "awaits_physician";
+  Extract<InPersonWaiverOutcome, { ok: false }>["reason"] | "awaits_physician";
 
 /**
  * **Every way the writer can refuse, folded onto the five the form can say.**

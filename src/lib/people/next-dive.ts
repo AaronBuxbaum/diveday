@@ -19,11 +19,7 @@ import type { CertificationLevel } from "@/lib/certifications/certification-leve
  * order, and `NEXT_DIVE_REASONS` below is the runtime spelling of it.
  */
 export type NextDiveReason =
-  | "crew_named_site"
-  | "course_next_session"
-  | "same_lens"
-  | "same_site"
-  | "soonest_with_room";
+  "crew_named_site" | "course_next_session" | "same_lens" | "same_site" | "soonest_with_room";
 
 /** The precedence, as a value a test can walk. Lower index wins. */
 export const NEXT_DIVE_REASONS = [

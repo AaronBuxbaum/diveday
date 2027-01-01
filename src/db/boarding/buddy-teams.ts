@@ -33,8 +33,7 @@ import { publishManifestEvent } from "./manifest-events";
 
 /** A member as a caller names one: a seated diver, or a crew person. */
 export type BuddyTeamMemberInput =
-  | { kind: "diver"; bookingId: string }
-  | { kind: "crew"; personId: string };
+  { kind: "diver"; bookingId: string } | { kind: "crew"; personId: string };
 
 /** Every way a team write can be refused. Codes, never sentences. */
 export type BuddyTeamRefusal =
@@ -52,8 +51,7 @@ export type BuddyTeamRefusal =
   | "not_a_diver";
 
 export type FormBuddyTeamOutcome =
-  | { ok: true; teamId: string }
-  | { ok: false; reason: BuddyTeamRefusal };
+  { ok: true; teamId: string } | { ok: false; reason: BuddyTeamRefusal };
 
 export type BuddyTeamMutationOutcome = { ok: true } | { ok: false; reason: BuddyTeamRefusal };
 

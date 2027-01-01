@@ -10,9 +10,7 @@ export type DiveDraft = { count: number; siteId: string } & (
 );
 
 export type DiveDraftEvent =
-  | { type: "counted"; count: number }
-  | { type: "sited"; siteId: string }
-  | { type: "toggled" };
+  { type: "counted"; count: number } | { type: "sited"; siteId: string } | { type: "toggled" };
 
 export function openingDiveDraft({
   startExpanded,

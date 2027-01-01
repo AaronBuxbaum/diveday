@@ -176,11 +176,7 @@ export function openQueuedPayload(sealed: string, key: SecretKey): Notification 
  * as one (`queueRetryOrLog`).
  */
 type QueueRefusal =
-  | "no_shop"
-  | "not_queueable"
-  | "queue_seal_unavailable"
-  | "queue_conflict"
-  | "stale_recipient";
+  "no_shop" | "not_queueable" | "queue_seal_unavailable" | "queue_conflict" | "stale_recipient";
 
 /** A thrown send's class name only; messages can quote addresses or bound parameters. */
 export function thrownErrorDetail(error: unknown): string {

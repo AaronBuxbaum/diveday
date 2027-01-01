@@ -125,9 +125,7 @@ export function daysSinceBirthday(dateOfBirth: CalendarDate, onDate: CalendarDat
 const BIRTHDAY_WINDOW_DAYS = 7;
 
 export type BirthdayCallout =
-  | { status: "today" }
-  | { status: "soon"; inDays: number }
-  | { status: "recent"; daysAgo: number };
+  { status: "today" } | { status: "soon"; inDays: number } | { status: "recent"; daysAgo: number };
 
 /**
  * The celebratory callout for a diver on a trip, or null when there is nothing

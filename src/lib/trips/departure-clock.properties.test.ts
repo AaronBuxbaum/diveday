@@ -3,7 +3,7 @@
  * rungs keep their order for every departure, so a departure only ever moves
  * forward through its phases. Example tests: departure-clock.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbMoment, property } from "@/test/property";
 import { DEPARTURE_PHASES, departurePhase, pushIsLive, recapIsDue } from "./departure-clock";

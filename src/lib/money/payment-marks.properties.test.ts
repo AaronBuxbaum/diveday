@@ -3,7 +3,7 @@
  * external refund records money already returned, never more than is held.
  * Example tests: payment-marks.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbCents, property } from "@/test/property";
 import { currencyFractionDigits, minorToMajor, SHOP_CURRENCIES } from "./money";

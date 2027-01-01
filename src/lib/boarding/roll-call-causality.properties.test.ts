@@ -8,7 +8,7 @@
  * `RollCallEvidence` carries no timestamp at all, so the fold cannot read one;
  * the type pins that rule, and a property over it could never fail.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import {

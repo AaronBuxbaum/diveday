@@ -433,9 +433,7 @@ export function knownFactNames(): string[] {
 
 /** One entry of a caller's list: a fact or set by name, or a fact with its arguments. */
 export type FactRequest =
-  | FactName
-  | keyof typeof FACT_SETS
-  | ({ name: FactName } & Record<string, unknown>);
+  FactName | keyof typeof FACT_SETS | ({ name: FactName } & Record<string, unknown>);
 
 type FactAsked = string | ({ name: string } & Record<string, unknown>);
 

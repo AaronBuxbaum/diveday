@@ -3,7 +3,7 @@
  * amount is integer minor units, and a zero-decimal currency is never divided
  * by 100. Example tests: money.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { arbCents, property } from "@/test/property";
 import { currencyFractionDigits, majorToMinor, minorToMajor, SHOP_CURRENCIES } from "./money";

@@ -74,8 +74,7 @@ export async function beginTotpEnrollment(db: DbExecutor, userAccountId: string)
 }
 
 type RecoveryCodeRefreshResult =
-  | { ok: true; codes: string[] }
-  | { ok: false; reason: "invalid" | "unavailable" };
+  { ok: true; codes: string[] } | { ok: false; reason: "invalid" | "unavailable" };
 
 /**
  * Replace the recovery codes for an enabled account after a fresh second

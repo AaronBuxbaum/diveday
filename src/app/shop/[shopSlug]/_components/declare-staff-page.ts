@@ -46,8 +46,7 @@ type RowSegments<P> = [UuidSegment<P>] extends [never]
 type Refusal = Extract<ShopSurfaceOptions, { allow: ShopSurfaceGate }>["refusal"];
 
 type RouteGate<P> =
-  | ShopSurfaceOptions
-  | { allow: ShopSurfaceGate; refusal: (params: P) => Refusal };
+  ShopSurfaceOptions | { allow: ShopSurfaceGate; refusal: (params: P) => Refusal };
 
 type SegmentChecks<P> = {
   segments?: { [K in Exclude<keyof P, "shopSlug">]?: (value: P[K]) => boolean };

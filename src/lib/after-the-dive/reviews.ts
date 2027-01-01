@@ -217,8 +217,7 @@ export const MAX_REVIEW_REPLY_LENGTH = 400;
 
 /** A reply as typed, made storable — or the reason it cannot be. */
 export type ReviewReplyText =
-  | { ok: true; body: string }
-  | { ok: false; reason: "empty" | "too_long" };
+  { ok: true; body: string } | { ok: false; reason: "empty" | "too_long" };
 
 /**
  * A staffer's reply, normalized the way a diver's comment is: whitespace

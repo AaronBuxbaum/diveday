@@ -3,7 +3,7 @@
  * (src/lib/money/trip-credit.ts): a credit balance is read only as a safe integer.
  * Example tests: trip-credit.test.ts.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import { MAX_TRIP_CREDIT_CENTS, safeTripCreditBalance, validTripCreditAmount } from "./trip-credit";

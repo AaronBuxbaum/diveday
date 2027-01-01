@@ -22,8 +22,7 @@ export { type ExportFileCount, loadShopExportCounts } from "./counts";
 
 /** Whose bundle to load: one shop's whole, or one diver's own inside it. */
 type ExportBundleScope =
-  | { kind: "shop"; shopId: string }
-  | { kind: "diver"; shopId: string; personId: string };
+  { kind: "shop"; shopId: string } | { kind: "diver"; shopId: string; personId: string };
 
 /** The one bundle loader: reads the scope under one transaction through `readScoped`; null when the shop or diver is not found. */
 function loadExportBundleInput(

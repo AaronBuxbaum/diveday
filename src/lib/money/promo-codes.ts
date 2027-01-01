@@ -165,8 +165,7 @@ export function isPromoRedeemable(
  * spent once per checkout either way.
  */
 export type PromoDiscount =
-  | { kind: "percent"; percent: number }
-  | { kind: "amount"; amountCents: number };
+  { kind: "percent"; percent: number } | { kind: "amount"; amountCents: number };
 
 /**
  * The discount a stored row carries, or null for a row holding neither half —

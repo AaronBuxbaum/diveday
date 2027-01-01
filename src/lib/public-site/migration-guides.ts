@@ -53,12 +53,7 @@ type WebsiteFraming = {
 };
 
 export type MigrationGuideSlug =
-  | "diveshop360"
-  | "eve"
-  | "fareharbor"
-  | "peek"
-  | "rezdy"
-  | "smartwaiver";
+  "diveshop360" | "eve" | "fareharbor" | "peek" | "rezdy" | "smartwaiver";
 
 export type MigrationGuide = {
   /** URL segment: /switching/<slug>. */

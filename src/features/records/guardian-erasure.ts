@@ -16,8 +16,7 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 
 export type GuardianEmailErasure =
-  | { ok: true; erased: number }
-  | { ok: false; reason: "not_authorized" | "not_found" };
+  { ok: true; erased: number } | { ok: false; reason: "not_authorized" | "not_found" };
 
 /**
  * Erase a co-signing guardian's email address, and only that (H-20261007-guardian-email-erasure).

@@ -20,14 +20,10 @@ import type { S3Credentials } from "./s3-client";
 type BackupKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
 export type BackupEndpointRefusal =
-  | "endpoint_invalid"
-  | "endpoint_not_https"
-  | "endpoint_private_host";
+  "endpoint_invalid" | "endpoint_not_https" | "endpoint_private_host";
 
 export type SaveBackupDestinationRefusal =
-  | BackupKeyRefusal
-  | BackupEndpointRefusal
-  | "secret_required";
+  BackupKeyRefusal | BackupEndpointRefusal | "secret_required";
 
 export type BackupSecretOptions = {
   key?: SecretKey | null;

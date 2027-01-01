@@ -126,9 +126,7 @@ export function isUnsafeAddress(address: string): boolean {
 }
 
 type LookupDecision =
-  | { error: Error }
-  | { all: ResolvedAddress[] }
-  | { address: string; family: number };
+  { error: Error } | { all: ResolvedAddress[] } | { address: string; family: number };
 
 function notFound(hostname: string): Error {
   return Object.assign(new Error(`No address for ${hostname}`), { code: "ENOTFOUND" });

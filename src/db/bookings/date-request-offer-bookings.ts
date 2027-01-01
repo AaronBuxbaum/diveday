@@ -4,9 +4,7 @@ import { bookings, dateRequestOfferBookings, interests } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 
 export type DateRequestBookingRefusal =
-  | "date_request_offer_unavailable"
-  | "date_request_departure_conflict"
-  | "date_request_party_full";
+  "date_request_offer_unavailable" | "date_request_departure_conflict" | "date_request_party_full";
 
 /** Read the offered departure linked to one booking without exposing interests to booking code. */
 export async function dateRequestOfferBookingFor(

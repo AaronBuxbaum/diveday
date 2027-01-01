@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # CI_NODE_VERSION in scripts/check-node-version.mjs, as every other job.
-          node-version: 26.13.1
+          node-version: 26.15.1
       # The newest successful push run on main that ran the shards: a
       # docs-only main run skips them and uploads nothing, so it is passed
       # over rather than read as "every file vanished".

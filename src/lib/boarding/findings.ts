@@ -196,10 +196,7 @@ export type PreDepartureAdvisory = {
 
 /** Advisories about the whole departure: these render on the trip's own row. */
 type DepartureAdvisory =
-  | CourseCrewAdvisory
-  | DivemasterAdvisory
-  | MinimumSeatsAdvisory
-  | PreDepartureAdvisory;
+  CourseCrewAdvisory | DivemasterAdvisory | MinimumSeatsAdvisory | PreDepartureAdvisory;
 
 export type Advisory = BookingAdvisory | DepartureAdvisory;
 

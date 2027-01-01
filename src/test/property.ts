@@ -1,5 +1,5 @@
 import path from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type {
   Certification,
@@ -42,6 +42,10 @@ export type PropertyOptions = {
 
 type Arbitraries<Ts extends [unknown, ...unknown[]]> = { [K in keyof Ts]: fc.Arbitrary<Ts[K]> };
 
+type Predicate<Ts extends [unknown, ...unknown[]]> = (
+  ...args: [...Ts, fc.PredicateExecutionContext]
+) => boolean | undefined;
+
 /** A positive integer environment knob, or the fallback. */
 function positiveInteger(value: string | undefined, fallback: number): number {
   if (value === undefined || value === "") return fallback;
@@ -73,19 +77,31 @@ export type CheckSettings = {
  * Run one property and throw on a counterexample. Separate from `property`
  * only so the helper's own test can call it outside a registered `it`.
  */
-export function checkProperty<Ts extends [unknown, ...unknown[]]>(
+export async function checkProperty<Ts extends [unknown, ...unknown[]]>(
   arbitraries: Arbitraries<Ts>,
-  predicate: (...args: Ts) => boolean | undefined,
+  predicate: NoInfer<Predicate<Ts>>,
   settings: CheckSettings,
-): void {
-  const details = fc.check(fc.property(...arbitraries, predicate), {
-    numRuns: settings.runs,
-    seed: settings.seed,
-    verbose: 1,
-  });
-  if (!details.failed) return;
-  const report = fc.defaultReportMessage(details) ?? "Property failed.";
-  throw new Error(`${report}\n\nRerun: FC_SEED=${details.seed} pnpm test ${settings.file}`);
+): Promise<void> {
+  let seed = settings.seed;
+  try {
+    await fc.assert(fc.asyncProperty(...arbitraries, predicate), {
+      numRuns: settings.runs,
+      seed: settings.seed,
+      verbose: 1,
+      plugins: [
+        () => ({
+          onAllRunsComplete(details) {
+            seed = details.seed;
+          },
+        }),
+      ],
+    });
+  } catch (error) {
+    const report = error instanceof Error ? error.message : String(error);
+    throw new Error(`${report}\n\nRerun: FC_SEED=${seed} pnpm test ${settings.file}`, {
+      cause: error,
+    });
+  }
 }
 
 /** The settings a registered property reads from the environment. */
@@ -114,11 +130,11 @@ function currentTestFile(): string {
 export function property<Ts extends [unknown, ...unknown[]]>(
   name: string,
   arbitraries: Arbitraries<Ts>,
-  predicate: (...args: Ts) => boolean | undefined,
+  predicate: NoInfer<Predicate<Ts>>,
   options: PropertyOptions = {},
 ): void {
-  it(name, () => {
-    checkProperty(
+  it(name, async () => {
+    await checkProperty(
       arbitraries,
       predicate,
       settingsFromEnv(liveEnvironment(), options, currentTestFile()),

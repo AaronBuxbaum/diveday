@@ -300,8 +300,7 @@ async function composeTripPacket({
  * facts, which is what "Print with medical alerts" asks before it writes the trail.
  */
 export type TripPacketResult =
-  | { status: "missing" }
-  | { status: "stable" | "changed"; sheets: PacketSheets };
+  { status: "missing" } | { status: "stable" | "changed"; sheets: PacketSheets };
 
 /** Identity rows must stay unchanged throughout all independently composed readers. */
 export async function readTripPacket(props: TripPacketProps): Promise<TripPacketResult> {

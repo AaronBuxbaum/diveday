@@ -25,13 +25,7 @@ import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
  * (`isHandMarkStatus`).
  */
 export type PaymentStatus =
-  | "unpaid"
-  | "deposit_paid"
-  | "extras_paid"
-  | "paid"
-  | "partly_refunded"
-  | "waived"
-  | "refunded";
+  "unpaid" | "deposit_paid" | "extras_paid" | "paid" | "partly_refunded" | "waived" | "refunded";
 
 /** The statuses a hand mark attaches money to; picking one opens the Paid mark. */
 const MONEY_STATUSES: readonly PaymentStatus[] = ["paid", "deposit_paid"];

@@ -34,10 +34,7 @@ export type WhatsAppSignupInput = {
 
 /** How a Connect ended, as a code; the settings page picks the words. */
 export type WhatsAppSignupOutcome =
-  | "connected"
-  | "signup_busy"
-  | `signup_failed_${SignupStep}`
-  | WhatsAppConnectRefusal;
+  "connected" | "signup_busy" | `signup_failed_${SignupStep}` | WhatsAppConnectRefusal;
 
 export type WhatsAppSignupDeps = {
   fetchImpl?: typeof fetch;

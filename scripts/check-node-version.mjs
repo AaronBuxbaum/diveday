@@ -68,7 +68,7 @@ export const NODE_FLOOR = "26.0.0";
  * (24.22.0 build vs 24.21.0 capture in run 39791953247), invalidating evidence.
  * This CI pin is separate from the supported local runtime range above.
  */
-export const CI_NODE_VERSION = "26.13.1";
+export const CI_NODE_VERSION = "26.15.1";
 
 /**
  * The major AWS Lambda runs the handlers in `infra/` on, stated separately

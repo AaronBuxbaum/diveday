@@ -1,7 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /native/deck
     schedule:
       interval: weekly
     # Three days: the 2025 npm worm releases spread within hours of publication

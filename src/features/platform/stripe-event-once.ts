@@ -6,8 +6,7 @@ import {
 } from "./webhook-events";
 
 export type StripeDelivery =
-  | { kind: "duplicate" | "handled" | "deferred" }
-  | { kind: "failed"; error: unknown };
+  { kind: "duplicate" | "handled" | "deferred" } | { kind: "failed"; error: unknown };
 
 /**
  * **Claim and work are one transaction**, so a function stopped part way leaves no claim behind for

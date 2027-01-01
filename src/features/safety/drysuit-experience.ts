@@ -44,8 +44,7 @@ export type RecordDrysuitExperienceOutcome =
     };
 
 export type ClearDrysuitExperienceOutcome =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_authorized" | "nothing_to_clear" };
+  { ok: true } | { ok: false; reason: "not_found" | "not_authorized" | "nothing_to_clear" };
 
 async function lockDiver(tx: DbExecutor, shopId: string, personId: string) {
   const [row] = await tx

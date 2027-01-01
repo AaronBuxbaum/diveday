@@ -26,10 +26,7 @@ type ActorFate<Column> = { kind: "actor"; export?: "withheld"; exportWhy?: strin
   (Partial<Kept> | Swept<Column>);
 
 type PersonFate<Column> =
-  | SubjectFate<Column>
-  | CrewFate<Column>
-  | LoginFate<Column>
-  | ActorFate<Column>;
+  SubjectFate<Column> | CrewFate<Column> | LoginFate<Column> | ActorFate<Column>;
 
 type PersonColumnKey<Columns extends PgTable["_"]["columns"]> = {
   [C in keyof Columns & string]: C extends "personId" | `${string}PersonId`

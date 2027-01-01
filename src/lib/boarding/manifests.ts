@@ -467,11 +467,7 @@ export function buildTripManifest(input: {
 
 /** A diver's roll-call pill as a code; the UI picks the words (`src/i18n/manifest-labels.ts`). */
 export type RollCallLabel =
-  | "awaiting"
-  | "boarded"
-  | "not_boarded"
-  | "not_boarded_carried"
-  | "not_back_aboard";
+  "awaiting" | "boarded" | "not_boarded" | "not_boarded_carried" | "not_back_aboard";
 
 export function rollCallLabel(
   checkpoint: RollCallCheckpoint,

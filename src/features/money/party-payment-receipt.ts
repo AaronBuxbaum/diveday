@@ -39,12 +39,7 @@ import { log } from "@/lib/platform/log";
  * webhook: the money is recorded either way. Codes, never sentences.
  */
 export type PartyPaymentReceiptOutcome =
-  | "sent"
-  | "not_sent"
-  | "not_a_group"
-  | "no_settled_total"
-  | "not_trusted"
-  | "no_address";
+  "sent" | "not_sent" | "not_a_group" | "no_settled_total" | "not_trusted" | "no_address";
 
 /**
  * What the completing Stripe event itself said, beside what DiveDay recorded:

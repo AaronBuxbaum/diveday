@@ -28,11 +28,7 @@ import type { PlanChangeReason } from "@/lib/trips/plan-change";
  *   return. A completed count alone does not establish return to the dock.
  */
 export type CloseoutDepartureStatus =
-  | "unreconciled"
-  | "still_out"
-  | "count_open"
-  | "not_departed"
-  | "all_home";
+  "unreconciled" | "still_out" | "count_open" | "not_departed" | "all_home";
 
 /**
  * **One dive whose actual site was not the planned one**.
