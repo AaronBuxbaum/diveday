@@ -12,7 +12,7 @@ function refuseMissingCopy(error: Error): never {
 export function DiverCopyBoundary(
   props: Pick<
     ComponentProps<typeof NextIntlClientProvider>,
-    "locale" | "messages" | "timeZone" | "now" | "children"
+    "locale" | "messages" | "timeZone" | "children"
   >,
 ) {
   return (

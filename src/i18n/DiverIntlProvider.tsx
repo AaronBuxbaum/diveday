@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { nowDate } from "@/lib/time/clock";
 import { DiverCopyBoundary } from "./DiverCopyBoundary";
 import { type ClientDiverMessageNamespace, messagesForNamespaces } from "./messages";
 import { toDiverLocale } from "./settings";
@@ -10,7 +9,7 @@ import { toDiverLocale } from "./settings";
  * Only the diver namespace crosses to the client, so staff copy is never
  * shipped to an anonymous visitor.
  *
- * **Every** config prop is passed explicitly, and that is load-bearing rather
+ * Every config prop but `now` is passed explicitly, and that is load-bearing rather
  * than merely thorough. Rendered from a Server Component,
  * `NextIntlClientProvider` resolves any prop it was *not* given from next-intl's
  * request config — a `getRequestConfig` module found by next-intl's Next plugin.
@@ -33,8 +32,8 @@ import { toDiverLocale } from "./settings";
  *   production; there, a diver reads the key itself (`"booking.heading"`).
  * - `timeZone`: the shop's, so a client-rendered time never lands in whatever
  *   zone the server process happens to run in.
- * - `now`: through `nowDate()`, which the e2e fleet freezes — a live clock here
- *   would move relative time under every visual baseline.
+ * - `now`: left off. Nothing here formats relative time, and a clock read fails a prerender; the
+ *   client-side `DiverCopyBoundary` never looks for the config file.
  * - `formats`: none. DiveDay formats dates and money through `src/lib/time/format.ts`
  *   against an explicit locale, not through next-intl's global presets.
  */
@@ -55,7 +54,6 @@ export function DiverIntlProvider({
       locale={resolved}
       messages={messagesForNamespaces(resolved, [...namespaces, "words"])}
       timeZone={timeZone}
-      now={nowDate()}
     >
       {children}
     </DiverCopyBoundary>
