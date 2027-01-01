@@ -13,7 +13,7 @@ import { headerSentence } from "./rules-registry.mjs";
  * `.claude/rules/comments.md`. This guard diffs the branch against its merge base with the
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
- * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a reasoned
+ * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a type with no prose, a reasoned
  * `<tag>-ok:` in a file its guard reads), is the one-line sentence a guard opens with, or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit.
@@ -32,6 +32,8 @@ const SKIPPED = [/^src\/content\//, /^scripts\/.*\.test\.mjs$/];
 
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S)/;
+const TYPE_ALONE =
+  /^\s*\*?\s*(?:@overload\s*$|@(?:param|returns?|type|typedef|property|template|import|this)\s+\{.*\}(?:\s+[\w$.[\]="'-]+)?\s*$)/;
 const REGISTRATION = /^\s*\*?\s*@(?:(?:guard|rule)\s+[\w-]+\s*$|guard-off\s+\S)/;
 const REGISTERED = /^scripts\/check-[\w-]+\.mjs$/;
 const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
@@ -127,7 +129,12 @@ export function countComments(source, decisions, file) {
   let sentence = REGISTERED.test(file ?? "") ? headerSentence(source) : "";
   for (const text of commentLines(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
-    if (DIRECTIVE.test(text) || registersAGuard(file, text) || tagsAnException(file, text))
+    if (
+      DIRECTIVE.test(text) ||
+      TYPE_ALONE.test(text) ||
+      registersAGuard(file, text) ||
+      tagsAnException(file, text)
+    )
       continue;
     if (sentence && text.replace(/^\s*\*/, "").trim() === sentence) {
       sentence = "";

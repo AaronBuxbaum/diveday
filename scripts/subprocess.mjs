@@ -14,6 +14,10 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 
+/** @typedef {{ timeoutMs: number }} Bound */
+/** @typedef {{ status: number, signal?: NodeJS.Signals | null, error?: string }} Exit */
+/** @typedef {{ status: number, timedOut: boolean, error?: Error, stdout: string, stderr: string, output: string }} Captured */
+
 /** The shell exit code for "killed by a timeout" (`timeout(1)`), so a timeout reads differently from a failure in a CI log. */
 export const TIMEOUT_EXIT_CODE = 124;
 
@@ -123,7 +127,27 @@ function requireBound(timeoutMs, caller) {
   }
 }
 
-/** `spawnSync` with a required bound; a timeout reports on stderr and returns {@link TIMEOUT_EXIT_CODE} with an `error` naming the command. */
+/**
+ * `spawnSync` with a required bound; a timeout reports on stderr and returns {@link TIMEOUT_EXIT_CODE} with an `error` naming the command.
+ * @overload
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Bound & import("node:child_process").SpawnSyncOptionsWithStringEncoding} options
+ * @returns {import("node:child_process").SpawnSyncReturns<string>}
+ */
+/**
+ * @overload
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Bound & import("node:child_process").SpawnSyncOptions} options
+ * @returns {import("node:child_process").SpawnSyncReturns<Buffer>}
+ */
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Partial<Bound> & import("node:child_process").SpawnSyncOptions} options
+ * @returns {import("node:child_process").SpawnSyncReturns<string | Buffer>}
+ */
 export function runBounded(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "runBounded");
   requireArgv(command, args, options, "runBounded");
@@ -142,7 +166,27 @@ export function runBounded(command, args, { timeoutMs, ...options } = {}) {
   };
 }
 
-/** `execFileSync` with a required bound; a timeout throws `ETIMEDOUT` naming the command, any other failure rethrows untouched so callers still read `error.stderr`. */
+/**
+ * `execFileSync` with a required bound; a timeout throws `ETIMEDOUT` naming the command, any other failure rethrows untouched so callers still read `error.stderr`.
+ * @overload
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Bound & import("node:child_process").ExecFileSyncOptionsWithStringEncoding} options
+ * @returns {string}
+ */
+/**
+ * @overload
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Bound & import("node:child_process").ExecFileSyncOptions} options
+ * @returns {Buffer}
+ */
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Partial<Bound> & import("node:child_process").ExecFileSyncOptions} options
+ * @returns {string | Buffer}
+ */
 export function readBounded(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "readBounded");
   requireArgv(command, args, options, "readBounded");
@@ -197,7 +241,13 @@ function releaseGroup(pid) {
   }
 }
 
-/** Bounded asynchronous equivalent of runStep; owns and reaps the whole process group. */
+/**
+ * Bounded asynchronous equivalent of runStep; owns and reaps the whole process group.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Partial<Bound> & import("node:child_process").SpawnOptions} options
+ * @returns {Promise<Exit>}
+ */
 export function runBoundedAsync(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "runBoundedAsync");
   requireArgv(command, args, options, "runBoundedAsync");
@@ -221,11 +271,19 @@ export function runBoundedAsync(command, args, { timeoutMs, ...options } = {}) {
       resolve(result);
     };
     const timer = setTimeout(() => finish({ status: 124, error: "ETIMEDOUT" }), timeoutMs);
-    child.once("error", (error) => finish({ status: 1, error: error.code }));
+    child.once("error", (/** @type {NodeJS.ErrnoException} */ error) =>
+      finish({ status: 1, error: error.code }),
+    );
     child.once("exit", (status, signal) => finish({ status: status ?? 1, signal }));
   });
 }
 
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Partial<Bound> & import("node:child_process").SpawnOptions} options
+ * @returns {Promise<Captured>}
+ */
 export function captureBoundedAsync(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "captureBoundedAsync");
   requireArgv(command, args, options, "captureBoundedAsync");
@@ -249,6 +307,10 @@ export function captureBoundedAsync(command, args, { timeoutMs, ...options } = {
       output.push(chunk);
     });
     const text = (chunks) => Buffer.concat(chunks).toString("utf8").trim();
+    /**
+     * @param {number} status
+     * @param {{ timedOut?: boolean, error?: Error }} options
+     */
     const finish = (status, { timedOut = false, error } = {}) => {
       if (settled) return;
       settled = true;
