@@ -55,7 +55,7 @@ not a confirmation.
 **The ordering hazard is surfaced, not prevented.** An HTTPS subscription is only real once the
 endpoint confirms the handshake, and both routes answer `503` until their `SES_SNS_TOPIC_ARN` /
 `SMS_SNS_TOPIC_ARN` env var is set — so a subscription created before the app is configured sits
-`PendingConfirmation` and is deleted by SNS after roughly three days. Rather than gate on it, the
+`PendingConfirmation` and is deleted by SNS after 48 hours. Rather than gate on it, the
 stack emits a `ManualActionItems` output after every deploy whose last item is the check that
 catches this:
 
@@ -64,7 +64,9 @@ aws sns list-subscriptions-by-topic --topic-arn <SesEventNotificationsTopicArn>
 ```
 
 A `SubscriptionArn` of `PendingConfirmation` means the endpoint answered non-2xx. Fix the cause,
-unsubscribe, and redeploy to re-issue the handshake.
+then raise `SUBSCRIPTION_ROUND` (`infra/lib/stack/webhook-topic.ts`) and deploy. Unsubscribing and
+redeploying, the recovery first written here, leaves CloudFormation updating a subscription SNS no
+longer has, and that failed the deploy of 2027-01-01.
 
 That output is the general answer to "what is left": every step this stack structurally cannot
 perform — DNS at Vercel, the production-access support case, out-of-band credential minting, the
@@ -100,8 +102,8 @@ rather than remembered.
   [sms-delivery-receipts-runbook.md](../../engineering/sms-delivery-receipts-runbook.md).
 
 - **A bootstrap ordering exists**: on a fresh environment, the subscription is created before the
-  app can confirm it, and expires after ~3 days. This is accepted rather than prevented — the
-  recovery is to set the env vars, unsubscribe, and redeploy, and `ManualActionItems` item 5 names
+  app can confirm it, and expires after 48 hours. This is accepted rather than prevented — the
+  recovery is to set the env vars, raise `SUBSCRIPTION_ROUND`, and redeploy, and `ManualActionItems` item 5 names
   the check. On an environment where the app is already serving with its env vars set, redeploys
   are uneventful.
 

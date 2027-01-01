@@ -559,7 +559,7 @@ are dropped.
 
 A subscription is only real once the endpoint answers SNS's handshake, and both routes return `503`
 until their `SES_SNS_TOPIC_ARN` / `SMS_SNS_TOPIC_ARN` env var is set. On a fresh environment the
-stack therefore creates a subscription the app cannot yet confirm; SNS deletes it after ~3 days.
+stack therefore creates a subscription the app cannot yet confirm; SNS deletes it after 48 hours.
 
 This is why `verify-webhook-subscriptions` is in [manual-actions.md](manual-actions.md). Check **both**
 topics — an earlier version of the checklist named only the SES one, and told you a pending SMS
@@ -577,8 +577,20 @@ aws sns list-subscriptions-by-topic --topic-arn <SmsDeliveryReceiptsTopicArn>
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://www.dive.day/api/webhooks/ses -d '{}'
 ```
 
-then `aws sns unsubscribe --subscription-arn <pending-arn>` and redeploy the stack to re-issue the
-handshake. Redeploying alone won't fix it — CloudFormation still believes the subscription exists.
+then raise `SUBSCRIPTION_ROUND` in `infra/lib/stack/webhook-topic.ts` by one and deploy. Redeploying
+alone won't fix it: CloudFormation still believes the old subscription exists. The round is part of
+the endpoint, so raising it makes CloudFormation create a new subscription and drop the old one,
+whether or not SNS still has it.
+
+An empty list means SNS already deleted the subscription. The next deploy that edits it then fails
+with `Subscription does not exist`; the same raise fixes that. If the failed deploy left the stack in
+`UPDATE_ROLLBACK_FAILED`, finish the rollback first, naming each subscription the stack lists as
+`UPDATE_FAILED`:
+
+```bash
+aws cloudformation continue-update-rollback --region us-east-1 --stack-name diveday-email --resources-to-skip <LogicalId> <LogicalId>
+aws cloudformation wait stack-rollback-complete --region us-east-1 --stack-name diveday-email
+```
 
 ---
 

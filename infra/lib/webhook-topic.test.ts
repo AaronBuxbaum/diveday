@@ -14,12 +14,17 @@ const stacks = [
     name: "email",
     template: () => Template.fromStack(new EmailStack(new cdk.App(), "DiveDayEmail", { env })),
     paths: ["/api/webhooks/email-inbound", "/api/webhooks/ses"],
+    deployedAs: [
+      "SesEmailEventNotificationshttpswwwdivedayapiwebhooksses2722168A",
+      "SesInboundMailNotificationshttpswwwdivedayapiwebhooksemailinboundA2F69A07",
+    ],
     undelivered: [UNDELIVERED.emailEvents, UNDELIVERED.inboundEmail],
   },
   {
     name: "main",
     template: () => Template.fromStack(new InfraStack(new cdk.App(), "DiveDay", { env })),
     paths: ["/api/webhooks/sms"],
+    deployedAs: ["SmsDeliveryReceiptshttpswwwdivedayapiwebhookssms924886E4"],
     undelivered: [UNDELIVERED.texts],
   },
 ];
@@ -44,14 +49,21 @@ const subscription = z.looseObject({
     .optional(),
 });
 
-describe.each(stacks)("the $name stack's webhook topics", ({ template, paths, undelivered }) => {
+describe.each(stacks)("the $name stack's webhook topics", (stack) => {
+  const { template, paths, deployedAs, undelivered } = stack;
   const built = template();
-  const webhooks = Object.values(
-    resourcesOf(built, "AWS::SNS::Subscription", subscription, {
-      Properties: { Protocol: "https" },
-    }),
-  ).map((row) => row.Properties);
+  const subscriptions = resourcesOf(built, "AWS::SNS::Subscription", subscription, {
+    Properties: { Protocol: "https" },
+  });
+  const webhooks = Object.values(subscriptions).map((row) => row.Properties);
   const queues = resourcesOf(built, "AWS::SQS::Queue", z.looseObject({ QueueName: z.string() }));
+
+  it("replaces a subscription SNS has deleted, where an update would fail the deploy", () => {
+    expect(Object.keys(subscriptions).sort()).toEqual(deployedAs);
+    for (const { Endpoint } of webhooks) {
+      expect(new URL(z.string().parse(Endpoint)).search).toMatch(/^\?round=\d+$/);
+    }
+  });
 
   it("retries each webhook for most of an hour, inside what SNS and the app allow", () => {
     expect(webhooks.map((row) => new URL(z.string().parse(row.Endpoint)).pathname).sort()).toEqual(
