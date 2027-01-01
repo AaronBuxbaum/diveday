@@ -78,7 +78,8 @@ Aaron merges. Merging deploys to production, and the fix was prompted by text a 
 
 ## The schedule
 
-`0 */4 * * *` UTC, a fresh session each run, with the Sentry and Vercel connectors. A session that carries the
+`32 */4 * * *` UTC, a fresh project thread each run, which needs the project's Sentry and Vercel
+connectors. A session that carries the
 `list_triggers` tool finds it by name. Its prompt:
 
 ```text
