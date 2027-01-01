@@ -20,6 +20,13 @@ const RETRY_FOR_MOST_OF_AN_HOUR: sns.DeliveryPolicy = {
   },
 };
 
+/**
+ * Raise this by one when SNS has lost a subscription CloudFormation still lists ("Subscription does
+ * not exist" on deploy). SNS deletes a subscription nobody confirmed after 48 hours, and a changed
+ * endpoint is the only edit that makes CloudFormation create another.
+ */
+const SUBSCRIPTION_ROUND = 2;
+
 /** Feeds a topic to one of the app's webhooks, and keeps what the app never took. */
 export function subscribeWebhook(
   scope: Construct,
@@ -32,12 +39,14 @@ export function subscribeWebhook(
     enforceSSL: true,
     retentionPeriod: cdk.Duration.days(14),
   });
-  topic.addSubscription(
-    new subscriptions.UrlSubscription(url, {
-      deliveryPolicy: RETRY_FOR_MOST_OF_AN_HOUR,
-      deadLetterQueue: queue,
-    }),
-  );
+  const subscription = new subscriptions.UrlSubscription(`${url}?round=${SUBSCRIPTION_ROUND}`, {
+    deliveryPolicy: RETRY_FOR_MOST_OF_AN_HOUR,
+    deadLetterQueue: queue,
+  });
+  topic.addSubscription({
+    // Named without the round, so a new round replaces the resource instead of removing one.
+    bind: (boundTopic) => ({ ...subscription.bind(boundTopic), subscriberId: url }),
+  });
   return queue;
 }
 

@@ -487,7 +487,7 @@ app. Verified messages whose own `TopicArn` doesn't match are rejected even when
 so a differently-sourced SNS message can't be replayed here.
 
 Until that is set the route answers 503, which means it cannot confirm SNS's handshake — so on a
-fresh environment the subscription the stack just created will expire in ~3 days. Check it landed:
+fresh environment the subscription the stack just created will expire in 48 hours. Check it landed:
 
 ```bash
 aws sns list-subscriptions-by-topic --topic-arn <SesEventNotificationsTopicArn>
@@ -495,7 +495,7 @@ aws sns list-subscriptions-by-topic --topic-arn <SesEventNotificationsTopicArn>
 
 `PendingConfirmation` means the endpoint answered non-2xx; see
 [§9 of the infrastructure runbook](infrastructure-runbook.md#9-webhook-subscriptions) for the
-unsubscribe-and-redeploy recovery. Otherwise the route auto-confirms the handshake itself once it
+recovery. Otherwise the route auto-confirms the handshake itself once it
 verifies SNS's signature, and there is nothing else to do.
 
 The configuration set already publishes `BOUNCE`, `COMPLAINT`, `DELIVERY`, `DELIVERY_DELAY`,
