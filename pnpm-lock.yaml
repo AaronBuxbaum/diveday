@@ -210,6 +210,9 @@ importers:
       '@aws-sdk/client-sns':
         specifier: ^3.1200.0
         version: 3.1200.0
+      '@aws-sdk/credential-provider-node':
+        specifier: 3.973.5
+        version: 3.973.5
       '@electric-sql/pglite':
         specifier: ^0.6.4
         version: 0.6.4

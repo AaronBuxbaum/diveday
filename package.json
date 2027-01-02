@@ -91,6 +91,7 @@
     "@aws-sdk/client-s3": "^3.1200.0",
     "@aws-sdk/client-sesv2": "^3.1200.0",
     "@aws-sdk/client-sns": "^3.1200.0",
+    "@aws-sdk/credential-provider-node": "3.973.5",
     "@electric-sql/pglite": "^0.6.4",
     "@eloqnt/icu-minify": "^4.16.1",
     "@garmin/fitsdk": "^21.225.0",

@@ -146,7 +146,10 @@ export function useOfflineManifestSync(payload: OfflineManifestPayload, t: Staff
   useRefreshWhileOnline({ everyMs: AUTO_REFRESH_MS, refresh: refreshQuietly, onReconnect });
 
   // Primary trigger (ADR 20270102-manifest-revision-polling).
-  useRevisionChanges(`/api/trips/${tripId}/manifest-revision`, refreshQuietly);
+  useRevisionChanges(
+    { asks: `/api/trips/${tripId}/manifest-revision`, live: `/api/trips/${tripId}/manifest-live` },
+    refreshQuietly,
+  );
 
   // Third trigger (ADR 20260804-manifest-web-push): the worker forwards a Web Push here and never writes the snapshot itself.
   useWorkerMessage(

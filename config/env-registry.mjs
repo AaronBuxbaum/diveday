@@ -693,6 +693,22 @@ export const ENV_GROUPS = /** @type {const} */ ([
     ],
   },
   {
+    seam: "appsync-events",
+    doc: [
+      "Instant changes on open boat screens through AWS AppSync Events (ADR",
+      "20270102-live-channel-appsync). The AWS app stack sets it on the app it runs,",
+      "which signs with its own role. The API's HTTP domain, with no scheme.",
+    ],
+    keys: [
+      {
+        key: "LIVE_EVENTS_HOST",
+        from: "platform",
+        targets: NOWHERE,
+        absent: "open boat screens learn of a change from their five-second check alone",
+      },
+    ],
+  },
+  {
     seam: "sns-sms",
     doc: [
       "Courtesy SMS reminders through AWS SNS (ADR 20260802-sns-sms-adapter). A",

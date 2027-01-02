@@ -8,7 +8,7 @@ import {
   useRevisionChanges,
 } from "./use-revision-changes";
 
-const fetched = vi.fn<(url: string) => Promise<Response>>();
+const fetched = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 const says = (revision: unknown) =>
   fetched.mockImplementation(async () => Response.json({ revision }));
 const pass = (ms = REVISION_POLL_MS) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -16,7 +16,9 @@ const pass = (ms = REVISION_POLL_MS) => act(() => vi.advanceTimersByTimeAsync(ms
 beforeEach(() => {
   vi.useFakeTimers();
   fetched.mockReset();
-  vi.stubGlobal("fetch", fetched);
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+    url === "/live" ? new Response(null, { status: 204 }) : fetched(url, init),
+  );
 });
 
 afterEach(() => {
@@ -28,7 +30,7 @@ afterEach(() => {
 
 async function watching() {
   const changed = vi.fn();
-  const hook = renderHook(({ url }) => useRevisionChanges(url, changed), {
+  const hook = renderHook(({ url }) => useRevisionChanges({ asks: url, live: "/live" }, changed), {
     initialProps: { url: "/one" },
   });
   await pass(0);

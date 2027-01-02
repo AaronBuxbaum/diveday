@@ -5,7 +5,9 @@ import { pushManifestChanged } from "@/db/messages/push-subscriptions";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, manifestRevisions, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { liveEnvironment } from "@/lib/platform/env";
 import { errorCodeToken } from "@/lib/platform/error-token";
+import { liveChannel } from "@/lib/platform/live-channel";
 import { log } from "@/lib/platform/log";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
@@ -71,19 +73,43 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
 
 /** {@link publishManifestEvent} for one departure alone. */
 async function publishOne(db: AppDb, shopId: string, tripId: string): Promise<void> {
+  const revision = await countChange(db, shopId, tripId);
+  await Promise.all([
+    revision === null ? null : tellOpenScreens(shopId, tripId, revision),
+    // Web Push reaches frozen pages, which ask nothing (ADR 20260804-manifest-web-push); awaited, since a serverless invocation can freeze; it swallows its own failures and coalesces bursts.
+    pushManifestChanged(db, shopId, tripId),
+  ]);
+}
+
+async function countChange(db: AppDb, shopId: string, tripId: string): Promise<number | null> {
   try {
-    await db
+    const [row] = await db
       .insert(manifestRevisions)
       .values({ shopId, tripId, revision: 1 })
       .onConflictDoUpdate({
         target: [manifestRevisions.shopId, manifestRevisions.tripId],
         set: { revision: sql`${manifestRevisions.revision} + 1` },
-      });
+      })
+      .returning({ revision: manifestRevisions.revision });
+    return row?.revision ?? null;
   } catch (error) {
     log("manifest_events.revision_unwritten", "warn", { tripId, code: errorCodeToken(error) });
+    return null;
   }
-  // Web Push reaches frozen pages, which ask nothing (ADR 20260804-manifest-web-push); awaited, since a serverless invocation can freeze; it swallows its own failures and coalesces bursts.
-  await pushManifestChanged(db, shopId, tripId);
+}
+
+/** ADR 20270102-live-channel-appsync: a screen this misses finds the change on its next ask. */
+async function tellOpenScreens(shopId: string, tripId: string, revision: number): Promise<void> {
+  try {
+    const live = liveChannel(liveEnvironment());
+    await live?.send(manifestChannel(shopId, tripId), JSON.stringify({ revision }));
+  } catch (error) {
+    log("manifest_events.live_unsent", "warn", { tripId, code: errorCodeToken(error) });
+  }
+}
+
+export function manifestChannel(shopId: string, tripId: string): string {
+  return `/manifest/${shopId}/${tripId}`;
 }
 
 /** Fan-out ceiling for one person-level change, so one review cannot write without end. */

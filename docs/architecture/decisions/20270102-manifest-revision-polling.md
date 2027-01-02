@@ -33,8 +33,6 @@ This replaces the stream, its `LISTEN` connection, its viewer ceiling and their 
 
 ## Alternatives considered
 
-- **API Gateway WebSockets** — instant and cheap per message, but adds a connection registry and a
-  second authenticated entry point to save five seconds.
 - **Keep the stream on Lambda Web Functions** — instant and about as cheap, but every screen
   reconnects each 15 minutes and every instance holds a direct database connection.
 - **Always-on container** — about $25 a month and a server to run.
@@ -45,7 +43,7 @@ This replaces the stream, its `LISTEN` connection, its viewer ceiling and their 
 
 ## Consequences
 
-Another device's change appears in up to about five seconds instead of at once.
+By this check alone, another device's change appears in up to about five seconds.
 
 Ten screens for eight hours a day make about 1.7 million small requests a month, roughly $2 on
 Lambda. A page left open keeps Neon awake, as the stream did.
@@ -53,5 +51,5 @@ Lambda. A page left open keeps Neon awake, as the stream did.
 `manifest_events.revision_unwritten` is the line that says a change was saved but not signalled; it
 pages, and screens catch up on their five-minute refresh.
 
-**Revisit** if the asking costs more than $20 a month, or a crew reports five seconds as too slow.
-WebSockets would then replace the client hook and the counter's reader; the publishing calls stay.
+**Revisit** if the asking costs more than $20 a month. The instant signal in front of this check is
+[20270102-live-channel-appsync](20270102-live-channel-appsync.md).
