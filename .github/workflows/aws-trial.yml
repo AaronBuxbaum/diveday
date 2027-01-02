@@ -2,17 +2,22 @@ name: AWS trial copy
 
 # A private copy of the app on pay-per-request AWS, with made-up data, to measure before hosting
 # moves (issue #4219). It touches no production stack: `DiveDayTrial` is the only one it names.
-# Both commands wait for a reviewer on the `infra-deploy` environment before AWS answers at all.
+# Every command waits for a reviewer on the `infra-deploy` environment before AWS answers at all.
 on:
   workflow_dispatch:
     inputs:
       command:
-        description: Create or update the copy, or delete it and everything in it
+        description: Create or update the copy and measure it, only measure it, or delete it and everything in it
         type: choice
         options:
           - deploy
+          - measure
           - delete
         default: deploy
+      origin:
+        description: For measure only, the address a deploy's summary gave (https://….cloudfront.net)
+        type: string
+        default: ""
 
 concurrency:
   group: aws-trial
@@ -29,7 +34,7 @@ jobs:
     name: ${{ inputs.command }} the trial copy
     # Lambda Web Functions run on Arm, and `sharp` installs the binary of the machine it is built on.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 100
     environment: infra-deploy
     permissions:
       contents: read
@@ -72,7 +77,8 @@ jobs:
           export AUTH_SECRET
           pnpm exec open-next build
 
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      - if: inputs.command != 'measure'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: us-east-1
           role-to-assume: ${{ vars.AWS_CDK_DEPLOY_ROLE_ARN }}
@@ -81,6 +87,7 @@ jobs:
       # Twice: the copy learns its own address from the first pass and builds its links from it. CloudFormation
       # keeps a parameter it is not given, so a later run's first pass already carries the address.
       - name: Deploy
+        id: deploy
         if: inputs.command == 'deploy'
         env:
           DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
@@ -98,7 +105,23 @@ jobs:
           deploy
           origin="$(jq -er '.DiveDayTrial.Origin' trial-outputs.json || jq -er '."diveday-trial".Origin' trial-outputs.json)"
           deploy --parameters "AppHost=$origin"
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
           echo "The trial copy answers at $origin. Open it with /?key=<TRIAL_ACCESS_KEY>." >> "$GITHUB_STEP_SUMMARY"
+
+      # The access key is known only here, and it goes to no address but a CloudFront one. The browser is installed
+      # without the shared cache, whose key does not say which processor it is for.
+      - name: Measure
+        if: inputs.command != 'delete'
+        env:
+          TRIAL_ORIGIN: ${{ steps.deploy.outputs.origin || inputs.origin }}
+          TRIAL_ACCESS_KEY: ${{ secrets.TRIAL_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ""
+          AWS_SECRET_ACCESS_KEY: ""
+          AWS_SESSION_TOKEN: ""
+        run: |
+          if ! [[ "$TRIAL_ORIGIN" =~ ^https://[a-z0-9]+\.cloudfront\.net$ ]]; then echo "::error::origin must look like https://d123.cloudfront.net, with nothing after it."; exit 1; fi
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm exec playwright test --config e2e/trial/playwright.config.ts
 
       # `cdk destroy` only needs the stack's name, but it builds the app to learn it.
       - name: Delete

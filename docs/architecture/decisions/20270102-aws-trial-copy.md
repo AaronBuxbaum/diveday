@@ -22,6 +22,8 @@ whether two instances show the same fresh page, and the real bill.
 - **CloudFront is the only door.** The function refuses any request CloudFront did not sign. A key,
   opened once as `/?key=`, keeps strangers out.
 - **CloudFront caches files, never pages.** Freshness is then the app's own and can be measured.
+- **The workflow measures the copy itself** (`e2e/trial/measure.ts`), after each deploy or on request, because
+  only GitHub holds the access key. It records no trace or screenshot, since its output is public.
 - **Live roll call goes through AppSync Events**
   ([20270102-live-channel-appsync](20270102-live-channel-appsync.md)).
 
