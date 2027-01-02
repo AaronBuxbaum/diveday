@@ -7,12 +7,13 @@
 
 Hosting is moving to pay-per-request AWS ([#4219](https://github.com/AaronBuxbaum/diveday/issues/4219)).
 Each open boat screen held an event stream all day, fed by one Postgres `LISTEN` connection per
-server process. A Lambda serves one request at a time, so each screen would pay for its own memory
-all day: an estimated $150 to $300 a month for ten screens.
+server process. A classic Lambda function serves one request at a time, so each stream would hold one
+to itself. Lambda Web Functions share an instance between requests, but still end every request within
+15 minutes, and each instance would need its own `LISTEN` connection, which a connection pooler cannot
+carry.
 
-A manifest page is connection-heavy and message-trivial: open for a whole dive day, with about 100
-changes. It must also keep the copy saved on the device current, because that copy is what the
-captain has after signal dies.
+A manifest page is open for a whole dive day and hears about 100 changes. It must also keep the copy
+saved on the device current: that is what the captain has after signal dies.
 
 ## Decision
 
@@ -34,7 +35,9 @@ This replaces the stream, its `LISTEN` connection, its viewer ceiling and their 
 
 - **API Gateway WebSockets** — instant and cheap per message, but adds a connection registry and a
   second authenticated entry point to save five seconds.
-- **Always-on container** — keeps the stream, for about $25 a month and a server to run.
+- **Keep the stream on Lambda Web Functions** — instant and about as cheap, but every screen
+  reconnects each 15 minutes and every instance holds a direct database connection.
+- **Always-on container** — about $25 a month and a server to run.
 - **Pusher or Ably** — $49 a month for connections, the one thing this workload has many of.
 - **Only the five-minute refresh** — too slow for two people counting heads at once.
 - **Reading change times from existing tables** — a manifest changes through many tables; one of them
@@ -42,8 +45,7 @@ This replaces the stream, its `LISTEN` connection, its viewer ceiling and their 
 
 ## Consequences
 
-Another device's change appears in up to about five seconds instead of at once. Development, tests
-and production now run the same code; before, the production path had no test against a database.
+Another device's change appears in up to about five seconds instead of at once.
 
 Ten screens for eight hours a day make about 1.7 million small requests a month, roughly $2 on
 Lambda. A page left open keeps Neon awake, as the stream did.

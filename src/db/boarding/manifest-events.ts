@@ -19,7 +19,7 @@ export async function manifestRevision(db: AppDb, shopId: string, tripId: string
     .select({ revision: manifestRevisions.revision })
     .from(manifestRevisions)
     .where(and(eq(manifestRevisions.shopId, shopId), eq(manifestRevisions.tripId, tripId)));
-  return row?.revision ?? 0;
+  return row ? row.revision : 0;
 }
 
 /**
