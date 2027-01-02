@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  ARM_RUNNER_IMAGE,
+  ARM_WORKFLOW,
   findCacheKeyDrift,
   findRunnerDrift,
   MAC_RUNNER_IMAGE,
@@ -57,6 +59,14 @@ describe("the iOS shell's macOS image", () => {
   it("refuses it in any other workflow, and a moving macOS label in the shell's", () => {
     expect(findRunnerDrift([["ci.yml", `    runs-on: ${MAC_RUNNER_IMAGE}\n`]])).toHaveLength(1);
     expect(findRunnerDrift([[MAC_WORKFLOW, "    runs-on: macos-latest\n"]])).toHaveLength(1);
+  });
+});
+
+describe("the Arm image the AWS package is built on", () => {
+  it("passes only in the workflow that builds it", () => {
+    expect(findRunnerDrift([[ARM_WORKFLOW, `    runs-on: ${ARM_RUNNER_IMAGE}\n`]])).toEqual([]);
+    expect(findRunnerDrift([["ci.yml", `    runs-on: ${ARM_RUNNER_IMAGE}\n`]])).toHaveLength(1);
+    expect(findRunnerDrift([[ARM_WORKFLOW, "    runs-on: ubuntu-latest\n"]])).toHaveLength(1);
   });
 });
 

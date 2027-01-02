@@ -1,0 +1,106 @@
+name: AWS trial copy
+
+# A private copy of the app on pay-per-request AWS, with made-up data, to measure before hosting
+# moves (issue #4219). It touches no production stack: `DiveDayTrial` is the only one it names.
+# Both commands wait for a reviewer on the `infra-deploy` environment before AWS answers at all.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Create or update the copy, or delete it and everything in it
+        type: choice
+        options:
+          - deploy
+          - delete
+        default: deploy
+
+concurrency:
+  group: aws-trial
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CDK_APP: npx tsx infra/bin/trial.ts
+
+jobs:
+  trial:
+    name: ${{ inputs.command }} the trial copy
+    # Lambda Web Functions run on Arm, and `sharp` installs the binary of the machine it is built on.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment: infra-deploy
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - name: Confirm the trial's two secrets are set
+        if: inputs.command == 'deploy'
+        env:
+          DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+          ACCESS_KEY: ${{ secrets.TRIAL_ACCESS_KEY }}
+        run: |
+          missing=0
+          if [ -z "$DATABASE_URL" ]; then echo "::error::TRIAL_DATABASE_URL is not set on the infra-deploy environment."; missing=1; fi
+          if ! [[ "$ACCESS_KEY" =~ ^[A-Za-z0-9]{24,128}$ ]]; then echo "::error::TRIAL_ACCESS_KEY must be 24 to 128 letters and digits, set on the infra-deploy environment."; missing=1; fi
+          exit "$missing"
+
+      # The build and the migrations run before AWS credentials exist in this job.
+      - name: Prepare the trial database
+        if: inputs.command == 'deploy'
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+      - name: Build the AWS package
+        if: inputs.command == 'deploy'
+        env:
+          DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+          ACCESS_KEY: ${{ secrets.TRIAL_ACCESS_KEY }}
+          NEXT_PUBLIC_SENTRY_DSN: ""
+        run: |
+          AUTH_SECRET="$(printf 'auth:%s' "$ACCESS_KEY" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$AUTH_SECRET"
+          export AUTH_SECRET
+          pnpm exec open-next build
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_CDK_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-aws-trial
+
+      # Twice: the copy learns its own address from the first pass and builds its links from it. CloudFormation
+      # keeps a parameter it is not given, so a later run's first pass already carries the address.
+      - name: Deploy
+        if: inputs.command == 'deploy'
+        env:
+          DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+          ACCESS_KEY: ${{ secrets.TRIAL_ACCESS_KEY }}
+        run: |
+          AUTH_SECRET="$(printf 'auth:%s' "$ACCESS_KEY" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$AUTH_SECRET"
+          deploy() {
+            pnpm exec cdk deploy DiveDayTrial --app "$CDK_APP" --require-approval never \
+              --outputs-file trial-outputs.json \
+              --parameters "DatabaseUrl=$DATABASE_URL" \
+              --parameters "AuthSecret=$AUTH_SECRET" \
+              --parameters "AccessKey=$ACCESS_KEY" "$@"
+          }
+          deploy
+          origin="$(jq -er '.DiveDayTrial.Origin' trial-outputs.json || jq -er '."diveday-trial".Origin' trial-outputs.json)"
+          deploy --parameters "AppHost=$origin"
+          echo "The trial copy answers at $origin. Open it with /?key=<TRIAL_ACCESS_KEY>." >> "$GITHUB_STEP_SUMMARY"
+
+      # `cdk destroy` only needs the stack's name, but it builds the app to learn it.
+      - name: Delete
+        if: inputs.command == 'delete'
+        run: |
+          for part in assets/_next cache server-functions/default revalidation-function image-optimization-function; do
+            mkdir -p ".open-next/$part" && echo {} > ".open-next/$part/index.mjs"
+          done
+          echo '{"behaviors":[]}' > .open-next/open-next.output.json
+          pnpm exec cdk destroy DiveDayTrial --app "$CDK_APP" --force
