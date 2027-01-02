@@ -126,6 +126,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@opennextjs/aws": "4.3.1",
     "@playwright/mcp": "^0.0.88",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
