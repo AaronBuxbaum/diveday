@@ -285,6 +285,7 @@ it("labels online sources beta and preserves the chosen manual source through re
   expect(instance(actions.commitAction.mock.calls[1][1], FormData).get("importOptions")).toBe(
     '{"provider":"padi"}',
   );
+  await waitFor(() => expect(screen.getByRole("button", { name: copy.importMore })).toBeEnabled());
   await user.click(screen.getByRole("button", { name: copy.importMore }));
   expect(screen.getByLabelText(copy.provider)).toHaveValue("generic");
   expect(screen.getByRole("checkbox", { name: copy.mapCsv })).not.toBeChecked();
