@@ -45,8 +45,7 @@ export function PullToRefresh({
     // mouse buttons. The gesture has to work on the wet-finger devices this
     // surface is for, not only in a desktop pointer test.
     if (refreshing || (event.pointerType === "mouse" && event.button !== 0)) return;
-    const scrollY = window.scrollY ?? document.documentElement.scrollTop ?? 0;
-    if (scrollY <= 0) {
+    if (window.scrollY <= 0) {
       startY.current = event.clientY;
     }
   };

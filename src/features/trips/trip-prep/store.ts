@@ -422,7 +422,7 @@ export async function getTripPrep(
 
   const proposals =
     trip.status === "cancelled"
-      ? new Map()
+      ? new Map<string, never>()
       : proposeRentalUnits(
           assignmentRows.map((row) => ({
             bookingId: row.diver.bookingId,

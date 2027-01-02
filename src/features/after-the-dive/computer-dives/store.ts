@@ -79,10 +79,11 @@ async function authorize(db: DbExecutor, scope: ComputerScope, lock = false) {
 
 function importOptions(raw: unknown): ComputerImportOptions {
   if (raw === undefined) return {};
+  const prototype: unknown = isRecord(raw) ? Object.getPrototypeOf(raw) : undefined;
   if (
     !isRecord(raw) ||
     Array.isArray(raw) ||
-    ![Object.prototype, null].includes(Object.getPrototypeOf(raw)) ||
+    (prototype !== Object.prototype && prototype !== null) ||
     Object.keys(raw).some((key) => key !== "provider" && key !== "csvMapping")
   )
     throw new Error("invalid_options");
@@ -166,7 +167,7 @@ export async function previewComputerFiles(
   db: AppDb,
   scope: ComputerScope,
   files: ComputerFile[],
-  options?: ComputerImportOptions,
+  options?: unknown,
 ) {
   const person = await authorize(db, scope);
   const parsed = parseFiles(files, importOptions(options));
@@ -196,7 +197,7 @@ export type CommitComputerInput = {
   requestKey: string;
   confirmedPersonId: string;
   timeOffsets?: Record<string, number | null>;
-  options?: ComputerImportOptions;
+  options?: unknown;
 };
 export async function commitComputerFiles(
   db: AppDb,

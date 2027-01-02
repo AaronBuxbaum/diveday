@@ -269,7 +269,7 @@ export function parseDiveSiteForm(
   // Its own code rather than the form-wide "invalid": the note is one box on a
   // ~4,000px form, and a banner that only said "check the form" would send a
   // staffer hunting through ten sections for it.
-  if ((parsed.data.planningNote ?? "").length > MAX_PLANNING_NOTE_LENGTH) {
+  if (parsed.data.planningNote.length > MAX_PLANNING_NOTE_LENGTH) {
     return { ok: false, error: "planningNoteTooLong" };
   }
   // A route drawn against coordinates the site no longer has is a line over

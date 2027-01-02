@@ -32,6 +32,7 @@ const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 export function driftedStacks(diffText) {
   const lines = diffText.replace(ANSI, "").split("\n");
   const stacks = [];
+  /** @type {{ name: string, same: boolean } | null} */
   let current = null;
   for (const line of lines) {
     const header = line.match(/^Stack (\S+)/);

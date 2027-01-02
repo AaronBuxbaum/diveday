@@ -207,8 +207,8 @@ describe("the /ready/ registration's fetch", () => {
     const keep = message("KEEP_READY_PAGE", `https://dive.day${PATH}`);
     await keep.settle();
     expect(keep.replies).toEqual([{ ok: false }]);
-    expect(await [...kept.values()][0].clone().text()).toContain("previous complete page");
-    expect(await [...kept.values()][0].clone().text()).not.toContain("new incomplete page");
+    expect(await [...kept.values()][0]?.clone().text()).toContain("previous complete page");
+    expect(await [...kept.values()][0]?.clone().text()).not.toContain("new incomplete page");
   });
 
   it("keeps the snapshot for navigation saves too, and nothing of the page", async () => {
@@ -311,8 +311,8 @@ describe("the /ready/ registration's fetch", () => {
         olderSnapshot.release?.(Response.json(snapshotOf("old meeting point")));
         await older.settle();
         expect(older.replies).toEqual([{ ok: false }]);
-        expect(await [...kept.values()][0].clone().text()).toContain("new meeting point");
-        expect(await [...kept.values()][0].clone().text()).not.toContain("old meeting point");
+        expect(await [...kept.values()][0]?.clone().text()).toContain("new meeting point");
+        expect(await [...kept.values()][0]?.clone().text()).not.toContain("old meeting point");
       } finally {
         olderSnapshot.release?.(Response.json(snapshotOf("old meeting point")));
         await older.settle();
@@ -339,7 +339,7 @@ describe("the /ready/ registration's fetch", () => {
       answerOlder?.(state === "valid" ? html("old meeting point") : terminalPage());
       await older.settle();
       expect(older.replies).toEqual([{ ok: false }]);
-      expect(await [...kept.values()][0].clone().text()).toContain("new meeting point");
+      expect(await [...kept.values()][0]?.clone().text()).toContain("new meeting point");
     },
   );
 
@@ -369,7 +369,7 @@ describe("the /ready/ registration's fetch", () => {
       await Promise.all([older.settle(), newer.settle()]);
       expect(older.replies).toEqual([{ ok: false }]);
       expect(newer.replies).toEqual([{ ok: true }]);
-      expect(await [...kept.values()][0].clone().text()).toContain("new meeting point");
+      expect(await [...kept.values()][0]?.clone().text()).toContain("new meeting point");
     } finally {
       finishPut?.();
       await older.settle();

@@ -15,7 +15,7 @@ const env = {
 async function fixture() {
   return sharp({ create: { width: 12, height: 10, channels: 3, background: "red" } })
     .jpeg()
-    .withMetadata({ exif: { IFD0: { Artist: "private name" } } })
+    .withExif({ IFD0: { Artist: "private name" } })
     .toBuffer();
 }
 

@@ -178,9 +178,9 @@ describe("a read a newer one replaced", () => {
   it("is dropped, whether it answers late or fails", async () => {
     const hook = await opened();
     const focus = () => act(() => window.dispatchEvent(new Event("focus")));
-    focus();
-    focus();
-    focus();
+    await focus();
+    await focus();
+    await focus();
     await answer(1, envelope("trip-1", "Older"));
     await fail(2);
     expect(hook.onEnvelope).not.toHaveBeenCalled();

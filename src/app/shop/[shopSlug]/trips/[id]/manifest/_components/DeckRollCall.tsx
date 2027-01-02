@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PhoneCopyChip } from "@/app/shop/[shopSlug]/_components/PhoneCopyChip";
 import { LiveDeck } from "@/features/boarding/manifest-deck";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { livePeople } from "./live-people";
 import type { ReadyManifestView } from "./manifest-view";
@@ -35,6 +36,9 @@ export function DeckRollCall({
   const crew = buddiesEnabled
     ? manifest.crew
     : manifest.crew.map((member) => ({ ...member, buddyTeams: [] }));
+  const contexts: Record<string, RollCallCausalContext | undefined> = {};
+  for (const diver of manifest.divers) contexts[diver.bookingId] = diver.rollCallContext;
+  for (const member of manifest.crew) contexts[member.id] = member.rollCallContext;
   return (
     <LiveDeck
       payload={payload}
@@ -49,10 +53,7 @@ export function DeckRollCall({
           alerted: view.reader.alerted,
         }),
       }}
-      contexts={Object.fromEntries([
-        ...manifest.divers.map((diver) => [diver.bookingId, diver.rollCallContext]),
-        ...manifest.crew.map((member) => [member.id, member.rollCallContext]),
-      ])}
+      contexts={contexts}
       actions={{ rollCall: actions.rollCall, crewRollCall: actions.crewRollCall }}
       page={{
         checkpoint,

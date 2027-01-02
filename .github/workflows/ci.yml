@@ -232,6 +232,49 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # The weekly whole-file drills (mutation.yml) gate every code change: a file red on main has to
+  # pass whole here, so a red Sunday run cannot wait on someone noticing it.
+  mutation-main-plan:
+    name: Main's breakage drills
+    needs: [changes, stack-gate]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.stack-gate.outputs.run != 'false' && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      files: ${{ steps.red.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: red
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(node scripts/mutation/main-red.mjs)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          echo "Files whose breakage drill is red on main: $files" >> "$GITHUB_STEP_SUMMARY"
+
+  mutation-main:
+    name: Red on main, drill ${{ matrix.file }}
+    needs: mutation-main-plan
+    if: ${{ !cancelled() && needs.mutation-main-plan.result == 'success' && needs.mutation-main-plan.outputs.files != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.mutation-main-plan.outputs.files) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Break every line and expect a test to catch each break
+        env:
+          FILE: ${{ matrix.file }}
+        run: pnpm mutate --file "$FILE" --summary "$GITHUB_STEP_SUMMARY"
+
   unit-tests:
     name: Unit tests shard ${{ matrix.shard }}/6
     # These six shards are where the `*.postgres.test.ts` files land in the
@@ -538,13 +581,13 @@ jobs:
           # The cert-check extension spec loads the real extension, which the
           # headless shell cannot: only the shard dealt it pays for the full
           # Chromium (e2e/agency-check-extension.spec.ts).
-          if printf '%s\n' "${spec_files[@]}" | grep -qx 'e2e/agency-check-extension.spec.ts'; then
+          if grep -qx 'e2e/agency-check-extension.spec.ts' < <(printf '%s\n' "${spec_files[@]}"); then
             pnpm exec playwright install chromium
           fi
           # These print assertions inspect actual PDF text. Only shards
           # assigned those specs need Poppler; the visual and fast-lane
           # jobs install it separately when their selections require it.
-          if printf '%s\n' "${spec_files[@]}" | grep -Eq '^e2e/(boarding-certification-paper|five-dive-departure-log|trip-document-print|public-document-identity)[.]spec[.]ts$'; then
+          if grep -Eq '^e2e/(boarding-certification-paper|five-dive-departure-log|trip-document-print|public-document-identity)[.]spec[.]ts$' < <(printf '%s\n' "${spec_files[@]}"); then
             node scripts/ci-pdf-tools.mjs
             export PATH="$RUNNER_TEMP/diveday-poppler/bin:$PATH"
           fi
@@ -733,7 +776,7 @@ jobs:
           mapfile -t spec_files < fast-lane/specs.txt
           # The cert-check extension spec needs the full Chromium (the
           # playwright job above says why).
-          if printf '%s\n' "${spec_files[@]}" | grep -q '^e2e/agency-check-extension.spec.ts'; then
+          if grep -q '^e2e/agency-check-extension.spec.ts' < <(printf '%s\n' "${spec_files[@]}"); then
             pnpm exec playwright install chromium
           fi
           pnpm exec playwright test "${spec_files[@]}"
@@ -1240,6 +1283,8 @@ jobs:
       - real-postgres
       - coverage-floors
       - mutation-diff
+      - mutation-main-plan
+      - mutation-main
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

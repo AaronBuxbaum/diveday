@@ -22,6 +22,8 @@ import { stripVTControlCharacters } from "node:util";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { GH_MAX_BUFFER } from "./tracker.mjs";
 
+/** @type {(spec: string) => boolean} */
+const everySpec = () => true;
 const SPEC = /^e2e\/.+\.spec\.ts$/;
 
 /**
@@ -29,7 +31,7 @@ const SPEC = /^e2e\/.+\.spec\.ts$/;
  * `annotationsPerJob` is one array of `{ path, annotation_level }` per failed job; a spec
  * counts once per job however many of its tests failed there.
  */
-export function rankFailedSpecs(annotationsPerJob, { max = 8, exists = () => true } = {}) {
+export function rankFailedSpecs(annotationsPerJob, { max = 8, exists = everySpec } = {}) {
   const counts = new Map();
   for (const annotations of annotationsPerJob) {
     const specs = new Set(
@@ -98,7 +100,7 @@ export function rankFailedTests(annotationsPerJob, options = {}) {
  * the fast lane's fill (`scripts/fast-lane.mjs`). `annotationsPerJob` is in
  * {@link readFailureHistory}'s order, which is the API's: the newest failed run first.
  */
-export function newestFailedSpecs(annotationsPerJob, { max = 8, exists = () => true } = {}) {
+export function newestFailedSpecs(annotationsPerJob, { max = 8, exists = everySpec } = {}) {
   const seen = [];
   for (const annotations of annotationsPerJob) {
     for (const a of annotations) {

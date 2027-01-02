@@ -141,7 +141,7 @@ export const onboardAction = definePublicAction({
     // The first day, if the form was given one: a real hull and a real departure on tomorrow's board,
     // through the schedule's own create path, so the shop's first Today has a boat on it rather than
     // an empty line.
-    if (createdShop && firstDay.boatName && firstDay.departure) {
+    if (firstDay.boatName && firstDay.departure) {
       try {
         await createFirstDay(db, createdShop, {
           boatName: firstDay.boatName,

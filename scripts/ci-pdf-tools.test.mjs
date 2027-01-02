@@ -23,7 +23,9 @@ describe("CI installs PDF tools for the selected browser tests", () => {
     "installs Poppler when the shard contains %s",
     (spec) => {
       const block = job("playwright");
-      const match = block.match(/grep -(qx|Eq) '([^']+)'; then\s+node scripts\/ci-pdf-tools.mjs/u);
+      const match = block.match(
+        /grep -(qx|Eq) '([^']+)' < <\(printf '%s\\n' "\$\{spec_files\[@\]\}"\); then\s+node scripts\/ci-pdf-tools.mjs/u,
+      );
       expect(match).not.toBeNull();
       const [, flags, pattern] = match;
       expect(selected(pattern, [`e2e/${spec}.spec.ts`], `-${flags}`)).toBe(true);

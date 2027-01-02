@@ -424,12 +424,14 @@ async function waitForOperations(call, projectId, operations, deadlineMs = OPERA
 }
 
 function requireEnv(names) {
-  const missing = names.filter((name) => !process.env[name]?.trim());
+  const values = names.map((name) => process.env[name]?.trim() ?? "");
+  const missing = names.filter((_name, index) => !values[index]);
   if (missing.length > 0) {
     throw new Error(
       `restore-drill needs ${missing.join(", ")}. The restore-drill environment holds them; docs/engineering/backup-and-restore-runbook.md ("Monthly restore drill") says where each one comes from.`,
     );
   }
+  return values;
 }
 
 /**
@@ -463,10 +465,9 @@ function summary(lines) {
 }
 
 async function main() {
-  requireEnv(["NEON_API_KEY", "NEON_PROJECT_ID"]);
-  const projectId = process.env.NEON_PROJECT_ID.trim();
+  const [apiKey, projectId] = requireEnv(["NEON_API_KEY", "NEON_PROJECT_ID"]);
   const bucket = process.env.DUMP_BUCKET?.trim() || "diveday-database-dumps";
-  const call = neon(process.env.NEON_API_KEY.trim());
+  const call = neon(apiKey);
   const today = new Date().toISOString().slice(0, 10);
 
   // 1. The newest dump, and a size worth trusting.
@@ -487,9 +488,12 @@ async function main() {
   console.log(`restore-drill: newest dump ${dump.key}, ${dump.bytes} bytes`);
 
   const workdir = mkdtempSync(join(tmpdir(), "restore-drill-"));
+  /** @type {string | null} */
   let branchId = null;
   let outcome = "failed";
+  /** @type {string | number} */
   let branchSeconds = "?";
+  /** @type {string | number} */
   let restoreSeconds = "?";
   try {
     const download = runBounded(
@@ -522,7 +526,7 @@ async function main() {
     }
     branchId = created.branch?.id ?? (await findCreated());
     const problem = scratchBranchProblem(created.branch, branchId);
-    if (problem)
+    if (problem || !branchId)
       throw new Error(`The branch Neon returned ${problem}; refusing to restore into it.`);
     const role = roleFromConnectionUris(created.connection_uris);
     if (!role) throw new Error("Neon returned no role for the new branch.");

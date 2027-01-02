@@ -8,8 +8,6 @@ export function useUnloadWarning(unsaved: boolean): void {
     if (!unsaved) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
-      // Chrome only shows its native prompt when returnValue is set.
-      event.returnValue = "";
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);

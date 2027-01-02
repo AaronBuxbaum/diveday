@@ -318,7 +318,7 @@ async function drainRetry(
   // delivery record are protected in dispatchQueuedRetry; settle the claimed
   // queue row under the same durable person binding so erasure cannot win
   // between delivery and this terminal write.
-  if (independentPersonWaiver && notification.kind === "waiver_request") {
+  if (independentPersonWaiver) {
     const outcome = await settleIndependentWaiverRetry(
       db,
       claimed,

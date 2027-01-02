@@ -126,10 +126,10 @@ export async function PromosPageBody({
         ? t(banner.key, { min: PROMO_DISCOUNT_MIN, max: PROMO_DISCOUNT_MAX })
         : t(banner.key)
       : undefined;
-  const locale = await requestLocale(shop?.defaultLocale);
+  const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  const timezone = shop?.timezone ?? "UTC";
-  const currency = toShopCurrency(shop?.currency);
+  const timezone = shop.timezone;
+  const currency = toShopCurrency(shop.currency);
 
   /** One code's row, already worded. */
   const codeRows: PromoCodeRow[] = promos.map((promo) => {

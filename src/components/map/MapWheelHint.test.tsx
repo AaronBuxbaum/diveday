@@ -19,7 +19,7 @@ function mount() {
 }
 
 describe("map wheel guidance", () => {
-  it("appears only after unmodified scrolling, without cancelling the event, then disappears", () => {
+  it("appears only after unmodified scrolling, without cancelling the event, then disappears", async () => {
     mount();
     const map = screen.getByTestId("map");
     expect(screen.queryByRole("status")).toBeNull();
@@ -29,19 +29,19 @@ describe("map wheel guidance", () => {
     });
     expect(wheel.defaultPrevented).toBe(false);
     expect(screen.getByRole("status")).toHaveTextContent(HINT);
-    act(() => vi.advanceTimersByTime(1799));
+    await act(() => vi.advanceTimersByTime(1799));
     expect(screen.getByRole("status")).toBeVisible();
-    act(() => vi.advanceTimersByTime(1));
+    await act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("extends the hint for repeated scrolling and dismisses it when a modifier is used", () => {
+  it("extends the hint for repeated scrolling and dismisses it when a modifier is used", async () => {
     mount();
     const map = screen.getByTestId("map");
     fireEvent.wheel(map, { deltaY: 80 });
-    act(() => vi.advanceTimersByTime(1000));
+    await act(() => vi.advanceTimersByTime(1000));
     fireEvent.wheel(map, { deltaY: 80 });
-    act(() => vi.advanceTimersByTime(1000));
+    await act(() => vi.advanceTimersByTime(1000));
     expect(screen.getByRole("status")).toBeVisible();
     fireEvent.wheel(map, { deltaY: 80, metaKey: true });
     expect(screen.queryByRole("status")).toBeNull();

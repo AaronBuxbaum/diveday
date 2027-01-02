@@ -45,7 +45,7 @@ const waiverSendPayload = z
   })
   // Nobody to send to: refused so no row is held.
   .refine((payload) => payload.bookingIds.length > 0 || payload.personId !== undefined, {
-    message: "empty_batch",
+    error: "empty_batch",
   });
 
 /**
@@ -84,7 +84,7 @@ const departureNotePayload = z.object({
     .string()
     .max(DEPARTURE_NOTE_MAX * 4)
     .transform(foldDepartureNote)
-    .refine((body) => departureNoteProblem(body) === null, { message: "note_refused" }),
+    .refine((body) => departureNoteProblem(body) === null, { error: "note_refused" }),
 });
 
 /**

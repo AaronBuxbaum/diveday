@@ -26,6 +26,7 @@ import {
   offlineNetworkWorkCount,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";
 import { cacheOfflineShell as cacheShell, cacheVisitedShell } from "./offline-shell-cache";
 import {
@@ -204,7 +205,7 @@ function cacheOfflineShell(): Promise<void> {
  * trip-prep page, and never fetches the staff shell.
  */
 function inReadyScope(): boolean {
-  return isReadyScope(self.registration?.scope);
+  return isReadyScope(self.registration.scope);
 }
 
 let readyRequestGeneration = 0;
@@ -259,7 +260,8 @@ function askingPageUrl(source: ExtendableMessageEvent["source"]): URL | null {
 }
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "KEEP_READY_PAGE") {
+  const messageType = fieldOf(event.data, "type");
+  if (messageType === "KEEP_READY_PAGE") {
     // The first visit renders before this worker controls the page, so the
     // page asks once. Only in the diver's own registration, only for the page
     // that asked (its own path), and only a readiness link.
@@ -289,7 +291,7 @@ self.addEventListener("message", (event) => {
     );
     return;
   }
-  if (event.data?.type === "FORGET_READY_PAGE") {
+  if (messageType === "FORGET_READY_PAGE") {
     // **The cancelled landing asks**. A self-cancel is a server action whose
     // redirect a hydrated page
     // follows without a navigation, so the fetch listener below never sees
@@ -307,11 +309,11 @@ self.addEventListener("message", (event) => {
     event.waitUntil(forgetReadyPage(caches, path, nowMs()).then((ok) => port?.postMessage({ ok })));
     return;
   }
-  if (event.data?.type === "GET_SHELL_VERSION") {
+  if (messageType === "GET_SHELL_VERSION") {
     event.ports[0]?.postMessage({ version: SHELL_VERSION });
     return;
   }
-  if (event.data?.type === "CACHE_OFFLINE_MANIFEST_SHELL") {
+  if (messageType === "CACHE_OFFLINE_MANIFEST_SHELL") {
     // Reply on the caller's port instead of firing and forgetting: the client
     // treats a save as safe to announce as "ready" only once the shell (and
     // every asset it references) is actually confirmed cached, not merely
@@ -327,7 +329,8 @@ self.addEventListener("message", (event) => {
     event.waitUntil(
       cacheOfflineShell().then(
         () => port?.postMessage({ ok: true }),
-        (error) => port?.postMessage({ ok: false, error: error?.message ?? String(error) }),
+        (error: unknown) =>
+          port?.postMessage({ ok: false, error: fieldOf(error, "message") ?? String(error) }),
       ),
     );
   }
@@ -434,22 +437,28 @@ async function refreshSavedManifests(): Promise<void> {
   }
 }
 
+function textField(sent: unknown, key: string): string | undefined {
+  const value = fieldOf(sent, key);
+  return typeof value === "string" ? value : undefined;
+}
+
 self.addEventListener("push", (event) => {
-  let payload: {
-    kind?: string;
-    tripId?: string;
-    title?: string;
-    body?: string;
-    url?: string;
-  } = {};
+  let sent: unknown;
   try {
-    payload = event.data?.json() ?? {};
+    sent = event.data?.json();
   } catch {
     // A push with no body, or a body that isn't ours, still gets a
     // notification — `userVisibleOnly` obliges us to show one, and silently
     // swallowing it is what gets a subscription revoked.
   }
-  if (payload.kind && payload.kind !== "manifest-changed") return;
+  const kind = fieldOf(sent, "kind");
+  if (kind && kind !== "manifest-changed") return;
+  const payload = {
+    tripId: textField(sent, "tripId"),
+    title: textField(sent, "title"),
+    body: textField(sent, "body"),
+    url: textField(sent, "url"),
+  };
 
   event.waitUntil(
     (async () => {
@@ -649,7 +658,7 @@ async function flushPendingRollCall(): Promise<void> {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = event.notification.data?.url;
+  const target = fieldOf(event.notification.data, "url");
   // Same-origin, absolute-path only. `clients.openWindow` is not origin-scoped
   // the way `client.navigate` is, so an off-origin URL here would open an
   // attacker's page from a tap on a notification the user trusts. Reaching

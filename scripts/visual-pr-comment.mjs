@@ -72,6 +72,10 @@ function resolveCommit(explicit) {
   }
 }
 
+/**
+ * @param {string} path
+ * @param {{ token: string | undefined, method?: string, body?: Record<string, unknown> }} options
+ */
 async function api(path, { token, method = "GET", body }) {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -155,11 +159,12 @@ async function main() {
     return;
   }
 
+  /** @type {{ publicationId?: string } | null} */
   let report = null;
-  const fetched = await fetchFromBucket(bucket, `${commit}/out.json`, {}).catch((err) => ({
-    ok: false,
-    status: `fetch failed (${err.message})`,
-  }));
+  const fetched = await fetchFromBucket(bucket, `${commit}/out.json`, {}).catch(
+    /** @returns {{ ok: false, status: string }} */
+    (err) => ({ ok: false, status: `fetch failed (${err.message})` }),
+  );
   if (fetched.ok) {
     try {
       report = JSON.parse(fetched.body.toString("utf8"));
@@ -176,7 +181,7 @@ async function main() {
   if (process.env.GITHUB_RUN_ID || process.env.GITHUB_RUN_ATTEMPT) {
     const expectedPublicationId = publicationIdFromEnv();
     const publicationStatus = publicationReportStatus(report, expectedPublicationId);
-    if (publicationStatus === "superseded") {
+    if (report && publicationStatus === "superseded") {
       const message =
         `Visual report skipped: publication ${expectedPublicationId} was superseded by ` +
         `${report.publicationId}; the newer attempt owns this commit's report.`;
@@ -213,6 +218,7 @@ async function main() {
   // The comment this run will edit names the head it last reported on, which is
   // the only way to say what *entered* and *left* the changed set since then.
   const hasPrContext = Boolean(pr && repo && token);
+  /** @type {{ id: number, body?: string } | null | undefined} */
   let existing = null;
   if (hasPrContext) {
     existing = await findStickyComment(repo, pr, token).catch((err) => {

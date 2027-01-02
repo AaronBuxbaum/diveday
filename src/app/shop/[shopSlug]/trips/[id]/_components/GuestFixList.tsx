@@ -56,7 +56,7 @@ export function GuestFixList({
     const url = new URL(window.location.href);
     url.hash = next ? `booking-${next}` : "roster";
     window.history.replaceState(window.history.state, "", url);
-    if (next) document.getElementById(`booking-${next}`)?.scrollIntoView?.({ block: "nearest" });
+    if (next) document.getElementById(`booking-${next}`)?.scrollIntoView({ block: "nearest" });
   };
   const unfold = (key: string) =>
     setUnfolded((current) => {

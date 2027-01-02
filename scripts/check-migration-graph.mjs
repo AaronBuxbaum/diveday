@@ -98,6 +98,7 @@ const MIGRATIONS_PATH = path.resolve(ROOT, MIGRATIONS_DIR);
 // of its own". That ticket was #1343, and the squash to a single baseline is
 // what closed it: the folder no longer exists, and the baseline that replaced
 // it carries a generated snapshot like every other folder.
+/** @type {Set<string>} */
 const KNOWN_UNSNAPSHOTTED = new Set([]);
 
 /** Every subdirectory of the migrations folder that carries SQL to apply. */
@@ -232,7 +233,8 @@ const result = runBounded(process.execPath, [drizzleKit, ...ARGS], {
   timeoutMs: SUBPROCESS_TIMEOUTS.drizzleKitCheck,
 });
 
-if (result.error && result.error.code !== "ETIMEDOUT") throw result.error;
+if (result.error && !("code" in result.error && result.error.code === "ETIMEDOUT"))
+  throw result.error;
 
 if (result.status !== 0) {
   // drizzle writes the tree to stdout and the config banner to stderr; print

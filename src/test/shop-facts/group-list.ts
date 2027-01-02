@@ -27,7 +27,10 @@ async function join(db: AppDb, groupListId: string, fullName: string, email: str
 }
 
 export const groupListSceneArgs = z
-  .object({ leaderEmail: z.string().trim().email(), daysOut: z.number().int().min(-60).max(60) })
+  .object({
+    leaderEmail: z.string().trim().pipe(z.email()),
+    daysOut: z.number().int().min(-60).max(60),
+  })
   .strict();
 
 /**
@@ -100,7 +103,9 @@ export async function buildAGroupListScene(
   return linksFor(db, list.id, halfway.diverId);
 }
 
-export const groupListLinksArgs = z.object({ leaderEmail: z.string().trim().email() }).strict();
+export const groupListLinksArgs = z
+  .object({ leaderEmail: z.string().trim().pipe(z.email()) })
+  .strict();
 
 /** **Fresh links to the newest live list a leader started** (`groupListLinks`), for a flow begun in the browser. */
 export async function mintGroupListLinks(

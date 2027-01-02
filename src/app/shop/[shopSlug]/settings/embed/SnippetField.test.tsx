@@ -31,11 +31,11 @@ it("says Copied for four seconds, restarting on a second copy", async () => {
     });
   await copy();
   expect(screen.getByText("Copied")).toBeTruthy();
-  act(() => vi.advanceTimersByTime(3000));
+  await act(() => vi.advanceTimersByTime(3000));
   await copy();
-  act(() => vi.advanceTimersByTime(3999));
+  await act(() => vi.advanceTimersByTime(3999));
   expect(screen.getByText("Copied")).toBeTruthy();
-  act(() => vi.advanceTimersByTime(1));
+  await act(() => vi.advanceTimersByTime(1));
   expect(screen.getByText("Copy")).toBeTruthy();
 });
 
@@ -47,7 +47,7 @@ it("says the copy failed, then goes back to its word", async () => {
     fireEvent.click(screen.getByRole("button"));
   });
   expect(screen.getByText("Copy failed")).toBeTruthy();
-  act(() => vi.advanceTimersByTime(4000));
+  await act(() => vi.advanceTimersByTime(4000));
   expect(screen.getByText("Copy")).toBeTruthy();
 });
 

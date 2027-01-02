@@ -103,7 +103,7 @@ export async function wasShopContactEmailConfirmed(
 }
 
 /** Thrown inside the consume transaction to roll the token claim back. */
-const ADDRESS_CHANGED_UNDER_CLAIM = Symbol("diveday:contact-email-address-changed");
+const ADDRESS_CHANGED_UNDER_CLAIM = new Error("diveday:contact-email-address-changed");
 
 /**
  * Atomically claims the token and stamps the shop confirmed, in one

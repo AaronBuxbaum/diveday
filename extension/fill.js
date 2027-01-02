@@ -11,7 +11,7 @@
  * Fill and submit an automatic agency lookup. Missing fields and captchas stop
  * the search; signed-in pages are restricted to their own search controls.
  * @param {{firstName: string, lastName: string, birthDate?: string|null, cardNumber?: string|null, email?: string}} query
- * @param {{fields: string[], dateFormat: string, either?: boolean, signIn?: boolean}} spec
+ * @param {{url: string, fields: string[], dateFormat: string, either?: boolean, signIn?: boolean}} spec
  * @param {string} [signInPath] the source of `SIGN_IN_PATH` (protocol.js)
  * @returns {{ok: true} | {ok: false, missing: string[]}}
  */
@@ -133,7 +133,9 @@ function fillAgencyForm(query, spec, signInPath) {
     return boxSearches(box) || formSearches(box.form) !== null;
   }
 
-  const controls = Array.from(document.querySelectorAll("input, select")).filter(
+  /** @type {NodeListOf<HTMLInputElement | HTMLSelectElement>} */
+  const drawn = document.querySelectorAll("input, select");
+  const controls = Array.from(drawn).filter(
     (element) =>
       typable(element) &&
       // Behind a sign-in, a diver's details go only into a search.
@@ -155,8 +157,8 @@ function fillAgencyForm(query, spec, signInPath) {
   function setValue(element, value) {
     const proto =
       element.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
-    setter.call(element, value);
+    const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+    setter?.call(element, value);
     element.dispatchEvent(new Event("input", { bubbles: true }));
     element.dispatchEvent(new Event("change", { bubbles: true }));
   }
@@ -340,6 +342,7 @@ function fillAgencyForm(query, spec, signInPath) {
 
   const boxes = used();
   const form = boxes[0].form;
+  /** @type {HTMLButtonElement | HTMLInputElement | null} */
   let button = null;
   if (signedInPage) {
     // Every box in one search. A box that searches only because its form's
@@ -385,11 +388,13 @@ function fillAgencyForm(query, spec, signInPath) {
   } else {
     // The form's search-worded button first, else its first submit; never a
     // reset, and never a wordless type="button" (a date picker's toggle).
+    /** @type {NodeListOf<HTMLButtonElement | HTMLInputElement>} */
+    const pageButtons = document.querySelectorAll(SUBMITS);
     const formButtons = form ? Array.from(form.querySelectorAll(SUBMITS)).filter(pressable) : [];
     button =
       formButtons.find((element) => BUTTON_SEARCH.test(buttonWords(element))) ||
       formButtons.find((element) => element.type === "submit") ||
-      Array.from(document.querySelectorAll(SUBMITS)).find(
+      Array.from(pageButtons).find(
         (element) =>
           pressable(element) &&
           /search|find|verify|check|submit|buscar|verificar/i.test(
@@ -447,12 +452,16 @@ function fillAgencyForm(query, spec, signInPath) {
 function pageAsksToSignIn(signInPath) {
   if (typeof signInPath !== "string" || signInPath.length === 0) return true;
   if (new RegExp(signInPath, "i").test(location.pathname)) return true;
-  return Array.from(document.querySelectorAll('input[type="password"]')).some((box) => {
+  /** @type {NodeListOf<HTMLInputElement>} */
+  const passwords = document.querySelectorAll('input[type="password"]');
+  return Array.from(passwords).some((box) => {
     if (box.disabled) return false;
     if (typeof box.checkVisibility === "function") {
       return box.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true });
     }
-    for (let at = box; at; at = at.parentElement) {
+    /** @type {HTMLElement | null} */
+    let at = box;
+    for (; at; at = at.parentElement) {
       if (window.getComputedStyle(at).display === "none") return false;
     }
     return window.getComputedStyle(box).visibility !== "hidden";

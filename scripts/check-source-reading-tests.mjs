@@ -68,6 +68,10 @@ function moduleId(specifier, file) {
 
 const SOURCE_WALKER = /from\s+["'][^"']*scripts\/source-tree(?:\.mjs)?["']/;
 
+/**
+ * @param {string} source
+ * @param {{ helpers?: Set<string>, file?: string }} [options]
+ */
 export function sourceReads(source, { helpers = new Set(), file } = {}) {
   const code = withoutComments(source);
   const mentionsCode = CODE_FILE.test(code.replace(IMPORT_FROM, "")) || SOURCE_WALKER.test(code);

@@ -56,7 +56,7 @@ export async function connectStripe(db: AppDb, shop: { id: string; slug: string 
   });
 }
 
-export const diverEmailArgs = z.object({ email: z.string().trim().email() }).strict();
+export const diverEmailArgs = z.object({ email: z.string().trim().pipe(z.email()) }).strict();
 
 async function latestSeatOf(db: AppDb, shopId: string, email: string) {
   const [seat] = await db

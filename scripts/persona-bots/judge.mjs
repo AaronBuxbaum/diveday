@@ -246,6 +246,10 @@ function asIssueText(value) {
     .trim();
 }
 
+/**
+ * @param {string} text
+ * @param {{ stops?: Stop[], persona: Persona }} options
+ */
 export function parseJudgeResponse(text, { stops = [], persona }) {
   const parsed = firstJsonObject(text);
   const shown = new Set(stops.map((stop) => stop.path));
@@ -272,6 +276,12 @@ export function parseJudgeResponse(text, { stops = [], persona }) {
   return findings;
 }
 
+/** @typedef {NonNullable<ReturnType<typeof personaById>>} Persona */
+/** @typedef {{ path: string, personas?: string[], screenshot?: string }} Stop */
+/** @typedef {{ media_type: string, data: string }} JudgeImage */
+/** @typedef {(stop: Stop) => JudgeImage | null | Promise<JudgeImage | null>} ReadImage */
+/** @typedef {(question: { prompt: string, images: JudgeImage[] }) => Promise<string>} Ask */
+
 /**
  * One persona's judged pass.
  *
@@ -279,6 +289,7 @@ export function parseJudgeResponse(text, { stops = [], persona }) {
  * they never reach the disk. A stop with no screenshot is dropped — the whole
  * premise is that the model is reading a picture — and a persona left with no
  * pictures reports nothing rather than being asked to judge from prose.
+ * @param {{ persona: Persona, section: string | null, stops?: Stop[], readImage: ReadImage, ask?: Ask }} options
  */
 export async function judge({ persona, section, stops = [], readImage, ask = askAnthropic }) {
   const withImages = [];
@@ -378,8 +389,7 @@ export async function askAnthropic({ prompt, images, apiKey = process.env.ANTHRO
 /**
  * Every judged persona's pass, in registry order, with the sections read once.
  *
- * @param personasMarkdown the whole of `docs/product/personas.md`
- * @param judgeStops `{ path, personas, screenshot }` from the walk's report
+ * @param {{ personasMarkdown: string, judgeStops?: Stop[], readImage: ReadImage, ask?: Ask }} options
  */
 export async function judgeAll({ personasMarkdown, judgeStops = [], readImage, ask }) {
   const findings = [];

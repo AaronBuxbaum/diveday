@@ -59,7 +59,8 @@ export async function DiverReadinessPage({
   if (data.kind === "cancelled") {
     // The shop took this seat off the boat and this diver still holds a live link: the read above
     // won a race against the capability revoke.
-    return alone(null) ?? cancelledNoticeForReady(db, data, bookingId, locale, t);
+    alone(null);
+    return cancelledNoticeForReady(db, data, bookingId, locale, t);
   }
 
   /**

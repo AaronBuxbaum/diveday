@@ -29,6 +29,7 @@ export function useStepAutosave(
     if (!form) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let generation = 0;
+    let sentAsItStands = false;
     const saveIn = (wait: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -40,22 +41,28 @@ export function useStepAutosave(
       clearTimeout(timer);
       generation += 1;
     };
+    const onSubmit = () => {
+      sentAsItStands = true;
+      drop();
+    };
     const onFocusOut = (event: FocusEvent) => {
+      if (sentAsItStands) return;
       const from = stepOf(event.target);
       if (from && from !== stepOf(event.relatedTarget)) saveIn(0);
     };
     const onChange = () => {
+      sentAsItStands = false;
       edited();
       saveIn(settleMs);
     };
     form.addEventListener("focusout", onFocusOut);
     form.addEventListener("change", onChange);
-    form.addEventListener("submit", drop);
+    form.addEventListener("submit", onSubmit);
     return () => {
       drop();
       form.removeEventListener("focusout", onFocusOut);
       form.removeEventListener("change", onChange);
-      form.removeEventListener("submit", drop);
+      form.removeEventListener("submit", onSubmit);
     };
   }, [ref, settleMs]);
 }

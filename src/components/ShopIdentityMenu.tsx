@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { type LanguageChoice, LanguageChoices } from "@/components/LanguageChoices";
@@ -10,6 +9,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/components/ui/menu";
 import { RawImage } from "@/components/ui/RawImage";
 import { TapButton } from "@/components/ui/TapButton";
+import { useRoutePath } from "@/components/use-route-path";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -247,7 +247,7 @@ export function ShopIdentityMenu({
  * Only the path goes in (`tellUsPath` drops the query string).
  */
 function TellUsRow({ to, copy }: { to: string; copy: ShopIdentityMenuCopy }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = useRoutePath() ?? "/";
   const href = tellUsMailto({
     to,
     subject: copy.tellUsSubject,

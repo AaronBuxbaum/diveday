@@ -58,7 +58,7 @@ export function ensureAwsLogin({
     // session on a cloud runner reaches it with no browser to open.
     timeoutMs: SUBPROCESS_TIMEOUTS.awsLogin,
   });
-  if (isTimeout(login)) throw login.error;
+  if (login.error && isTimeout(login)) throw login.error;
   if (login.status !== 0) {
     throw new Error(`aws login exited with ${login.status ?? "an unknown status"}.`);
   }

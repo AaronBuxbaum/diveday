@@ -83,15 +83,13 @@ export function parseUddf(root: XmlNode): ParsedComputerDive[] {
       if (!sw.attrs.ref || !mixes.has(sw.attrs.ref)) refuse("invalid_reference");
       used.add(sw.attrs.ref);
     }
-    const deviceId =
-      before &&
-      descendants(before, "link").find(
-        (link) =>
-          ids
-            .get(link.attrs.ref ?? "")
-            ?.name.split(":")
-            .at(-1) === "divecomputer",
-      )?.attrs.ref;
+    const deviceId = descendants(before, "link").find(
+      (link) =>
+        ids
+          .get(link.attrs.ref ?? "")
+          ?.name.split(":")
+          .at(-1) === "divecomputer",
+    )?.attrs.ref;
     const device = deviceId ? ids.get(deviceId) : undefined;
     return {
       sourceFormat: "uddf",

@@ -196,7 +196,7 @@ export async function sendNotificationBatch(
   const stamped = inputs.map((input) => withSentBy(input, actor));
   for (let offset = 0; offset < stamped.length; offset += 100) {
     const batch = stamped.slice(offset, offset + 100);
-    const results: (NotificationDelivery | undefined)[] = new Array(batch.length);
+    const results = new Array<NotificationDelivery | undefined>(batch.length);
 
     // **Partition before the send, or one bad member costs ninety-nine good
     // ones a delivery cycle**. `notify` parses hard, so a single

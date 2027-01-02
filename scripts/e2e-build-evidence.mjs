@@ -72,6 +72,7 @@ export function buildFingerprint(root = process.cwd()) {
 export function writeBuildEvidence(root, fingerprint) {
   if (fingerprint !== buildFingerprint(root))
     throw new Error("Build inputs changed during build; rebuild before verifying.");
+  /** @type {string | null} */
   let commit = null;
   try {
     commit = readBounded("git", ["rev-parse", "HEAD"], {

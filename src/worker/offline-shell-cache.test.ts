@@ -19,7 +19,7 @@ function fakeCaches(failPutFor?: string, stores = new Map<string, Map<string, Re
   return { caches, stores };
 }
 
-const ASSETS = ["/_next/static/chunks/a.js", "/_next/static/chunks/lazy.js"];
+const ASSETS: [string, string] = ["/_next/static/chunks/a.js", "/_next/static/chunks/lazy.js"];
 
 const BUILD = { id: "build-1", assets: ASSETS };
 const shellHtml = (id: string | null) =>

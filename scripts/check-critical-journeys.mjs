@@ -90,7 +90,9 @@ function main() {
     );
     process.exit(1);
   }
-  console.log(`critical-journeys: ${parseLedger(markdown).length} journeys, each with its test`);
+  console.log(
+    `critical-journeys: ${(parseLedger(markdown) ?? []).length} journeys, each with its test`,
+  );
 }
 
 if (import.meta.main) main();

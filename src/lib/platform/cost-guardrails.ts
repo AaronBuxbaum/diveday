@@ -153,15 +153,30 @@ export type CeilingEvaluation = {
   readonly reason?: string;
 };
 
-/** The period a sample at `instant` belongs to, as a sortable UTC key. */
-export function periodKeyFor(period: CeilingPeriod, instant: Date = nowDate()): string {
-  switch (period) {
-    case "calendar_month": {
+const PERIODS: Record<
+  CeilingPeriod,
+  { keyFor: (instant: Date) => string; boundsOf: (instant: Date) => { start: Date; end: Date } }
+> = {
+  calendar_month: {
+    keyFor: (instant) => {
       const year = instant.getUTCFullYear();
       const month = `${instant.getUTCMonth() + 1}`.padStart(2, "0");
       return `${year}-${month}`;
-    }
-  }
+    },
+    boundsOf: (instant) => {
+      const year = instant.getUTCFullYear();
+      const month = instant.getUTCMonth();
+      return {
+        start: new Date(Date.UTC(year, month, 1)),
+        end: new Date(Date.UTC(year, month + 1, 1)),
+      };
+    },
+  },
+};
+
+/** The period a sample at `instant` belongs to, as a sortable UTC key. */
+export function periodKeyFor(period: CeilingPeriod, instant: Date = nowDate()): string {
+  return PERIODS[period].keyFor(instant);
 }
 
 /** The half-open interval `[start, end)` a period covers. */
@@ -169,16 +184,7 @@ export function periodBounds(
   period: CeilingPeriod,
   instant: Date = nowDate(),
 ): { start: Date; end: Date } {
-  switch (period) {
-    case "calendar_month": {
-      const year = instant.getUTCFullYear();
-      const month = instant.getUTCMonth();
-      return {
-        start: new Date(Date.UTC(year, month, 1)),
-        end: new Date(Date.UTC(year, month + 1, 1)),
-      };
-    }
-  }
+  return PERIODS[period].boundsOf(instant);
 }
 
 /**

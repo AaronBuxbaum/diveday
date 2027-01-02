@@ -13,7 +13,8 @@ afterEach(() => {
 function pressSettingsControl() {
   let active = true;
   const control = document.createElement("a");
-  const originalQuerySelector = document.querySelector.bind(document);
+  const originalQuerySelector = (selector: string) =>
+    document.querySelectorAll(selector)[0] ?? null;
   vi.spyOn(document, "querySelector").mockImplementation((selector) =>
     selector === "[data-settings-group] :active" && active
       ? control

@@ -175,7 +175,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(loadOfflineManifest).toHaveBeenCalled());
     expect(router.refresh).not.toHaveBeenCalled();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Not checked")).toBeVisible();
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
@@ -218,7 +218,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(pending));
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     const token = readManifestHistoryCookie(document.cookie, TRIP_ID);
     freshness.rerender(view(token));
@@ -235,7 +235,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).not.toBeNull());
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   });
@@ -371,7 +371,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     vi.mocked(loadOfflineManifest).mockResolvedValue(after);
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(after));
   });
 
@@ -381,7 +381,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const newer = envelope();
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(oldRead.promise).mockResolvedValue(newer);
     const { result } = renderHook(() => useOfflineManifestSync(payload, t));
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
     await act(async () => oldRead.resolve(null));
     await waitFor(() => expect(result.current.message).toBe(words.offlineWithSavedCopy));
@@ -410,7 +410,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     vi.mocked(loadOfflineManifest).mockResolvedValue(newer);
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
     await act(async () => oldSync.resolve(initial));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
@@ -445,7 +445,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     router.refresh.mockClear();
     vi.mocked(loadOfflineManifest).mockResolvedValue(settled);
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(settled));
     expect(router.refresh).toHaveBeenCalled();
     await act(async () => sync.resolve(settled));
@@ -474,7 +474,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(loadOfflineManifest)
       .mockReturnValueOnce(delayedWorkerRead.promise)
       .mockResolvedValue(newer);
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     vi.mocked(syncOfflineManifest).mockResolvedValue(initial);
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => result.current.refresh({ manual: false }));
@@ -596,8 +596,8 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     const oldRead = deferred<OfflineManifestEnvelope | null>();
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(oldRead.promise).mockResolvedValue(newer);
-    act(() => window.dispatchEvent(new Event("focus")));
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
     await act(async () => oldRead.resolve(initial));
     expect(result.current.saved).toEqual(newer);

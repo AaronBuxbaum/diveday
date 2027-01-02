@@ -115,8 +115,7 @@ function share(body: readonly string[][], column: number, test: (cell: string) =
 
 function contentColumns(body: readonly string[][], width: number, known: Columns): Columns {
   const columns: Columns = { ...known };
-  const claimed = () =>
-    new Set(Object.values(columns).filter((value): value is number => value !== undefined));
+  const claimed = () => new Set(Object.values(columns));
   const best = (test: (cell: string) => boolean) => {
     let pick: number | undefined;
     let top = 0.5;

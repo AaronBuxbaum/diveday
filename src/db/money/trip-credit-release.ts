@@ -66,7 +66,7 @@ export async function releaseTripCreditForBooking(
   }
   const payment = await getBookingPayment(tx, shopId, bookingId);
   const currentDebit = debits.find(
-    (debit) => debit.id === payment?.providerRef && debit.currency === payment?.currency,
+    (debit) => debit.id === payment?.providerRef && debit.currency === payment.currency,
   );
   if (currentDebit && payment?.provider === "trip_credit") {
     await setSeatSource(tx, {

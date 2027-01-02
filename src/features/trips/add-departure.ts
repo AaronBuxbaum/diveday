@@ -47,11 +47,13 @@ async function putCrewOn(db: AppDb, author: Author, wanted: Wanted[]): Promise<b
   for (const { tripId, crew } of wanted) {
     if (crew.length === 0) continue;
     const options = { actorPersonId: author.actorPersonId, requireScheduledShift: true };
-    const on = await setTripCrew(db, author.shopId, tripId, crew, options).catch((error) => {
-      const errorCode = error instanceof Error ? error.name : "unknown_error";
-      log("departure.crew_not_added", "error", { shopId: author.shopId, tripId, errorCode });
-      return false;
-    });
+    const on = await setTripCrew(db, author.shopId, tripId, crew, options).catch(
+      (error: unknown) => {
+        const errorCode = error instanceof Error ? error.name : "unknown_error";
+        log("departure.crew_not_added", "error", { shopId: author.shopId, tripId, errorCode });
+        return false;
+      },
+    );
     everyoneOn &&= on;
   }
   return everyoneOn;

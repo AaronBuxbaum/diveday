@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { manifestOpenOn } from "@/test/open-manifest";
 import {
   medicalReferralAnswers,
   now,
@@ -100,4 +101,23 @@ describe("paper at the desk that writes nothing", () => {
       );
     expect(refusal).toEqual([{ supersededAt: null }]);
   });
+});
+
+it("tells the boat's open manifest to re-read once a paper waiver is signed, and not for a repeat", async () => {
+  const { db, shop, trip, booking } = await waiverContext();
+  const divemaster = (await listStaff(db, shop.id)).find((row) => row.roles.includes("divemaster"));
+  if (!divemaster) throw new Error("demo divemaster missing");
+  const manifest = await manifestOpenOn(db, shop.id, trip.id);
+  const sign = (at: Date) =>
+    recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: booking.id },
+      recordedByPersonId: divemaster.person.id,
+      medicalAttested: true,
+      now: at,
+    });
+  expect(await sign(now)).toMatchObject({ ok: true, alreadySigned: false });
+  expect(await manifest.refreshes()).toBe(1);
+  expect(await sign(later)).toMatchObject({ ok: true, alreadySigned: true });
+  expect(await manifest.refreshes()).toBe(1);
 });

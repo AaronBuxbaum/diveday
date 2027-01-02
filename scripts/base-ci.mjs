@@ -123,9 +123,11 @@ function ghJson(args) {
 /**
  * Reads the verdict for `sha` from GitHub, or `{ unknown: "<why>" }` when it cannot. `gh` is
  * injectable for the tests.
+ * @param {string | null | undefined} sha
+ * @param {{ repo?: string | null, gh?: typeof ghJson }} options
  */
 export function readBaseVerdict(sha, { repo, gh = ghJson } = {}) {
-  if (!repo || !/^[0-9a-f]{7,64}$/.test(sha ?? "")) {
+  if (!repo || !sha || !/^[0-9a-f]{7,64}$/.test(sha)) {
     return { unknown: "no GitHub repository or base commit to ask about" };
   }
   try {
@@ -153,6 +155,8 @@ export function readBaseVerdict(sha, { repo, gh = ghJson } = {}) {
  * What the gate does about the base: `{ refuse, files, specs, lines }`. `refuse` is the message
  * when the base is red on a job that names no file and the author named none (`extra`); the
  * files and specs are added to the run either way, so a stamp means they passed here.
+ * @param {ReturnType<typeof readBaseVerdict>} verdict
+ * @param {{ base: string, extra?: string[] }} options
  */
 export function baseDecision(verdict, { base, extra = [] }) {
   const unsupported = extra.filter((file) => !UNIT_FILE.test(file) && !SPEC_FILE.test(file));

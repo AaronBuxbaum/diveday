@@ -24,10 +24,11 @@ function fillSsiManualForm(query, sample = false) {
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/[_-]+/g, " ");
   }
-  const root = sample
+  const found = sample
     ? document.querySelector("form")
     : document.querySelector("#show_diver_check");
-  if (!root) return false;
+  if (!found) return false;
+  const root = found;
   let observer;
   let timer;
   let writing = false;
@@ -73,7 +74,9 @@ function fillSsiManualForm(query, sample = false) {
           location.pathname.replace(/\/+$/, "") !== "/online_diver_check"))
     )
       return stop();
-    const boxes = Array.from(root.querySelectorAll('input:not([type="hidden"])')).filter(
+    /** @type {NodeListOf<HTMLInputElement>} */
+    const inputs = root.querySelectorAll('input:not([type="hidden"])');
+    const boxes = Array.from(inputs).filter(
       (box) => !box.disabled && !box.readOnly && ["text", "date"].includes(box.type),
     );
     function unique(pattern) {
@@ -101,6 +104,7 @@ function fillSsiManualForm(query, sample = false) {
     ];
     // Do not combine the diver's information with a different person already
     // in the form, even if the conflicting box is currently hidden.
+    /** @type {HTMLInputElement | null} */
     const masterId = root.querySelector("#verify-mid");
     if (
       masterId?.value ||
@@ -113,7 +117,7 @@ function fillSsiManualForm(query, sample = false) {
     writing = true;
     for (const [box, value] of fields) {
       if (!box || !value || box.value) continue;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, value);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, value);
       box.dispatchEvent(new Event("input", { bubbles: true }));
       box.dispatchEvent(new Event("change", { bubbles: true }));
     }

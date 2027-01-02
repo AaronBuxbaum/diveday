@@ -7,7 +7,7 @@ import { defineTokenAction, go } from "@/features/platform/token-action";
 import { base, partySeatWaiverPath } from "./action-helpers";
 import { readyWriteDoor } from "./ready-doors";
 
-const seatSchema = z.string().uuid();
+const seatSchema = z.uuid();
 
 /**
  * **"Sign Mia's waiver"** (H-20261014-parent-signs-minor-release, ADR 20261014-parent-signs-minor-release).

@@ -88,7 +88,7 @@ export function visibleScheduleSnapshot({ pattern, emptyText, readyOnly = false 
     .filter((link) => {
       if (!visible(link)) return false;
       try {
-        const target = new URL(link.getAttribute("href"), document.baseURI);
+        const target = new URL(link.getAttribute("href") ?? "", document.baseURI);
         return (
           target.origin === new URL(document.baseURI).origin &&
           trip.test(target.pathname + target.search + target.hash)
@@ -139,7 +139,10 @@ async function main() {
         .catch((error) => {
           if (error.name !== "TimeoutError") throw error;
         });
-    const { hrefs, text } = await page.evaluate(visibleScheduleSnapshot, probe);
+    const snapshot = await page.evaluate(visibleScheduleSnapshot, probe);
+    if (typeof snapshot === "boolean")
+      throw new Error("the page answered readiness, not its links");
+    const { hrefs, text } = snapshot;
     const verdict = judgeSchedule({ status: response?.status() ?? 0, hrefs, text, slug });
     console.log(`public-schedule-canary: ${url}: ${verdict.reason}`);
     if (!verdict.ok) process.exitCode = 1;

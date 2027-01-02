@@ -1,6 +1,8 @@
 import type { BoatList } from "@/features/groups/group-list";
 import type { DiverTranslator } from "@/i18n/messages";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatCalendarMonth } from "@/lib/time/calendar-date";
 
 type BoatDiver = BoatList["divers"][number];
@@ -22,8 +24,9 @@ export function boatListCells(diver: BoatDiver, t: DiverTranslator, locale: stri
       : diver.rents.length === 0
         ? t("groupList.boat.ownGear")
         : diver.rents
+            .filter((kind) => isOneOf(keysOf(RENTABLE_ITEM_TABLE), kind))
             .flatMap((kind) =>
-              RENTABLE_ITEM_TABLE[kind]?.groupKit ? [t(RENTABLE_ITEM_TABLE[kind].labelKey)] : [],
+              RENTABLE_ITEM_TABLE[kind].groupKit ? [t(RENTABLE_ITEM_TABLE[kind].labelKey)] : [],
             )
             .join(", ");
   const sizes = [

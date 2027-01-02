@@ -3,6 +3,8 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
+/** @typedef {{ head?: { sha: string }, base?: { sha: string }, merge_commit_sha: string }} PullEvidence */
+
 export const CI_JOBS = [
   "repo-safeguards",
   "unit-tests",
@@ -19,6 +21,8 @@ export const CI_JOBS = [
   "coverage-floors",
   "visual-flakes",
   "mutation-diff",
+  "mutation-main-plan",
+  "mutation-main",
 ];
 
 /** The jobs of `.github/workflows/visual.yml`, which ci.yml runs as its one `visual-pipeline` job. */
@@ -45,9 +49,12 @@ export function expandVisualPipeline(needs) {
 const SHA = /^[0-9a-f]{40}$/i;
 const isSha = (value) => typeof value === "string" && SHA.test(value);
 
-/** Refuse a green verdict when the run no longer names the PR's live candidate. */
+/**
+ * Refuse a green verdict when the run no longer names the PR's live candidate.
+ * @param {{ event?: string, ref?: string, sha?: string, prNumber?: string, headSha?: string, baseSha?: string, currentPullRequest?: PullEvidence | null, candidateCommits?: { run: unknown, current: unknown } | null }} candidate
+ */
 export function ciCandidateProblems({
-  event,
+  event = "",
   ref = "",
   sha = "",
   prNumber = "",
@@ -180,7 +187,17 @@ function readCandidateCommits(env, currentPullRequest) {
 /** The aggregate is green only when every expected result exists and required lanes ran. */
 export function ciMergeVerdict(
   needs,
-  { code, db, safety = "true", browser = "true", mutation = "true", event, ref = "", fork = false },
+  {
+    code,
+    db,
+    safety = "true",
+    browser = "true",
+    mutation = "true",
+    redOnMain,
+    event,
+    ref = "",
+    fork = false,
+  },
 ) {
   const problems = [];
   if (!["true", "false"].includes(code) || !["true", "false"].includes(db))
@@ -205,6 +222,10 @@ export function ciMergeVerdict(
   // The breakage drills run on pull requests only, and skip only when change detection says no
   // money or safety file moved (ci.yml's `mutation` output); a missing value fails closed.
   if (event === "pull_request" && mutation !== "false") required.add("mutation-diff");
+  if (event === "pull_request" && code === "true") {
+    required.add("mutation-main-plan");
+    if (redOnMain !== "[]") required.add("mutation-main");
+  }
   if (
     code === "true" &&
     browser !== "false" &&
@@ -241,6 +262,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       safety: needs?.changes?.outputs?.safety,
       browser: needs?.changes?.outputs?.browser,
       mutation: needs?.changes?.outputs?.mutation,
+      redOnMain: needs?.["mutation-main-plan"]?.outputs?.files,
       event: env.GITHUB_EVENT_NAME,
       ref: env.GITHUB_REF,
       fork: env.PR_IS_FORK === "true",

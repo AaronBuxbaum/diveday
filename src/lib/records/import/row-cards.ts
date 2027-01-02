@@ -59,7 +59,7 @@ function specialtyCards(
     issues.push({
       level: "warning",
       code: "specialty_not_gated",
-      params: { specialty: specialtySource ?? undefined },
+      params: { specialty: specialtySource },
     });
   } else if (namedSpecialties.length > 0) {
     if (!specialtyNumber) {

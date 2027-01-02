@@ -55,7 +55,7 @@ export async function NewSitePanel({
         <SiteFields
           fieldGuideOn={shop.fieldGuideEnabled}
           t={t}
-          depthUnit={shop.depthUnit ?? "meters"}
+          depthUnit={shop.depthUnit}
           marineLifeCatalog={marineLifeCatalogEntries(diverT)}
           locale={locale}
           timezone={shop.timezone}

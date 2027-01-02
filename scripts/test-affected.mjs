@@ -63,7 +63,10 @@ function sharedTest(file) {
   }
 }
 
-/** Native Vitest owns imports/aliases. Unknown dependencies always widen the run. */
+/**
+ * Native Vitest owns imports/aliases. Unknown dependencies always widen the run.
+ * @param {{ changed: string[], readers?: string[] | null | (() => string[] | null), extra?: string[], isSharedTest?: (file: string) => boolean, existing?: (file: string) => boolean }} diff
+ */
 export function testPlan({
   changed,
   readers,

@@ -41,9 +41,10 @@ function responseStream(response: http.IncomingMessage): ReadableStream<Uint8Arr
   const reader = Readable.toWeb(response).getReader();
   return new ReadableStream({
     async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) controller.close();
-      else controller.enqueue(value);
+      const read: { done: boolean; value?: unknown } = await reader.read();
+      if (read.done) controller.close();
+      else if (read.value instanceof Uint8Array) controller.enqueue(read.value);
+      else controller.error(new TypeError("publicOnlyFetch read a chunk that is not bytes"));
     },
     cancel: (reason) => reader.cancel(reason),
   });

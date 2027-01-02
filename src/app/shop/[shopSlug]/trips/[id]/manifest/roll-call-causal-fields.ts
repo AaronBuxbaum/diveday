@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { rollCallEvidenceIdPattern } from "@/lib/boarding/roll-call-causality";
+import { safeJson } from "@/lib/platform/safe-json";
 import { nowMs } from "@/lib/time/clock";
 import { retractsEventIdSchema } from "./roll-call-undo";
 
@@ -13,17 +14,10 @@ const causalRollCallFields = {
       .refine((value) => Date.parse(value) <= nowMs())
       .optional(),
   ),
-  clientEventId: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().uuid().optional(),
-  ),
+  clientEventId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   observedEvidenceIds: z.preprocess((value) => {
     if (typeof value !== "string") return value;
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
+    return safeJson(value);
   }, z.array(z.string().regex(rollCallEvidenceIdPattern)).max(200).optional()),
   meetingDay: z.coerce.number().int().min(0).optional(),
   reconcilesEvidence: z
@@ -37,15 +31,11 @@ const causalRollCallFields = {
 const liveRecountProof = z.preprocess(
   (value) => {
     if (typeof value !== "string") return value;
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
+    return safeJson(value);
   },
   z
     .object({
-      snapshotId: z.string().uuid(),
+      snapshotId: z.uuid(),
       witness: z.string().max(16000),
       meetingDay: z.number().int().min(0),
     })
@@ -55,7 +45,7 @@ const liveRecountProof = z.preprocess(
 export const rollCallSchema = z.object({
   ...causalRollCallFields,
   liveRecountProof,
-  bookingId: z.string().uuid(),
+  bookingId: z.uuid(),
   physicalPresenceOnly: z
     .enum(["true", "false"])
     .optional()
@@ -73,7 +63,7 @@ export const rollCallSchema = z.object({
 export const crewRollCallSchema = z.object({
   ...causalRollCallFields,
   liveRecountProof,
-  personId: z.string().uuid(),
+  personId: z.uuid(),
   status: z.enum(ROLL_CALL_EVENT_STATUSES),
   /** The same, for the other half of the head count. */
   note: z.string().trim().max(ROLL_CALL_NOTE_MAX).optional(),

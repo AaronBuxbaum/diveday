@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
 import { log } from "@/lib/platform/log";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { isCallable } from "@/lib/platform/unknown-value";
 
 /**
  * Count statements through Drizzle's logger and time them at the driver.
@@ -73,6 +74,10 @@ export function timeStatement<T>(send: () => Promise<T>): Promise<T> {
   }
 }
 
+function isDriverQuery(member: unknown): member is (...args: unknown[]) => Promise<unknown> {
+  return typeof member === "function";
+}
+
 /**
  * The driver with every statement timed, through `query()`, PGlite's `transaction` and the pool's
  * `connect()`. Keeps the driver's prototype for Drizzle's pool check.
@@ -90,9 +95,9 @@ export function withStatementTiming<Client extends object>(
   };
   return new Proxy(client, {
     get(target, property) {
-      const value = Reflect.get(target, property, target);
-      if (typeof value !== "function") return value;
-      if (property === "query") {
+      const value: unknown = Reflect.get(target, property, target);
+      if (!isCallable(value)) return value;
+      if (property === "query" && isDriverQuery(value)) {
         return (...args: unknown[]) => {
           const send = (): Promise<unknown> => Reflect.apply(value, target, args);
           const chainable = options.serialize && typeof args[args.length - 1] !== "function";
@@ -108,7 +113,7 @@ export function withStatementTiming<Client extends object>(
       }
       if (property === "connect") {
         return (...args: unknown[]) => {
-          const connected = Reflect.apply(value, target, args);
+          const connected: unknown = Reflect.apply(value, target, args);
           return connected instanceof Promise
             ? connected.then((connection: object) =>
                 withStatementTiming(connection, { serialize: true }),
@@ -148,7 +153,7 @@ export async function withE2EApiTiming<T>(route: string, work: () => Promise<T>)
     maxEventLoopLagMs = Math.max(maxEventLoopLagMs, now - previousTick - 20);
     previousTick = now;
   }, 20);
-  probe.unref?.();
+  probe.unref();
   const startedAt = performance.now();
   let snapshots = 0;
   const report = () => {
@@ -180,7 +185,7 @@ export async function withE2EApiTiming<T>(route: string, work: () => Promise<T>)
     report();
     if (snapshots >= 5) clearInterval(watchdog);
   }, 5_000);
-  watchdog.unref?.();
+  watchdog.unref();
 
   try {
     return await explicitScope.run(stats, work);

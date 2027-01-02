@@ -67,9 +67,9 @@ it("goes back to its word four seconds after a copy, and a failure stays put", a
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   });
   expect(screen.getByText("Copied")).toBeTruthy();
-  act(() => vi.advanceTimersByTime(3999));
+  await act(() => vi.advanceTimersByTime(3999));
   expect(screen.getByText("Copied")).toBeTruthy();
-  act(() => vi.advanceTimersByTime(1));
+  await act(() => vi.advanceTimersByTime(1));
   expect(screen.getByText("Copy link")).toBeTruthy();
   vi.useRealTimers();
 });

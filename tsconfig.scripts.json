@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false,
+    "incremental": false,
+    "plugins": []
+  },
+  "include": ["scripts/**/*.mjs", "config/**/*.mjs"],
+  "exclude": ["node_modules", "scripts/**/*.test.mjs", "scripts/mutation/fixtures"]
+}

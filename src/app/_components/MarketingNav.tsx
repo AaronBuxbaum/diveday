@@ -18,7 +18,7 @@ export async function MarketingNav({ locale: knownLocale }: { locale?: DiverLoca
   const [session, locale] = await Promise.all([auth(), knownLocale ?? requestLocale()]);
   return (
     <MarketingNavView
-      shopSlug={session?.user?.shopSlug ?? null}
+      shopSlug={session?.user.shopSlug ?? null}
       locale={locale}
       demoAction={enterDemoAction}
     />

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingPayment } from "@/db/money/payments";
@@ -43,6 +44,25 @@ describe("a seat paid with trip credit", () => {
     await db.update(bookings).set({ status: "booked" }).where(thisSeat);
     await resetReturnedTripCreditForReopenedBooking(db, shop.id, booking.id);
     expect(await payment()).toMatchObject({ status: "unpaid", provider: null, providerRef: null });
+  });
+
+  it("names the credit that pays for the seat now, not one returned earlier", async () => {
+    const { db, shop, booking, redeem, payment } = await seatPaidWithCredit();
+    const firstCredit = (await payment())?.providerRef;
+    await releaseTripCreditForBooking(db, shop.id, booking.id, true);
+    expect((await redeemTripCredit(db, { ...redeem, attemptId: randomUUID() })).ok).toBe(true);
+    const secondCredit = (await payment())?.providerRef;
+    expect(secondCredit).not.toBe(firstCredit);
+
+    await db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(and(eq(bookings.shopId, shop.id), eq(bookings.id, booking.id)));
+    await releaseTripCreditForBooking(db, shop.id, booking.id);
+    expect(await payment()).toMatchObject({
+      provider: "trip_credit_returned",
+      providerRef: secondCredit,
+    });
   });
 
   it("leaves no returned-credit note when the seat was never canceled", async () => {

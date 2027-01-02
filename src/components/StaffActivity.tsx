@@ -9,6 +9,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useFocusTrap } from "@/components/useFocusTrap";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 const INPUT_GAP_MS = 60_000;
 
@@ -81,6 +82,7 @@ function watchSession(
   let lastSent = Number.NEGATIVE_INFINITY;
   let inFlight: Promise<void> | undefined;
   let generation = 0;
+  const superseded = (version: number) => stopped || version !== generation;
   const headers = { "x-staff-session": sessionId };
   const schedule = (remainingMs: number) => {
     clearTimeout(timer);
@@ -92,16 +94,17 @@ function watchSession(
     const version = ++generation;
     try {
       await inFlight;
-      if (stopped || version !== generation) return;
+      if (superseded(version)) return;
       const started = performance.now();
       const response = await fetch("/api/staff-activity", { headers, cache: "no-store" });
-      if (stopped || version !== generation) return;
+      if (superseded(version)) return;
       if (response.status === 401) return cover.lock(true);
       if (!response.ok) return;
-      const body: { remainingMs?: unknown } = await response.json();
-      if (stopped || version !== generation) return;
-      if (typeof body.remainingMs !== "number" || !Number.isFinite(body.remainingMs)) return;
-      const remaining = body.remainingMs - (performance.now() - started);
+      const body: unknown = await response.json();
+      if (superseded(version)) return;
+      const remainingMs = fieldOf(body, "remainingMs");
+      if (typeof remainingMs !== "number" || !Number.isFinite(remainingMs)) return;
+      const remaining = remainingMs - (performance.now() - started);
       if (remaining <= 0) return cover.lock(true);
       if (cover.isLocked()) cover.lock(false);
       schedule(remaining);

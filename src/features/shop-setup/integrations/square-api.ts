@@ -92,7 +92,7 @@ export function squareAuthorizationUrl(input: {
 async function requestJson(
   config: SquareConfig,
   path: string,
-  init: RequestInit,
+  init: Pick<RequestInit, "method" | "body"> & { headers?: Record<string, string> },
   fetchImpl: typeof fetch,
 ): Promise<unknown> {
   try {

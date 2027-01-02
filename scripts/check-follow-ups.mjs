@@ -91,6 +91,7 @@ function similarity(a, b) {
 /** The open issue whose title reads most like `title`, at `DUPLICATE_SIMILARITY` or above, or null. A warning, not a refusal. */
 export function nearDuplicate(title, openIssues) {
   const words = titleWords(title);
+  /** @type {{ number: number, title: string } | null} */
   let best = null;
   let bestScore = 0;
   for (const issue of openIssues ?? []) {

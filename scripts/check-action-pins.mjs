@@ -117,7 +117,7 @@ export function findUnpinnedActions(file, text) {
 // Imported by the tests, which must not read the tree or exit the process.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const files = await ciFiles(ROOT);
-  const workflows = files.filter(isWorkflow);
+  const workflows = files.filter(([file]) => isWorkflow([file]));
   const action = files.find(([file]) => file === PLAYWRIGHT_CACHE_ACTION)?.[1];
   const unpinned = files.flatMap(([file, text]) => findUnpinnedActions(file, text));
   const drift = [...findRunnerDrift(workflows), ...findCacheKeyDrift(action)];

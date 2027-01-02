@@ -149,7 +149,7 @@ export function floatingPromises(root, projects = PROJECTS) {
     const snapshot = api.createSnapshot({ openProjects: configs });
     const checked = new Set();
     return configs.flatMap((config) => {
-      const project = snapshot.getProject(config);
+      const project = snapshot.getConfiguredProject(config);
       if (!project) throw new Error(`floating-promises: TypeScript did not open ${config}`);
       return refusals(project, root, checked);
     });

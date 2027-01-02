@@ -46,8 +46,7 @@ const noReason = (file, guard, tag) =>
 /**
  * Holds one file's breaches against its tags.
  *
- * @param {{ file: string, source: string, guard: string,
- *   breaches: { line: number, message: string }[] }} held
+ * @param {{ file: string, source: string, guard: string, breaches: { line: number, message: string }[], hash?: boolean }} held
  * @returns {string[]} one sentence per problem
  */
 export function judgeTags({ file, source, guard, breaches, hash }) {

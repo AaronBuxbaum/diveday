@@ -294,7 +294,7 @@ export async function recordInPersonWaiver(
   if (!input.medicalAttested) return { ok: false, reason: "medical_attestation_required" };
   // Set only when this call wrote a new release, so the manifest events go out
   // after the commit and not for an idempotent no-op.
-  let signedPersonId: string | null = null;
+  const newlySigned: string[] = [];
   const outcome = await db.transaction(async (tx): Promise<InPersonWaiverOutcome> => {
     const attestedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
     if (!attestedBy) return { ok: false, reason: "staff_not_found" };
@@ -424,9 +424,10 @@ export async function recordInPersonWaiver(
       integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     };
     await sealWaiverRecord(tx, recordKeyOf(record), sealed, now);
-    signedPersonId = record.personId;
+    newlySigned.push(record.personId);
     return { ok: true, recordId: record.id, alreadySigned: false };
   });
-  if (signedPersonId) await publishManifestEventsForPerson(db, input.shopId, signedPersonId);
+  for (const personId of newlySigned)
+    await publishManifestEventsForPerson(db, input.shopId, personId);
   return outcome;
 }

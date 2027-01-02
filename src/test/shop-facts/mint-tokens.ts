@@ -29,7 +29,7 @@ import { FactRefused } from "./refusal";
 
 export const accountTokenArgs = z
   .object({
-    email: z.string().trim().email(),
+    email: z.string().trim().pipe(z.email()),
     purpose: z.enum(["email_verification", "password_reset", "invite", "magic_sign_in"]),
   })
   .strict();
@@ -76,7 +76,7 @@ export async function mintAContactEmailConfirmation(db: AppDb, shopId: string) {
   return { token: issued.token };
 }
 
-export const emailArgs = z.object({ email: z.string().trim().email() }).strict();
+export const emailArgs = z.object({ email: z.string().trim().pipe(z.email()) }).strict();
 
 async function personByEmail(db: AppDb, shopId: string, email: string) {
   const [person] = await db

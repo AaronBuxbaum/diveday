@@ -105,6 +105,7 @@ let base = "http://localhost:3000";
 let out = "screenshots";
 // Light only unless asked: a check needs one scheme, and dark is for colour
 // work (`--both`). See the docblock above.
+/** @type {("light" | "dark")[]} */
 let schemes = ["light"];
 // Height matters at the tablet width and not at the other two: 820x1180 is a
 // portrait iPad, and a `md:` layout photographed at a landscape height is a
@@ -445,7 +446,9 @@ try {
               await probe.probeSweep(page, { ...ctx, width: 0 });
             }
           } finally {
-            await style.evaluate((node) => node.remove()).catch(() => undefined);
+            await style
+              .evaluate((node) => node.parentNode?.removeChild(node))
+              .catch(() => undefined);
           }
         }
       }

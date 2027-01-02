@@ -45,6 +45,7 @@ export function main(args = process.argv.slice(2)) {
     changed: selection.changed,
     browser,
     units,
+    /** @type {{ name: string, durationMs: number, status: string }[]} */
     steps: [],
     fullCi: false,
     passed: false,

@@ -6,7 +6,7 @@ import { controlClass } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SightingResult } from "../actions";
 
-const keepInView = (option: HTMLElement | null) => option?.scrollIntoView?.({ block: "nearest" });
+const keepInView = (option: HTMLElement | null) => option?.scrollIntoView({ block: "nearest" });
 
 type Species = { slug: string; name: string };
 

@@ -243,7 +243,6 @@ describePostgres("retention eligibility at mutation time", () => {
       }
     }
     expect(await hold).toEqual({ ok: true });
-    if (!prune) throw new Error("prune never started");
     const summary = await prune;
     expect(summary.failedTables).toEqual([]);
     expect(summary.totalDeleted).toBe(0);
@@ -302,7 +301,6 @@ describePostgres("retention eligibility at mutation time", () => {
         await Promise.all(settled);
       }
     }
-    if (!second) throw new Error("second sweep never started");
     const summaries = await Promise.all([first, second]);
     expect(summaries.map((summary) => summary.totalDeleted).sort()).toEqual([0, 1]);
     expect(summaries.every((summary) => summary.failedTables.length === 0)).toBe(true);

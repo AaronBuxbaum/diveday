@@ -22,3 +22,18 @@ describe("the measured agent-eval job", () => {
     expect(posting[0]).not.toMatch(/claude|ANTHROPIC_API_KEY/);
   });
 });
+
+describe("a run with no API key", () => {
+  const key = workflow.slice(workflow.indexOf("\n  key:"), workflow.indexOf("\n  measured:"));
+  const measured = workflow.slice(workflow.indexOf("\n  measured:"));
+
+  it("cancels itself and can never end green", () => {
+    expect(key).toMatch(/actions\/runs\/\$GITHUB_RUN_ID\/cancel/);
+    expect(key).toMatch(/exit 1/);
+    expect(key).not.toMatch(/exit 0|continue-on-error/);
+  });
+
+  it("measures only when the key is there", () => {
+    expect(measured).toMatch(/needs: key\n {4}if: needs\.key\.outputs\.present == 'true'/);
+  });
+});

@@ -137,7 +137,7 @@ export function weekLedgerRows({
       startsAt: trip.startsAt,
       endsAt: trip.endsAt,
       title: trip.title,
-      photoUrl: !isEmbed ? (trip.diveSite?.imageUrls?.[0] ?? null) : null,
+      photoUrl: !isEmbed ? (trip.diveSite?.imageUrls[0] ?? null) : null,
       fact:
         !isEmbed && facts
           ? scheduleRowFact(

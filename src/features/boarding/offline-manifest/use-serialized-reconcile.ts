@@ -14,10 +14,11 @@ export function useSerializedReconcile(reconcileOnce: () => Promise<void>) {
     }
     const run = (async () => {
       try {
+        const askedAgain = () => reconcileQueued.current;
         do {
           reconcileQueued.current = false;
           await reconcileOnce();
-        } while (reconcileQueued.current);
+        } while (askedAgain());
       } finally {
         reconcileInFlight.current = null;
       }

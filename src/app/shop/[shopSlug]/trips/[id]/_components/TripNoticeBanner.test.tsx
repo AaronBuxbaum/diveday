@@ -43,7 +43,7 @@ describe("TripNoticeBanner", () => {
     );
   });
 
-  it("keeps a booking removal's undo available after the transient toast interval", () => {
+  it("keeps a booking removal's undo available after the transient toast interval", async () => {
     vi.useFakeTimers();
     render(
       <TripNoticeBanner
@@ -54,7 +54,7 @@ describe("TripNoticeBanner", () => {
       />,
     );
 
-    act(() => vi.advanceTimersByTime(60_000));
+    await act(() => vi.advanceTimersByTime(60_000));
 
     const status = screen.getByRole("status");
     expect(status).not.toHaveClass("toast-dismiss");

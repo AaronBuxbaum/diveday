@@ -177,7 +177,11 @@ export function breaches(health) {
 const pct = (share) => `${Math.round(share * 100)}%`;
 const mins = (value) => (value === null ? "n/a" : `${Math.round(value)} min`);
 
-/** The week as Markdown: the measures, then the failing jobs ranked. */
+/**
+ * The week as Markdown: the measures, then the failing jobs ranked.
+ * @param {ReturnType<typeof computeHealth>} health
+ * @param {{ since?: string, until?: string }} [range]
+ */
 export function renderTable(health, { since, until } = {}) {
   const lines = [];
   if (since) lines.push(`Pull requests merged or updated ${since} to ${until}.`, "");

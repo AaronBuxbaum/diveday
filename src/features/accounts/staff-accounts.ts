@@ -348,7 +348,7 @@ export async function inviteStaffMember(
   // code; the caller picks the words.
   if (isDemoAccountEmail(email)) return { ok: false, reason: "email_reserved" };
 
-  let refusal: InviteStaffResult | null = null;
+  const refused: { as: InviteStaffResult | null } = { as: null };
 
   try {
     const created = await db.transaction(async (tx) => {
@@ -391,7 +391,7 @@ export async function inviteStaffMember(
         .where(and(eq(userAccounts.email, email), ne(peopleWithRemoved.shopId, input.shopId)))
         .limit(1);
       if (crossShopAccount) {
-        refusal = { ok: false, reason: "email_registered_elsewhere" };
+        refused.as = { ok: false, reason: "email_registered_elsewhere" };
         tx.rollback();
       }
 
@@ -421,7 +421,7 @@ export async function inviteStaffMember(
           if (existingAccount.status === "invited" && !stillOnTeam) {
             cancelledInviteAccountId = existingAccount.id;
           } else {
-            refusal = { ok: false, reason: "already_on_team" };
+            refused.as = { ok: false, reason: "already_on_team" };
             tx.rollback();
           }
         }
@@ -461,7 +461,7 @@ export async function inviteStaffMember(
     });
     return { ok: true, personId: created.personId, userAccountId: created.userAccountId };
   } catch (error) {
-    if (refusal) return refusal;
+    if (refused.as) return refused.as;
     throw error;
   }
 }

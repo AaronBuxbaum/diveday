@@ -117,7 +117,7 @@ export async function moveTrip(
 ): Promise<MoveTripOutcome> {
   if (Number.isNaN(startsAt.getTime())) return { ok: false, reason: "invalid" };
   const now = options.now ?? nowDate();
-  let moved = false;
+  const departure = { moved: false };
   const outcome = await db.transaction(async (tx): Promise<MoveTripOutcome> => {
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [existing] = await tx
@@ -241,7 +241,7 @@ export async function moveTrip(
         write: { code: "departure_moved", tripId },
       });
     }
-    moved = true;
+    departure.moved = true;
     return {
       ok: true,
       trip,
@@ -250,7 +250,7 @@ export async function moveTrip(
     };
   });
   // Late news goes now, not on the hour (`flushUrgentCrewNotices`).
-  if (moved) {
+  if (departure.moved) {
     await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId], now });
     // Its manifest, and any charter whose training mark rests on its times.
     await publishManifestEvent(db, shopId, tripId);

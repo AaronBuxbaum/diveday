@@ -126,13 +126,13 @@ export async function waitPastTheSkeleton(page, target) {
   // A route with no skeleton satisfies the wait above instantly, so hold for one
   // real paint: fonts resolved, then two frames. A barrier the browser answers,
   // not a guess at how long the page needs.
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        document.fonts.ready.then(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-      }),
+  await page.evaluate(() =>
+    document.fonts.ready.then(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))),
+        ),
+    ),
   );
   // **The third hole: photos that were never asked for.** `next/image` lazy-loads
   // everything below the first viewport, and a stitched `fullPage` capture does

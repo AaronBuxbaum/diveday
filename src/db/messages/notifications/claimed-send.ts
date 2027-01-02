@@ -13,12 +13,12 @@ export async function sendUnderClaim<T>(
   send: (noteDelivery: (delivery: NotificationDelivery) => void) => Promise<T>,
   keepsClaim = inHand,
 ): Promise<T> {
-  let keep = false;
+  const claim = { kept: false };
   try {
     return await send((delivery) => {
-      keep ||= keepsClaim(delivery);
+      claim.kept ||= keepsClaim(delivery);
     });
   } finally {
-    if (!keep) await release();
+    if (!claim.kept) await release();
   }
 }

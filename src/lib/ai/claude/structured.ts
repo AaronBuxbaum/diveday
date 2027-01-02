@@ -143,10 +143,10 @@ export function buildStructuredRequest<S extends z.ZodType>(
 function usageOf(message: ClaudeMessage): TokenUsage {
   const usage = message.usage;
   return {
-    inputTokens: usage?.input_tokens ?? 0,
-    cacheWriteTokens: usage?.cache_creation_input_tokens ?? 0,
-    cacheReadTokens: usage?.cache_read_input_tokens ?? 0,
-    outputTokens: usage?.output_tokens ?? 0,
+    inputTokens: usage.input_tokens,
+    cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+    outputTokens: usage.output_tokens,
   };
 }
 

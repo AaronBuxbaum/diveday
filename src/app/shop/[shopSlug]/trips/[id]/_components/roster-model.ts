@@ -574,7 +574,7 @@ export function groupRoster({
     const row = readinessByBooking.get(booking.id);
     const held =
       Boolean(booking.identityUnconfirmedAt) ||
-      Boolean(row?.readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
+      Boolean(row?.readiness.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
     return held ? undefined : depthAdvisoryIn(row?.advisories);
   };
   const advisorySentenceCounts = new Map<string, number>();

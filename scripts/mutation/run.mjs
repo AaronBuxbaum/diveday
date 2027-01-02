@@ -143,9 +143,21 @@ async function pool(items, size, work, { deadline }) {
   return { stopped };
 }
 
+/** @typedef {{ line: number, column: number, operator: string, was: string, became: string, snippet: string, reason?: string }} Survivor */
+/** @typedef {{ path: string, class: string | null, changedLines: number, testFiles: string[], killed: number, survivors: Survivor[], uncompilable: number }} FileReport */
+/** @typedef {{ killed: number, survived: number, uncompilable: number, notTried: number }} Totals */
+/** @typedef {{ mode: string, base: string | null, head: string, policy: Record<string, string> }} RunFacts */
+/** @typedef {{ schema: number, notRun: string | null, capped: boolean, timeBoxed: boolean, eligible: number, tried: number, totals: Totals, files: FileReport[] }} Results */
+/** @typedef {RunFacts & Results} Report */
+/** @typedef {{ file: string, class: string | null, lines: Set<number> | null, changedLines: number }} Target */
+/** @typedef {{ root?: string, mode: string, base?: string | null, files?: string[], targets?: Target[], head?: string }} DrillScope */
+/** @typedef {{ maxMutants?: number, budgetMs?: number, parallel?: number, policy?: Record<string, string> }} DrillBudget */
+/** @typedef {{ limits?: Record<string, number>, log?: (line: string) => void }} DrillHooks */
+
 /**
  * What to drill: `[{ file, class, lines|null, changedLines }]` for diff mode (the changed lines
  * of the in-scope files) or file mode (each named file whole).
+ * @returns {Target[]}
  */
 export function planTargets(root, { mode, base, files }) {
   if (mode === "file") {
@@ -176,6 +188,10 @@ export function planTargets(root, { mode, base, files }) {
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 
+/**
+ * @param {RunFacts} facts
+ * @returns {Report}
+ */
 function emptyReport({ mode, base, head, policy }) {
   return {
     schema: 1,
@@ -201,6 +217,7 @@ function emptyReport({ mode, base, head, policy }) {
 /**
  * Runs the drills and returns `{ report, outcomes }`: `report` is the JSON the card reads,
  * `outcomes` every mutant that ran with its result (`killed`, `survived`, `uncompilable`).
+ * @param {DrillScope & DrillBudget & DrillHooks} options
  */
 export async function runDrills({
   root = ROOT,
@@ -239,6 +256,7 @@ export async function runDrills({
       lines: target.lines ?? undefined,
     });
     const selected = select(target.file);
+    /** @type {FileReport} */
     const entry = {
       path: target.file,
       class: target.class,
@@ -285,25 +303,28 @@ export async function runDrills({
         );
     log(`baseline: ${batches.flat().length} test files over ${baselines.length} changed files`);
     const unbrokenRuns = [];
-    let red = null;
+    /** @type {{ log: string, file: string }[]} */
+    const reds = [];
     const baselined = await pool(
       batches,
       parallel,
       async (files, index) => {
-        if (red) return;
+        if (reds.length > 0) return;
         const began = Date.now();
         const run = await vitest(root, workDir, `baseline-${index}`, files, {
           timeoutMs: limits.mutationBaseline,
           workers,
         });
         if (run.status === 0) unbrokenRuns.push({ files, ms: Date.now() - began });
-        else red ??= { log: run.log, file: firstFailingFile(run.log) ?? files.join(", ") };
+        else if (reds.length === 0)
+          reds.push({ log: run.log, file: firstFailingFile(run.log) ?? files.join(", ") });
       },
       { deadline: baselineDeadline },
     );
     const passed = new Set(unbrokenRuns.flatMap((run) => run.files));
     for (const { entry, selected } of baselines)
       if (selected.files.every((file) => passed.has(file))) unproved.delete(entry.path);
+    const [red] = reds;
     if (red) {
       report.notRun = `baseline red: ${red.file}`;
       report.files = [];
@@ -434,7 +455,10 @@ export function describe(report) {
   return { lines, blocking };
 }
 
+/** @typedef {{ mode?: string, base?: string, files: string[], out?: string, summary?: string, maxMutants?: number, budgetMs?: number, parallel?: number }} Options */
+
 function parseArgs(argv) {
+  /** @type {Options} */
   const args = { files: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];

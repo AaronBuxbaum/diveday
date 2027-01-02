@@ -12,17 +12,17 @@ const checkpoint = z.union([
   z.templateLiteral(["after_dive_", z.literal([1, 2, 3, 4, 5])]),
 ]);
 const confirmation = z.object({
-  tripId: z.string().uuid(),
-  bookingId: z.string().uuid(),
+  tripId: z.uuid(),
+  bookingId: z.uuid(),
   checkpoint,
   status: z.enum(["boarded", "not_boarded"]),
-  snapshotId: z.string().uuid(),
+  snapshotId: z.uuid(),
   meetingDay: z.number().int().min(0),
   witness: z.string().min(1).max(16000),
   originalWitness: z.string().min(1).max(16000),
-  originalSnapshotId: z.string().uuid(),
+  originalSnapshotId: z.uuid(),
   originalMeetingDay: z.number().int().min(0),
-  confirmationId: z.string().uuid(),
+  confirmationId: z.uuid(),
   confirmed: z.literal(true),
 });
 
@@ -35,7 +35,7 @@ const witnessesOnly = () =>
 export const GET = staffApiRoute({
   before: witnessesOnly,
   run: async ({ request, db, shop, user }) => {
-    const tripId = z.string().uuid().safeParse(new URL(request.url).searchParams.get("tripId"));
+    const tripId = z.uuid().safeParse(new URL(request.url).searchParams.get("tripId"));
     if (!tripId.success)
       return Response.json(
         { error: "invalid_request" },

@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { commentLines } from "./check-comments.mjs";
 import { changedSources, compareCounts } from "./diff-counts.mjs";
+import { holdsSettings, judgeSettings, settingsExceptions } from "./settings-excuses.mjs";
 
 /**
  * Code meets the rule it is held to, so a change adds no excuse from one, whichever tool reads it.
@@ -15,13 +16,13 @@ import { changedSources, compareCounts } from "./diff-counts.mjs";
  * @rule comments
  */
 
-const HELD = /^(?:src|e2e|scripts|infra|workers)\/.+\.(?:[cm]?[jt]sx?|css)$/;
+const HELD = /^(?:src|e2e|scripts|infra|workers|extension|native)\/.+\.(?:[cm]?[jt]sx?|css)$/;
 const WORKFLOW = /^\.github\/.+\.yml$/;
 const NOT_HELD = [/^scripts\/.*\.test\.mjs$/, /^scripts\/mutation\/fixtures\//];
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
 const EXCUSE =
-  /^\s*\*?\s*((?!no-shop-ok)[a-z]+(?:-[a-z]+)*-ok\b|biome-ignore(?:-all|-start)?(?!-end)(?:\s+[\w/]+)?|@ts-(?:ignore|expect-error|nocheck)\b|diveday:allow-[a-z0-9-]+|i18n-exempt|eslint-disable|prettier-ignore|(?:v8|c8|istanbul) ignore\b|Stryker disable\b)/;
+  /^\s*\*?\s*((?!no-shop-ok)[a-z]+(?:-[a-z]+)*-ok\b|biome-ignore(?:-all|-start)?(?!-end)(?:\s+[\w/]+)?|@ts-(?:ignore|expect-error|nocheck)\b|diveday:allow-[a-z0-9-]+|i18n-exempt|(?:es|ox)lint-disable|prettier-ignore|(?:v8|c8|istanbul) ignore\b|Stryker disable\b)/;
 const DECISION = /\bH-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 const DECISIONS = "docs/product/human-decisions";
 
@@ -74,6 +75,25 @@ export function judgeExcuses(files) {
   );
 }
 
+function someDecisionNames(file, entry) {
+  return readdirSync(DECISIONS).some((name) => {
+    if (!name.startsWith("H-")) return false;
+    const text = readFileSync(path.join(DECISIONS, name), "utf8");
+    return text.includes(file) && text.includes(entry.replace(/^!/, ""));
+  });
+}
+
+function settingsProblems() {
+  const diff = changedSources({ held: holdsSettings });
+  const files = (diff?.files ?? []).map(({ file, from, before, after, added }) => ({
+    file,
+    before: settingsExceptions(before, from),
+    after: settingsExceptions(after, file),
+    added,
+  }));
+  return judgeSettings(files, someDecisionNames);
+}
+
 function main() {
   const diff = changedSources({ held: isHeld });
   if (diff === null) {
@@ -86,7 +106,7 @@ function main() {
     after: excuseKinds(after, file),
     added,
   }));
-  const problems = judgeExcuses(files);
+  const problems = [...judgeExcuses(files), ...settingsProblems()];
   if (problems.length > 0) {
     console.error(`excuses violations:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
     console.error(`The rule: ${RULE.rule}.`);

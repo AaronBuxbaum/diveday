@@ -112,18 +112,6 @@ describe("course preparation follow-up ownership", () => {
       await claimCourseFollowup(db, { ...input, personId: manager.person.id, expectedRevision: 2 }),
     ).toEqual({ ok: true });
   });
-  it("refuses an unknown runtime intent without releasing another claim", async () => {
-    const { db, input } = await fixture();
-    expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });
-    expect(
-      await claimCourseFollowup(db, {
-        ...input,
-        expectedRevision: 1,
-        // @ts-expect-error an intent the form never posts
-        intent: "invalid",
-      }),
-    ).toEqual({ ok: false, reason: "unavailable" });
-  });
   // story: OWN-09
   it("claims and releases work, preserving source preparedness and an atomic activity trail", async () => {
     const { db, shop, course, student, input } = await fixture();

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useState } from "react";
+import { documentFonts } from "@/components/browser-support";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
@@ -181,7 +182,7 @@ export async function exportPostcard(
 ): Promise<void> {
   // The face has to be settled before anything is measured, or the export
   // draws in whatever the browser had loaded when the click landed.
-  await document.fonts?.ready;
+  await documentFonts()?.ready;
   const canvas = document.createElement("canvas");
   canvas.width = POSTCARD_FRAME.width * EXPORT_SCALE;
   canvas.height = POSTCARD_FRAME.height * EXPORT_SCALE;

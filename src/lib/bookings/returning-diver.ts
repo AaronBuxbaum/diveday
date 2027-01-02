@@ -229,10 +229,14 @@ function effectiveClearState(shopSlug: string): ClearState | null {
   return { ...persistent, ...volatile };
 }
 
+function browserCrypto(): { randomUUID?: () => string } | undefined {
+  return globalThis.crypto;
+}
+
 function nextClearGeneration(): string {
   try {
     return (
-      globalThis.crypto?.randomUUID?.() ??
+      browserCrypto()?.randomUUID?.() ??
       `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
     );
   } catch {

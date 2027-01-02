@@ -10,6 +10,7 @@ import {
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
 } from "@/features/boarding/offline";
+import { webLocks } from "@/features/boarding/web-locks";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
@@ -53,10 +54,9 @@ function markInstalledSaved() {
 }
 
 async function aloneAcrossTabs(save: () => Promise<number | null>): Promise<number | null> {
-  if (!navigator.locks) return save();
-  return navigator.locks.request(AUTO_SAVE_LOCK, { ifAvailable: true }, (lock) =>
-    lock ? save() : null,
-  );
+  const locks = webLocks();
+  if (!locks) return save();
+  return locks.request(AUTO_SAVE_LOCK, { ifAvailable: true }, (lock) => (lock ? save() : null));
 }
 
 /**

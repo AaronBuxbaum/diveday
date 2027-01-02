@@ -41,6 +41,7 @@ const outDir = path.resolve(
   process.cwd(),
   option("--out") ?? process.env.SIMULATE_DAY_OUT ?? "simulation",
 );
+/** @type {NodeJS.ProcessEnv} */
 const env = { ...process.env, SIMULATE_DAY_OUT: outDir };
 if (option("--start")) env.SIMULATE_DAY_START = option("--start");
 

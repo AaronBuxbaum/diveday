@@ -27,7 +27,11 @@ function logPath(root) {
   return path.join(root ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), HOOK_LOG);
 }
 
-/** Appends one entry. Never throws. */
+/**
+ * Appends one entry. Never throws.
+ * @param {Record<string, unknown>} entry
+ * @param {{ root?: string, now?: Date }} options
+ */
 export function appendEntry(entry, { root, now = new Date() } = {}) {
   try {
     const line = JSON.stringify({ at: now.toISOString(), ...entry });
@@ -40,7 +44,12 @@ export function appendEntry(entry, { root, now = new Date() } = {}) {
   }
 }
 
-/** Records that `hook` refused something in `session`. `reason` is cut to one short line. */
+/**
+ * Records that `hook` refused something in `session`. `reason` is cut to one short line.
+ * @param {string} hook
+ * @param {string} reason
+ * @param {{ session?: string, root?: string, now?: Date }} options
+ */
 export function recordRefusal(hook, reason, { session, root, now } = {}) {
   const short = String(reason ?? "")
     .split("\n")[0]
@@ -66,6 +75,7 @@ export function parseLog(text) {
   return entries;
 }
 
+/** @param {{ root?: string }} options */
 export function readLog({ root } = {}) {
   try {
     return parseLog(readFileSync(logPath(root), "utf8"));

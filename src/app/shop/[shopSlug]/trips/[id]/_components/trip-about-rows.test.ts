@@ -279,7 +279,9 @@ describe("tripAboutRows (in-memory PGlite)", () => {
 
 it("keeps the plan read-only while separating truthful crew correction after final Home", async () => {
   const rows = await rowsFor(undefined, true, undefined, undefined, false);
-  expect(rows.filter((row) => row.id !== "about-crew").some((row) => row.editor)).toBe(false);
+  expect(rows.filter((row) => row.id !== "about-crew").some((row) => Boolean(row.editor))).toBe(
+    false,
+  );
   expect(rows.find((row) => row.id === "about-crew")).toMatchObject({
     editLabel: t("trips.about.correctCrewRecord"),
     editor: expect.anything(),

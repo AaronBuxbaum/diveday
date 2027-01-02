@@ -3,7 +3,7 @@
 import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from "react";
 
 function holds(value: ComponentPropsWithRef<"input">["value"]): boolean {
-  return value !== undefined && value !== null && String(value) !== "";
+  return value !== undefined && String(value) !== "";
 }
 
 /**

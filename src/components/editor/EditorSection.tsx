@@ -115,7 +115,7 @@ export function EditorSection({
           if (open) return setOpen(false);
           openAlone();
           // The previous section may have folded; restore this header below the chrome.
-          requestAnimationFrame(() => rootRef.current?.scrollIntoView?.({ block: "start" }));
+          requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: "start" }));
         }}
         className="flex min-h-12 w-full items-center gap-3 rounded-lg py-3 text-start focus-visible:focus-ring lg:hidden"
       >
@@ -240,7 +240,7 @@ function useSectionWiring({
       if (!holds(target)) return;
       reveal();
       openAlone();
-      requestAnimationFrame(() => root.scrollIntoView?.({ block: "start" }));
+      requestAnimationFrame(() => root.scrollIntoView({ block: "start" }));
     };
 
     const onOtherOpened = (event: Event) => {

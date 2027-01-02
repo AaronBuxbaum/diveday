@@ -261,9 +261,9 @@ export function ChangedFacts({
   /** The page's own `<RentalFitForm>` node, already bound to `saveFitFromReady`. */
   fitForm: ReactNode;
   actions: {
-    confirm: () => void;
-    saveTanks: (formData: FormData) => void;
-    saveContact: (formData: FormData) => void;
+    confirm: () => Promise<void>;
+    saveTanks: (formData: FormData) => Promise<void>;
+    saveContact: (formData: FormData) => Promise<void>;
   };
 }) {
   const changeWord = t("ready.changeThis");

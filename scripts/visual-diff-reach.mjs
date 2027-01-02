@@ -62,10 +62,12 @@ export function packageJsonReach(before, after) {
     if (key === "scripts" || key === "devDependencies") continue;
     if (!same(a[key], b[key])) return `package.json changes ${key}`;
   }
-  for (const [field, matches] of [
+  /** @type {[string, RegExp][]} */
+  const partial = [
     ["devDependencies", RENDERER],
     ["scripts", BUILD_SCRIPT],
-  ]) {
+  ];
+  for (const [field, matches] of partial) {
     const x = a[field] ?? {};
     const y = b[field] ?? {};
     for (const name of new Set([...Object.keys(x), ...Object.keys(y)])) {
@@ -255,7 +257,10 @@ function tablesWritten(index, parsed, items, hop = true) {
   return out;
 }
 
-/** The module index with no edge out of a seed module: the walk stops at the data. */
+/**
+ * The module index with no edge out of a seed module: the walk stops at the data.
+ * @param {(from: string) => boolean} [keep]
+ */
 function sealed(modules, keep = () => false) {
   const importers = new Map();
   for (const [file, from] of modules.importers) {
@@ -320,12 +325,11 @@ export function dataReach(
           it.kind === "declaration" &&
           (it.exports.some((name) => exports.has(name)) ||
             [...(lines ?? [])].some((line) => line >= it.start && line <= it.end) ||
-            parsed.imports.some(
-              ({ local, target, imported }) =>
-                it.names.has(local) &&
-                touched.get(target) !== undefined &&
-                (touched.get(target) === ALL_LINES || touched.get(target).has(imported)),
-            )),
+            parsed.imports.some(({ local, target, imported }) => {
+              const theirs = touched.get(target);
+              if (!theirs || !it.names.has(local)) return false;
+              return theirs === ALL_LINES || theirs.has(imported);
+            })),
       );
     }
     for (const { target, imported } of tablesWritten(index, parsed, items)) {
@@ -479,7 +483,7 @@ export function changedRoutes(changed, graph, context = {}) {
   const reached = new Set();
   if (modules) {
     const reach = dataReach(modules, { edited, data, schema, before });
-    if (reach.all) return { all: reach.all };
+    if (reach.all !== undefined) return { all: reach.all };
     for (const file of reach.reached) reached.add(file);
   } else {
     for (const file of edited.keys()) {

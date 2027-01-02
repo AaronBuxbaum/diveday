@@ -135,12 +135,15 @@ export function parseClaim(body) {
   };
 }
 
+/** @typedef {NonNullable<ReturnType<typeof parseClaim>> & { postedAt: Date }} PostedClaim */
+
 /**
  * The newest claim on an issue. Comments arrive oldest first from `gh`; a
  * session re-claiming an issue posts a fresh comment rather than editing the
  * old one, so the last one wins.
  */
 export function latestClaimIn(comments) {
+  /** @type {PostedClaim | null} */
   let latest = null;
   for (const comment of comments ?? []) {
     const claim = parseClaim(comment.body ?? "");

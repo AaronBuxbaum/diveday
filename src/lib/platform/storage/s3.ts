@@ -14,7 +14,7 @@ export const s3StorageConfigSchema = z.object({
   region: z.string().trim().min(1),
   accessKeyId: z.string().trim().min(1),
   secretAccessKey: z.string().trim().min(1),
-  publicUrlBase: z.string().trim().url().optional(),
+  publicUrlBase: z.string().trim().pipe(z.url()).optional(),
 });
 
 export type S3StorageConfig = z.infer<typeof s3StorageConfigSchema>;

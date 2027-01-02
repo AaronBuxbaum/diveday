@@ -84,7 +84,7 @@ export async function checkProperty<Ts extends [unknown, ...unknown[]]>(
 ): Promise<void> {
   let seed = settings.seed;
   try {
-    await fc.assert(fc.asyncProperty(...arbitraries, predicate), {
+    await fc.assert(fc.property(...arbitraries, predicate), {
       numRuns: settings.runs,
       seed: settings.seed,
       verbose: 1,

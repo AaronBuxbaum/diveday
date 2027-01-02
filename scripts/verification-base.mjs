@@ -1,11 +1,14 @@
 // One provider-neutral policy. Push upstream is never evidence of a PR parent.
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
+/** @typedef {(args: string[]) => string | null} Git */
+
 /**
  * The layer this branch is stacked on when no PR or config names one: the remote branch HEAD
  * contains that is furthest ahead of `origin/main`, excluding this branch's own remote and any
  * branch main already holds. A layer that merges the one below holds it through a second
  * parent, so "contains", not first-parent. Null when there is none.
+ * @param {Git} git
  */
 export function containedLayer(git) {
   const head = git(["rev-parse", "HEAD"]);
@@ -15,6 +18,7 @@ export function containedLayer(git) {
   const listed =
     git(["for-each-ref", "--format=%(refname:short)", "--merged", "HEAD", "refs/remotes/origin"]) ??
     "";
+  /** @type {{ ref: string, ahead: number } | null} */
   let best = null;
   for (const ref of listed.split("\n").filter(Boolean)) {
     if (ref === own || ref === "origin/main" || ref === "origin/HEAD") continue;
@@ -30,6 +34,8 @@ export function containedLayer(git) {
  * The base a verification diffs against, in order: the open PR's base (or `GITHUB_BASE_REF`),
  * `--base` or `git config branch.<branch>.divedayBase <ref>`, the contained layer below
  * ({@link containedLayer}, for a stacked branch with no PR yet), then `origin/main`.
+ * @param {Git} git
+ * @param {{ prBase?: string | null, explicitBase?: string | null, env?: NodeJS.ProcessEnv }} [options]
  */
 export function resolveVerificationBase(git, { prBase, explicitBase, env = process.env } = {}) {
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);

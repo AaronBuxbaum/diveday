@@ -83,7 +83,7 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
         <Badge tone="warning" size="sm" toneMark={false}>
           {staffSeatTypeNote(t, booking)}
         </Badge>
-      ) : !isDiver(booking.participantType) && booking.participantType ? (
+      ) : !isDiver(booking.participantType) ? (
         <Badge tone="neutral" size="sm" toneMark={false}>
           {staffParticipantTypeLabel(t, booking.participantType)}
         </Badge>

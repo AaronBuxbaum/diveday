@@ -97,7 +97,7 @@ it("says the warning when the signal drops before the first answer", async () =>
   hydrateWithPage();
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   setOnline(false);
-  act(() => window.dispatchEvent(new Event("offline")));
+  await act(() => window.dispatchEvent(new Event("offline")));
   expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 

@@ -80,7 +80,7 @@ export function BoatAtDeparture({
                 <div key={row.key} className="flex flex-wrap gap-x-2">
                   <dt className="text-muted">{t(row.label)}</dt>
                   <dd>
-                    {value === null || value === undefined
+                    {value == null
                       ? t("incidentExport.boatNotRecorded")
                       : row.kind === "date"
                         ? formatCalendarDate(String(value), locale)

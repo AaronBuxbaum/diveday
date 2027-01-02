@@ -386,7 +386,7 @@ function refreshedCopy(refreshed: unknown, tripId: string, held: OfflineManifest
   if (!refreshed || !payload) throw new OfflineManifestError("sync_unreachable");
   if (
     offlineManifestShopSlug(refreshed) !== held.snapshot.shop.slug ||
-    payload.shop?.slug !== held.snapshot.shop.slug
+    payload.shop.slug !== held.snapshot.shop.slug
   )
     throw new OfflineManifestError("shop_changed");
   if (!payload.snapshotId || !payload.manifests.every((item) => item.trip.id === tripId))

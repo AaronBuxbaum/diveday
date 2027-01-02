@@ -123,6 +123,12 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/check-tenant-gates.test.mjs")).toBeNull();
     expect(ruleFileKind(".github/workflows/ci.yml")?.kind).toBe("ci");
     expect(ruleFileKind("biome.json")?.kind).toBe("lint");
+    expect(ruleFileKind(".oxlintrc.json")?.kind).toBe("lint");
+    for (const config of ["", "src/", "src/worker/"])
+      expect(ruleFileKind(`${config}tsconfig.json`)?.kind).toBe("types");
+    expect(ruleFileKind("tsconfig.scripts.json")?.kind).toBe("types");
+    expect(ruleFileKind("tsconfig.extension.json")?.kind).toBe("types");
+    expect(ruleFileKind("scripts/settings-excuses.mjs")).not.toBeNull();
     expect(ruleFileKind("scripts/mutation/weekly-files.json")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/mutation/policy.json")?.kind).toBe("policy");
     expect(ruleFileKind("scripts/mutation/run.mjs")?.kind).toBe("mutation");

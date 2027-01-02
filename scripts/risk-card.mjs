@@ -34,6 +34,9 @@ import { classifyScope } from "./mutation/scope.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { parseNameStatus } from "./warn-untested-logic.mjs";
 
+/** @typedef {{ name: string, kind: string }} Package */
+/** @typedef {Package & { from: string, to: string, major: boolean }} Bump */
+
 export const MARKER = "<!-- diveday:risk-card -->";
 export const GUARDRAILS_DOC = "docs/engineering/guardrails.md";
 
@@ -59,6 +62,7 @@ const SHOP_MENTION = /shop_?id/i;
  */
 export function shopScopingLosses(patch) {
   const files = new Map();
+  /** @type {string | null} */
   let current = null;
   for (const line of String(patch).split("\n")) {
     if (line.startsWith("+++ ")) {
@@ -90,6 +94,7 @@ export function packageChanges(beforeText, afterText) {
   };
   const before = read(beforeText);
   const after = read(afterText);
+  /** @type {{ added: Package[], removed: Package[], bumped: Bump[] }} */
   const out = { added: [], removed: [], bumped: [] };
   for (const kind of ["run", "dev"]) {
     for (const [name, version] of Object.entries(after[kind])) {
@@ -120,6 +125,7 @@ export function packageChanges(beforeText, afterText) {
 export function removingStatements(sql) {
   const found = [];
   const text = String(sql).replace(/--[^\n]*/g, "");
+  /** @type {[RegExp, string][]} */
   const rules = [
     [/\bDROP\s+TABLE\b/i, "removes a table"],
     [/\bDROP\s+COLUMN\b/i, "removes a column"],

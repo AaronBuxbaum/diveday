@@ -225,7 +225,7 @@ function creditLine(t: DiverTranslator, kind: string, date: string) {
 }
 
 function cardName(t: DiverTranslator, card: DiverProfile["cards"][number]) {
-  if (card.kind === "level" && card.level) return t(`course.certificationLevels.${card.level}`);
-  if (card.kind === "specialty" && card.specialty) return t(`trip.specialties.${card.specialty}`);
+  if (card.kind === "level") return t(`course.certificationLevels.${card.level}`);
+  if (card.kind === "specialty") return t(`trip.specialties.${card.specialty}`);
   return t("profile.nitroxCard");
 }

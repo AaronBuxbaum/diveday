@@ -244,27 +244,29 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const files = [...new Set(DECLARATIONS.map((d) => d.file))];
   const contents = new Map(
     await Promise.all(
-      files.map(async (file) => {
-        try {
-          if (file === WORKFLOW_SOURCE) {
-            const workflows = (await ciFiles(ROOT)).filter(isWorkflow);
-            return [file, workflows.map(([, text]) => text).join("\n")];
+      files.map(
+        /** @returns {Promise<[string, string | undefined]>} */ async (file) => {
+          try {
+            if (file === WORKFLOW_SOURCE) {
+              const workflows = (await ciFiles(ROOT)).filter(([name]) => isWorkflow([name]));
+              return [file, workflows.map(([, text]) => text).join("\n")];
+            }
+            if (file === STACK_SOURCE) {
+              const folder = path.join(ROOT, "infra/lib/stack");
+              const names = (await readdir(folder)).filter((name) => name.endsWith(".ts")).sort();
+              const parts = await Promise.all(
+                ["infra/lib/infra-stack.ts", ...names.map((name) => `infra/lib/stack/${name}`)].map(
+                  (name) => readFile(path.join(ROOT, name), "utf8"),
+                ),
+              );
+              return [file, parts.join("\n")];
+            }
+            return [file, await readFile(path.join(ROOT, file), "utf8")];
+          } catch {
+            return [file, undefined];
           }
-          if (file === STACK_SOURCE) {
-            const folder = path.join(ROOT, "infra/lib/stack");
-            const names = (await readdir(folder)).filter((name) => name.endsWith(".ts")).sort();
-            const parts = await Promise.all(
-              ["infra/lib/infra-stack.ts", ...names.map((name) => `infra/lib/stack/${name}`)].map(
-                (name) => readFile(path.join(ROOT, name), "utf8"),
-              ),
-            );
-            return [file, parts.join("\n")];
-          }
-          return [file, await readFile(path.join(ROOT, file), "utf8")];
-        } catch {
-          return [file, undefined];
-        }
-      }),
+        },
+      ),
     ),
   );
   const drift = findNodeVersionDrift((file) => contents.get(file));

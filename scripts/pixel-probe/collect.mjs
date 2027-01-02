@@ -33,6 +33,7 @@ export function collectGeometry(options) {
   const opts = options || {};
   const maxElements = opts.maxElements || 15000;
   const labelChars = opts.labelChars || 40;
+  const wanted = Array.isArray(opts.pick) ? opts.pick : [];
   const pick = Array.isArray(opts.pick) ? new Set(opts.pick) : null;
   const picked = [];
 
@@ -86,11 +87,13 @@ export function collectGeometry(options) {
   // Font metrics for baselines: a text Range's rect top is the inline box's
   // top, which sits exactly one ascent above the baseline for its primary font.
   // An unattached canvas is not a DOM write; it never enters the document.
+  /** @type {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null} */
   let metricsContext = null;
   const ascentCache = new Map();
   const ascentOf = (style) => {
     const key = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     if (ascentCache.has(key)) return ascentCache.get(key);
+    /** @type {number[] | null} */
     let ascent = null;
     try {
       if (!metricsContext) {
@@ -143,7 +146,7 @@ export function collectGeometry(options) {
     if (hiddenCache.has(element)) return hiddenCache.get(element);
     const style = getComputedStyle(element);
     let hidden = false;
-    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.clip)) hidden = true;
+    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.getPropertyValue("clip"))) hidden = true;
     else if (/^inset\(\s*50%\s*\)$/.test(style.clipPath)) hidden = true;
     else if (style.overflowX !== "visible" && style.overflowY !== "visible") {
       const rect = element.getBoundingClientRect();
@@ -201,6 +204,7 @@ export function collectGeometry(options) {
   };
 
   const inFlowPseudo = (element) => {
+    /** @type {string | null} */
     let found = null;
     for (const which of ["::before", "::after"]) {
       const pseudo = getComputedStyle(element, which);
@@ -256,7 +260,7 @@ export function collectGeometry(options) {
     const index = records.length;
     if (pick) {
       records.push(null);
-      if (pick.has(index)) picked[opts.pick.indexOf(index)] = element;
+      if (pick.has(index)) picked[wanted.indexOf(index)] = element;
       if (!isSvg) pushChildren(element, index, clipParent);
       continue;
     }
@@ -381,14 +385,17 @@ export function collectGeometry(options) {
       inImg: element.parentElement?.closest('[role="img"]') != null,
       // A `::after` stretched over the nearest positioned ancestor is this
       // link's real hit area (`after:absolute after:inset-0`).
+      /** @type {"after" | null} */
       overlay: null,
       // A control that positions itself is its own `::after`'s containing
       // block, so the pseudo is the box moved by these four offsets (top,
       // right, bottom, left): `after:-inset-3` reaches 12px past each edge.
+      /** @type {number[] | null} */
       overlayInset: null,
       pe: style.pointerEvents,
       text,
       asc: null,
+      /** @type {string | null} */
       pseudo: null,
       inProse: false,
       srOnly: false,

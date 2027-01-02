@@ -33,6 +33,11 @@ export type FileImportReview = {
   completed?: boolean;
 };
 
+const MAPPED_FILE_TYPES: Record<"gear" | "sites", readonly ("gear" | "sites" | "creatures")[]> = {
+  gear: ["gear"],
+  sites: ["sites", "creatures"],
+};
+
 /** Both stages reauthorize, remap raw bytes and reparse; no client-prepared facts are trusted. */
 export const reviewExistingImportAction = defineAnswer({
   gate: "staff",
@@ -60,9 +65,8 @@ export const reviewExistingImportAction = defineAnswer({
     for (const [index, file] of files.entries()) {
       if (!(file instanceof File) || !file.size) return { error: "file_empty" };
       if (file.size > MAX_IMPORT_BYTES) return { error: "file_too_large" };
-      const type = types[index];
-      if (kind === "gear" ? type !== "gear" : type !== "sites" && type !== "creatures")
-        return { error: "invalid_mapping" };
+      const type = MAPPED_FILE_TYPES[kind].find((known) => known === types[index]);
+      if (!type) return { error: "invalid_mapping" };
       const columns =
         type === "gear"
           ? GEAR_IMPORT_COLUMNS

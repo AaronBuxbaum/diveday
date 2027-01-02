@@ -125,7 +125,6 @@ describePostgres("reschedule and handoff notice fences", () => {
         await holdDispatchFence;
         await write?.catch(() => undefined);
       }
-      if (!write) throw new Error("trip write did not start");
       await expect(write).resolves.toMatchObject({ ok: true });
     }
   });

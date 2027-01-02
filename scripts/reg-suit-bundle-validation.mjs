@@ -13,6 +13,12 @@ const MAX_REPORT_ITEMS = 10_000;
 const SAFE_PATH = /^[A-Za-z0-9._/-]+$/u;
 export const MAX_BLOB_BYTES = 20_000_000;
 export const BLOB_KEY = /^blobs\/([0-9a-f]{64})\.png$/u;
+
+function blobHash(key) {
+  const match = BLOB_KEY.exec(key);
+  if (!match) throw new Error(`publisher blob has no content address: ${key}`);
+  return match[1];
+}
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/u;
 const TYPES = new Set([
@@ -279,7 +285,7 @@ export async function validateBundle({
       // A reference carries no payload: it asks the publisher to confirm that a blob this
       // publisher already wrote under that content address is still in the bucket.
       if (kind !== "blob") throw new Error(`only a blob can be a reference: ${key}`);
-      entries.push({ key, contentType, kind: "blob-ref", blobSha256: BLOB_KEY.exec(key)[1] });
+      entries.push({ key, contentType, kind: "blob-ref", blobSha256: blobHash(key) });
       continue;
     }
     const file = path.join(payloadDir, `${key}.gz`);
@@ -373,7 +379,7 @@ export async function validateBundle({
   }
   for (const entry of entries) {
     if (entry.kind !== "blob" && entry.kind !== "blob-ref") continue;
-    if (!Object.values(blobs).includes(BLOB_KEY.exec(entry.key)[1])) {
+    if (!Object.values(blobs).includes(blobHash(entry.key))) {
       throw new Error(`publisher manifest has a blob no report entry names: ${entry.key}`);
     }
   }

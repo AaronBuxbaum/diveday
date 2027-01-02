@@ -102,14 +102,14 @@ function DemoBand({
       switchRole={switchDemoRoleAction}
       dismissStarts={dismissDemoStartsAction}
       startsDismissed={shop.demoStartsDismissedAt != null}
-      currentRole={demoRoleFor(session?.user?.roles ?? [])}
+      currentRole={demoRoleFor(session?.user.roles ?? [])}
       starts={DEMO_STARTS.flatMap((start) => {
         const destination = demoStartFrom(start.id);
         return destination
           ? [{ id: start.id, role: destination.role, label: t(`demo.${start.copy}`) }]
           : [];
       })}
-      currentName={session?.user?.name}
+      currentName={session?.user.name}
       shopSlug={shop.slug}
       roles={DEMO_ROLE_META.filter((role) => availableRoles.includes(role.id)).map((role) => {
         const title = t(DEMO_ROLE_KEYS[role.id].title);

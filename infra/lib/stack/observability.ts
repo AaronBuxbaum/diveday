@@ -82,7 +82,7 @@ export function addObservability(
   const logShipperUser = new iam.User(this, "CloudWatchLogShipperUser", {
     userName: LOG_SHIPPER_USER_NAME,
   });
-  logShipperUser.addToPolicy(
+  logShipperUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       // Append to streams in this one group, and nothing else. No
       // CreateLogGroup (which would let the app make an unexpiring group and
@@ -308,7 +308,7 @@ export function addObservability(
       "sts:AssumeRoleWithWebIdentity",
     ),
   });
-  rumGuestRole.addToPolicy(
+  rumGuestRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       // One action, one app monitor. This credential is public by
       // construction -- anyone can open the site and mint one -- so the only

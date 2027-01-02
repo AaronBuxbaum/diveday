@@ -11,7 +11,6 @@ export function useLeaveWarning(warning: string | undefined, unsaved: () => bool
     function unload(event: BeforeUnloadEvent) {
       if (!warn()) return;
       event.preventDefault();
-      event.returnValue = "";
     }
     // The Navigation API also catches browser Back and Forward. A click
     // fallback covers same-app links in browsers without that API.

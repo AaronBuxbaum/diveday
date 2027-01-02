@@ -138,9 +138,7 @@ export function useSavedManifestList({
       );
       if (reconcilable.length === 0) return;
 
-      let shopChanged = false;
-      let syncPaused = false;
-      let superseded = false;
+      const round = { shopChanged: false, syncPaused: false, superseded: false };
       const syncRound = getTenantRound();
       const results = await Promise.all(
         reconcilable.map((envelope) =>
@@ -148,12 +146,12 @@ export function useSavedManifestList({
             envelope.snapshot.manifests[0].trip.id,
             currentShopSlug,
             syncRound ?? undefined,
-          ).catch((error) => {
+          ).catch((error: unknown) => {
             const code = errorCode(error);
-            if (code === "sync_paused") syncPaused = true;
-            if (code === "round_superseded") superseded = true;
-            if (code === "shop_changed" && !shopChanged) {
-              shopChanged = true;
+            if (code === "sync_paused") round.syncPaused = true;
+            if (code === "round_superseded") round.superseded = true;
+            if (code === "shop_changed" && !round.shopChanged) {
+              round.shopChanged = true;
               // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
               handleTenantChanged();
             }
@@ -161,9 +159,9 @@ export function useSavedManifestList({
           }),
         ),
       );
-      if (shopChanged) return;
+      if (round.shopChanged) return;
       if (tenantSlugRef.current !== currentShopSlug) return;
-      if (superseded) {
+      if (round.superseded) {
         if (onRoundSuperseded(currentShopSlug, syncRound) === "verifying") return;
       } else if (results.some(Boolean)) {
         onRoundLanded();
@@ -178,7 +176,9 @@ export function useSavedManifestList({
       );
       const merged = [...byId.values()];
       setList(merged);
-      setMessage(syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug));
+      setMessage(
+        round.syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug),
+      );
     },
     [
       tenantSlugRef,

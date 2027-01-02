@@ -12,7 +12,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
 
 describe("backup delivery claim retention", () => {
   it("keeps active and recent completed claims, pruning old terminal timestamps", async () => {
-    const { db, shop } = await context;
+    const { db, shop } = context;
     const oldCompleted = "old-completed";
     const recentCompleted = "recent-completed";
     const oldExpired = "old-expired";

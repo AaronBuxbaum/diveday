@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { PRIMARY_REGION } from "../config/aws-regions.mjs";
 import { parseDotenv } from "./dotenv.mjs";
 
+/** @typedef {Record<string, string>} Profile */
+
 const repairConfigOnly = process.argv.includes("--repair-config");
 const checkOnly = process.argv.includes("--check");
 const source = repairConfigOnly ? "" : readFileSync(0, "utf8");
@@ -40,28 +42,34 @@ function credentials(accessKeyId, secretAccessKey) {
 }
 
 const commentedProfiles = commentedIni(source);
-const managedProfiles = new Map(
+/** @type {[name: string, profile: Profile | undefined][]} */
+const profileSources = [
+  ["diveday-deployer", commentedProfiles.get("diveday-deployer")],
   [
-    ["diveday-deployer", commentedProfiles.get("diveday-deployer")],
-    [
-      "reg-suit-bot",
-      credentials(values.REG_SUIT_AWS_ACCESS_KEY_ID, values.REG_SUIT_AWS_SECRET_ACCESS_KEY),
-    ],
-    [
-      "diveday-ses-sender",
-      credentials(values.SES_AWS_ACCESS_KEY_ID, values.SES_AWS_SECRET_ACCESS_KEY),
-    ],
-    [
-      "diveday-sns-sms-sender",
-      credentials(values.SNS_AWS_ACCESS_KEY_ID, values.SNS_AWS_SECRET_ACCESS_KEY),
-    ],
-    [
-      "diveday-places-lookup",
-      credentials(values.PLACES_AWS_ACCESS_KEY_ID, values.PLACES_AWS_SECRET_ACCESS_KEY),
-    ],
-    ["diveday-backup-uploader", commentedProfiles.get("diveday-backup-uploader")],
-  ].filter(([, profile]) => profile?.aws_access_key_id && profile?.aws_secret_access_key),
-);
+    "reg-suit-bot",
+    credentials(values.REG_SUIT_AWS_ACCESS_KEY_ID, values.REG_SUIT_AWS_SECRET_ACCESS_KEY),
+  ],
+  [
+    "diveday-ses-sender",
+    credentials(values.SES_AWS_ACCESS_KEY_ID, values.SES_AWS_SECRET_ACCESS_KEY),
+  ],
+  [
+    "diveday-sns-sms-sender",
+    credentials(values.SNS_AWS_ACCESS_KEY_ID, values.SNS_AWS_SECRET_ACCESS_KEY),
+  ],
+  [
+    "diveday-places-lookup",
+    credentials(values.PLACES_AWS_ACCESS_KEY_ID, values.PLACES_AWS_SECRET_ACCESS_KEY),
+  ],
+  ["diveday-backup-uploader", commentedProfiles.get("diveday-backup-uploader")],
+];
+
+/** @type {Map<string, Profile>} */
+const managedProfiles = new Map();
+for (const [name, profile] of profileSources) {
+  if (profile?.aws_access_key_id && profile.aws_secret_access_key)
+    managedProfiles.set(name, profile);
+}
 
 function parseIni(document) {
   const preamble = [];
@@ -116,13 +124,10 @@ function updateIni(path, replacements) {
 // the old estate's document survives its recovery window in the old region,
 // and the read succeeds and returns dead keys rather than erroring
 // (docs/engineering/region-migration.md).
-const configReplacements = new Map([
-  ["profile diveday-admin", { region: PRIMARY_REGION }],
-  ...[...managedProfiles.keys()].map((profile) => [
-    `profile ${profile}`,
-    { region: PRIMARY_REGION },
-  ]),
-]);
+/** @type {Map<string, Profile>} */
+const configReplacements = new Map([["profile diveday-admin", { region: PRIMARY_REGION }]]);
+for (const profile of managedProfiles.keys())
+  configReplacements.set(`profile ${profile}`, { region: PRIMARY_REGION });
 
 if (checkOnly) {
   const credentialsCurrent = repairConfigOnly

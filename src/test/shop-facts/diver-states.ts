@@ -31,7 +31,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string, missing: 
   return person;
 }
 
-export const returningDiverArgs = z.object({ email: z.string().trim().email() }).strict();
+export const returningDiverArgs = z.object({ email: z.string().trim().pipe(z.email()) }).strict();
 
 /** The staffer who kept the fit — the seeded divemaster, by name inside this tenant. */
 const KEEPER_FULL_NAME = "Keiko Tanaka";
@@ -111,7 +111,7 @@ export async function makeADiverReturning(
     .where(and(eq(peopleWithRemoved.id, diver.id), eq(peopleWithRemoved.shopId, shopId)));
 }
 
-export const bookingHandoffArgs = z.object({ email: z.string().trim().email() }).strict();
+export const bookingHandoffArgs = z.object({ email: z.string().trim().pipe(z.email()) }).strict();
 
 /**
  * **The booking page as a known diver reaches it** (`bookingHandoff`, ADR
@@ -159,7 +159,7 @@ export async function handADiverTheNextDeparture(
 export const lastMinuteInterestArgs = z
   .object({
     fullName: z.string().trim().min(1),
-    email: z.string().trim().email(),
+    email: z.string().trim().pipe(z.email()),
     certificationLevel: z.string().optional(),
     availableFrom: z.string().optional(),
   })

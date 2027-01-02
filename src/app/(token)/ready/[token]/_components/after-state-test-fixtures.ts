@@ -4,7 +4,7 @@ import type { AfterStateProps } from "./AfterState";
 
 /** Keys, echoed with their params — the words are the bundle's problem, not this test's. */
 export const t: DiverTranslator = new Proxy(diverTranslator(DEFAULT_DIVER_LOCALE), {
-  apply: (_real, _self, [key, params]) =>
+  apply: (_real, _self, [key, params]: [key: string, params?: Record<string, unknown>]) =>
     params ? `${key}(${Object.values(params).join(",")})` : key,
 });
 

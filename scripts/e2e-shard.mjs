@@ -131,6 +131,7 @@ export function estimateCost(source) {
  * first, so every shard sees the same sequence and computes the same deal.
  */
 export function partition(items, count) {
+  /** @type {{ load: number, items: string[] }[]} */
   const bins = Array.from({ length: count }, () => ({ load: 0, items: [] }));
   const byWeight = items
     .map((entry, order) => ({ ...entry, order }))

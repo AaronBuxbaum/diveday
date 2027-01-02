@@ -352,6 +352,7 @@ export const SCANS = [
   },
 ];
 
+/** @param {{ roots: string[], include: (name: string) => boolean, exemptFile?: RegExp, find: (source: string, file: string) => { line: number, text: string }[] }} scanOf */
 async function scan({ roots, include, exemptFile, find }) {
   const details = new Map();
   for (const root of roots) {

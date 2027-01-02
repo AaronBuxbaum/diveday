@@ -158,7 +158,7 @@ export async function sendFindMyBookingLinks(
       ).catch(() => null);
       if (!result) continue;
       // Best-effort trail line, never why a sent link looks unsent.
-      if (result?.status === "sent") {
+      if (result.status === "sent") {
         await db
           .transaction((tx) =>
             recordTripActivity(tx, {

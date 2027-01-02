@@ -75,7 +75,6 @@ export const previewPartyPaymentAction = defineAction({
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const { back, bookingId, db, s, mark } = await readPartyPaymentForm(ctx, tripId);
-    if (mark.kind !== "money") return land(back);
     const preview = await previewPartyPayment(db, {
       shopId: s.user.shopId,
       tripId,
@@ -108,7 +107,6 @@ export const markPartyPaidAction = defineAction({
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const { back, bookingId, db, s, currency, mark } = await readPartyPaymentForm(ctx, tripId);
-    if (mark.kind !== "money") return land(back);
     // What the preview said the party owed. A form without it, or with junk,
     // cannot be matched against anything, so it is the same "preview again".
     const expected = readForm(partyPaidForm, ctx.form).expectedOwed;

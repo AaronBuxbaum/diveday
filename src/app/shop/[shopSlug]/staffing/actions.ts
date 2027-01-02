@@ -19,7 +19,7 @@ import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { manageRosterGate } from "./staffing-gates";
 
 const shiftSchema = z.object({
-  personId: z.string().uuid(),
+  personId: z.uuid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
   endTime: z.string().regex(/^\d{2}:\d{2}$/),
@@ -92,7 +92,7 @@ export const deleteShiftAction = defineAction({
     const canManage = await ctx.allowed();
     const path = ctx.path("staffing");
     const { shiftId } = readForm(shiftIdForm, formData);
-    if (!z.string().uuid().safeParse(shiftId).success)
+    if (!z.uuid().safeParse(shiftId).success)
       return land(path, reasonNotice("invalid"), { extra: at });
     const deleted = await deleteStaffShift(ctx.db, {
       shopId: session.user.shopId,
@@ -108,7 +108,7 @@ export const deleteShiftAction = defineAction({
  * 20260902-crew-requests-and-blackouts). Public-name consent is a separate self-only write below.
  */
 const awaySchema = z.object({
-  personId: z.string().uuid(),
+  personId: z.uuid(),
   startsOn: z.string().refine(isValidCalendarDate),
   endsOn: z.string().refine(isValidCalendarDate),
   note: z.string().trim().max(120),
@@ -159,7 +159,7 @@ export const decideAwayAction = defineAction({
     const path = ctx.path("staffing");
     if (!(await ctx.allowed())) return ctx.refuse(path, at);
     const { blockId, decision, reason } = readForm(awayDecisionForm, formData);
-    if (!z.string().uuid().safeParse(blockId).success)
+    if (!z.uuid().safeParse(blockId).success)
       return land(path, reasonNotice("invalid"), { extra: at });
     if (decision !== "approved" && decision !== "declined") {
       return land(path, reasonNotice("invalid"), { extra: at });
@@ -187,7 +187,7 @@ export const deleteAwayAction = defineAction({
     const { session } = ctx;
     const path = ctx.path("staffing");
     const { blockId } = readForm(blockIdForm, formData);
-    if (!z.string().uuid().safeParse(blockId).success)
+    if (!z.uuid().safeParse(blockId).success)
       return land(path, reasonNotice("invalid"), { extra: at });
     const db = ctx.db;
     const outcome = await deleteCrewAvailabilityBlock(db, {
@@ -210,7 +210,7 @@ export const requestCrewAction = defineAction({
     const { session } = ctx;
     const path = ctx.path("staffing");
     const { tripId } = readForm(tripIdForm, formData);
-    if (!z.string().uuid().safeParse(tripId).success)
+    if (!z.uuid().safeParse(tripId).success)
       return land(path, reasonNotice("invalid"), { extra: at });
     const outcome = await requestCrewAssignment(ctx.db, {
       shopId: session.user.shopId,
@@ -234,7 +234,7 @@ export const decideCrewRequestAction = defineAction({
     const path = ctx.path("staffing");
     if (!(await ctx.allowed())) return ctx.refuse(path, at);
     const { requestId, decision, coverPersonId } = readForm(crewDecisionForm, formData);
-    const uuid = z.string().uuid();
+    const uuid = z.uuid();
     if (
       !uuid.safeParse(requestId).success ||
       (coverPersonId && !uuid.safeParse(coverPersonId).success)

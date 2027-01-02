@@ -1,4 +1,5 @@
 "use client";
+import { webLocks } from "@/features/boarding/web-locks";
 import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifest-events";
 import { isOfflineManifestPayload } from "@/lib/boarding/offline-manifest-shapes";
 import {
@@ -258,14 +259,16 @@ export async function beginOfflineTenantVerificationRound(): Promise<number> {
  * separate transactions and would otherwise drop another tab's roll-call event. Never reentrant.
  */
 export function withManifestLock<T>(tripId: string, fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !navigator.locks) return fn();
-  return navigator.locks.request(`diveday-offline-manifest:${tripId}`, fn);
+  const locks = webLocks();
+  if (!locks) return fn();
+  return locks.request(`diveday-offline-manifest:${tripId}`, fn);
 }
 
 /** Its own lock, always taken after `withManifestLock`, never the reverse, so the pair cannot deadlock. */
 function withNoticeLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !navigator.locks) return fn();
-  return navigator.locks.request("diveday-offline-manifest-discards", fn);
+  const locks = webLocks();
+  if (!locks) return fn();
+  return locks.request("diveday-offline-manifest-discards", fn);
 }
 
 async function readNotices(): Promise<DiscardedOfflineRecord[]> {

@@ -477,7 +477,7 @@ export type GearReturnOutcome = (typeof GEAR_RETURN_OUTCOMES)[number];
 
 /** The care that clears a service concern: `service` for serviced kinds, a tank's own checks, else a dated note. */
 export function serviceConcernClearingKinds(kind: GearItemKind): readonly GearServiceKind[] {
-  const offered = GEAR_SERVICE_KINDS_FOR[kind] ?? [];
+  const offered = GEAR_SERVICE_KINDS_FOR[kind];
   if (offered.includes("service")) return ["service"];
   const checks = offered.filter((offeredKind) => offeredKind !== "note");
   if (checks.length > 0) return checks;

@@ -89,7 +89,7 @@ export function sourceDigest(source: string): string {
 }
 
 export function shopTranslateFixture(request: { messages: unknown }): unknown {
-  const [first] = Array.isArray(request.messages) ? request.messages : [];
+  const first: unknown = Array.isArray(request.messages) ? request.messages[0] : undefined;
   const text = String(fieldOf(first, "content") ?? "").replace(/^Text: /, "");
   const numbers = text.match(/\p{Nd}+(?:[.,]\p{Nd}+)?/gu) ?? [];
   return { text: ["Texto en español.", ...numbers].join(" ") };

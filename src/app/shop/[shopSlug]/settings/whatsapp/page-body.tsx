@@ -140,7 +140,7 @@ export async function WhatsAppSettingsPageBody({
           ) : null}
         </SectionCard>
 
-        {canConnect && signupConfig ? (
+        {canConnect ? (
           <SectionCard padding="lg" title={t("whatsapp.setup.heading")}>
             <ul className="list-disc space-y-1 ps-5 text-sm text-muted">
               <li>{t("whatsapp.setup.step1")}</li>

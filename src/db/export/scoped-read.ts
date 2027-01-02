@@ -1,4 +1,13 @@
-import { and, count, eq, getColumnTable, getTableName, inArray, type SQL } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  getColumnTable,
+  getTableName,
+  inArray,
+  type SQL,
+  type Table,
+} from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
@@ -48,6 +57,11 @@ export type ExportScope =
 export type ShopExportScope = Extract<ExportScope, { kind: "shop" }>;
 export type DiverExportScope = Extract<ExportScope, { kind: "diver" }>;
 
+function tableNameOf(column: AnyPgColumn): string {
+  const table: Table = getColumnTable(column);
+  return getTableName(table);
+}
+
 /**
  * **The one way a diver's own bundle reads by their person id**: `column =
  * personId`, once the person-column registry (`./person-columns`) calls
@@ -58,7 +72,7 @@ export type DiverExportScope = Extract<ExportScope, { kind: "diver" }>;
  * outside it.
  */
 export function diverOwnRows(column: AnyPgColumn, personId: string): SQL {
-  assertDiverExportColumn(getTableName(getColumnTable(column)), column.name);
+  assertDiverExportColumn(tableNameOf(column), column.name);
   return eq(column, personId);
 }
 
@@ -99,7 +113,7 @@ export async function readScoped<K extends ExportTableKey>(
     );
   }
   if (bookingColumn) {
-    assertDiverBookingRead(getTableName(getColumnTable(bookingColumn)));
+    assertDiverBookingRead(tableNameOf(bookingColumn));
     if (scope.bookingIds.length === 0) return [];
     return readWhere(db, key, (columns) =>
       and(eq(columns.shopColumn, scope.shopId), inArray(bookingColumn, [...scope.bookingIds])),

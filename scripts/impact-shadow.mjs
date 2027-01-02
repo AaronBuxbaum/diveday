@@ -1,6 +1,10 @@
 /** Compare a saved selector prediction with full-suite observations, never changing the gate. */
 import { reportTests } from "./e2e-budget-report.mjs";
 
+/**
+ * @param {ReturnType<typeof import("./e2e-affected.mjs").affectedSpecs>} selection
+ * @param {{ sha?: string | null, createdAt?: string, agent?: unknown }} options
+ */
 export function selectionSnapshot(
   selection,
   { sha = null, createdAt = new Date().toISOString(), agent = null } = {},
@@ -45,7 +49,11 @@ function identity(row) {
 }
 
 /** A retry passing is a flake observation; even repeated failures do not establish change causality. */
-export function compareShadow(snapshot, report, { retryReport, sha = null } = {}) {
+export function compareShadow(
+  snapshot,
+  report,
+  /** @type {{ retryReport?: object, sha?: string | null }} */ { retryReport, sha = null } = {},
+) {
   if (snapshot.version !== 1) throw new Error("Unsupported impact snapshot version");
   if (sha && snapshot.sha && sha !== snapshot.sha)
     throw new Error("Impact snapshot SHA does not match report checkout");

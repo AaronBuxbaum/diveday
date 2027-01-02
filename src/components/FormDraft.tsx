@@ -66,6 +66,7 @@ function watchForm(
 ) {
   let mounted = true;
   let replayingSubmit = false;
+  const replayDispatched = () => dispatchedSubmit.current;
   const cancelTimer = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -120,7 +121,7 @@ function watchForm(
       element.requestSubmit(submitter);
       replayingSubmit = false;
       // Edits made while waiting may now fail native constraint validation.
-      if (!dispatchedSubmit.current) submitted.current = false;
+      if (!replayDispatched()) submitted.current = false;
     })();
   };
   element.addEventListener("input", onEdit);

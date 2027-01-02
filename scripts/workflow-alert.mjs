@@ -252,9 +252,13 @@ export function reconcileAlert({ workflow, outcome, runUrl, tracker, dryRun = fa
   return "opened";
 }
 
-/** `--workflow`, `--outcome success|failure`, `--run-url`, `--dry-run`. */
+/**
+ * `--workflow`, `--outcome success|failure`, `--run-url`, `--dry-run`.
+ * @returns {{ dryRun: boolean, workflow: string, outcome: string, runUrl: string }}
+ */
 export function parseAlertArgs(argv) {
-  const args = { dryRun: false };
+  /** @type {{ dryRun: boolean, workflow: string, outcome: string, runUrl: string }} */
+  const args = { dryRun: false, workflow: "", outcome: "", runUrl: "" };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === "--dry-run") args.dryRun = true;

@@ -123,7 +123,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return false;
   let from;
   try {
-    from = new URL(sender.url);
+    from = new URL(sender.url ?? "");
   } catch {
     return false;
   }

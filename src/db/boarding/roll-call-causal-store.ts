@@ -306,7 +306,7 @@ export async function rollCallProjectionForDb<T extends DatedEvent>(
       event.subjectKind === "crew"
         ? event.offlineCrewAssignmentId
         : event.offlineAssignmentGeneration;
-    return place?.meeting === event.offlineMeetingGeneration && place?.assignment === assignment;
+    return place?.meeting === event.offlineMeetingGeneration && place.assignment === assignment;
   };
   const eligible = (event: CausalEvent) =>
     event.source !== "offline" ||

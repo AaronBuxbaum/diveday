@@ -24,6 +24,8 @@ import {
 } from "./visual-report-lib.mjs";
 import { baselineEnvironment, nearestPublishedAncestor } from "./wait-for-baseline.mjs";
 
+/** @typedef {Awaited<ReturnType<typeof fetchBaseline>>} Fetched */
+
 const COMMIT_SHA = /^[0-9a-f]{40}$/u;
 const BUCKET_NAME = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/u;
 const SAFE_BASELINE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/u;
@@ -144,7 +146,10 @@ async function fetchBaseline({ bucket, key, version, fetchImpl, actualDir, selec
   return { files, plan, baselineCount: names.length };
 }
 
-/** Prepare the expected-image directory from the public bucket, and the plan beside it. */
+/**
+ * Prepare the expected-image directory from the public bucket, and the plan beside it.
+ * @param {{ bucket?: string, key?: string, version?: string, actualDir?: string, selective?: boolean, outputDir?: string, planFile?: string, fetchImpl?: typeof fetch }} options
+ */
 export async function prepareVisualBaseline({
   bucket = DEFAULT_BUCKET,
   key = "",
@@ -164,23 +169,11 @@ export async function prepareVisualBaseline({
 
   // A plan from an earlier run in this checkout must never outlive the images it described.
   clearPlan(planFile);
-  let files = [];
-  let plan = null;
-  let baselineCount = 0;
-  if (key) {
-    ({
-      files,
-      plan,
-      baselineCount = 0,
-    } = await fetchBaseline({
-      bucket,
-      key,
-      version,
-      fetchImpl,
-      actualDir,
-      selective,
-    }));
-  }
+  /** @type {Partial<Fetched>} */
+  const fetched = key
+    ? await fetchBaseline({ bucket, key, version, fetchImpl, actualDir, selective })
+    : {};
+  const { files = [], plan = null, baselineCount = 0 } = fetched;
   if (plan) {
     console.log(
       `visual-prepare-baseline: ${plan.unchanged.length} of ${baselineCount} baseline screenshots ` +
@@ -218,16 +211,18 @@ export async function prepareVisualBaseline({
  * Returns the prepared result with the `key` and `version` actually used, and `passedOver`, the
  * snapshots it gave up on, so the caller can export the baseline the compare must name.
  *
- * @param git a reader taking an argv array and returning stdout, throwing on failure
+ * `git` is a reader taking an argv array and returning stdout, throwing on failure
+ * @param {{ bucket?: string, key?: string, version?: string, actualDir?: string, selective?: boolean, outputDir?: string, planFile?: string, fetchImpl?: typeof fetch } & { git: (args: string[]) => string, defaultBranch?: string, maxFallbacks?: number }} options
  */
-export async function prepareNearestBaseline({
-  git,
-  key = "",
-  version = "",
-  defaultBranch = "main",
-  maxFallbacks = MAX_BASELINE_FALLBACKS,
-  ...input
-}) {
+export async function prepareNearestBaseline(options) {
+  const {
+    git,
+    key = "",
+    version = "",
+    defaultBranch = "main",
+    maxFallbacks = MAX_BASELINE_FALLBACKS,
+    ...input
+  } = options;
   const passedOver = [];
   let candidate = { key, version };
   for (;;) {

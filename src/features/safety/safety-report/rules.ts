@@ -12,6 +12,7 @@ import {
   rolesMissingCredential,
   type TripCrewRole,
 } from "@/lib/crew-and-boats/crew-roles";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import type { DiveMode } from "@/lib/sites/diver-planning";
 import {
   type CalendarDate,
@@ -62,7 +63,7 @@ export type SafetyRollCallEvent = {
   subjectId: string;
   checkpoint: string;
   status: RollCallEventStatus;
-  credentialSnapshot?: CrewCredentialSnapshot[] | null;
+  credentialSnapshot?: unknown;
   credentialSnapshotStartedAt?: Date | null;
   credentialSnapshotCapturedAt?: Date | null;
 };
@@ -220,7 +221,6 @@ function rollCallClosure(
   if (!hasAnyEvent) return "none";
   const checkpoints = rollCallCheckpoints(departure.plannedDives);
   const [dock, ...afterDives] = checkpoints;
-  if (!dock) return "open";
   for (const bookingId of departure.bookingIds) {
     if (diverResult(bookingId, dock) === undefined) return "open";
   }
@@ -292,6 +292,22 @@ function answersTheirJob(
   return missing.length < jobs.length;
 }
 
+function dateOrNull(value: unknown): boolean {
+  return value === null || (typeof value === "string" && isValidCalendarDate(value));
+}
+
+function isCredentialSnapshot(value: unknown): value is CrewCredentialSnapshot[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (card) =>
+        typeof fieldOf(card, "kind") === "string" &&
+        dateOrNull(fieldOf(card, "issuedAt")) &&
+        dateOrNull(fieldOf(card, "renewsAt")),
+    )
+  );
+}
+
 function credentialsAtSailing(
   input: SafetyMonthInput,
   departure: SafetyMonthInput["departures"][number],
@@ -302,18 +318,8 @@ function credentialsAtSailing(
   // A live mark observes a committed state that may differ from actual sailing.
   const started = observation?.credentialSnapshotStartedAt;
   const completed = observation?.credentialSnapshotCapturedAt;
-  const snapshot = observation?.status === "boarded" ? observation.credentialSnapshot : null;
-  const validSnapshot =
-    Array.isArray(snapshot) &&
-    snapshot.every(
-      (card) =>
-        card &&
-        typeof card.kind === "string" &&
-        (card.issuedAt === null ||
-          (typeof card.issuedAt === "string" && isValidCalendarDate(card.issuedAt))) &&
-        (card.renewsAt === null ||
-          (typeof card.renewsAt === "string" && isValidCalendarDate(card.renewsAt))),
-    );
+  const captured = observation?.status === "boarded" ? observation.credentialSnapshot : null;
+  const snapshot = isCredentialSnapshot(captured) ? captured : null;
   const observationDay =
     started &&
     completed &&
@@ -324,14 +330,13 @@ function credentialsAtSailing(
       : null;
   const sailingDay = calendarDateInTimezone(departure.startsAt, input.timeZone);
   const observed =
-    validSnapshot && observationDay && started && completed
+    snapshot && observationDay && started && completed
       ? { observationStartedAt: started, observationCapturedAt: completed }
       : {};
   // A board mark only establishes this sailing's date-level credential state
   // when its complete observation interval falls on the scheduled local
   // sailing day. An adjacent-day mark cannot stand in for the card at sail.
-  const hasObservedState = validSnapshot && observationDay === sailingDay && snapshot;
-  if (hasObservedState) {
+  if (snapshot && observationDay === sailingDay) {
     // A future-issued legacy card may have replaced an older one, so it
     // cannot establish either the starting-day file or an empty file.
     if (snapshot.some((card) => card.issuedAt && card.issuedAt > sailingDay)) return null;
@@ -391,7 +396,7 @@ export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
     (departure) => departure.bookingIds.length > 0 || tripsWithEvents.has(departure.tripId),
   );
   for (const departure of departures) {
-    const dock = rollCallCheckpoints(departure.plannedDives)[0] ?? "departure";
+    const dock = rollCallCheckpoints(departure.plannedDives)[0];
     const closure = rollCallClosure(
       departure,
       (id, checkpoint) => diverResult(departure.tripId, id, checkpoint),

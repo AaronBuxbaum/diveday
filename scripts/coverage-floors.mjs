@@ -67,6 +67,7 @@ export function judgeCoverage({ report, files }) {
   });
 }
 
+/** @param {string[]} args */
 function main([reportPath = DEFAULT_REPORT]) {
   const root = path.join(import.meta.dirname, "..");
   let problems;

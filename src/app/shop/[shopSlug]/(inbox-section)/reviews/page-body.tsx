@@ -43,7 +43,7 @@ export async function ReviewsPageBody({
   // Who may read the private pulses, and the way out while reviews are off.
   const canReadPulses = await pulseReaderOrInbox(db, shop, session.user.personId);
   const locale = await requestLocale(shop.defaultLocale);
-  const timezone = shop.timezone ?? "UTC";
+  const timezone = shop.timezone;
   // **The worklist is read whole, not paged.** It is the reason to open this page, and a queue
   // split across pages is a queue you cannot see the end of.
   const t = staffTranslator(locale);

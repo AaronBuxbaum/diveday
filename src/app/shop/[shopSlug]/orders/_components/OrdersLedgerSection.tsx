@@ -217,9 +217,7 @@ function LedgerToolbar({
         clearHref={clearHref}
         statuses={ORDER_STATUSES.map((value) => ({
           value,
-          label: ORDER_STATUS_TABLE[value]?.labelKey
-            ? t(ORDER_STATUS_TABLE[value].labelKey)
-            : value,
+          label: t(ORDER_STATUS_TABLE[value].labelKey),
         }))}
         recentDays={ORDER_DEFAULT_RANGE_DAYS}
         total={total}

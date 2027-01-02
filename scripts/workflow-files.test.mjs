@@ -30,3 +30,21 @@ describe("ciFiles", () => {
     ]);
   });
 });
+
+describe("the repository's workflows", () => {
+  const PIPED_QUIET_GREP = /\|\s*[ef]?grep\s+-\w*q/;
+
+  it("never pipe into a quiet grep, which stops reading early and fails the pipe at random", async () => {
+    expect("printf a | grep -Eq a").toMatch(PIPED_QUIET_GREP);
+    const files = await ciFiles(path.join(import.meta.dirname, ".."));
+    expect(files.length).toBeGreaterThan(10);
+    expect(
+      files.flatMap(([file, text]) =>
+        text
+          .split("\n")
+          .filter((line) => PIPED_QUIET_GREP.test(line))
+          .map((line) => `${file}: ${line.trim()}`),
+      ),
+    ).toEqual([]);
+  });
+});

@@ -612,7 +612,7 @@ async function bringBoatHome(
     .from(tripDives)
     .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)));
   const secondDive = atSeaDives(trip.title === AT_SEA_DUSK_TITLE)[1];
-  const unit = trip.depthUnit ?? "meters";
+  const unit = trip.depthUnit;
   await db.insert(executedDives).values({
     shopId: trip.shopId,
     tripId: trip.id,

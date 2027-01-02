@@ -78,8 +78,8 @@ export const saveDiveSiteAction = defineAnswer({
       activeSession.user.shopId,
       { kind: "dive_site", id },
       {
-        description: { text: parsed.fields.description ?? "", maxLength: 1200 },
-        marineLifeDescription: { text: parsed.fields.marineLifeDescription ?? "", maxLength: 1200 },
+        description: { text: parsed.fields.description, maxLength: 1200 },
+        marineLifeDescription: { text: parsed.fields.marineLifeDescription, maxLength: 1200 },
       },
       formData,
     );

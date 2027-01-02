@@ -281,7 +281,7 @@ export async function offerSeats(
     if (!interest || (interest.personId && aboard.has(interest.personId))) return false;
     if (interest.scope === "anytime") return eligibleAnytime.has(id);
     if (interest.scope === "date") return inReachDate.has(id);
-    return interest.scope === "departure" && interest.tripId === input.tripId;
+    return interest.tripId === input.tripId;
   });
 
   if (!input.discount) {
@@ -421,7 +421,7 @@ async function deliverTargets(
         db,
         {
           ...input,
-          interestId: row,
+          interestId: row.id,
           // A deal is the shop's own blast; without one, this is the "Who
           // wants in" offer, the wait list's send.
           ...(carried ? { deal: carried.deal, initiatedBy: "shop" as const } : {}),
@@ -441,7 +441,7 @@ async function departureRowToOffer(
   db: AppDb,
   source: Interest,
   input: { tripId: string; createdByPersonId?: string; promoId?: string },
-): Promise<string | "window_taken" | null> {
+): Promise<{ id: string } | "window_taken" | null> {
   if (source.scope === "departure") {
     if (
       source.emailedAt &&
@@ -455,10 +455,9 @@ async function departureRowToOffer(
         .set({ promoId: input.promoId, dealOfferedAt: null })
         .where(and(eq(interests.id, source.id), eq(interests.shopId, source.shopId)));
     }
-    return source.id;
+    return { id: source.id };
   }
   if (source.scope === "anytime" && !source.personId) return null;
-  if (source.scope !== "anytime" && source.scope !== "date") return null;
 
   // The row this interest already has on the trip: a person's one row, else the
   // copy of this very interest (a date interest attached from the schedule builder).
@@ -499,7 +498,7 @@ async function departureRowToOffer(
     })
     .onConflictDoNothing()
     .returning({ id: interests.id });
-  if (inserted) return inserted.id;
+  if (inserted) return inserted;
   const [existing] = await find();
   if (!existing) return null;
   if (
@@ -514,7 +513,7 @@ async function departureRowToOffer(
       .set({ promoId: input.promoId, dealOfferedAt: null })
       .where(and(eq(interests.id, existing.id), eq(interests.shopId, source.shopId)));
   }
-  return existing.id;
+  return { id: existing.id };
 }
 
 /** Send under the claim, given back when the mail does not go; a retryable failure keeps it (the retry still sends). */

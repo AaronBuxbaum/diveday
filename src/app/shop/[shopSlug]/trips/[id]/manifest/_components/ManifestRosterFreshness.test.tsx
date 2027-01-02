@@ -125,11 +125,11 @@ it("requires a later verified read after a confirmed roster becomes stale", asyn
   );
   await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
-  act(() => window.dispatchEvent(new Event("offline")));
+  await act(() => window.dispatchEvent(new Event("offline")));
   act(() => invalidateManifestRead("trip-1"));
   expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-  act(() => window.dispatchEvent(new Event("online")));
+  await act(() => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   const second = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   expect(second).not.toBe(first);
@@ -500,7 +500,7 @@ it("does not confirm a verifier that answers after its deadline", async () => {
         {...lines}
       />,
     );
-    act(() => vi.advanceTimersByTime(10_000));
+    await act(() => vi.advanceTimersByTime(10_000));
     await act(async () => answer(new Response(null, { status: 204 })));
     expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   } finally {
@@ -618,7 +618,7 @@ it("stays unconfirmed offline and retries on reconnect", async () => {
   expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(router.refresh).not.toHaveBeenCalled();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-  act(() => window.dispatchEvent(new Event("online")));
+  await act(() => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
@@ -639,7 +639,7 @@ it("does not confirm a response that arrives after the device goes offline", asy
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   const token = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
-  act(() => window.dispatchEvent(new Event("offline")));
+  await act(() => window.dispatchEvent(new Event("offline")));
   page.rerender(
     <ManifestRosterFreshness
       historyScope="scope-one"
@@ -671,7 +671,7 @@ it("does not confirm an in-flight response after this device changes session", a
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   const token = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   act(() => announceSessionInvalidation());
-  act(() => window.dispatchEvent(new Event("online")));
+  await act(() => window.dispatchEvent(new Event("online")));
   page.rerender(
     <ManifestRosterFreshness
       historyScope="scope-one"
@@ -801,7 +801,7 @@ it("expires confirmation even if no further render arrives", async () => {
     );
     await act(async () => {});
     expect(screen.getByText(lines.confirmedLine)).toBeVisible();
-    act(() => vi.advanceTimersByTime(5 * 60 * 1000));
+    await act(() => vi.advanceTimersByTime(5 * 60 * 1000));
     expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   } finally {
     vi.useRealTimers();

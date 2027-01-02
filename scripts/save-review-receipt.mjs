@@ -12,6 +12,7 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 /** The report a subagent handed back: its last SubagentHandback message, else its closing text. */
 export function handedBackReport(transcript, lastMessage) {
+  /** @type {string | null} */
   let report = null;
   for (const line of String(transcript ?? "").split("\n")) {
     if (!line.includes("SubagentHandback")) continue;

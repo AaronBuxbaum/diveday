@@ -143,7 +143,7 @@ function useSwipeAway(onSwipeAway: (() => void) | undefined) {
     if (!start.sideways) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
       start.sideways = true;
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
     setDragX(dx);
   }

@@ -306,7 +306,7 @@ export function parseWhatsAppInboundMessages(payload: string, now: Date): WhatsA
     for (const change of entry.changes ?? []) {
       for (const message of change.value.messages ?? []) {
         if (message.type === "text") {
-          const text = message.text?.body?.trim();
+          const text = message.text?.body.trim();
           if (!text) continue;
           messages.push({
             wabaId: entry.id ?? null,

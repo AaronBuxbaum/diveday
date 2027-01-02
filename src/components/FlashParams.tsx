@@ -23,7 +23,7 @@ export function FlashParams({
         changed = true;
       }
     }
-    const stateNextIgnores = window.history.state;
+    const stateNextIgnores: unknown = window.history.state;
     if (changed) window.history.replaceState(keepOnRefresh ? stateNextIgnores : null, "", url);
   }, [params, keepOnRefresh]);
   return null;

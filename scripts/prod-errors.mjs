@@ -61,6 +61,7 @@ function seenAt(sighting) {
 
 const keyLine = (key) => `**Error key:** \`${key}\``;
 
+/** @returns {{ key: string, verdict: string, issue?: number, labels?: string[] }} */
 export function verdict(sighting, issues) {
   const key = errorKey(sighting);
   const lastSeen = seenAt(sighting);
@@ -79,6 +80,7 @@ export function verdict(sighting, issues) {
   return { ...known, verdict: regressed ? "regressed" : "fixed" };
 }
 
+/** @type {[string, RegExp][]} */
 const PRIVATE_SHAPED_TEXT = [
   ["an email address", /[\w.+-]+@(?!dive\.day\b)[\w-]+\.\w+/i],
   ["a phone number", /\+\d[\d\s().-]{8,}\d|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/],

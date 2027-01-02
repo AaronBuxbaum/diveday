@@ -14,6 +14,7 @@ import path from "node:path";
 export function mutationPlugin(env = process.env) {
   const target = env.DIVEDAY_MUTANT_FILE ? path.resolve(env.DIVEDAY_MUTANT_FILE) : null;
   const sourcePath = env.DIVEDAY_MUTANT_SOURCE ?? null;
+  /** @type {string | null} */
   let mutated = null;
   return {
     name: "diveday-mutation",

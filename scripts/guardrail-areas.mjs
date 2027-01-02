@@ -15,8 +15,14 @@
 import { REVIEWS, reviewPath } from "./check-pr-body.mjs";
 import { classifyScope } from "./mutation/scope.mjs";
 
-const DOMAIN_EXPERT = REVIEWS.find((review) => review.agent === "dive-domain-expert");
-const SECURITY = REVIEWS.find((review) => review.agent === "security-reviewer");
+const DOMAIN_EXPERT = reviewBy("dive-domain-expert");
+const SECURITY = reviewBy("security-reviewer");
+
+function reviewBy(agent) {
+  const review = REVIEWS.find((candidate) => candidate.agent === agent);
+  if (!review) throw new Error(`guardrail-areas: REVIEWS names no ${agent}`);
+  return review;
+}
 
 /**
  * Text a pull request author wrote, made safe to put in a comment: an unclosed `<!--` or a stray tag
@@ -53,13 +59,16 @@ export function isTestFile(file) {
   return TEST_FILE.test(file) || SNAPSHOT_FILE.test(file);
 }
 
-/** The files that decide whether a change is fine, with the plain words for each kind. */
+/**
+ * The files that decide whether a change is fine, with the plain words for each kind.
+ * @type {[kind: string, words: string, files: RegExp][]}
+ */
 const RULE_FILES = [
   ["check", "a repository check", /^scripts\/(?:check-[^/]+|voice\/[^/]+)\.mjs$/],
   [
     "registry",
     "the list of repository checks",
-    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|diff-counts)\.mjs$/,
+    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|diff-counts|settings-excuses)\.mjs$/,
   ],
   [
     "policy",
@@ -78,8 +87,12 @@ const RULE_FILES = [
     "what makes CI fail or the risk card speak",
     /^scripts\/(?:ci-merge-verdict|reviews-status|review-receipt|review-proof|risk-card|guardrail-areas)\.mjs$/,
   ],
-  ["lint", "a lint rule", /^(?:biome\.json|scripts\/lint-rules\/.*)$/],
-  ["types", "the type checker's settings", /^(?:src\/worker\/)?tsconfig(?:\.product)?\.json$/],
+  ["lint", "a lint rule", /^(?:biome\.json|\.oxlintrc\.json|scripts\/lint-rules\/.*)$/],
+  [
+    "types",
+    "the type checker's settings",
+    /^(?:src\/(?:worker\/)?)?tsconfig(?:\.(?:scripts|extension))?\.json$/,
+  ],
   [
     "test-config",
     "a test or build setting",

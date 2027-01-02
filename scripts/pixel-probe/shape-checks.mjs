@@ -12,6 +12,8 @@ import {
 } from "./page-index.mjs";
 import { CORNERS } from "./ring-checks.mjs";
 
+/** @typedef {{ corner: string, expected: number, actual: number, gap: number, outerRadius: number, miss: number }} CornerMiss */
+
 function paintsCorner(el, k) {
   if ((el.bg && el.op > 0.01) || el.shadow) return true;
   const [bt, br, bb, bl] = el.bw || [0, 0, 0, 0];
@@ -21,19 +23,20 @@ function paintsCorner(el, k) {
 }
 
 function nestedCornerMiss(el, outer, outerClips) {
+  /** @type {CornerMiss | null} */
   let worst = null;
   const borders = outer.bwl || outer.bw || [0, 0, 0, 0];
-  CORNERS.forEach((corner, k) => {
+  for (const [k, corner] of CORNERS.entries()) {
     const outerRadius = outer.rad[k];
-    if (outerRadius <= 0.5) return;
+    if (outerRadius <= 0.5) continue;
     const dx = corner === "tl" || corner === "bl" ? el.x - outer.x : right(outer) - right(el);
     const dy = corner === "tl" || corner === "tr" ? el.y - outer.y : bottom(outer) - bottom(el);
-    if (dx < -0.5 || dy < -0.5) return;
-    if (dx > CORNER_NEAR || dy > CORNER_NEAR) return;
+    if (dx < -0.5 || dy < -0.5) continue;
+    if (dx > CORNER_NEAR || dy > CORNER_NEAR) continue;
     const gap = (dx + dy) / 2;
     // A box paints a corner with a fill, a shadow, or both borders that meet
     // there; a lone `border-t` rule has no bottom corners to nest.
-    if (!paintsCorner(el, k)) return;
+    if (!paintsCorner(el, k)) continue;
     // Flush against the padding box of a clipping, rounded ancestor: the clip
     // rounds the corner to the border's inner curve, which nests by
     // construction. Measured from inside the border — a 1px-bordered card's
@@ -42,14 +45,14 @@ function nestedCornerMiss(el, outer, outerClips) {
       borders[k === 0 || k === 1 ? 0 : 2],
       borders[k === 0 || k === 3 ? 3 : 1],
     );
-    if (outerClips && gap - border < 0.75) return;
+    if (outerClips && gap - border < 0.75) continue;
     const expected = Math.max(0, outerRadius - gap);
     const actual = el.rad[k];
     const miss = Math.abs(actual - expected);
     if (miss > 2 && (!worst || miss > worst.miss)) {
       worst = { corner, expected: round1(expected), actual, gap: round1(gap), outerRadius, miss };
     }
-  });
+  }
   return worst;
 }
 

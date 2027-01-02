@@ -111,6 +111,7 @@ export function readStack(git, { paths = false } = {}) {
   const tipsCounted = withCounts(tips);
   const top = tipsCounted.at(-1) ?? null;
   // The top tip's first-parent chain, read once and only if some ref reaches the check.
+  /** @type {Set<string> | null} */
   let topChain = null;
   const onTopChain = (sha) => {
     topChain ??= new Set(

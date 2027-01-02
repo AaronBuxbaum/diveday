@@ -20,6 +20,7 @@ import {
 } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { asError } from "@/lib/platform/unknown-value";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
@@ -121,7 +122,7 @@ export async function sendDueHowItWentEmails(
       ),
     );
   summary.checked = due.length;
-  let failure: unknown;
+  let failure: Error | undefined;
   const ownersByShop = new Map<string, Awaited<ReturnType<typeof wantingOwners>>>();
   for (const trip of due) {
     let owners = ownersByShop.get(trip.shopId);
@@ -167,13 +168,13 @@ export async function sendDueHowItWentEmails(
         }
       });
     } catch (error) {
-      failure ??= error;
+      failure ??= asError(error);
     }
     if (reached > 0) summary.sent += 1;
   }
   // Ids and counts only.
   log("how_it_went_email.pass", "info", summary);
-  if (failure !== undefined) throw failure;
+  if (failure) throw failure;
   return summary;
 }
 

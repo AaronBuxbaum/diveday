@@ -455,7 +455,7 @@ export function DayKindSelects({
             onChange={(event) => {
               const id = event.target.value;
               setSelectedBoatId(id);
-              const boat = options?.boats?.find((b) => b.id === id);
+              const boat = options.boats?.find((b) => b.id === id);
               if (boat) setCapacity(boat.capacity);
             }}
             className={controlClass}

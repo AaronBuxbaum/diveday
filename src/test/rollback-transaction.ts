@@ -1,4 +1,4 @@
-const ROLLBACK = Symbol("diveday:rollback");
+const ROLLBACK = new Error("diveday:rollback");
 
 /** Open a callback transaction without leaving a rejected BEGIN waiting on readiness. */
 export async function openRollbackTransaction<T>(

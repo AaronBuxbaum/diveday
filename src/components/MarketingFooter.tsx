@@ -14,7 +14,7 @@ import { MarketingFooterView } from "./MarketingFooterView";
  */
 export async function MarketingFooter() {
   const [session, locale] = await Promise.all([auth(), requestLocale()]);
-  return <MarketingFooterView locale={locale} shopSlug={session?.user?.shopSlug ?? null} />;
+  return <MarketingFooterView locale={locale} shopSlug={session?.user.shopSlug ?? null} />;
 }
 
 /**

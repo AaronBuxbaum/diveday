@@ -15,6 +15,12 @@ const SECRET_ID = "diveday/database-url-unpooled";
 const NEON_API_ORIGIN = "https://console.neon.tech";
 const NEON_API_TIMEOUT_MS = 30_000;
 
+/** @typedef {{ databaseName?: string, roleName?: string, branchId?: string }} Target */
+
+/**
+ * @param {string | undefined} projectId
+ * @param {Target} target
+ */
 export function connectionUriRequestUrl(projectId, { databaseName, roleName, branchId } = {}) {
   const id = String(projectId ?? "").trim();
   if (!/^[a-z0-9-]{1,60}$/.test(id)) {
@@ -116,7 +122,7 @@ function readStoredConnectionUri() {
 }
 
 function writeConnectionUri(uri) {
-  const directory = mkdtempSync(join(tmpdir(), "diveday-dump-connection-"), { mode: 0o700 });
+  const directory = mkdtempSync(join(tmpdir(), "diveday-dump-connection-"));
   const secretFile = join(directory, "connection-uri");
   try {
     writeFileSync(secretFile, uri, { encoding: "utf8", flag: "wx", mode: 0o600 });

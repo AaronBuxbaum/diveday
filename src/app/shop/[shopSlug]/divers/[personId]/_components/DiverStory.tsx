@@ -45,13 +45,13 @@ function seatMoney(
   if (money.order) {
     const { order } = money.order;
     return {
-      state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
+      state: ORDER_STATUS_TABLE[order.status].storyState,
       label: `${word} · ${formatMoneyCents(order.totalCents, order.currency, locale)}`,
     };
   }
   const status = money.payment?.payment.status;
   return {
-    state: status ? (PAYMENT_STATUS_TABLE[status]?.storyState ?? "open") : "open",
+    state: status ? PAYMENT_STATUS_TABLE[status].storyState : "open",
     label: word,
   };
 }
@@ -165,8 +165,8 @@ function shopPaymentEntries({ diver, shop, shopSlug, locale, t, now }: StoryRead
           }
           title={order.description || t("divers.payments.shopPaymentFallback")}
           money={{
-            state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
-            label: `${t(ORDER_STATUS_TABLE[order.status]?.labelKey ?? "shared.orderStatus.open")} · ${formatMoneyCents(
+            state: ORDER_STATUS_TABLE[order.status].storyState,
+            label: `${t(ORDER_STATUS_TABLE[order.status].labelKey)} · ${formatMoneyCents(
               order.totalCents,
               order.currency,
               locale,

@@ -306,7 +306,8 @@ export function cgroupAnonBytes(readFile) {
 /** The smallest memory ceiling that applies: a cgroup limit can exceed a small host's memory. */
 export function memoryCeilingBytes({ readFile = readFileSync, totalmem = os.totalmem } = {}) {
   const candidates = [cgroupMemoryLimitBytes(readFile), totalmem()].filter(
-    (value) => Number.isFinite(value) && value > 0,
+    /** @returns {value is number} */
+    (value) => value !== null && Number.isFinite(value) && value > 0,
   );
   return candidates.length ? Math.min(...candidates) : null;
 }
@@ -315,6 +316,8 @@ export function memoryCeilingBytes({ readFile = readFileSync, totalmem = os.tota
  * The budget, in bytes, or `null` for "do not supervise": {@link BUDGET_FRACTION} of the
  * ceiling or {@link HEADROOM_BYTES} short of it, whichever is lower, since one render
  * allocates about 3 GB transiently.
+ * @param {number | null} ceilingBytes
+ * @param {{ overrideMb?: string | number | null }} options
  */
 export function memoryBudgetBytes(ceilingBytes, { overrideMb } = {}) {
   if (overrideMb !== undefined && overrideMb !== null && overrideMb !== "") {
@@ -519,6 +522,12 @@ export function databaseDescription(env = process.env) {
   return dir === "memory" ? "PGlite, in memory" : `PGlite in ${dir}`;
 }
 
+/** @param {{ pid?: number }} child */
+function signalGroup({ pid }, signal) {
+  if (pid === undefined) throw new Error("the dev server never got a process id");
+  process.kill(-pid, signal);
+}
+
 async function main(argv = process.argv.slice(2)) {
   applyDevDefaults();
   const ceiling = memoryCeilingBytes();
@@ -547,9 +556,11 @@ async function main(argv = process.argv.slice(2)) {
     say("memory supervision off — the server will grow until something else stops it");
   }
 
+  /** @type {import("node:child_process").ChildProcess | null} */
   let child = null;
   let stopping = false;
-  let warming = null;
+  /** @type {Promise<void>} */
+  let warming = Promise.resolve();
   let fastExits = 0;
   // Each is cleared to null when restarting proves futile (MAX_FUTILE_RESTARTS).
   let activeBudget = budget;
@@ -564,7 +575,7 @@ async function main(argv = process.argv.slice(2)) {
     if (!child) return;
     try {
       // The child is its own process group, so one signal reaches `next-server` too.
-      process.kill(-child.pid, signal);
+      signalGroup(child, signal);
     } catch {
       try {
         child.kill(signal);
@@ -575,7 +586,7 @@ async function main(argv = process.argv.slice(2)) {
   };
 
   const startOnceGone = (pgid) => {
-    waitForGroupExit(pgid).then(() => {
+    void waitForGroupExit(pgid).then(() => {
       if (!stopping) start();
     });
   };
@@ -599,11 +610,12 @@ async function main(argv = process.argv.slice(2)) {
       // Best effort: a cache question never stops a start.
     }
 
-    child = spawn(process.execPath, [nextBin, "dev", ...argv], {
+    const started = spawn(process.execPath, [nextBin, "dev", ...argv], {
       cwd: ROOT,
       detached: true,
       stdio: ["inherit", "pipe", "pipe"],
     });
+    child = started;
 
     const readLine = (line) => {
       if (FATAL_OUTPUT.test(line)) fatal = true;
@@ -623,18 +635,18 @@ async function main(argv = process.argv.slice(2)) {
       stream.write(chunk);
       for (const line of splitter.push(chunk.toString())) readLine(line);
     };
-    child.stdout.on("data", (chunk) => pipe(chunk, process.stdout, stdoutLines));
-    child.stderr.on("data", (chunk) => pipe(chunk, process.stderr, stderrLines));
+    started.stdout.on("data", (chunk) => pipe(chunk, process.stdout, stdoutLines));
+    started.stderr.on("data", (chunk) => pipe(chunk, process.stderr, stderrLines));
 
     const warmController = new AbortController();
-    warming = warm(() => port, child.pid, warmController.signal);
+    warming = warm(() => port, started.pid, warmController.signal);
 
     const poll = budget
       ? setInterval(() => {
-          if (!child || stopping) return;
+          if (stopping) return;
           const rows = processRows();
           if (!rows) return;
-          const rss = treeRssBytes(rows, child.pid);
+          const rss = treeRssBytes(rows, started.pid);
           lastRss = rss;
           if (!activeBudget) return;
 
@@ -701,39 +713,38 @@ async function main(argv = process.argv.slice(2)) {
           warmController.abort();
           restart();
         }, POLL_MS)
-      : null;
+      : undefined;
 
     const restart = () => {
       if (stopping) return;
       clearInterval(poll);
-      child.removeAllListeners("exit");
-      const dying = child;
+      started.removeAllListeners("exit");
       let killedOutright = false;
       const forced = setTimeout(() => {
         try {
           killedOutright = true;
-          process.kill(-dying.pid, "SIGKILL");
+          signalGroup(started, "SIGKILL");
           // The in-use marker stays, so the next start discards the rest.
           dropGeneratedTypes();
         } catch {
           // Already gone.
         }
       }, SIGTERM_GRACE_MS);
-      dying.on("exit", () => {
+      started.on("exit", () => {
         clearTimeout(forced);
         // Out inside the grace period: Turbopack shut itself down, so its state is sound.
         if (!killedOutright) markDevStateClean(ROOT);
-        if (!stopping) startOnceGone(dying.pid);
+        if (!stopping) startOnceGone(started.pid);
       });
       try {
-        process.kill(-dying.pid, "SIGTERM");
+        signalGroup(started, "SIGTERM");
       } catch {
         clearTimeout(forced);
-        if (!stopping) startOnceGone(dying.pid);
+        if (!stopping) startOnceGone(started.pid);
       }
     };
 
-    child.on("exit", (code, signal) => {
+    started.on("exit", (code, signal) => {
       clearInterval(poll);
       warmController.abort();
       for (const line of [...stdoutLines.flush(), ...stderrLines.flush()]) readLine(line);
@@ -762,14 +773,14 @@ async function main(argv = process.argv.slice(2)) {
         say(
           `the dev server died ${how} after ${Math.round(ranMs / 1000)}s of running.${held} Next prints nothing when the kernel takes it for memory, and that is far and away the usual cause. Restarting — nothing you were doing caused it.`,
         );
-        startOnceGone(child.pid);
+        startOnceGone(started.pid);
         return;
       }
 
       fastExits += 1;
       if (fastExits < MAX_FAST_EXITS) {
         say(`next dev exited ${how} after ${Math.round(ranMs / 1000)}s — retrying`);
-        startOnceGone(child.pid);
+        startOnceGone(started.pid);
         return;
       }
       say(

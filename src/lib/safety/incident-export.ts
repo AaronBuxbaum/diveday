@@ -477,7 +477,7 @@ function withSurfaceIntervals(executedDives: readonly IncidentExecutedDive[]) {
       const previous = dives[index - 1];
       const adjacent = previous?.diveNumber === dive.diveNumber - 1;
       const elapsedMs =
-        adjacent && previous?.exitedAt && dive.enteredAt
+        adjacent && previous.exitedAt && dive.enteredAt
           ? new Date(dive.enteredAt).getTime() - new Date(previous.exitedAt).getTime()
           : null;
       const surfaceIntervalMinutes =

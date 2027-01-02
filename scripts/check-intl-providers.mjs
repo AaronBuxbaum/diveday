@@ -66,7 +66,8 @@ export function requiredNamespaces(source, keys = new Set()) {
   const needed = new Set();
   for (const call of source.matchAll(/use(?:Boundary)?Translations\(\s*"([^"]+)"\s*\)/g))
     needed.add(call[1]);
-  return needed.union(spelledKeys(source, keys));
+  for (const key of spelledKeys(source, keys)) needed.add(key);
+  return needed;
 }
 
 export function providedStaffPaths(source) {
@@ -123,10 +124,11 @@ function offeredAbove(app, file, sources, copy) {
 }
 
 function resolveImport(root, importer, specifier, sources) {
-  let base = null;
-  if (specifier.startsWith("@/")) base = path.join(root, "src", specifier.slice(2));
-  else if (specifier.startsWith(".")) base = path.resolve(path.dirname(importer), specifier);
-  if (!base) return null;
+  const isAlias = specifier.startsWith("@/");
+  if (!isAlias && !specifier.startsWith(".")) return null;
+  const base = isAlias
+    ? path.join(root, "src", specifier.slice(2))
+    : path.resolve(path.dirname(importer), specifier);
   const indexes = [path.join(base, "index.ts"), path.join(base, "index.tsx")];
   for (const candidate of [base, `${base}.tsx`, `${base}.ts`, ...indexes]) {
     if (sources.has(candidate)) return candidate;

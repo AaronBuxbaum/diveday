@@ -66,7 +66,7 @@ function opensTransaction(tokens, open) {
  * is a transaction-taking body, and a stack of brace frames that inherit the flag downward.
  */
 export function findTransactionFanOut(contents, { jsx = false } = {}) {
-  const scanner = createScanner();
+  const scanner = createScanner(false);
   scanner.setText(contents);
   scanner.setLanguageVariant(jsx ? LanguageVariant.JSX : LanguageVariant.Standard);
 
@@ -98,12 +98,13 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
     SyntaxKind.CloseBracketToken,
     SyntaxKind.CloseBraceToken,
   ]);
-  let previous = null;
+  /** @type {SyntaxKind | undefined} */
+  let previous;
   let lastStart = -1;
   for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
     if (
       (kind === SyntaxKind.SlashToken || kind === SyntaxKind.SlashEqualsToken) &&
-      !endsValue.has(previous)
+      (previous === undefined || !endsValue.has(previous))
     ) {
       kind = scanner.reScanSlashToken();
     }

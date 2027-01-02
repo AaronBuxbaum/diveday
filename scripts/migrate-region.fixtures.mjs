@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { PRIMARY_REGION } from "../config/aws-regions.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-export const OLD_REGION = PRIMARY_REGION === "us-east-2" ? "us-east-1" : "us-east-2";
+/** @type {string} */
+const primary = PRIMARY_REGION;
+export const OLD_REGION = primary === "us-east-2" ? "us-east-1" : "us-east-2";
 
 export const directories = [];
 
@@ -36,7 +38,7 @@ export function fixture({
   deployFailures = 0,
   stackStatus = null,
   template = null,
-  logGroupsPresent = null,
+  logGroupsPresent = [],
   logGroupDeleteError = null,
   secretPresent = null,
   // Where get-bucket-location puts every bucket that exists, unless
@@ -68,7 +70,7 @@ export function fixture({
     }),
   );
   writeFileSync(join(directory, "stack-status"), stackStatus ?? "");
-  if (logGroupsPresent) {
+  if (logGroupsPresent.length > 0) {
     writeFileSync(join(directory, "log-groups-present"), logGroupsPresent.join("\t"));
   }
   writeFileSync(join(directory, "log-group-delete-error"), logGroupDeleteError ?? "");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { documentFonts } from "@/components/browser-support";
 
 type AutoPrintProps = {
   /** A streamed Suspense boundary that must be present before printing. */
@@ -30,7 +31,7 @@ export function AutoPrint({ readySelector }: AutoPrintProps) {
     let cancelled = false;
     const printWhenReady = async () => {
       if (readySelector) await waitForElement(readySelector);
-      await document.fonts?.ready;
+      await documentFonts()?.ready;
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       if (!cancelled) window.print();

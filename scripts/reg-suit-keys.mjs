@@ -217,7 +217,7 @@ function main(argv) {
   const trusted = process.env.REG_SUIT_TRUSTED_BASE_CODE === "true";
   const eventCommit = event === "pull_request" ? process.env.PR_HEAD_SHA : process.env.EVENT_SHA;
   if (trusted && (event === "pull_request" || event === "push" || event === "workflow_dispatch")) {
-    if (!COMMIT_SHA.test(eventCommit ?? "")) {
+    if (!eventCommit || !COMMIT_SHA.test(eventCommit)) {
       throw new Error("reg-suit-keys: trusted publisher requires the event's full commit sha.");
     }
     readBounded("git", ["fetch", "--no-tags", "origin", eventCommit], {

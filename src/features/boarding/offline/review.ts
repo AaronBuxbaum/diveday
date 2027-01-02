@@ -46,7 +46,6 @@ export async function prepareOfflineRollCallConfirmation({
       event.syncStatus !== "pending" ||
       !event.reviewRequired ||
       event.reviewResolution ||
-      (status !== "boarded" && status !== "not_boarded") ||
       (event.reviewConfirmation && event.reviewConfirmation.status !== status)
     )
       throw new OfflineManifestError("not_allowed");

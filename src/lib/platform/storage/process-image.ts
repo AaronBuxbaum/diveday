@@ -34,7 +34,7 @@ export async function processImage(bytes: ArrayBuffer | Buffer): Promise<Process
   } catch {
     return { ok: false };
   }
-  if (!metadata.format || !DECODABLE_FORMATS.has(metadata.format)) return { ok: false };
+  if (!DECODABLE_FORMATS.has(metadata.format)) return { ok: false };
   if (!metadata.width || !metadata.height) return { ok: false };
   if (metadata.width * metadata.height > MAX_IMAGE_PIXELS) return { ok: false };
 

@@ -166,8 +166,8 @@ const customerResponseSchema = z.object({ id: z.string().min(1) });
 const invoiceResponseSchema = z.object({
   id: z.string().min(1),
   status: z.string(),
-  hosted_invoice_url: z.string().url().nullable().optional(),
-  invoice_pdf: z.string().url().nullable().optional(),
+  hosted_invoice_url: z.url().nullable().optional(),
+  invoice_pdf: z.url().nullable().optional(),
   total: z.number().int(),
   amount_paid: z.number().int().optional(),
   // The unit every amount on the invoice counts in (./stripe-amounts.ts).

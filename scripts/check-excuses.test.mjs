@@ -22,8 +22,9 @@ describe("what counts as an excuse", () => {
         "// i18n-exempt: a brand name",
         "/* v8 ignore next */",
         "// eslint-disable-next-line",
+        "// oxlint-disable-next-line typescript/no-unsafe-call",
       ]),
-    ).toBe(12);
+    ).toBe(13);
   });
 
   it("leaves prose, strings, the end of a range and a fact the sweep checks alone", () => {

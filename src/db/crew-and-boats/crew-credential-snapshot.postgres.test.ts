@@ -143,7 +143,6 @@ describePostgres("crew boarding credential observation", () => {
     } finally {
       await gate.release();
     }
-    if (!erase) throw new Error("erasure did not start");
     const [boarded, erased] = await Promise.all([board, erase]);
     expect(boarded).toMatchObject({ ok: true });
     expect(erased).toMatchObject({ ok: true });

@@ -94,7 +94,7 @@ try {
           env: { ...process.env, INCREMENTAL_PROBE: probeEnv },
         },
       );
-      if (child.error || ![0, 1].includes(child.status))
+      if (child.error || (child.status !== 0 && child.status !== 1))
         throw new Error(`Probe failed: ${child.error || child.stderr}`);
       let reportData;
       try {

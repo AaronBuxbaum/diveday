@@ -37,13 +37,13 @@ function device(userAgent: string, maxTouchPoints = 5) {
   Object.defineProperty(navigator, "userAgent", { configurable: true, value: userAgent });
   Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: maxTouchPoints });
 }
-function offer(outcome: "accepted" | "dismissed" = "accepted", error = false) {
+async function offer(outcome: "accepted" | "dismissed" = "accepted", error = false) {
   const event = new Event("beforeinstallprompt", { cancelable: true });
   const prompt = vi.fn(async () => {
     if (error) throw new Error("unavailable");
   });
   Object.assign(event, { prompt, userChoice: Promise.resolve({ outcome }) });
-  act(() => window.dispatchEvent(event));
+  await act(() => window.dispatchEvent(event));
   return { event, prompt };
 }
 
@@ -78,12 +78,12 @@ afterEach(() => {
 });
 
 describe("HomeScreenInstall", () => {
-  it("opens Chrome steps on tap until a real event arrives, never an invented native prompt", () => {
+  it("opens Chrome steps on tap until a real event arrives, never an invented native prompt", async () => {
     renderStaff(<HomeScreenInstall />);
     expect(screen.queryByText(copy.chromeAdd)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: copy.install }));
     expect(screen.getByText(copy.chromeAdd)).toBeVisible();
-    const { event, prompt } = offer();
+    const { event, prompt } = await offer();
     expect(screen.queryByText(copy.chromeAdd)).not.toBeInTheDocument();
     expect(event.defaultPrevented).toBe(true);
     expect(screen.getByRole("button", { name: copy.install })).toHaveAttribute(
@@ -100,7 +100,7 @@ describe("HomeScreenInstall", () => {
     "calls the single-use native prompt only on a tap and retires it when %s",
     async (outcome) => {
       renderStaff(<HomeScreenInstall />);
-      const { prompt } = offer(outcome);
+      const { prompt } = await offer(outcome);
       const button = screen.getByRole("button", { name: copy.install });
       await act(async () => {
         fireEvent.click(button);
@@ -109,14 +109,14 @@ describe("HomeScreenInstall", () => {
       expect(prompt).toHaveBeenCalledTimes(1);
       expect(homeScreenInstallPreference.dismiss).toHaveBeenCalledTimes(1);
       expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
-      offer();
+      await offer();
       expect(screen.queryByRole("button", { name: copy.install })).not.toBeInTheDocument();
     },
   );
 
   it("falls back to menu instructions after a failed native prompt without retrying a used event", async () => {
     renderStaff(<HomeScreenInstall />);
-    const { prompt } = offer("accepted", true);
+    const { prompt } = await offer("accepted", true);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: copy.install })));
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status")).toHaveTextContent(copy.promptFailed);
@@ -127,11 +127,11 @@ describe("HomeScreenInstall", () => {
   it.each([
     [IPHONE, false],
     [IPHONE.replace("Version/18.0", "CriOS/140.0"), true],
-  ])("opens accurate iOS steps on tap, never a native sheet (%s)", (ua, needsSafari) => {
+  ])("opens accurate iOS steps on tap, never a native sheet (%s)", async (ua, needsSafari) => {
     device(ua);
     renderStaff(<HomeScreenInstall />);
     expect(screen.queryByText(copy.scroll)).not.toBeInTheDocument();
-    const { prompt } = offer();
+    const { prompt } = await offer();
     fireEvent.click(screen.getByRole("button", { name: copy.install }));
     expect(screen.getByText(copy.scroll)).toBeVisible();
     expect(screen.queryByText(copy.openSafari) !== null).toBe(needsSafari);
@@ -145,32 +145,32 @@ describe("HomeScreenInstall", () => {
     expect(screen.getByText(copy.share)).toBeVisible();
   });
 
-  it("renders nothing for other Android browsers without a real install event", () => {
+  it("renders nothing for other Android browsers without a real install event", async () => {
     device(ANDROID.replace("Chrome/", "SamsungBrowser/28 Chrome/"));
     renderStaff(<HomeScreenInstall />);
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
-    offer();
+    await offer();
     expect(screen.getByRole("button", { name: copy.install })).toBeVisible();
   });
 
   it.each([
     "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/18.0 Safari/605.1.15",
-  ])("renders nothing on desktop, even if a prompt event fires (%s)", (ua) => {
+  ])("renders nothing on desktop, even if a prompt event fires (%s)", async (ua) => {
     device(ua, 0);
     renderStaff(<HomeScreenInstall />);
-    offer();
+    await offer();
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 
   it.each(["standalone", "fullscreen", "minimal-ui"])(
     "renders nothing in %s display mode",
-    (mode) => {
+    async (mode) => {
       vi.stubGlobal("matchMedia", (query: string) =>
         Object.assign(new EventTarget(), { matches: query.includes(mode), media: query }),
       );
       renderStaff(<HomeScreenInstall />);
-      offer();
+      await offer();
       expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
     },
   );
@@ -182,22 +182,22 @@ describe("HomeScreenInstall", () => {
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 
-  it("renders nothing in an embed", () => {
+  it("renders nothing in an embed", async () => {
     const frame = document.body.appendChild(document.createElement("iframe"));
     const framed = mustExist(frame.contentWindow?.window, "the framed window");
     vi.spyOn(window, "self", "get").mockReturnValue(framed);
     renderStaff(<HomeScreenInstall />);
-    offer();
+    await offer();
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
     frame.remove();
   });
 
-  it("keeps dismissal through remounts and ignores later install events", () => {
+  it("keeps dismissal through remounts and ignores later install events", async () => {
     const first = renderStaff(<HomeScreenInstall />);
     fireEvent.click(screen.getByRole("button", { name: copy.dismiss }));
     first.unmount();
     renderStaff(<HomeScreenInstall />);
-    offer();
+    await offer();
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 
@@ -207,16 +207,16 @@ describe("HomeScreenInstall", () => {
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 
-  it("responds to installation and another tab's dismissal", () => {
+  it("responds to installation and another tab's dismissal", async () => {
     const first = renderStaff(<HomeScreenInstall />);
-    act(() => window.dispatchEvent(new Event("appinstalled")));
+    await act(() => window.dispatchEvent(new Event("appinstalled")));
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
     first.unmount();
     readDismissed.mockReturnValue(false);
     renderStaff(<HomeScreenInstall />);
     expect(screen.getByText(copy.body, { exact: false })).toBeVisible();
     readDismissed.mockReturnValue(true);
-    act(() =>
+    await act(() =>
       window.dispatchEvent(
         new StorageEvent("storage", { key: HOME_SCREEN_INSTALL_DISMISSED_KEY, newValue: "yes" }),
       ),
@@ -224,10 +224,10 @@ describe("HomeScreenInstall", () => {
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 
-  it("hides if the display mode changes to installed", () => {
+  it("hides if the display mode changes to installed", async () => {
     renderStaff(<HomeScreenInstall />);
     Object.defineProperty(media[0], "matches", { value: true });
-    act(() => media[0].dispatchEvent(new Event("change")));
+    await act(() => media[0].dispatchEvent(new Event("change")));
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
   });
 });

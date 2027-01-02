@@ -24,7 +24,7 @@ const logged = vi.hoisted(() => vi.fn());
 
 vi.mock("./seat-confirmation-text", () => ({
   textStaffSeatingConfirmation: async () => {
-    if (fail.text !== null) throw fail.text;
+    if (fail.text !== null) return Promise.reject(fail.text);
     return { status: "no_number" } as const;
   },
 }));

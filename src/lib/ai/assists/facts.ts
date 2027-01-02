@@ -19,11 +19,8 @@ function placeholdersIn(text: string): string[] {
  * names a key `facts` does not hold or carries a digit outside a placeholder.
  */
 export function fillFacts(text: string, facts: Readonly<Record<string, string>>): string | null {
-  let unknown = false;
-  const bare = text.replace(PLACEHOLDER, (_whole, key: string) => {
-    if (!Object.hasOwn(facts, key)) unknown = true;
-    return "";
-  });
+  const unknown = placeholdersIn(text).some((key) => !Object.hasOwn(facts, key));
+  const bare = text.replace(PLACEHOLDER, "");
   if (unknown || /\p{Nd}/u.test(bare)) return null;
   return text.replace(PLACEHOLDER, (_whole, key: string) => facts[key] ?? "").trim();
 }

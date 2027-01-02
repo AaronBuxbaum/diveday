@@ -105,11 +105,11 @@ const detailsSchema = z.object({
   ),
   priceDollars: z.preprocess(
     (value) => (value === "" ? undefined : value),
-    z.coerce.number().nonnegative().finite().optional(),
+    z.coerce.number().nonnegative().optional(),
   ),
   depositDollars: z.preprocess(
     (value) => (value === "" ? undefined : value),
-    z.coerce.number().nonnegative().finite().optional(),
+    z.coerce.number().nonnegative().optional(),
   ),
   cancellationWindowHours: z.preprocess(
     (value) => (value === "" ? undefined : value),
