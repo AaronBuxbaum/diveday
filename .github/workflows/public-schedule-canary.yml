@@ -1,19 +1,19 @@
 name: Public schedule canary
 
-# Does the demo shop's public schedule draw a trip? (issue #3654, the runbook's "Still uncovered")
+# Do the marketing pages answer, and does the demo shop's public schedule draw a trip? (issue #3654)
 # The liveness probe reads `/api/health`, which renders no page, so a 200 that draws an empty
 # shell was caught by nobody until a diver wrote in. This loads `/s/<slug>` in a browser every
-# hour and fails when no departure is linked (`scripts/public-schedule-canary.mjs`).
+# three hours and fails when no departure is linked (`scripts/public-schedule-canary.mjs`).
 #
 # Repository variables, both optional: CANARY_BASE_URL (default https://dive.day) and
 # CANARY_SHOP_SLUG (default blue-mantis, the demo). Set the slug to the pilot shop's when there
 # is one; the check is the same. Free on a public repository.
 #
-# A red hour on the default branch opens one `ci-red` issue or comments on the open one; the first
-# green hour closes it (`scripts/workflow-alert.mjs`). A manual run on another branch says nothing.
+# A red run on the default branch opens one `ci-red` issue or comments on the open one; the first
+# green run closes it (`scripts/workflow-alert.mjs`). A manual run on another branch says nothing.
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   canary:
-    name: A trip is drawn
+    name: The site answers and a trip is drawn
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright-shell
-      - name: Load the schedule
+      - name: Load the marketing pages and the schedule
         run: node scripts/public-schedule-canary.mjs
       - name: Open or update the red-run issue
         if: failure() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

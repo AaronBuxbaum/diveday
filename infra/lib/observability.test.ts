@@ -59,6 +59,7 @@ function synthesizeGlobal() {
   const app = new cdk.App();
   const stack = new GlobalStack(app, "DiveDayObservabilityGlobal", {
     env: { account: "123456789012", region: ROUTE53_METRICS_REGION },
+    pollsUptime: true,
   });
   return Template.fromStack(stack);
 }

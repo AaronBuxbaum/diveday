@@ -35,7 +35,7 @@ monthly run rate. The report retains this history separately with its source and
 | Area | What source establishes | What still needs account or runtime evidence |
 | --- | --- | --- |
 | Live manifest | Each open manifest asks the [revision route](../../src/app/api/trips/[id]/manifest-revision/route.ts) for one number every five seconds ([ADR](decisions/20270102-manifest-revision-polling.md)). | Request count and billed execution for that route. |
-| External monitoring | [Global stack](../../infra/lib/global-stack.ts) defines Route 53 health checks and SNS alarms. | Verify deployed checks and an alert drill before claiming coverage. Do not buy a duplicate canary on this document's authority. |
+| External monitoring | [Global stack](../../infra/lib/global-stack.ts) defines Route 53 health checks and SNS alarms, off until the first paying shop (`pollsUptime`). | Verify deployed checks and an alert drill before claiming coverage. Do not buy a duplicate canary on this document's authority. |
 | Database dumps | [Infrastructure stack](../../infra/lib/infra-stack.ts) schedules weekly dumps. | Verify successful artifact age and restoration; a schedule is not a completed backup. |
 | Media | S3 implementation has replaced Vercel Blob. | Attribute actual storage, requests and transfer before projecting costs. |
 | Rate limiting | Buckets live in the app's own Postgres (`rate_limit_buckets`), installed at boot by [instrumentation](../../src/instrumentation.ts); no separate service. | Check `rate_limit.store_failed` in the logs; a `postgres` store tag means a database incident. |

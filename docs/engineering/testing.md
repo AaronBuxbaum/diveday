@@ -369,7 +369,7 @@ coverage report. A behavior change edits its story in the same PR.
 | Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage check, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
 | Push to `main` | all of the above with every capture, light and dark: the next baseline |
 | Nightly | real Postgres (ci.yml's schedule), the one-day simulation, quarantined tests and the flake hunt (`e2e-nightly.yml`), the follow-up scan |
-| Every 6 hours | the public schedule canary (`public-schedule-canary.yml`): the demo shop's schedule draws a trip |
+| Every 3 hours | the public schedule canary (`public-schedule-canary.yml`): the marketing pages answer and the demo shop's schedule draws a trip |
 | Weekly | CodeQL (`codeql.yml`, Mondays 05:30 UTC) and the mobile behavior lane (`mobile-behavior.yml`); both return to daily at the first real booking (#2987) |
 | Weekly | the persona walk, the shard-duration refresh, the whole-file breakage drills (`mutation.yml`, Sundays 04:00 UTC) |
 

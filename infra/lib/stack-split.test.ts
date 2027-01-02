@@ -54,6 +54,7 @@ function stacks() {
   const global = new GlobalStack(app, "DiveDayGlobal", {
     stackName: GLOBAL_STACK_NAME,
     env: { account, region: ROUTE53_METRICS_REGION },
+    pollsUptime: true,
   });
   return {
     main: Template.fromStack(main),
@@ -121,6 +122,18 @@ describe("the stack split", () => {
     );
     const mainAlarms = JSON.stringify(main.findResources("AWS::CloudWatch::Alarm"));
     expect(mainAlarms).not.toContain("AWS/Route53");
+  });
+
+  it("keeps the uptime topic and its confirmed inbox while polling is off", () => {
+    const paused = Template.fromStack(
+      new GlobalStack(new cdk.App(), "DiveDayGlobalPaused", {
+        env: { account, region: ROUTE53_METRICS_REGION },
+        pollsUptime: false,
+      }),
+    );
+    expect(Object.keys(paused.findResources("AWS::Route53::HealthCheck"))).toEqual([]);
+    expect(Object.keys(paused.findResources("AWS::CloudWatch::Alarm"))).toEqual([]);
+    expect(Object.keys(paused.findResources("AWS::SNS::Subscription"))).toHaveLength(1);
   });
 
   it("creates them in the SES region instead", () => {

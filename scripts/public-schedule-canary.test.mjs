@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   drawnTripIds,
   EMPTY_SCHEDULE_TEXT,
+  judgeMarketingPage,
   judgeSchedule,
   tripHrefPattern,
   visibleScheduleSnapshot,
@@ -72,6 +73,20 @@ describe("judgeSchedule", () => {
       slug,
     });
     expect(verdict).toEqual({ ok: false, reason: "the schedule answered 503, not 200" });
+  });
+});
+
+describe("judgeMarketingPage", () => {
+  it("passes a page that answers 200 and draws its heading", () => {
+    expect(judgeMarketingPage({ status: 200, heading: "Pricing" }).ok).toBe(true);
+  });
+
+  it.each([
+    [{ status: 500, heading: "Pricing" }, "the page answered 500, not 200"],
+    [{ status: 200, heading: " " }, "the page answered and drew no heading"],
+    [{ status: 200, heading: undefined }, "the page answered and drew no heading"],
+  ])("fails %o", (page, reason) => {
+    expect(judgeMarketingPage(page)).toEqual({ ok: false, reason });
   });
 });
 
