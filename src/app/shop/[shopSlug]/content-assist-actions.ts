@@ -116,7 +116,7 @@ export const draftTripDescriptionAction = defineAnswer({
       words: defined({
         title: word(form, "title", 120) ?? record.trip.title,
         sites: record.sites.join(", ") || undefined,
-        mode: record.trip.diveMode ?? undefined,
+        mode: record.trip.diveMode,
         meetingPoint: word(form, "meetingPointLabel", 120),
       }),
       requirement: requirementWords(shop.defaultLocale, record.requirement),

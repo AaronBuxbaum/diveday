@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ShareSheet } from "@/components/browser-support";
 import { copyToClipboard } from "@/components/Copyable";
 import { TapButton } from "@/components/ui/TapButton";
 import { useDismissAfter } from "@/components/use-dismiss-after";
@@ -28,8 +29,9 @@ export function TripActions({
       text: t("shareText"),
       url,
     };
-    if (navigator.share) {
-      await navigator.share(data).catch((error: unknown) => {
+    const browser: ShareSheet = navigator;
+    if (browser.share) {
+      await browser.share(data).catch((error: unknown) => {
         if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
       });
       return;

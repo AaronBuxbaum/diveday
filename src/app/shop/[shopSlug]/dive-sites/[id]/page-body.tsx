@@ -66,7 +66,7 @@ export async function EditDiveSitePageBody({
   // The species picker previews what a *diver* will read off this site's briefing, so its words
   // come from the diver bundle -- in the staffer's own language, resolved from the same locale.
   const diverT = diverTranslator(locale);
-  const depthUnit = shop?.depthUnit ?? "meters";
+  const depthUnit = shop.depthUnit;
   // Both params are attacker-supplied.
   const noticeKey = noticeFromParam(notice, NOTICE_KEYS);
   const errorKey = noticeFromParam(error, ERROR_KEYS);

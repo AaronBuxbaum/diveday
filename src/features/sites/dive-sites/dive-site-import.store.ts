@@ -171,10 +171,6 @@ export async function commitDiveSiteImport(
       summary.skipped.push({ rowNumber: row.rowNumber, issues: ["name_taken"] });
       continue;
     }
-    if (!created) {
-      summary.skipped.push({ rowNumber: row.rowNumber, issues: ["not_written"] });
-      continue;
-    }
     summary.created += 1;
     claimed.add(created.id);
     if (row.sourceId) placed.set(row.sourceId, created.id);

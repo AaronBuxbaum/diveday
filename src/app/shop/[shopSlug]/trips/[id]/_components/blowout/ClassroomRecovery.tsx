@@ -244,7 +244,7 @@ function ClassroomDiver({
       <p className="break-words font-medium">{diver.fullName}</p>
       <p className="mt-1 text-muted">
         {confirmed
-          ? allocation?.available
+          ? allocation.available
             ? t("blowout.classroom.confirmed")
             : t("blowout.classroom.anonymousHold")
           : allocation

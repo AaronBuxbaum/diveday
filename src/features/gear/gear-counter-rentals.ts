@@ -538,7 +538,7 @@ export async function createCounterRental(
       return { ok: false, reason: "unit_needs_confirm", unitId: unit.id };
   }
 
-  let inserting: string | null = null;
+  const inserting = { unitId: "" };
   try {
     return await db.transaction(async (tx) => {
       for (const unitId of unitIds) {
@@ -553,7 +553,7 @@ export async function createCounterRental(
       // first 23P01 aborts the transaction, which is the all-or-nothing.
       const reservationIds: string[] = [];
       for (const unitId of unitIds) {
-        inserting = unitId;
+        inserting.unitId = unitId;
         const [row] = await tx
           .insert(gearReservations)
           .values({
@@ -580,7 +580,7 @@ export async function createCounterRental(
         if (!row) throw new Error("createCounterRental: insert returned no row");
         reservationIds.push(row.id);
       }
-      inserting = null;
+      inserting.unitId = "";
       const [ticketId] = reservationIds;
       if (!ticketId) throw new Error("createCounterRental: no reservation written");
       return { ok: true as const, ticketId, reservationIds };
@@ -588,7 +588,7 @@ export async function createCounterRental(
   } catch (error) {
     if (error instanceof CounterRentalRefused) return error.outcome;
     if (violatesExclusionConstraint(error, "gear_reservations_no_overlap")) {
-      return { ok: false, reason: "unit_unavailable", unitId: inserting ?? "" };
+      return { ok: false, reason: "unit_unavailable", unitId: inserting.unitId };
     }
     throw error;
   }

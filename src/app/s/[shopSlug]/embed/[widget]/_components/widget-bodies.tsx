@@ -162,7 +162,7 @@ async function reviewsBody({ db, shop, locale, t, origin }: WidgetView) {
             }).format(average)}
           </span>
           <span className="tabular-nums">
-            {reviewPage && reviewPage.total > 0
+            {reviewPage.total > 0
               ? t("reviews.ratingsAndReviews", {
                   ratings: aggregate.count,
                   reviews: reviewPage.total,
@@ -179,7 +179,7 @@ async function reviewsBody({ db, shop, locale, t, origin }: WidgetView) {
         </Link>
       </div>
       <ReviewLedger
-        reviews={reviewPage?.reviews ?? []}
+        reviews={reviewPage.reviews}
         // No trip titles on a third-party page: a private charter's name is not the shop's to
         // publish, and `fetchPublicReviewRows` withholds it anyway.
         showTrip={false}

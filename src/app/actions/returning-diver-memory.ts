@@ -52,7 +52,7 @@ export const getReturningDiverServerTime = defineTokenAnswer({
   run: async (): Promise<number> => nowDate().getTime(),
 });
 
-type DeviceSlots = Array<{ token: string; generation: string | null }>;
+type DeviceSlots = Array<{ token: string; generation: string | null } | null>;
 const scopeArgument = z.custom<ReturningDiverMemoryScope>();
 
 /** Resolve opt-in receipts from opaque, shop-scoped tab slots; identity stays server-bound. */

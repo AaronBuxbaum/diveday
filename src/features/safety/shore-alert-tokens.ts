@@ -114,7 +114,7 @@ export async function isShoreAlertToken(
   );
 }
 
-const ADDRESS_CHANGED_UNDER_CLAIM = Symbol("diveday:shore-alert-address-changed");
+const ADDRESS_CHANGED_UNDER_CLAIM = new Error("diveday:shore-alert-address-changed");
 
 /**
  * Spends the link and stamps the shop confirmed in one transaction, with the

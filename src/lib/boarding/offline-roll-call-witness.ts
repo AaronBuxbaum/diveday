@@ -39,7 +39,6 @@ function validScope(scope: OfferedScope): scope is Scope {
     [scope.shopId, scope.tripId, scope.snapshotId, scope.subjectId].every(
       (id) => typeof id === "string" && uuid.test(id),
     ) &&
-    (scope.subjectKind === "seat" || scope.subjectKind === "crew") &&
     /^(?:departure|after_dive_[1-5])$/.test(scope.checkpoint) &&
     validGeneration(scope.meetingDay)
   );

@@ -61,7 +61,7 @@ export function inShopUnits<T extends null | undefined>(
   amount: number | T,
   currency: string | null | undefined,
 ): number | T {
-  if (amount === null || amount === undefined || !currency) return amount;
+  if (typeof amount !== "number" || !currency) return amount;
   return fromStripeAmount(amount, currency);
 }
 

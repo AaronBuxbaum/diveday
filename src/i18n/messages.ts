@@ -8,6 +8,7 @@ import esESWords from "./locales/es-ES/words.json";
 import { messageFallback } from "./message-fallback";
 import { translatorOnError } from "./on-error";
 import { type MessageSection, type MessageSectionsIn, pickMessages } from "./pick-messages";
+import type { WithRawText } from "./raw-text";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
@@ -72,14 +73,7 @@ export function messagesForNamespaces(
   return pickMessages(messagesFor(locale), "diver bundle", namespaces);
 }
 
-/**
- * A translator for one shop's locale, for use in Server Components and server
- * actions. Missing keys fall back to `DEFAULT_DIVER_LOCALE` before they fall
- * back to the key itself, so an untranslated string reads as English rather
- * than as `booking.heading` on a diver's screen.
- */
-export function diverTranslator(locale: string | null | undefined) {
-  const resolved = toDiverLocale(locale);
+function buildDiverTranslator(resolved: DiverLocale) {
   return createTranslator({
     locale: resolved,
     // Typed through `messagesFor` so key inference sees one bundle shape
@@ -91,8 +85,18 @@ export function diverTranslator(locale: string | null | undefined) {
   });
 }
 
+/**
+ * A translator for one shop's locale, for use in Server Components and server
+ * actions. Missing keys fall back to `DEFAULT_DIVER_LOCALE` before they fall
+ * back to the key itself, so an untranslated string reads as English rather
+ * than as `booking.heading` on a diver's screen.
+ */
+export function diverTranslator(locale: string | null | undefined): DiverTranslator {
+  return buildDiverTranslator(toDiverLocale(locale));
+}
+
 /** The translator shape a component can accept as a prop. */
-export type DiverTranslator = ReturnType<typeof diverTranslator>;
+export type DiverTranslator = WithRawText<ReturnType<typeof buildDiverTranslator>>;
 
 /**
  * A key the diver bundle actually holds. Naming it keeps the notice/label maps

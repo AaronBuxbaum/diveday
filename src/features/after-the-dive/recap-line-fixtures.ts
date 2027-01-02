@@ -15,7 +15,7 @@ const FixtureLog = z.object({
 
 /** The browser fleet's canned answer (`e2e-fixtures.ts`), drawn from the log it was sent. */
 export function recapLineFixture(request: { messages: unknown }): unknown {
-  const [message]: unknown[] = Array.isArray(request.messages) ? request.messages : [];
+  const message: unknown = Array.isArray(request.messages) ? request.messages[0] : undefined;
   const log = FixtureLog.parse(JSON.parse(String(fieldOf(message, "content") ?? "{}")));
   const site = log.sites?.[0];
   const sighting = site?.sightings?.[0];

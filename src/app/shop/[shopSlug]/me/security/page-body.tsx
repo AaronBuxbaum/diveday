@@ -178,7 +178,7 @@ export async function SecurityPageBody({
       />
       {notice ? <StaffNoticeBanner tone={notice.tone}>{notice.text}</StaffNoticeBanner> : null}
       <div className="space-y-10">
-        {!purpose && account.person ? <PublicProfileSection person={account.person} t={t} /> : null}
+        {!purpose ? <PublicProfileSection person={account.person} t={t} /> : null}
         <StepUpSection
           purpose={purpose}
           returnTo={returnTo}

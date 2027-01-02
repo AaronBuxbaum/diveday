@@ -155,7 +155,7 @@ export function ClosingStation({
 export function LastRollCall({ context }: { context: DaySpineContext }) {
   const { evening, shopSlug, locale, timeZone, now } = context;
   const close = evening?.close.carryover;
-  if (!close || !evening) return null;
+  if (!close) return null;
   const t = staffTranslator(locale);
   return (
     <LedgerGroup

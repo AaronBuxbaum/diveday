@@ -27,7 +27,7 @@ export async function DisputeSheetPageBody({
   surface: { db, shop, session },
   params: { shopSlug, id: orderId },
 }: StaffPageBodyProps<{ shopSlug: string; id: string }>) {
-  const timezone = shop.timezone ?? "UTC";
+  const timezone = shop.timezone;
   const sheet = await getDisputeSheet(db, {
     shopId: shop.id,
     orderId,

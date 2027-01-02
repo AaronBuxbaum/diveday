@@ -281,7 +281,7 @@ export async function offerSeats(
     if (!interest || (interest.personId && aboard.has(interest.personId))) return false;
     if (interest.scope === "anytime") return eligibleAnytime.has(id);
     if (interest.scope === "date") return inReachDate.has(id);
-    return interest.scope === "departure" && interest.tripId === input.tripId;
+    return interest.tripId === input.tripId;
   });
 
   if (!input.discount) {
@@ -458,7 +458,6 @@ async function departureRowToOffer(
     return source.id;
   }
   if (source.scope === "anytime" && !source.personId) return null;
-  if (source.scope !== "anytime" && source.scope !== "date") return null;
 
   // The row this interest already has on the trip: a person's one row, else the
   // copy of this very interest (a date interest attached from the schedule builder).

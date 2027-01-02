@@ -144,7 +144,7 @@ export async function NewOrderPanel({
           {t("orders.new.linkedTo", {
             personName: bookingContext.person.fullName,
             tripTitle: bookingContext.trip.title,
-            date: formatShortDate(bookingContext.trip.startsAt, locale, shop?.timezone),
+            date: formatShortDate(bookingContext.trip.startsAt, locale, shop.timezone),
           })}{" "}
           {!isCourseOrder && bookingContext.trip.priceCents === null
             ? t("orders.new.noPriceNote")

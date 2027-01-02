@@ -13,7 +13,12 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getWaiverForToken } from "./waiver-doors";
 import { completeWaiver } from "./waivers-completion";
-import { attachDiverMedicalForm, contactOnFile, recordMedicalEvaluation } from "./waivers-medical";
+import {
+  attachDiverMedicalForm,
+  contactOnFile,
+  recordMedicalEvaluation,
+  revealDoctorReferral,
+} from "./waivers-medical";
 import { issueWaiverRequest } from "./waivers-requests";
 
 const waiverContext = waiverContextFor(fileScopedShopContext());
@@ -124,4 +129,15 @@ it("asks for evidence before it looks for a hold", async () => {
     ok: false,
     reason: "evidence_required",
   });
+});
+
+it("reveals nothing to a request that read the diver's contact before either half of it changed", async () => {
+  const { db, record } = await heldDiver();
+  const onFile = await contactOnFile(db, record);
+  if (!onFile) throw new Error("the held diver has no contact row");
+  const reveal = (read: typeof onFile) =>
+    revealDoctorReferral(db, record, "1900-01-01", read, later);
+  expect(await reveal(onFile)).not.toBeNull();
+  expect(await reveal({ ...onFile, phone: "+13055550199" })).toBeNull();
+  expect(await reveal({ ...onFile, email: "before@example.com" })).toBeNull();
 });

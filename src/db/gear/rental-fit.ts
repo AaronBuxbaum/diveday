@@ -102,7 +102,7 @@ async function fitWritingContext(db: AppDb, shopId: string) {
     .where(eq(shops.id, shopId))
     .limit(1);
   if (!shop) return null;
-  return { offered: offeredRentalFitFields(shop.rentalItems ?? []) };
+  return { offered: offeredRentalFitFields(shop.rentalItems) };
 }
 
 /** The size columns the caller actually named, trimmed; the rest stay as they are. */

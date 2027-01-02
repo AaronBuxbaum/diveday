@@ -48,7 +48,7 @@ function deskCardOptions(locale: string) {
 export const readCardPhotoAction = defineAnswer({
   gate: "staff",
   takes: "args",
-  input: z.tuple([z.custom<{ data: string; mediaType: string }>()]),
+  input: z.tuple([z.custom<{ data: string; mediaType: string } | null | undefined>()]),
   run: async (ctx, [image]): Promise<Record<string, string> | null> => {
     const { db } = ctx;
     const shop = await ctx.shop();

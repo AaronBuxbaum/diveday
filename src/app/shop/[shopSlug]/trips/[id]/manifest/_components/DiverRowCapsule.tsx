@@ -63,7 +63,7 @@ export function diverTypeBadge(
     <Badge tone="warning" wraps className="max-w-full">
       {seatNote}
     </Badge>
-  ) : diver.participantType && diver.participantType !== "diver" ? (
+  ) : diver.participantType !== "diver" ? (
     <Badge tone="neutral" wraps className="max-w-full">
       {staffParticipantTypeLabel(t, diver.participantType)}
     </Badge>

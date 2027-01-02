@@ -100,7 +100,7 @@ async function scheduledWorkflows(reader: Reader): Promise<SignalReading> {
         ),
       ),
   );
-  const runs = slimRuns(pages.flatMap((page) => page.workflow_runs));
+  const runs: unknown = slimRuns(pages.flatMap((page) => page.workflow_runs));
   const red = redScheduledWorkflows(runs, reader.now.getTime()) ?? [];
   const since = red.map((workflow) => workflow.since).sort()[0];
   return noneOpen(red.length, since ? new Date(since) : reader.now);

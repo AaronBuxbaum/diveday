@@ -1,4 +1,5 @@
 "use client";
+import { webLocks } from "@/features/boarding/web-locks";
 import { isRecord } from "@/lib/platform/unknown-value";
 import {
   type OfflineBlobStore,
@@ -79,14 +80,15 @@ async function withDatabase<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> 
 
 /** Two first-ever callers would each generate a key, and records sealed under the loser's never open. */
 function withKeyLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !navigator.locks) return fn();
-  return navigator.locks.request("diveday-offline-manifest-key", fn);
+  const locks = webLocks();
+  if (!locks) return fn();
+  return locks.request("diveday-offline-manifest-key", fn);
 }
 
 async function readOrCreateKey(): Promise<CryptoKey> {
   return withDatabase(async (db) => {
     const read = db.transaction(META_STORE, "readonly");
-    const existing = await requestResult(read.objectStore(META_STORE).get(KEY_ID));
+    const existing: unknown = await requestResult(read.objectStore(META_STORE).get(KEY_ID));
     await transactionDone(read);
     if (existing instanceof CryptoKey) return existing;
     const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
@@ -136,7 +138,9 @@ export function indexedDbBlobStore(): OfflineBlobStore {
     readRecord: (tripId) =>
       withDatabase(async (db) => {
         const transaction = db.transaction(RECORD_STORE, "readonly");
-        const stored = await requestResult(transaction.objectStore(RECORD_STORE).get(tripId));
+        const stored: unknown = await requestResult(
+          transaction.objectStore(RECORD_STORE).get(tripId),
+        );
         await transactionDone(transaction);
         return sealedRecord(tripId, stored);
       }),
@@ -207,7 +211,9 @@ export function indexedDbBlobStore(): OfflineBlobStore {
     readMeta: (name) =>
       withDatabase(async (db) => {
         const transaction = db.transaction(META_STORE, "readonly");
-        const value = await requestResult(transaction.objectStore(META_STORE).get(META_KEYS[name]));
+        const value: unknown = await requestResult(
+          transaction.objectStore(META_STORE).get(META_KEYS[name]),
+        );
         await transactionDone(transaction);
         return value;
       }),

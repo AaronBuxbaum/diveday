@@ -49,7 +49,9 @@ async function readFiles(data: FormData) {
   );
 }
 
-function readOptions(data: FormData) {
+const timeOffsetsShape = z.record(z.string(), z.number().nullable());
+
+function readOptions(data: FormData): unknown {
   const raw = data.get("importOptions");
   if (raw === null) return undefined;
   if (typeof raw !== "string" || raw.length > 8192) throw new Error("invalid_options");
@@ -91,7 +93,7 @@ export const commitAction = defineAnswer({
         offsets.length > 20000
       )
         throw new Error("invalid_selection");
-      const timeOffsets: Record<string, number | null> = JSON.parse(offsets);
+      const timeOffsets = timeOffsetsShape.parse(JSON.parse(offsets));
       const value = await commitComputerFiles(db, scope, {
         files: await readFiles(data),
         selectedKeys,
@@ -120,8 +122,7 @@ export const changeAction = defineAnswer({
       if (!uuidParam(id)) throw new Error("not_found");
       if (intent === "note") await annotateComputerDive(db, scope, id, note);
       else if (intent === "delete") await deleteComputerDive(db, scope, id);
-      else if (intent === "restore") await restoreComputerDive(db, scope, id);
-      else throw new Error("invalid_selection");
+      else await restoreComputerDive(db, scope, id);
       ctx.revalidate(ctx.path("divers", personId, "computer-dives"));
       return { ok: true as const };
     });

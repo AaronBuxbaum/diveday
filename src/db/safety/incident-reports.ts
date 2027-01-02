@@ -80,7 +80,7 @@ export async function fileIncidentReport(
   | { ok: false; reason: Exclude<IncidentWriteRefusal, "incomplete"> }
   | { ok: false; reason: "incomplete"; gaps: IncidentFilingGap[] }
 > {
-  let missingDiver = false;
+  const alert = { owed: false };
   const filed = await db.transaction(async (tx) => {
     const { report, allowed } = await lockForWrite(tx, input);
     if (!report || !allowed) return { ok: false, reason: "not_found" } as const;
@@ -109,11 +109,11 @@ export async function fileIncidentReport(
       actorPersonId: input.actorPersonId,
       entry: { code: "incident_report_filed" },
     });
-    missingDiver = report.kind === "missing_diver";
+    alert.owed = report.kind === "missing_diver";
     return { ok: true } as const;
   });
   // After commit: a failed send is retried each shop tick (H-20261016-missing-diver-report-alerts).
-  if (filed.ok && missingDiver) {
+  if (filed.ok && alert.owed) {
     try {
       await sendMissingDiverAlerts(db, input);
     } catch {
@@ -162,7 +162,7 @@ export async function discardIncidentDraft(
 ): Promise<{ ok: true } | { ok: false; reason: IncidentWriteRefusal }> {
   return db.transaction(async (tx) => {
     const { report, allowed, viewer } = await lockForWrite(tx, input);
-    if (!report || !allowed || !viewer) return { ok: false, reason: "not_found" } as const;
+    if (!report || !allowed) return { ok: false, reason: "not_found" } as const;
     if (!mayDecideIncidentRecord(viewer)) return { ok: false, reason: "not_allowed" } as const;
     if (report.status !== "draft") return { ok: false, reason: "filed" } as const;
     if (report.legalHoldAt !== null) return { ok: false, reason: "held" } as const;
@@ -197,7 +197,7 @@ export async function setIncidentLegalHold(
 ): Promise<{ ok: true } | { ok: false; reason: IncidentWriteRefusal }> {
   return db.transaction(async (tx) => {
     const { report, allowed, viewer } = await lockForWrite(tx, input);
-    if (!report || !allowed || !viewer) return { ok: false, reason: "not_found" } as const;
+    if (!report || !allowed) return { ok: false, reason: "not_found" } as const;
     if (!mayDecideIncidentRecord(viewer)) return { ok: false, reason: "not_allowed" } as const;
     if ((report.legalHoldAt !== null) === input.held) return { ok: true } as const;
     await tx

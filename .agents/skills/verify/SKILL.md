@@ -23,7 +23,7 @@ Before every commit:
 
 1. **The guard you touched**: `node scripts/check-<name>.mjs`, or `pnpm check:repo` (every static
    guard, concurrently, every failure in one run) when you changed something a guard reads.
-2. **`pnpm lint`** and **`pnpm typecheck`**.
+2. **`pnpm lint`** and **`pnpm typecheck`** (which also runs `pnpm lint:types`, Oxlint's type-aware rules).
 3. **`pnpm test <file> --reporter=dot`** for each test file you touched or whose module you touched.
    After any edit under `src/db/schema/`, also the four schema guards, which nothing you edit
    selects:

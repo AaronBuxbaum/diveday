@@ -49,8 +49,7 @@ export function filterActionsForRoles(
   }
   const roleSet = new Set(roles);
   return actions.filter((action) => {
-    const audience = KIND_AUDIENCE[action.kind];
-    return audience ? audience.some((r) => roleSet.has(r)) : true;
+    return KIND_AUDIENCE[action.kind].some((role) => roleSet.has(role));
   });
 }
 

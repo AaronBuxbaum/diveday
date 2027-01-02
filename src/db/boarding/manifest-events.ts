@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Client } from "pg";
+import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { pushManifestChanged } from "@/db/messages/push-subscriptions";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
@@ -13,7 +14,8 @@ import { fieldOf } from "@/lib/platform/unknown-value";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
-type ManifestEvent = { shopId: string; tripId: string };
+const changedTrip = z.object({ shopId: z.string(), tripId: z.string() });
+type ManifestEvent = z.infer<typeof changedTrip>;
 type Listener = ManifestEvent & { onEvent: () => void };
 
 const NOTIFY_CHANNEL = "manifest_events";
@@ -168,10 +170,7 @@ export async function connectAndListen(
   client.on("notification", (message) => {
     if (message.channel !== NOTIFY_CHANNEL || !message.payload) return;
     try {
-      const parsed = JSON.parse(message.payload);
-      if (typeof parsed?.shopId === "string" && typeof parsed?.tripId === "string") {
-        dispatch({ shopId: parsed.shopId, tripId: parsed.tripId });
-      }
+      dispatch(changedTrip.parse(JSON.parse(message.payload)));
     } catch {
       // A malformed payload (a future/rolled-back version of this code
       // publishing a different shape) is dropped rather than crashing the

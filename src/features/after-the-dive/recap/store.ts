@@ -333,7 +333,7 @@ function recapObservedSpecies(
     ? [...livedDives].sort((a, b) => a.executed.diveNumber - b.executed.diveNumber)
     : [];
   for (const { executed } of logged) {
-    const entries = executed.observedSpeciesEntries ?? [];
+    const entries = executed.observedSpeciesEntries;
     const species = entries.length
       ? entries.map((entry) => entry.slug ?? (entry.name ? `custom:${entry.name}` : null))
       : [executed.observedSpeciesSlug];
@@ -391,10 +391,9 @@ function recapCourse(
           nextStepWords && nextStepAuthorRow
             ? { words: nextStepWords, byName: nextStepAuthor }
             : null,
-        certification:
-          sessionCertification?.issuedAt && sessionCertification.level
-            ? { level: sessionCertification.level, issuedAt: sessionCertification.issuedAt }
-            : null,
+        certification: sessionCertification?.issuedAt
+          ? { level: sessionCertification.level, issuedAt: sessionCertification.issuedAt }
+          : null,
       }
     : null;
 }

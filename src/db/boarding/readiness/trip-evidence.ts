@@ -17,6 +17,7 @@ import { listCourseSeatsInTraining } from "@/db/training/certifications-in-train
 import { courseFormSignaturesForBookings } from "@/db/training/course-forms-enrollment";
 import { requiredCourseFormsForTrips } from "@/db/training/course-forms-requirements";
 import { type MarkedSeat, resolveTrainingMarks } from "@/db/training/training-mark-resolve";
+import type { WaiverStateRecord } from "@/db/waivers/waiver-record-columns";
 import {
   getCurrentWaiverGeneration,
   listSignedWaiversByPerson,
@@ -185,7 +186,11 @@ export async function readSeatEvidence(
       () => listSignedWaiversByPerson(db, shopId, personIds),
       () => listCourseSeatsInTraining(db, shopId, personIds),
     ]);
-  const noEvidence: Awaited<ReturnType<typeof evidence>> = [splitCardsByKind([]), new Map(), []];
+  const noEvidence: Awaited<ReturnType<typeof evidence>> = [
+    splitCardsByKind([]),
+    new Map<string, WaiverStateRecord[]>(),
+    [],
+  ];
   // Seats staff marked as a training dive: read only when a
   // mark exists, so an ordinary fun dive still pays nothing here.
   const markedSeats = markedSeatsOf(waiverRows, courseByTrip);

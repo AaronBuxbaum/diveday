@@ -28,7 +28,7 @@ export type UpcomingTrip = Awaited<
 export function bookingMoneyStatusKey(
   money: ReturnType<typeof bookingMoney>,
 ): StaffMessageKey | null {
-  if (money.order) return ORDER_STATUS_TABLE[money.order.order.status]?.labelKey ?? null;
-  if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.labelKey ?? null;
+  if (money.order) return ORDER_STATUS_TABLE[money.order.order.status].labelKey;
+  if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status].labelKey;
   return null;
 }

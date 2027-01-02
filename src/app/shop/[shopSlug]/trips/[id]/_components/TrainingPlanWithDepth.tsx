@@ -19,7 +19,7 @@ export function TrainingPlanWithDepth({ context }: { context: TripRosterContentC
           t={t}
         />
       ) : null}
-      <RosterMixedTrainingDepthWarning marks={guests.trainingMarks?.bySeat} roster={roster} t={t} />
+      <RosterMixedTrainingDepthWarning marks={guests.trainingMarks.bySeat} roster={roster} t={t} />
     </>
   );
 }

@@ -78,7 +78,7 @@ const AUTOMATED_UA =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|pingdom|facebookexternalhit|preview|monitor|uptime|curl|wget|python-requests|phantomjs/i;
 
 export function looksAutomated(nav: Pick<Navigator, "userAgent" | "webdriver">): boolean {
-  return nav.webdriver === true || AUTOMATED_UA.test(nav.userAgent ?? "");
+  return nav.webdriver === true || AUTOMATED_UA.test(nav.userAgent);
 }
 
 const SAMPLED_KEY = "diveday:rum-sampled";

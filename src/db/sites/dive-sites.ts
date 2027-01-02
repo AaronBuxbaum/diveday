@@ -157,7 +157,7 @@ export async function shopSearchAnchor(
     )
     .orderBy(asc(diveSites.name))
     .limit(1);
-  if (site?.latitude == null || site?.longitude == null) return null;
+  if (site?.latitude == null || site.longitude == null) return null;
   return { longitude: site.longitude, latitude: site.latitude };
 }
 
@@ -386,7 +386,7 @@ export async function createDiveSite(db: DbExecutor, input: DiveSiteInput) {
       forecastLongitude: input.forecastLongitude ?? null,
       tideStationId: input.tideStationId || null,
       // Insert: pairing and answer land together; a tick with no station is dropped.
-      tideStationConfirmed: Boolean((input.tideStationId || null) && input.tideStationConfirmed),
+      tideStationConfirmed: Boolean(input.tideStationId && input.tideStationConfirmed),
       tidePreference: input.tidePreference ?? "any",
       satelliteImageUrl: input.satelliteImageUrl || null,
       routeImageUrl: input.routeImageUrl || null,

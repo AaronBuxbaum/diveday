@@ -37,7 +37,7 @@ export function StaffingPersonalRows({
         <LedgerRow key={person.personId} stacked>
           <p className="text-base font-semibold">{person.name}</p>
           <div className="mt-1 flex flex-col">
-            {cell?.shifts.map((shift) => (
+            {cell.shifts.map((shift) => (
               <div
                 key={shift.id}
                 className="flex min-h-11 items-center justify-between gap-2 text-base"
@@ -56,7 +56,7 @@ export function StaffingPersonalRows({
                 ) : null}
               </div>
             ))}
-            {cell?.away.map((block) => (
+            {cell.away.map((block) => (
               <p key={block.id} className="flex min-h-11 items-center text-base text-muted">
                 {t("staffing.week.away")}
                 {block.note ? ` · ${block.note}` : ""}

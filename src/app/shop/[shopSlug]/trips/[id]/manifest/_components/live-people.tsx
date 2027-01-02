@@ -218,11 +218,9 @@ export function livePeople({
   alerted: ReadonlySet<string>;
 }): Record<string, LivePerson> {
   const divers = context.divers.map(withholdHeldSeatParticulars);
-  return Object.fromEntries([
-    ...divers.map((diver) => [diver.bookingId, liveDiver(diver, divers, context, alerted)]),
-    ...crewContext.crew.map((member) => [
-      member.id,
-      liveCrewMember(member, divers, crewContext, context, alerted),
-    ]),
-  ]);
+  const people: Record<string, LivePerson> = {};
+  for (const diver of divers) people[diver.bookingId] = liveDiver(diver, divers, context, alerted);
+  for (const member of crewContext.crew)
+    people[member.id] = liveCrewMember(member, divers, crewContext, context, alerted);
+  return people;
 }

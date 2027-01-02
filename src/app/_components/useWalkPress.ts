@@ -136,7 +136,7 @@ export function useWalkPress({
     const wasDragging = dragging.current;
     if (moveTo(event.clientX, event.clientY) && !wasDragging) {
       // From here the drag is the walk's, wherever the pointer goes.
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
   };
 

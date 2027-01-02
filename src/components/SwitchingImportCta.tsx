@@ -22,7 +22,7 @@ export async function SwitchingImportCta({
   from?: string;
 }) {
   const session = await auth();
-  const shopSlug = session?.user?.shopSlug;
+  const shopSlug = session?.user.shopSlug;
   if (!shopSlug || !can(session.user.roles, "importShopData")) return null;
   return (
     <div className="mt-8">

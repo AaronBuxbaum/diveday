@@ -552,8 +552,7 @@ export function rowOutstanding(
     certificationRemedy: certificationRemedyFor(seat),
     courseFormsRemedy: courseFormsRemedyFor(seat),
     hasCourseForms:
-      !identityUnconfirmed &&
-      (readinessByBooking.get(booking.id)?.owedCourseForms?.length ?? 0) > 0,
+      !identityUnconfirmed && (readinessByBooking.get(booking.id)?.owedCourseForms.length ?? 0) > 0,
   };
 }
 

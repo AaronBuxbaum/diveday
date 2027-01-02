@@ -105,7 +105,7 @@ async function claimReply(db: AppDb, input: ReplyClaim) {
   const { scope, replyId, body, locale, now } = input;
   // The claim and the reply row are one write; nothing is sent inside it.
   // The address is read from the claim: an erasure in between must not put the erased contact back and send to it.
-  const noRoute = Symbol("no_route");
+  const noRoute = new Error("no_route");
   try {
     return await db.transaction(async (tx) => {
       const [claim] = await tx

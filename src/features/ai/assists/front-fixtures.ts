@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { SETUP_SYSTEM } from "@/features/ai/website-reading";
 import { MAPPING_SYSTEM } from "@/lib/ai/assists/import-mapping";
 import { DRAFT_SYSTEM, REPLY_TRANSLATION_SYSTEM, TRIAGE_SYSTEM } from "@/lib/ai/assists/inbox";
@@ -52,13 +53,21 @@ function replyTranslationFixture(): unknown {
   };
 }
 
-function importMappingFixture(request: ClaudeRequest): unknown {
-  let sample: { columns?: { header: string }[]; levelSpellings?: string[] } = {};
+const MappingSample = z.object({
+  columns: z.array(z.object({ header: z.string() })).optional(),
+  levelSpellings: z.array(z.string()).optional(),
+});
+
+function mappingSample(request: ClaudeRequest): z.infer<typeof MappingSample> {
   try {
-    sample = JSON.parse(content(request));
+    return MappingSample.parse(JSON.parse(content(request)));
   } catch {
-    sample = {};
+    return {};
   }
+}
+
+function importMappingFixture(request: ClaudeRequest): unknown {
+  const sample = mappingSample(request);
   const guess = (header: string): string => {
     const h = header.toLowerCase();
     if (/mobile|cell|tel/.test(h) && ASSIST_MAPPABLE_FIELDS.includes("phone")) return "phone";

@@ -134,7 +134,7 @@ function timelineEvents(
         ? bookedAs?.trim() || subject.fullName
         : (survivorNames.get(subject.id) ?? subject.fullName),
       checkpoint: event.checkpoint,
-      status: event.statementStatus ?? event.status,
+      status: event.statementStatus,
       source: event.source,
       recordedByName: recorder.fullName,
       note: event.note,
@@ -145,7 +145,7 @@ function timelineEvents(
       subjectKind: "crew" as const,
       subjectName: subject.fullName,
       checkpoint: event.checkpoint,
-      status: event.statementStatus ?? event.status,
+      status: event.statementStatus,
       source: event.source,
       recordedByName: recorder.fullName,
       note: event.note,

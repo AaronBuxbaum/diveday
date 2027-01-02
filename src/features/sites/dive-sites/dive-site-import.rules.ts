@@ -370,16 +370,16 @@ export function prepareDiveSiteImport(
 
   const indexes = new Map<Column, number>();
   let hasUnknownColumns = false;
-  header.forEach((raw, index) => {
+  for (const [index, raw] of header.entries()) {
     const name = normalizeImportKey(raw);
-    if (!name) return;
+    if (!name) continue;
     if (!isOneOf(DIVE_SITE_IMPORT_COLUMNS, name)) {
       hasUnknownColumns = true;
-      return;
+      continue;
     }
     // First wins on a duplicated column, the way every other reader here does.
     if (!indexes.has(name)) indexes.set(name, index);
-  });
+  }
   if (hasUnknownColumns) return { rows: [], fatal: "unknown_columns" };
   if (!indexes.has("name")) return { rows: [], fatal: "no_name_column" };
 
@@ -602,15 +602,15 @@ export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCre
 
   const indexes = new Map<CreatureColumn, number>();
   let hasUnknownColumns = false;
-  header.forEach((raw, index) => {
+  for (const [index, raw] of header.entries()) {
     const name = normalizeImportKey(raw);
-    if (!name) return;
+    if (!name) continue;
     if (!isOneOf(DIVE_SITE_CREATURE_IMPORT_COLUMNS, name)) {
       hasUnknownColumns = true;
-      return;
+      continue;
     }
     if (!indexes.has(name)) indexes.set(name, index);
-  });
+  }
   if (hasUnknownColumns) return { rows: [], fatal: "unknown_columns" };
   if (!indexes.has("catalog_slug") || !indexes.has("dive_site_id"))
     return { rows: [], fatal: "no_slug_column" };

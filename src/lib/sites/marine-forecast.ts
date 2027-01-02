@@ -198,7 +198,7 @@ export function shouldShowAutomatedForecast(startsAt: Date, now = nowDate()) {
 
 function numberAt(values: unknown, index: number) {
   if (!Array.isArray(values)) return null;
-  const value = values[index];
+  const value: unknown = values[index];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 

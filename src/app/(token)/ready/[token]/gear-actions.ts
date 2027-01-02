@@ -101,11 +101,12 @@ export const saveFitFromReady = defineTokenAction({
     // recorded while the shop still offered it.
     if (nitroxAvailableOn(ctx.data.shop.rentalItems, ctx.data.trip.course)) {
       const wantsNitrox = parsed.data.nitrox === "on";
-      await setBookingNitrox(ctx.db, {
+      const nitrox = await setBookingNitrox(ctx.db, {
         shopId: ctx.data.shop.id,
         bookingId: ctx.bookingId,
         wantsNitrox,
       });
+      if (!nitrox.ok) return go(`${base(token)}?error=fit`, { revalidate: [base(token)] });
     }
     // Saving sizes is one of the three ways to answer "Anything changed?", so it
     // settles that step too. A diver who fixes a wetsuit size must not then be
@@ -169,7 +170,7 @@ export const saveTanksFromReady = defineTokenAction({
       bookingId: ctx.bookingId,
       wantsNitrox: parsed.data.nitrox === "on",
     });
-    if (!saved) return go(`${base(token)}?error=tanks`);
+    if (!saved.ok) return go(`${base(token)}?error=tanks`);
     await confirmCarriedFacts(ctx.db, { shopId: ctx.data.shop.id, bookingId: ctx.bookingId });
     return go(`${base(token)}?saved=tanks`, { revalidate: [base(token)] });
   },

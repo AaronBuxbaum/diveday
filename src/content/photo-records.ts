@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { z } from "zod";
 import type { PhotoFolder } from "./photo-rules";
 
 /**
@@ -52,10 +53,42 @@ export type PhotoRecords = {
   unphotographed: Record<string, Unphotographed>;
 };
 
+const sourceSize = z.tuple([z.number(), z.number()]);
+const photoRecordsShape: z.ZodType<PhotoRecords> = z.strictObject({
+  demoPlaceholders: z
+    .record(
+      z.string(),
+      z.strictObject({
+        subject: z.string(),
+        generated: z.literal(true),
+        generator: z.string(),
+        approval: z.string(),
+        reviewed: z.string(),
+        sourceSize,
+        marking: z.string(),
+        rights: z.string(),
+      }),
+    )
+    .optional(),
+  photos: z.record(
+    z.string(),
+    z.strictObject({
+      subject: z.string(),
+      source: z.string(),
+      licence: z.string(),
+      artist: z.string(),
+      sourceSize,
+      crop: z.string().optional(),
+      reviewed: z.string().optional(),
+    }),
+  ),
+  unphotographed: z.record(z.string(), z.strictObject({ reason: z.string(), checked: z.string() })),
+});
+
 export const photoRecordsPath = path.join(process.cwd(), "src", "content", "photo-records.json");
 
 export async function readPhotoRecords(): Promise<PhotoRecords> {
-  return JSON.parse(await readFile(photoRecordsPath, "utf8"));
+  return photoRecordsShape.parse(JSON.parse(await readFile(photoRecordsPath, "utf8")));
 }
 
 /** Sorted keys, two-space JSON, a trailing newline: a diff shows only what moved. */

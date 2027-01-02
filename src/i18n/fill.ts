@@ -26,7 +26,7 @@ export function fill(
   // (`ImportIssue.params`, whose fields differ per issue code), so a template
   // placeholder that this particular row has no value for must survive as
   // itself rather than rendering the word "undefined" to a shop.
-  return template.replace(/\{(\w+)\}/g, (match, key) =>
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     values[key] === undefined ? match : String(values[key]),
   );
 }

@@ -316,7 +316,7 @@ function passDoors(trip: RosterTrip, rows: RosterRows, t: StaffTranslator): Pass
   const doors: PassDoors = new Map();
   for (const { booking } of rows.roster) {
     if (booking.status === "no_show" || booking.identityUnconfirmedAt) continue;
-    if (rows.readinessByBooking.get(booking.id)?.readiness?.status !== "ready") continue;
+    if (rows.readinessByBooking.get(booking.id)?.readiness.status !== "ready") continue;
     doors.set(
       booking.id,
       <Link

@@ -37,6 +37,7 @@ import {
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { asError } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import {
   alarmReached,
@@ -144,7 +145,7 @@ type AlertPass = {
   smsProvider?: SmsProvider;
   texts: TextDoors;
   summary: MissingDiverAlertSummary;
-  failure: unknown;
+  failure: Error | undefined;
 };
 
 function noOwnerReached(db: AppDb) {
@@ -379,7 +380,7 @@ async function alertOwners(db: AppDb, pass: AlertPass, report: DueReport): Promi
   } catch (error) {
     // The next report still gets its pass; the throw reaches the caller
     // once the pass is done.
-    pass.failure ??= error;
+    pass.failure ??= asError(error);
   } finally {
     await settleAlertLease(db, pass, report, lease, ownersTold);
   }
@@ -411,7 +412,7 @@ async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
       });
       pass.summary.allClearsRetried += 1;
     } catch (error) {
-      pass.failure ??= error;
+      pass.failure ??= asError(error);
     }
   }
 }
@@ -455,7 +456,7 @@ export async function sendMissingDiverAlerts(
   if (!input.reportId) await retryAllClears(db, pass);
   // Ids and counts only — never a name or an address.
   log("incident.missing_diver_alert_pass", "info", summary);
-  if (pass.failure !== undefined) throw pass.failure;
+  if (pass.failure) throw pass.failure;
   return summary;
 }
 

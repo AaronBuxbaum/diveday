@@ -200,7 +200,7 @@ export function rowIdentity(seat: RowIdentityInput) {
   } = seat;
   const sameNameSeats = sameNameHeldSeats?.get(booking.id) ?? [];
   const paidGear = identityUnconfirmed
-    ? toRentableKinds(booking.paidRentalKinds ?? []).filter(
+    ? toRentableKinds(booking.paidRentalKinds).filter(
         (kind): kind is RentableItemKind => kind !== "nitrox",
       )
     : [];

@@ -98,7 +98,7 @@ async function takeDemoSeat(shopId: string): Promise<void> {
 async function seatedIn(shopId: string): Promise<boolean> {
   const session = await auth();
   return (
-    session?.user?.shopId === shopId ||
+    session?.user.shopId === shopId ||
     isDemoSeatFor((await cookies()).get(DEMO_SEAT_COOKIE)?.value, shopId)
   );
 }
@@ -320,7 +320,7 @@ async function switchDemoRole(persona: string, shopSlug: string, start?: string)
     const session = await auth();
     // Only a browser already in this shop leaves with a seat in it; a stranger
     // previewing the diver view is still welcome to, without one.
-    if (session?.user?.shopId === shop.id) await takeDemoSeat(shop.id);
+    if (session?.user.shopId === shop.id) await takeDemoSeat(shop.id);
     if (session) {
       try {
         const instance = await getAuth();

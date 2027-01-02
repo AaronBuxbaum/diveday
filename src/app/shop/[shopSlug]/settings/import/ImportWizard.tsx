@@ -170,9 +170,7 @@ function ImportWizardVisit({
         />
       ) : null}
 
-      {showResult && state.status === "done" ? (
-        <ImportResult state={state} locale={locale} diversHref={diversHref} />
-      ) : null}
+      {showResult ? <ImportResult state={state} locale={locale} diversHref={diversHref} /> : null}
     </SectionCard>
   );
 }

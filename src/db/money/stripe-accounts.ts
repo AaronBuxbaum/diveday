@@ -131,7 +131,7 @@ export function stripeCurrencyMismatch(
   account: ShopStripeAccount | null,
 ): StripeCurrencyMismatch | null {
   if (!account || account.disconnectedAt !== null) return null;
-  const accountCurrency = account.defaultCurrency?.trim().toLowerCase();
+  const accountCurrency = account.defaultCurrency.trim().toLowerCase();
   if (!accountCurrency) return null;
   const declared = toShopCurrency(shopCurrency);
   return accountCurrency === declared ? null : { shopCurrency: declared, accountCurrency };

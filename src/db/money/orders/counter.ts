@@ -167,19 +167,16 @@ async function sameCounterOrderAlreadyRecorded(
   ) =>
     JSON.stringify(
       rows
-        .map(({ kind, description, quantity, unitAmountCents }) => [
-          kind,
-          description,
-          quantity,
-          unitAmountCents,
-        ])
+        .map(({ kind, description, quantity, unitAmountCents }) =>
+          JSON.stringify([kind, description, quantity, unitAmountCents]),
+        )
         .sort(),
     );
   if (
     fingerprint(items) !== fingerprint(input.lineItems) ||
-    existing.counterReceipt?.taxCents !== taxCents ||
-    existing.counterReceipt?.tipCents !== tipCents ||
-    existing.counterReceipt?.taxKnown !== (input.taxCents !== undefined) ||
+    existing.counterReceipt.taxCents !== taxCents ||
+    existing.counterReceipt.tipCents !== tipCents ||
+    existing.counterReceipt.taxKnown !== (input.taxCents !== undefined) ||
     (input.collectedAt && existing.paidAt?.getTime() !== input.collectedAt.getTime())
   )
     return null;

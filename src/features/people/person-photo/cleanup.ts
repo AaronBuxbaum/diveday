@@ -40,7 +40,7 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
     // Five provider calls at 20 seconds each leave room in the shared cron for
     // its other scans even during an outage. Never let a caller enlarge that bound.
     .limit(Math.min(limit, 5));
-  let failed = false;
+  const cleanup = { failed: false };
   for (const candidate of candidates) {
     await db.transaction(async (tx) => {
       const [row] = await tx
@@ -64,7 +64,7 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
           .update(privatePersonPhotoUploads)
           .set({ lastCleanupAt: now, lastCleanupError: "private_photo_still_referenced" })
           .where(eq(privatePersonPhotoUploads.url, row.url));
-        failed = true;
+        cleanup.failed = true;
         return;
       }
       const result = await purgeStoredImageTracked(row.url);
@@ -77,9 +77,9 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
           cleanAfterPut: result.ok && row.putFinished,
         })
         .where(eq(privatePersonPhotoUploads.url, row.url));
-      if (!result.ok) failed = true;
+      if (!result.ok) cleanup.failed = true;
     });
   }
-  if (failed) throw new Error("private_photo_cleanup_failed");
+  if (cleanup.failed) throw new Error("private_photo_cleanup_failed");
   return { attempted: candidates.length };
 }

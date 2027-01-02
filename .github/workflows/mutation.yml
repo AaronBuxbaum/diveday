@@ -18,6 +18,7 @@ on:
 concurrency:
   group: mutation
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read

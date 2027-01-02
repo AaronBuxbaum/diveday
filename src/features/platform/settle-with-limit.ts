@@ -8,7 +8,7 @@ export async function settleWithLimit<Item, Value>(
   work: (item: Item, index: number) => Promise<Value>,
 ): Promise<PromiseSettledResult<Value>[]> {
   if (limit < 1) throw new RangeError(`settleWithLimit: limit must be at least 1, got ${limit}`);
-  const results: PromiseSettledResult<Value>[] = new Array(items.length);
+  const results = new Array<PromiseSettledResult<Value>>(items.length);
   const unclaimed = items.entries();
   const worker = async () => {
     for (const [index, item] of unclaimed) {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@/lib/platform/unknown-value";
+import { isCallable, isRecord } from "@/lib/platform/unknown-value";
 
 /**
  * **`account_sessions.token` holds a SHA-256 of the session token, never the
@@ -55,7 +55,7 @@ function hashCall(call: ModelCall): { call: ModelCall; restore: Restore } {
   if (call.model !== SESSION_MODEL) return { call, restore };
   const next: ModelCall = { ...call };
   if (Array.isArray(call.where)) {
-    next.where = call.where.map((clause) =>
+    next.where = call.where.map((clause: unknown) =>
       isRecord(clause) && clause.field === TOKEN_FIELD
         ? { ...clause, value: hashValue(clause.value, restore) }
         : clause,
@@ -92,8 +92,8 @@ function restoreResult(result: unknown, restore: Restore): unknown {
 export function withHashedSessionTokens<A extends object>(adapter: A): A {
   return new Proxy(adapter, {
     get(target, property, receiver) {
-      const member = Reflect.get(target, property, receiver);
-      if (typeof member !== "function") return member;
+      const member: unknown = Reflect.get(target, property, receiver);
+      if (!isCallable(member)) return member;
       if (property === "transaction") {
         return (callback: (trx: object) => Promise<unknown>) =>
           member.call(target, (trx: object) => callback(withHashedSessionTokens(trx)));

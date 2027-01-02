@@ -137,7 +137,7 @@ export async function submitTripReview(
     const sameThanks =
       thanks !== null &&
       existing?.crewThanksPersonId === thanks.personId &&
-      (existing?.crewThanks ?? null) === thanks.text;
+      existing.crewThanks === thanks.text;
 
     // `updated_at` is the revision boundary used to distinguish an old hide
     // from the diver's new unread version. Keep it strictly monotonic even
@@ -171,9 +171,9 @@ export async function submitTripReview(
       publishedAt: publish ? now : null,
       crewThanksPersonId: thanks?.personId ?? null,
       crewThanks: thanks?.text ?? null,
-      crewThanksRuling: sameThanks ? (existing?.crewThanksRuling ?? null) : null,
-      crewThanksRuledAt: sameThanks ? (existing?.crewThanksRuledAt ?? null) : null,
-      crewThanksRuledByPersonId: sameThanks ? (existing?.crewThanksRuledByPersonId ?? null) : null,
+      crewThanksRuling: sameThanks ? existing.crewThanksRuling : null,
+      crewThanksRuledAt: sameThanks ? existing.crewThanksRuledAt : null,
+      crewThanksRuledByPersonId: sameThanks ? existing.crewThanksRuledByPersonId : null,
       updatedAt: now,
     };
 

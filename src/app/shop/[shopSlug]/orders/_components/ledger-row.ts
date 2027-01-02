@@ -50,10 +50,8 @@ export function orderLedgerRow(
       row.order.status === "paid"
         ? null
         : {
-            word: ORDER_STATUS_TABLE[row.order.status]?.labelKey
-              ? t(ORDER_STATUS_TABLE[row.order.status].labelKey)
-              : row.order.status,
-            tone: ORDER_STATUS_TABLE[row.order.status]?.tone ?? "neutral",
+            word: t(ORDER_STATUS_TABLE[row.order.status].labelKey),
+            tone: ORDER_STATUS_TABLE[row.order.status].tone,
           },
     // Name the counter collection method; omit the ordinary Stripe invoice
     // case (ADR 20261009-counter-payments).

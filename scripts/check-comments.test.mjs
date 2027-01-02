@@ -36,9 +36,14 @@ describe("which comment lines count", () => {
       " */",
       "const found = /** @type {string[]} */ ([]);",
     ].join("\n");
-    expect(countComments(types, DECISIONS)).toBe(0);
-    expect(countComments("/** @returns {string} the newest one */", DECISIONS)).toBe(1);
-    expect(countComments("// @param {string} id, kept because callers pass it", DECISIONS)).toBe(1);
+    const inScript = (source) => countComments(source, DECISIONS, "scripts/a.mjs");
+    expect(inScript(types)).toBe(0);
+    expect(inScript("/** @param {...string} [names=] */")).toBe(0);
+    expect(inScript("/** @returns {value is number} */")).toBe(0);
+    expect(inScript("/** @returns {string} the newest one */")).toBe(1);
+    expect(inScript("// @param {string} id, kept because callers pass it")).toBe(1);
+    expect(inScript("// @type {we keep this because the refund raced}")).toBe(1);
+    expect(countComments(types, DECISIONS, "src/lib/a.ts")).toBe(5);
   });
 
   it("leaves tool directives and a line citing an ADR or H- decision uncounted", () => {

@@ -733,7 +733,7 @@ async function contactStillOnFile(
     )
     .for("share")
     .limit(1);
-  return person?.email === read.email && person?.phone === read.phone;
+  return person?.email === read.email && person.phone === read.phone;
 }
 
 /** Whether the held waiver page offers the doctor's page at all. */

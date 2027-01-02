@@ -124,7 +124,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     ];
   }
 
-  const currentRole = demoRoleFor(session?.user?.roles ?? []);
+  const currentRole = demoRoleFor(session?.user.roles ?? []);
 
   // Staff, not merely this shop's session.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
@@ -221,7 +221,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
     <>
       {ownShop &&
       session?.idleRemainingMs !== undefined &&
-      session.user?.sessionId &&
+      session.user.sessionId &&
       isStaff(session.user.roles) ? (
         <StaffActivity
           sessionId={session.user.sessionId}
@@ -247,7 +247,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
               ? [{ id: start.id, role: destination.role, label: demoT(`demo.${start.copy}`) }]
               : [];
           })}
-          currentName={session?.user?.name}
+          currentName={session?.user.name}
           shopSlug={shopSlug}
           roles={DEMO_ROLE_META.filter((role) => availableRoles.includes(role.id)).map((role) => {
             const title = demoT(DEMO_ROLE_KEYS[role.id].title);

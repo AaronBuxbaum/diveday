@@ -252,9 +252,9 @@ export async function recordLocalOrderReceipt(
           replay.code === "purchase_recorded" &&
           order.collection === input.collection &&
           order.counterReceipt?.taxCents === (input.taxCents ?? 0) &&
-          order.counterReceipt?.taxKnown === (input.taxCents !== undefined) &&
-          order.counterReceipt?.tipCents === input.tipCents &&
-          order.counterReceipt?.reference === reference
+          order.counterReceipt.taxKnown === (input.taxCents !== undefined) &&
+          order.counterReceipt.tipCents === input.tipCents &&
+          order.counterReceipt.reference === reference
           ? { ok: true as const, order }
           : invalid;
       if (

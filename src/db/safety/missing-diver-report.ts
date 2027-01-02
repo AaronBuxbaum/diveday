@@ -283,7 +283,7 @@ export async function markMissingDiverFound(
 ): Promise<MissingDiverFound> {
   const found = await db.transaction(async (tx): Promise<MissingDiverFound> => {
     const { report, allowed, viewer } = await lockForWrite(tx, input);
-    if (!report || !viewer || !(allowed || mayStartIncidentReport(viewer))) {
+    if (!report || !(allowed || mayStartIncidentReport(viewer))) {
       return { ok: false, reason: "not_found" };
     }
     if (report.kind !== "missing_diver") return { ok: false, reason: "not_alerted" };

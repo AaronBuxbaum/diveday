@@ -49,7 +49,7 @@ export const readCardPhotoAtShopAction = defineTokenAnswer({
   closed: () => null,
   run: async ([shopSlug, image]): Promise<Record<string, string> | null> => {
     const shop = await shopBySlugCached(shopSlug);
-    if (!image || !shop?.selfRegistrationEnabled) return null;
+    if (!shop?.selfRegistrationEnabled) return null;
     const db = await getDb();
     // The card options in the shop's own language: the model reads the card's
     // words against these labels, and the shop's language is the likeliest match.

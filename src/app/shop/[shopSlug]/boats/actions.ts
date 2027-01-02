@@ -92,14 +92,14 @@ function boatPapers(
   }
   // The hull in the yard: both days or neither, in order.
   const yard = parseServiceWindow({
-    from: form.outOfServiceFrom ?? "",
-    until: form.outOfServiceUntil ?? "",
-    reason: form.outOfServiceReason ?? "",
+    from: form.outOfServiceFrom,
+    until: form.outOfServiceUntil,
+    reason: form.outOfServiceReason,
   });
   if (!yard.ok) return "invalid";
-  const callSign = normalizeCallSign(form.callSign ?? "");
-  const mmsi = normalizeMmsi(form.mmsi ?? "");
-  const workingChannel = normalizeWorkingChannel(form.workingChannel ?? "");
+  const callSign = normalizeCallSign(form.callSign);
+  const mmsi = normalizeMmsi(form.mmsi);
+  const workingChannel = normalizeWorkingChannel(form.workingChannel);
   // Its own refusal: "Provide a boat name and capacity." over a mistyped
   // MMSI sent the owner looking at the two fields that were fine.
   if (callSign === "invalid" || mmsi === "invalid" || workingChannel === "invalid") {

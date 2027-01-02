@@ -393,10 +393,11 @@ async function editBlocked(
   edit: { requested: Partial<TripPatch>; scoped: boolean; expectedSafetyValue?: boolean },
 ): Promise<Extract<UpdateTripOutcome, { ok: false }> | null> {
   const { requested, scoped, expectedSafetyValue } = edit;
+  const fields: [string, unknown][] = Object.entries(requested);
   const safetyEvidenceOnly =
     scoped &&
     typeof requested.exceedsNoDecoLimits === "boolean" &&
-    Object.entries(requested).every(
+    fields.every(
       ([field, value]) =>
         value === undefined || field === "exceedsNoDecoLimits" || field === "changeActorPersonId",
     );
@@ -536,8 +537,7 @@ async function updateTripRecord(
   captureRescheduleStart: boolean,
   expectedSafetyValue?: boolean,
 ): Promise<UpdateTripOutcome> {
-  let timeMoved = false;
-  let timesChanged = false;
+  const news = { timeMoved: false, timesChanged: false };
   const outcome = await db.transaction(async (tx): Promise<UpdateTripOutcome> => {
     // Match the send path's lock order: a reschedule dispatch owns the shared
     // fence while it uses the trip row. Take the exclusive fence before the
@@ -653,14 +653,14 @@ async function updateTripRecord(
     }
     const saved: SavedEdit = { shopId, tripId, before: existing, after: trip, patch, changedAt };
     await recordArrivalChange(tx, saved);
-    if (startMoved) timeMoved = await tellOfMovedStart(tx, saved);
-    ({ timesMoved: timesChanged } = await recordHoursChange(tx, saved, scheduleDaysMoved));
+    if (startMoved) news.timeMoved = await tellOfMovedStart(tx, saved);
+    ({ timesMoved: news.timesChanged } = await recordHoursChange(tx, saved, scheduleDaysMoved));
     return { ok: true, trip, startMoved, gearReleased };
   });
   // Late news goes now, not on the hour (`flushUrgentCrewNotices`).
-  if (timeMoved) await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId] });
+  if (news.timeMoved) await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId] });
   // Its manifest, and any charter whose training mark rests on its times.
-  if (timesChanged) await publishManifestEvent(db, shopId, tripId);
+  if (news.timesChanged) await publishManifestEvent(db, shopId, tripId);
   // A changed trip can invalidate another seat’s full-itinerary guidance.
   // Recheck after the commit so a send failure cannot undo the save.
   if (outcome.ok) {
