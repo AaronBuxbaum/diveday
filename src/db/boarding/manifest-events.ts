@@ -25,21 +25,31 @@ export async function manifestRevision(db: AppDb, shopId: string, tripId: string
 }
 
 /**
- * Raise "trip X's roll call changed". Awaited, since a serverless runtime can freeze an unawaited promise; never
+ * Raise "these departures' roll call changed". Every counter is written before the first message goes out, so a
+ * slow live channel delays no screen's own check. Awaited, since a serverless runtime can freeze an unawaited promise; never
  * throws, because the roll-call write already committed and an open screen still re-reads on its slower timer.
  */
 export async function publishManifestEvent(
   db: AppDb,
   shopId: string,
-  tripId: string,
+  ...tripIds: string[]
 ): Promise<void> {
-  await publishOne(db, shopId, tripId);
+  const changed = new Set(tripIds);
   // A charter seat marked as a training dive is asked the forms
   // of a seat on this departure, and boards on whether that seat still holds:
   // whatever changed here can change what the charter's manifest says.
-  for (const charterId of await chartersMarkedOn(db, shopId, tripId)) {
-    await publishOne(db, shopId, charterId);
+  for (const tripId of tripIds) {
+    for (const charterId of await chartersMarkedOn(db, shopId, tripId)) changed.add(charterId);
   }
+  const counted: { tripId: string; revision: number }[] = [];
+  for (const tripId of changed) {
+    const revision = await countChange(db, shopId, tripId);
+    if (revision !== null) counted.push({ tripId, revision });
+  }
+  await Promise.all([
+    ...counted.map(({ tripId, revision }) => tellOpenScreens(shopId, tripId, revision)),
+    wakeFrozenPages(db, shopId, changed),
+  ]);
 }
 
 /** The most charters one departure's change signals; a real course has a handful. */
@@ -71,14 +81,9 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
   }
 }
 
-/** {@link publishManifestEvent} for one departure alone. */
-async function publishOne(db: AppDb, shopId: string, tripId: string): Promise<void> {
-  const revision = await countChange(db, shopId, tripId);
-  await Promise.all([
-    revision === null ? null : tellOpenScreens(shopId, tripId, revision),
-    // Web Push reaches frozen pages, which ask nothing (ADR 20260804-manifest-web-push); awaited, since a serverless invocation can freeze; it swallows its own failures and coalesces bursts.
-    pushManifestChanged(db, shopId, tripId),
-  ]);
+/** Web Push reaches frozen pages, which ask nothing (ADR 20260804-manifest-web-push); it swallows its own failures and coalesces bursts. */
+async function wakeFrozenPages(db: AppDb, shopId: string, tripIds: Iterable<string>) {
+  for (const tripId of tripIds) await pushManifestChanged(db, shopId, tripId);
 }
 
 async function countChange(db: AppDb, shopId: string, tripId: string): Promise<number | null> {
@@ -150,5 +155,5 @@ export async function publishManifestEventsForPerson(
   } catch {
     return;
   }
-  for (const tripId of departures) await publishManifestEvent(db, shopId, tripId);
+  await publishManifestEvent(db, shopId, ...departures);
 }

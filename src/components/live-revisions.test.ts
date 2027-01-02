@@ -88,12 +88,14 @@ describe("hearing changes live", () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it("counts a change once when it is heard live and then asked for", async () => {
+  it("re-reads once more when an ask confirms a change heard live, and then rests", async () => {
     const { changed, socket } = await listening();
     revision = 5;
     socket.says(moved(5));
-    await pass(REVISION_POLL_MS);
+    socket.says(moved(5));
     expect(changed).toHaveBeenCalledTimes(1);
+    await pass(REVISION_POLL_MS * 3);
+    expect(changed).toHaveBeenCalledTimes(2);
     expect(socket.closed).toBe(false);
   });
 
@@ -220,6 +222,17 @@ describe("a captain's screen on weak signal", () => {
     const { changed, socket } = await listening();
     await pass(REVISION_POLL_MS * 2);
     socket.says(moved(5));
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-reads again when the re-read a live change asked for was lost", async () => {
+    const { changed, socket } = await listening();
+    answer = lost;
+    socket.says(moved(5));
+    await pass(REVISION_POLL_MS * 2);
+    changed.mockClear();
+    answer = says(5);
+    await pass(REVISION_POLL_MS);
     expect(changed).toHaveBeenCalledTimes(1);
   });
 

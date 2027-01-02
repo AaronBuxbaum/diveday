@@ -76,3 +76,23 @@ it("tells open screens the new number at once, and never fails the write when it
   warn.mockRestore();
   vi.mocked(liveChannel).mockReset();
 });
+
+it("counts a change on every boat before waiting for the live channel", async () => {
+  const { db, shop } = ctx;
+  const [first, second] = await twoTrips();
+  const before = await manifestRevision(db, shop.id, second);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const counted: number[] = [];
+  const send = vi.fn(async () => {
+    counted.push(await manifestRevision(db, shop.id, second));
+    await held;
+  });
+  vi.mocked(liveChannel).mockReturnValue({ send, ticket: vi.fn() });
+  const publishing = publishManifestEvent(db, shop.id, first, second);
+  await vi.waitFor(() => expect(counted).toHaveLength(2));
+  expect(counted).toEqual([before + 1, before + 1]);
+  release();
+  await publishing;
+  vi.mocked(liveChannel).mockReset();
+});

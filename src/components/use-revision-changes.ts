@@ -22,8 +22,8 @@ async function readRevision(url: string): Promise<number | null> {
 /**
  * Calls `onChange` when a departure's revision moves. `live` hears it at once; `asks` is the backup, every five
  * seconds whether or not anything is heard live, and once a minute while hidden, where the copy saved on the device
- * still depends on it. The first answer is the starting point; a failed ask keeps the last one, so a change made
- * meanwhile is still noticed.
+ * still depends on it. A change heard live counts as seen only once an ask confirms it, so a re-read lost on a weak
+ * signal happens again. The first answer is the starting point; a failed ask keeps the last one.
  */
 export function useRevisionChanges(
   { asks, live }: { asks: string; live: string },
@@ -32,12 +32,13 @@ export function useRevisionChanges(
   const moved = useEffectEvent(onChange);
   useEffect(() => {
     let seen: number | null = null;
+    let told = 0;
     let askedAt = 0;
     let asking = false;
     let gone = false;
     const heard = (revision: number) => {
-      if (seen !== null && revision <= seen) return;
-      seen = revision;
+      if (revision <= Math.max(told, seen ?? 0)) return;
+      told = revision;
       moved();
     };
     const ask = async () => {
@@ -50,9 +51,9 @@ export function useRevisionChanges(
       if (gone || revision === null || revision === seen) return;
       const last = seen;
       seen = revision;
-      if (last === null) return;
+      if (last === null && told === 0) return;
       moved();
-      if (wasListening && revision > last) listener.drop();
+      if (wasListening && last !== null && revision > Math.max(told, last)) listener.drop();
     };
     const listener = listenForRevisions(live, { listening: ask, revision: heard });
     const back = () => {
