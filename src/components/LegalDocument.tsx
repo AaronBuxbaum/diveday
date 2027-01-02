@@ -1,7 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
-import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
-import { byPlace } from "@/components/ui/by-place";
-import { Pending } from "@/components/ui/pending";
+import type { ReactNode } from "react";
 import {
   BANNER_TITLE_CLASS,
   MARKETING_EYEBROW_CLASS,
@@ -9,13 +6,8 @@ import {
 } from "@/components/ui/typography";
 
 /*
- * The document's boxes, named once because two things draw them: the document
- * and its pending face, whose bars stand in each one's own box so the
- * streamed page lands where they stood (K-411, K-407).
- *
  * `text-pretty` is on the column, not per paragraph: `text-wrap` inherits, and
  * a term list's inline `<dt>`/`<dd>` pair has no block of its own to carry it.
- * Without it the policy ended lines on "it." (K-484).
  */
 const COLUMN_CLASS = "mx-auto w-full max-w-3xl px-6 py-16 text-pretty lg:py-24";
 const TITLE_CLASS = `mt-4 ${BANNER_TITLE_CLASS} leading-tight sm:text-4xl`;
@@ -41,7 +33,7 @@ const TERM_LIST_CLASS = "flex flex-col gap-3";
  * scroll, and an index that duplicates every heading is the second copy of the
  * same list that `docs/design/principles.md` #9 asks us not to write.
  */
-function ResolvedLegalDocument({
+export function LegalDocument({
   eyebrow,
   title,
   updated,
@@ -129,110 +121,4 @@ export function LegalList({ items }: { items: ReadonlyArray<string> }) {
       ))}
     </ul>
   );
-}
-
-/**
- * One block of a section's body, as the skeleton draws it: a paragraph's line
- * count, or a term list's, one count per term.
- */
-export type LegalSkeletonBlock = SkeletonLines | { terms: ReadonlyArray<SkeletonLines> };
-
-/**
- * **What a legal page paints while its words stream in**: the document's own
- * boxes, with a bar for each line (K-411, K-407).
- *
- * Each block here wears the classes the document's element wears, so its type
- * and line height are the document's, and each line is a bar one line box tall
- * (`h-lh`) stacked with no gap, as a paragraph's line boxes are
- * (`SkeletonLineBars`), so the streamed page lands without a jump. N lines are
- * exactly N line heights at every width. What stays with each page is how far
- * its words wrap (one count, or one below `sm` and one from it) and roughly
- * how wide its eyebrow and title are. Nothing here is interactive, and nothing
- * is a heading or a paragraph: a fallback holds shape, never content (ADR
- * 20260804-instant-navigation).
- */
-function PendingLegalDocument({
-  eyebrowWidth = "w-40",
-  titleWidth = "w-4/5",
-  titleLines,
-  introLines,
-  sections,
-}: {
-  /** Tailwind width classes for the eyebrow's bar. */
-  eyebrowWidth?: string;
-  /** Tailwind width classes for the title's bars. */
-  titleWidth?: string;
-  /** How many lines the title wraps to. */
-  titleLines: SkeletonLines;
-  /** How many lines the intro wraps to. */
-  introLines: SkeletonLines;
-  /**
-   * Each section's body, block by block, as the page's `LegalSection`s hold it:
-   * at least down to the fold at both widths, so the footer never shows early.
-   * Past it nothing is seen landing, so a page may stop there (`/privacy` draws
-   * two sections of its nine).
-   */
-  sections: ReadonlyArray<ReadonlyArray<LegalSkeletonBlock>>;
-}) {
-  return (
-    <Pending as="main" className="flex-1">
-      <div className={COLUMN_CLASS}>
-        <div className={MARKETING_EYEBROW_CLASS}>
-          <SkeletonLineBars lines={1} height="h-lh" width={eyebrowWidth} />
-        </div>
-        <div className={TITLE_CLASS}>
-          <SkeletonLineBars lines={titleLines} height="h-lh" width={titleWidth} />
-        </div>
-        <div className={DATELINE_CLASS}>
-          <SkeletonLineBars lines={1} height="h-lh" width="w-60 max-w-full" />
-        </div>
-        <div className={INTRO_CLASS}>
-          <SkeletonLineBars lines={introLines} height="h-lh" width="w-full" />
-        </div>
-        <div className={SECTIONS_CLASS}>
-          {byPlace(sections, (blocks) => (
-            <div>
-              <div className={SUB_TITLE_CLASS}>
-                <SkeletonLineBars lines={1} height="h-lh" width="w-1/2 sm:w-2/5" />
-              </div>
-              <div className={SECTION_BODY_CLASS}>
-                {byPlace(blocks, (block) =>
-                  typeof block === "object" && "terms" in block ? (
-                    <div className={TERM_LIST_CLASS}>
-                      {byPlace(block.terms, (lines) => (
-                        <div>
-                          <SkeletonLineBars lines={lines} height="h-lh" width="w-full" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div>
-                      <SkeletonLineBars lines={block} height="h-lh" width="w-full" />
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Pending>
-  );
-}
-
-/**
- * A legal page or, with `pending`, the same document drawn as bars for its
- * `loading.tsx`, in the document's own boxes (above).
- */
-export function LegalDocument(
-  props:
-    | ({ pending?: false } & ComponentProps<typeof ResolvedLegalDocument>)
-    | ({ pending: true } & ComponentProps<typeof PendingLegalDocument>),
-) {
-  if (props.pending) {
-    const { pending: _pending, ...bars } = props;
-    return <PendingLegalDocument {...bars} />;
-  }
-  const { pending: _resolved, ...document } = props;
-  return <ResolvedLegalDocument {...document} />;
 }

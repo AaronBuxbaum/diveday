@@ -5,7 +5,7 @@ import { ADDRESS_LOCALE_HEADER } from "./address-locale";
 import { type LanguageFallback, languageEndonym, languageNameIn } from "./language-labels";
 import { LOCALE_COOKIE } from "./locale-cookie";
 import { diverTranslator } from "./messages";
-import { firstHandLocale, negotiateLocale, unsupportedLanguage } from "./negotiate";
+import { firstHandLocale, readerLocale, unsupportedLanguage } from "./negotiate";
 import { type ReaderUnits, readerUnitsFrom } from "./reader-units";
 import { type DiverLocale, isDiverLocale } from "./settings";
 
@@ -40,10 +40,12 @@ export async function requestLocale(shopDefaultLocale?: string | null): Promise<
   // DiveDay speaks; anything else falls through to the usual order.
   const fixed = requestHeaders.get(EMBED_LOCALE_HEADER);
   if (isDiverLocale(fixed)) return fixed;
-  const address = requestHeaders.get(ADDRESS_LOCALE_HEADER);
-  if (isDiverLocale(address)) return address;
-  const header = requestHeaders.get("accept-language");
-  return negotiateLocale(header, shopDefaultLocale);
+  return readerLocale({
+    picked: null,
+    address: requestHeaders.get(ADDRESS_LOCALE_HEADER),
+    acceptLanguage: requestHeaders.get("accept-language"),
+    shopDefault: shopDefaultLocale,
+  });
 }
 
 /**

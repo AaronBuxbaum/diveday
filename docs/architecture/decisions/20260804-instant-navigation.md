@@ -30,6 +30,8 @@
   skeleton in an in-page `<Suspense>`, not in `loading.tsx`.** The regression guard is the
   `Accept-Language: es` describe at the end of `e2e/marketing.spec.ts`: it records, from an init
   script, whether default-locale body copy is *ever* in the document for a Spanish reader.
+- **Amended:** 2027-01-02 — the marketing pages above are now complete at build time, once per language,
+  so they have no fallback at all ([20270102-marketing-pages-built-per-language](20270102-marketing-pages-built-per-language.md)).
 - **Amended:** 2026-08-21 — the relocation the 2026-08-12 amendment describes does not run inline.
   React 19.2 *batches* boundary reveals: the inline `$RC` script only queues the streamed content
   (marking the boundary `<!--$~-->` and pushing the staging div onto `$RB`), and the move into the

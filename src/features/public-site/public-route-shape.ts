@@ -9,6 +9,7 @@
  */
 
 import { waterArea } from "@/features/public-site/water-areas";
+import { SPANISH_COPIES } from "@/i18n/address-locale";
 import { uuidParam } from "@/lib/platform/uuid";
 import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/public-site/embed-routes";
 import { getFeaturePage } from "@/lib/public-site/feature-pages";
@@ -57,10 +58,13 @@ export function publicRouteShape(pathname: string): PublicRouteShape | null {
   } catch {
     return null;
   }
-  const [namespace, ...rest] = segments;
+  const [namespace, ...rest] = withoutLanguageCopy(segments);
   if (!namespace) return null;
   return namespace === SHOP_NAMESPACE ? shopNamespaceShape(rest) : closedListShape(namespace, rest);
 }
+
+const withoutLanguageCopy = (segments: string[]) =>
+  `/${segments[0]}` === SPANISH_COPIES ? segments.slice(1) : segments;
 
 /** `PUBLIC_SHOP_PREFIX` as a path *segment* — this module works in segments. */
 const SHOP_NAMESPACE = PUBLIC_SHOP_PREFIX.slice(1);

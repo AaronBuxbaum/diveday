@@ -17,7 +17,7 @@ vi.mock("@/app/actions/set-locale", () => ({ setLocaleAction: vi.fn() }));
 vi.mock("@/app/actions/divers", () => ({ createDiverFromSearchAction: vi.fn() }));
 
 const { default: PublicShopLayout } = await import("../layout");
-const { default: NotFound } = await import("../../../not-found");
+const { NotFoundPage: NotFound } = await import("@/app/_components/NotFoundPage");
 
 beforeEach(() => {
   requestWith({ headers: { [REFUSED_SHOP_SLUG_HEADER]: "blue-mantis" } });

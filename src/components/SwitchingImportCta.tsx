@@ -1,19 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useSignedInShop } from "@/components/ShopDoor";
 import { buttonClass } from "@/components/ui/button";
-import { auth } from "@/db/accounts/auth";
-import { can } from "@/lib/accounts/authz";
+import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
- * The other direction of the import/switching link: a switching
- * guide's "bring the file into DiveDay" step today only narrates opening
- * Settings → Import — a signed-in owner or manager reading it from their own
- * shop can jump straight there instead. `roles` comes from the stateless
- * session token (same source `isStaff` reads elsewhere on public pages); the
- * import page itself re-checks against the database and redirects away if
- * the role has since changed, so a stale token here only costs an extra
- * click, never a bypassed gate.
+ * The other direction of the import/switching link: a signed-in staffer reading a guide's "bring the file into
+ * DiveDay" step jumps straight to their own shop's importer, which checks for itself who may use it.
  */
-export async function SwitchingImportCta({
+export function SwitchingImportCta({
   label,
   from,
 }: {
@@ -21,13 +17,12 @@ export async function SwitchingImportCta({
   /** The guide's slug, so the importer can name the system bookings after today were sold in. */
   from?: string;
 }) {
-  const session = await auth();
-  const shopSlug = session?.user.shopSlug;
-  if (!shopSlug || !can(session.user.roles, "importShopData")) return null;
+  const shopSlug = useSignedInShop();
+  if (!shopSlug) return null;
   return (
     <div className="mt-8">
       <Link
-        href={`/shop/${shopSlug}/settings/import${from ? `?from=${encodeURIComponent(from)}` : ""}`}
+        href={`${staffShopRoot(shopSlug)}/settings/import${from ? `?from=${encodeURIComponent(from)}` : ""}`}
         className={buttonClass({ variant: "outline" })}
       >
         {label}

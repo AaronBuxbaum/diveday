@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type ClosingCtaMeasure, closingCtaBoxClass } from "@/app/_components/ClosingCtaSkeleton";
+import { type ClosingCtaMeasure, closingCtaBoxClass } from "@/app/_components/closing-cta-box";
 import { heroPriceLine } from "@/app/_components/hero-price-line";
 import { enterDemoAction } from "@/app/actions/demo";
 import { FunnelTag } from "@/components/FunnelTag";

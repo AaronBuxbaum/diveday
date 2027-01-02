@@ -1,3 +1,4 @@
+import { LOCALE_COOKIE } from "./locale-cookie";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "./settings";
 
 /**
@@ -42,7 +43,7 @@ export function localeDirection(locale: string): "ltr" | "rtl" {
 }
 
 /**
- * Correct the root `<html>` attributes from `navigator.languages` before
+ * Correct the root `<html>` attributes from the reader's pick, else `navigator.languages`, before
  * hydration, mirroring `negotiate.ts`'s exact-then-primary match. The root
  * layout must stay static under Cache Components: `requestLocale()` there
  * would make every route request-bound. Its server-rendered default `lang`
@@ -59,5 +60,5 @@ export function localeCorrectionScript(): string {
   const directions = escapeForScriptContext(
     JSON.stringify(Object.fromEntries(DIVER_LOCALES.map((tag) => [tag, localeDirection(tag)]))),
   );
-  return `(function(){try{var s=${supported};var d=document.documentElement;var langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||${fallback}];var found=null;for(var i=0;i<langs.length;i++){if(s.indexOf(langs[i])!==-1){found=langs[i];break}}if(!found){for(var j=0;j<langs.length&&!found;j++){var p=(langs[j]||"").split("-")[0].toLowerCase();for(var k=0;k<s.length;k++){if(s[k].split("-")[0].toLowerCase()===p){found=s[k];break}}}}var l=found||${fallback};d.lang=l;d.dir=${directions}[l]||"ltr"}catch(e){}})()`;
+  return `(function(){try{var s=${supported};var d=document.documentElement;var langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||${fallback}];var m=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=([^;]+)/);var found=m&&s.indexOf(m[1])!==-1?m[1]:null;if(!found)for(var i=0;i<langs.length;i++){if(s.indexOf(langs[i])!==-1){found=langs[i];break}}if(!found){for(var j=0;j<langs.length&&!found;j++){var p=(langs[j]||"").split("-")[0].toLowerCase();for(var k=0;k<s.length;k++){if(s[k].split("-")[0].toLowerCase()===p){found=s[k];break}}}}var l=found||${fallback};d.lang=l;d.dir=${directions}[l]||"ltr"}catch(e){}})()`;
 }

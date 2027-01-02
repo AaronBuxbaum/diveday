@@ -184,7 +184,7 @@ Refuses an import, a re-export or a member read of `dispatchDueIntegrationDelive
 
 ## notFound in capability pages
 
-Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**` override (tests excluded), refuses `notFound` from `next/navigation`. `src/app/not-found.tsx` ends in one button to the sales homepage, which is the wrong answer for a diver holding a dead waiver link; a capability page answers its own dead token with its expired-link card. The override repeats the `libphonenumber-js` pattern because a later override replaces the rule's options. `src/app/observability.routes.test.ts` keeps every capability page inside `(token)` (and under its `error.tsx`), so the override reaches them all.
+Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**` override (tests excluded), refuses `notFound` from `next/navigation`. `src/app/_components/NotFoundPage.tsx` ends in one button to the sales homepage, which is the wrong answer for a diver holding a dead waiver link; a capability page answers its own dead token with its expired-link card. The override repeats the `libphonenumber-js` pattern because a later override replaces the rule's options. `src/app/observability.routes.test.ts` keeps every capability page inside `(token)` (and under its `error.tsx`), so the override reaches them all.
 
 ## noticeParam
 

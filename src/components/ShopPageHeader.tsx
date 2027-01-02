@@ -230,7 +230,7 @@ export type SkeletonLines = number | { base: number; sm: number };
 
 /**
  * One box per line, each the line's own height and stacked with no gap, so N lines are N line-heights.
- * A second line's bar is inset `pt-1`. Also used by `<LegalDocument pending>` with `h-lh`.
+ * A second line's bar is inset `pt-1`.
  */
 export function SkeletonLineBars({
   lines,

@@ -6,7 +6,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 
 /** Every link-preview card in the tree, as a repository-relative path. */
 export const REAL_CARDS = [
-  "src/app/(marketing)/water/[area]/opengraph-image.tsx",
+  "src/app/(marketing)/(live)/water/[area]/opengraph-image.tsx",
   "src/app/(token)/recap/[token]/opengraph-image.tsx",
   "src/app/link-card/route.tsx",
   "src/app/s/[shopSlug]/conditions/opengraph-image.tsx",

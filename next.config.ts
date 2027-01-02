@@ -302,6 +302,8 @@ const nextConfig: NextConfig = {
   // the same check on the same generated route types (scripts/typecheck-ci.mjs).
   ...(process.env.VERCEL === "1" || isE2EBuild ? { typescript: { ignoreBuildErrors: true } } : {}),
   experimental: {
+    // `src/app/global-not-found.tsx` says why.
+    globalNotFound: true,
     useTypeScriptCli: true,
     // CI never restores `.next/cache` (.github/workflows/ci.yml, the build job),
     // so writing its 700 MB only made the browser jobs wait.

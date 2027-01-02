@@ -3,30 +3,38 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { SHOP_DOOR_COOKIE } from "@/lib/accounts/shop-door-cookie";
 import { MarketingFooterView } from "./MarketingFooterView";
 
 const diver = diverTranslator("en-US");
 
-afterEach(cleanup);
+const signInTo = (shopSlug: string) => {
+  document.cookie = `${SHOP_DOOR_COOKIE}=${shopSlug}`;
+};
+
+afterEach(() => {
+  cleanup();
+  document.cookie = `${SHOP_DOOR_COOKIE}=; max-age=0`;
+});
 
 /**
  * The last link in the row is the only thing in the footer that changes with
  * the session — signed out it points at sign-in, signed in it points home,
  * mirroring the nav's CTA slot (see MarketingNavView.test.tsx). Everything
- * else is the same for everyone, which is what makes `MarketingFooterFallback`'s
- * signed-out render safe to paint into the static shell: only that one slot can
- * be wrong for a moment. The "unchanged either way" case below keeps it true.
+ * else is the same for everyone, which is what makes one prebuilt page safe to
+ * serve to everyone: only that one slot can be wrong for a moment. The "unchanged either way" case below keeps it true.
  */
 describe("MarketingFooterView", () => {
   it("offers sign-in to an anonymous visitor", () => {
-    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={null} />);
+    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} />);
 
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
     expect(screen.queryByRole("link", { name: diver("nav.goToShop") })).not.toBeInTheDocument();
   });
 
   it("sends a signed-in staffer back to their own shop", () => {
-    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug="blue-mantis" />);
+    signInTo("blue-mantis");
+    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} />);
 
     expect(screen.getByRole("link", { name: diver("nav.goToShop") })).toHaveAttribute(
       "href",
@@ -37,9 +45,8 @@ describe("MarketingFooterView", () => {
 
   it("leaves the rest of the footer unchanged either way", () => {
     for (const shopSlug of [null, "blue-mantis"]) {
-      const { unmount } = render(
-        <MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={shopSlug} />,
-      );
+      if (shopSlug) signInTo(shopSlug);
+      const { unmount } = render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} />);
 
       expect(screen.getByRole("link", { name: diver("nav.product") })).toHaveAttribute(
         "href",
@@ -64,7 +71,7 @@ describe("MarketingFooterView", () => {
   // and the row hangs that padding into the gutter, so the first word stays
   // on x 24 and at lg the last one ends on 1256.
   it("makes every link a 44px target both ways, with a rounded ring", () => {
-    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={null} />);
+    render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(11);
     for (const link of links) {
@@ -84,9 +91,7 @@ describe("MarketingFooterView", () => {
   // breakpoint holds every language, so the row wraps: the links go under
   // the tagline whenever the two do not fit side by side.
   it("puts the tagline and links on one row only when they fit", () => {
-    const { container } = render(
-      <MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={null} />,
-    );
+    const { container } = render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} />);
     const row = container.querySelector("footer > div");
     expect(row).toHaveClass("flex", "flex-wrap", "items-center", "justify-between", "gap-4");
     expect(row?.className).not.toMatch(/(?:^|\s)(?:[a-z0-9]+:)?flex-(?:row|col)\b/);

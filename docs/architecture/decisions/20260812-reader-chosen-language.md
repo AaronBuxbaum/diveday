@@ -29,8 +29,8 @@ public pages are a shop's storefront.
 ## Decision
 
 1. **The choice is a cookie, not a URL.** `diveday_locale` (`src/i18n/locale-cookie.ts`), a year
-   long, `SameSite=Lax`, `HttpOnly` — nothing in the browser reads it, because the words are chosen
-   during the server render. A shop's schedule keeps exactly one address.
+   long, `SameSite=Lax`, readable by a script so a page built ahead of time can name its language
+   ([20270102-marketing-pages-built-per-language](20270102-marketing-pages-built-per-language.md)). A shop's schedule keeps exactly one address.
 
 2. **`src/i18n/request.ts` is the one place precedence lives**, and the order is: the reader's own
    choice → `Accept-Language` → the shop's `default_locale`. A cookie naming a locale we have no
@@ -82,9 +82,8 @@ public pages are a shop's storefront.
 
 - Every page that calls `requestLocale` now reads `cookies()` as well as `headers()`. No route
   changes classification: any caller already read `headers()`, so already opted into dynamic
-  rendering. It does add one more reason the marketing pages cannot go static under
-  `cacheComponents` — the `"use cache"` restructuring described in `request.ts` now has two
-  request-scoped inputs to key on rather than one.
+  rendering. DiveDay's own pages no longer call it: they are built once per language, and the proxy
+  picks the copy.
 - A shared device accumulates one person's choice for a year. Acceptable for the shop counter (the
   next staffer switches it back in two taps, and it is in the same menu as Sign out); it is the
   reason the cookie is not written on mere *negotiation*, only on a deliberate pick.

@@ -1,0 +1,168 @@
+import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import { MarketingFrame } from "@/app/_components/MarketingFrame";
+import { SwitchingConcierge } from "@/components/SwitchingConcierge";
+import { SwitchingImportCta } from "@/components/SwitchingImportCta";
+import { buttonClass } from "@/components/ui/button";
+import { DisclosureRow } from "@/components/ui/disclosure";
+import { groupLabelClass } from "@/components/ui/group-label";
+import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import { diverTranslator } from "@/i18n/messages";
+import type { DiverLocale } from "@/i18n/settings";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { GuideProof } from "../_components/GuideProof";
+import {
+  ClosingCta,
+  DividedList,
+  GuideContents,
+  GuideContext,
+  GuideHero,
+} from "../_components/guide";
+import { ImportPhase, MovePath, MovePhase, ScopePhase } from "../_components/guide-phases";
+
+/**
+ * "Coming from a spreadsheet" — the front door for the largest, most under-served pool in the
+ * market: shops running the whole day on a spreadsheet (and a clipboard).
+ */
+
+export function spreadsheetMetadata(locale: DiverLocale): Metadata {
+  const t = diverTranslator(locale);
+  return publicPageMetadata({
+    locale,
+    path: "/switching/spreadsheet",
+    title: t("switching.spreadsheet.meta.title"),
+    description: t("switching.spreadsheet.meta.description"),
+    share: {
+      title: t("switching.spreadsheet.meta.title"),
+      description: t("switching.spreadsheet.meta.shareDescription"),
+    },
+  });
+}
+
+export async function SpreadsheetSwitchPage({ locale }: { locale: DiverLocale }) {
+  const offer = await requestPricingOffer();
+  return (
+    <MarketingFrame locale={locale}>
+      <SpreadsheetBody locale={locale} offer={offer} />
+    </MarketingFrame>
+  );
+}
+
+/** The columns the importer recognizes, in the owner's own words. */
+const SHEET_COLUMN_GROUPS = [
+  {
+    key: "identity",
+    columns: ["name", "email", "phone", "dateOfBirth", "emergencyContact", "diveInsurance"],
+  },
+  { key: "certifications", columns: ["certification", "specialty", "nitrox"] },
+  { key: "kit", columns: ["rentalSizes", "gearHistory"] },
+  { key: "history", columns: ["pastVisits", "waivers", "paymentHistory", "notes"] },
+] as const;
+
+/** The four jobs a spreadsheet has no way to hold — this guide's whole wedge. */
+const WEDGE_ITEMS = [
+  "cardsChecked",
+  "blockersOnePlace",
+  "diversBookThemselves",
+  "manifestHeadCount",
+] as const;
+
+/** Cached per negotiated locale (DIVER_LOCALES — two entries). */
+async function SpreadsheetBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms }) {
+  "use cache";
+  cacheLife("max");
+  const t = diverTranslator(locale);
+
+  return (
+    <main className="flex-1">
+      <GuideHero
+        locale={locale}
+        source="switching-spreadsheet"
+        offer={offer}
+        eyebrow={t("switching.spreadsheet.eyebrow")}
+        title={t("switching.spreadsheet.title")}
+        lede={t("switching.spreadsheet.heroLede")}
+      />
+
+      <GuideContents locale={locale} spreadsheet />
+
+      <GuideProof locale={locale} source="switching-spreadsheet-mid" />
+
+      <GuideContext
+        locale={locale}
+        paragraphs={[
+          t("switching.spreadsheet.wedgeIntro1"),
+          t("switching.spreadsheet.wedgeIntro2"),
+        ]}
+      >
+        <DividedList
+          items={WEDGE_ITEMS.map((item) => ({
+            title: t(`switching.spreadsheet.wedge.${item}.title`),
+            detail: t(`switching.spreadsheet.wedge.${item}.body`),
+          }))}
+        />
+      </GuideContext>
+
+      <MovePath locale={locale}>
+        <MovePhase
+          id="prepare"
+          title={t("switching.spreadsheet.columnsTitle")}
+          intro={t("switching.spreadsheet.columnsIntro")}
+        >
+          <div className="mt-6">
+            <a
+              href="/diveday-diver-import-template.csv"
+              download
+              className={buttonClass({ variant: "outline" })}
+            >
+              {t("switching.spreadsheet.downloadTemplate")}
+            </a>
+          </div>
+          <div className="mt-6 border-y border-border">
+            <DisclosureRow id="columns" heading={t("switching.common.fieldReference")}>
+              <div className="space-y-8">
+                {SHEET_COLUMN_GROUPS.map((group) => (
+                  <section key={group.key}>
+                    <h4 className={groupLabelClass()}>
+                      {t(`switching.common.fieldGroups.${group.key}`)}
+                    </h4>
+                    <ul className="mt-3 divide-y divide-border border-y border-border">
+                      {group.columns.map((column) => (
+                        <li
+                          key={column}
+                          className="grid gap-1 py-3 sm:grid-cols-[15rem_1fr] sm:items-baseline sm:gap-4"
+                        >
+                          <span className="font-medium text-foreground">
+                            {t(`switching.spreadsheet.columns.${column}.column`)}
+                          </span>
+                          <span className="text-sm leading-6 text-muted">
+                            {t(`switching.spreadsheet.columns.${column}.detail`)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </DisclosureRow>
+          </div>
+        </MovePhase>
+        <ScopePhase locale={locale} />
+        <ImportPhase locale={locale} importerNote={t("switching.spreadsheet.parallelRunNote")}>
+          <SwitchingImportCta label={t("switching.common.openImportCta")} />
+        </ImportPhase>
+      </MovePath>
+
+      <SwitchingConcierge locale={locale} source="switching-spreadsheet-concierge" />
+
+      <ClosingCta
+        locale={locale}
+        source="switching-spreadsheet-close"
+        title={t("switching.spreadsheet.closingTitle")}
+        body={t("switching.spreadsheet.closingDescription")}
+        backLabel={t("switching.spreadsheet.otherSystems")}
+      />
+    </main>
+  );
+}

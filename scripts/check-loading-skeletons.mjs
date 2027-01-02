@@ -40,14 +40,16 @@ export const APP = "src/app";
 export const SHOP = "src/app/shop/[shopSlug]";
 
 export const SKELETON_EXEMPT = {
-  "(marketing)":
-    "The marketing home streams under the group layout's nav and renders its own footer fallback; no ancestor boundary exists above it.",
   "sign-in":
     "Complete native auth-form HTML, without a streaming skeleton (ADR 20261026-pending-sign-in-challenge).",
-  "(marketing)/switching": "Static competitor index, prerendered; no ancestor boundary above it.",
-  "(marketing)/switching/[competitor]":
-    "Static per-competitor guide, prerendered; no ancestor boundary above it.",
 };
+
+// Built whole before anybody visits, so nothing is ever drawn meanwhile (ADR 20270102-marketing-pages-built-per-language).
+const BUILT_AHEAD = "(marketing)";
+const ANSWERS_PER_VISIT = `${BUILT_AHEAD}/(live)`;
+const within = (where, folder) => where === folder || where.startsWith(`${folder}/`);
+export const isBuiltAhead = (where) =>
+  within(where, BUILT_AHEAD) && !within(where, ANSWERS_PER_VISIT);
 
 export const BLOCKING_PAGES = new Set(["sign-in/page.tsx"]);
 
@@ -177,6 +179,14 @@ export function pageProblems(where, source, boundaryAbove) {
       problems.push(`${where}: streaming the sign-in form prevents native no-JavaScript use`);
     return problems;
   }
+  if (isBuiltAhead(where)) {
+    const instant = !where.includes("[");
+    if (!new RegExp(`export const instant\\s*=\\s*${instant}`).test(code))
+      problems.push(`${where}: a page built ahead declares instant = ${instant}`);
+    if (code.includes("<Suspense"))
+      problems.push(`${where}: a page built ahead has nothing to wait for, so no <Suspense>`);
+    return problems;
+  }
   if (!/export const instant\s*=\s*true/.test(code)) {
     problems.push(`${where}: no \`export const instant = true\` — see ADR 20260804`);
   }
@@ -274,7 +284,7 @@ async function skeletonProblems(root = ROOT) {
   for (const { page, directory, route, has } of pages) {
     const exemptReason = Object.hasOwn(SKELETON_EXEMPT, route) ? SKELETON_EXEMPT[route] : null;
     if (!has("loading.tsx")) {
-      if (exemptReason === null) missing.push(page);
+      if (exemptReason === null && !isBuiltAhead(route)) missing.push(page);
       continue;
     }
     if (exemptReason !== null) staleExemptions.push(route);

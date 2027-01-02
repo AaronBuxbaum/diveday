@@ -1,0 +1,261 @@
+import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Eyebrow } from "@/app/_components/Eyebrow";
+import { MarketingFrame } from "@/app/_components/MarketingFrame";
+import { SwitchingConcierge } from "@/components/SwitchingConcierge";
+import { SwitchingImportCta } from "@/components/SwitchingImportCta";
+import { groupLabelClass } from "@/components/ui/group-label";
+import { BANNER_TITLE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
+import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import { diverTranslator } from "@/i18n/messages";
+import type { DiverLocale } from "@/i18n/settings";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import {
+  getMigrationGuide,
+  MIGRATION_GUIDE_SLUGS,
+  type MigrationGuide,
+  WEBSITE_LEDGER_ID,
+} from "@/lib/public-site/migration-guides";
+import { guideSource, setUpHref } from "@/lib/reports/funnel";
+import { GuideProof } from "../_components/GuideProof";
+import {
+  ClosingCta,
+  GUIDE_BAND_CLASS,
+  GUIDE_BAND_LEDE_CLASS,
+  GuideContents,
+  GuideContext,
+  GuideHero,
+  SourcesFootnote,
+} from "../_components/guide";
+import { FareHarborTransferChoice } from "../_components/guide-fareharbor";
+import {
+  ImportPhase,
+  MovePath,
+  MovePhase,
+  PhaseNotes,
+  ScopePhase,
+  StepList,
+} from "../_components/guide-phases";
+import { CALLOUT_LINK_CLASS, ReplaceCallout } from "../_components/ReplaceCallout";
+
+// Only the registered guides are valid routes. What this still buys is the prerendered shell for
+// each registered guide.
+export function guideParams() {
+  return MIGRATION_GUIDE_SLUGS.map((competitor) => ({ competitor }));
+}
+
+type GuideRouteProps = { locale: DiverLocale; params: Promise<{ competitor: string }> };
+
+export async function guideMetadata({ locale, params }: GuideRouteProps): Promise<Metadata> {
+  const { competitor } = await params;
+  const found = getMigrationGuide(competitor);
+  if (!found) return { title: "Switching to DiveDay" };
+  const guide = found;
+  const t = diverTranslator(locale);
+  const title = `${t(guide.metaTitle)} — DiveDay`;
+  const description = t(guide.metaDescription);
+  return publicPageMetadata({
+    locale,
+    path: `/switching/${guide.slug}`,
+    title,
+    description,
+  });
+}
+
+export function MigrationGuidePage({ locale, params }: GuideRouteProps) {
+  return (
+    <MarketingFrame locale={locale}>
+      <GuideRoute locale={locale} params={params} />
+    </MarketingFrame>
+  );
+}
+
+async function GuideRoute({ locale, params }: GuideRouteProps) {
+  // Resolved and checked here, and it is the *second* layer: under
+  // `cacheComponents` a slug outside `generateStaticParams` gets an optimistic
+  // 200 App Shell on the wire before this body runs, so no `notFound()`
+  // anywhere in the page can move the status line. `src/proxy.ts` decides it
+  // against this same list before anything streams (ADR
+  // 20260912-the-public-namespace-refuses-at-the-edge), and
+  // `e2e/marketing-switching.spec.ts` asserts the status. This check stays because it is
+  // what renders the refusal; the lookup is a synchronous in-memory match
+  // against `MIGRATION_GUIDE_SLUGS`.
+  const { competitor } = await params;
+  const guide = getMigrationGuide(competitor);
+  if (!guide) notFound();
+  const offer = await requestPricingOffer();
+  return <GuideBody locale={locale} guide={guide} offer={offer} />;
+}
+
+/**
+ * The website ledger's two columns, one class for the head row and every ledger row so the heads
+ * stay over their columns.
+ */
+const WEBSITE_LEDGER_COLUMNS = "grid-cols-[8rem_1fr] gap-3 sm:grid-cols-[15rem_1fr] sm:gap-4";
+
+/**
+ * Cached per (negotiated locale, guide) — `guide` is a plain, serializable data object
+ * (`src/lib/public-site/migration-guides.ts`), safe as a `"use cache"` argument.
+ */
+async function GuideBody({
+  locale,
+  guide,
+  offer,
+}: {
+  locale: DiverLocale;
+  guide: MigrationGuide;
+  offer: PlanTerms;
+}) {
+  "use cache";
+  cacheLife("max");
+  const t = diverTranslator(locale);
+  const source = guideSource(guide.slug);
+
+  return (
+    <main className="flex-1">
+      <GuideHero
+        locale={locale}
+        source={source}
+        eyebrow={t(guide.heroEyebrow)}
+        title={t(guide.heroTitle)}
+        lede={t(guide.heroLede)}
+        offer={offer}
+      />
+
+      <GuideContents locale={locale} />
+
+      <GuideProof locale={locale} source={guideSource(guide.slug, "mid")} />
+
+      {guide.slug === "fareharbor" && <FareHarborTransferChoice locale={locale} />}
+
+      <GuideContext locale={locale} paragraphs={guide.context.map((key) => t(key))} />
+
+      {guide.coexist && guide.slug !== "fareharbor" && (
+        <section className="border-b border-border">
+          <div className={GUIDE_BAND_CLASS}>
+            <Eyebrow>{t("switching.competitor.keepOrLeaveEyebrow")}</Eyebrow>
+            <h2 className={`mt-3 ${BANNER_TITLE_CLASS} sm:text-4xl`}>{t(guide.coexist.heading)}</h2>
+            <p className={GUIDE_BAND_LEDE_CLASS}>{t(guide.coexist.intro)}</p>
+
+            <p className="mt-8 max-w-2xl leading-7 text-muted">{t(guide.coexist.bridgeNote)}</p>
+
+            {guide.coexist.replace && (
+              <ReplaceCallout
+                heading={t(guide.coexist.replace.heading)}
+                body={t(guide.coexist.replace.body)}
+                pricingLabel={t("switching.common.seePricing")}
+              />
+            )}
+          </div>
+        </section>
+      )}
+
+      {guide.website && (
+        <section id={WEBSITE_LEDGER_ID} className="scroll-mt-48 border-b border-border">
+          <div className={GUIDE_BAND_CLASS}>
+            <Eyebrow>{t("switching.competitor.websiteEyebrow")}</Eyebrow>
+            <h2 className={`mt-3 ${BANNER_TITLE_CLASS} sm:text-4xl`}>{t(guide.website.heading)}</h2>
+            <p className={GUIDE_BAND_LEDE_CLASS}>{t(guide.website.intro)}</p>
+
+            <div className={`mt-8 grid ${WEBSITE_LEDGER_COLUMNS}`}>
+              <span className={groupLabelClass()}>
+                {t("switching.competitor.websiteTheirs", { competitor: guide.competitor })}
+              </span>
+              <span className={groupLabelClass()}>{t("switching.competitor.websiteOurs")}</span>
+            </div>
+            <ul className="mt-3 divide-y divide-border border-y border-border">
+              {guide.website.ledger.map((row) => (
+                <li
+                  key={row.theirs}
+                  className={`grid ${WEBSITE_LEDGER_COLUMNS} items-baseline py-3`}
+                >
+                  <span className="font-medium text-foreground">{t(row.theirs)}</span>
+                  <span className="text-sm leading-6 text-muted">{t(row.ours)}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-8 max-w-2xl leading-7 text-muted">{t(guide.website.sitesNote)}</p>
+
+            <div className="mt-8 rounded-panel border border-primary/30 bg-primary/5 p-6">
+              <h3 className={`${ITEM_TITLE_CLASS} tracking-tight`}>
+                {t(guide.website.offer.heading)}
+              </h3>
+              <p className="mt-2 leading-7 text-muted">{t(guide.website.offer.body)}</p>
+              <p className="mt-4 flex h-6 items-center">
+                <Link
+                  href={setUpHref(guideSource(guide.slug, "concierge"))}
+                  className={CALLOUT_LINK_CLASS}
+                >
+                  {t("marketing.common.getSetUp")}
+                </Link>
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <MovePath locale={locale}>
+        <MovePhase id="export" title={t(guide.exportHeading)} intro={t(guide.exportIntro)}>
+          <StepList
+            steps={guide.exportSteps.map((step) => ({
+              title: t(step.title),
+              detail: t(step.detail),
+            }))}
+          />
+          {guide.exportNotes.length > 0 && (
+            <PhaseNotes notes={guide.exportNotes.map((note) => t(note))} />
+          )}
+        </MovePhase>
+        <ScopePhase
+          locale={locale}
+          source={guide.slug === "fareharbor" ? "fareharbor" : undefined}
+          showPricingLink={!guide.coexist}
+        />
+        <ImportPhase
+          locale={locale}
+          source={guide.slug === "fareharbor" ? "fareharbor" : undefined}
+          importerNote={
+            guide.importerNote && (
+              <>
+                <span className="font-semibold text-foreground">
+                  {t("switching.competitor.forExportPrefix", { competitor: guide.competitor })}{" "}
+                </span>
+                {t(guide.importerNote)}
+              </>
+            )
+          }
+        >
+          <SwitchingImportCta label={t("switching.common.openImportCta")} from={guide.slug} />
+        </ImportPhase>
+        <MovePhase id="cutover" title={t(guide.cutover.heading)} intro={t(guide.cutover.intro)}>
+          <StepList
+            steps={guide.cutover.steps.map((step) => ({
+              title: t(step.title),
+              detail: t(step.detail),
+            }))}
+          />
+        </MovePhase>
+      </MovePath>
+
+      <SwitchingConcierge locale={locale} source={guideSource(guide.slug, "concierge")} />
+
+      <ClosingCta
+        locale={locale}
+        source={guideSource(guide.slug, "close")}
+        title={
+          guide.coexist
+            ? t("switching.competitor.runTheDay", { competitor: guide.competitor })
+            : t("switching.competitor.readyToMove", { competitor: guide.competitor })
+        }
+        body={t("switching.competitor.walkDemoFirst")}
+        backLabel={t("switching.competitor.otherGuides")}
+      />
+
+      {guide.sources.length > 0 && <SourcesFootnote locale={locale} sources={guide.sources} />}
+    </main>
+  );
+}

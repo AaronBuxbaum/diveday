@@ -15,6 +15,18 @@ describe("pageProblems", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("holds a page built ahead to whole HTML: no Suspense, and instant = false where its address varies", () => {
+    const waits = INSTANT.replace("true", "false");
+    expect(pageProblems("(marketing)/about/page.tsx", INSTANT, false)).toEqual([]);
+    expect(pageProblems("(marketing)/es/product/[feature]/page.tsx", waits, false)).toEqual([]);
+    expect(pageProblems("(marketing)/about/page.tsx", waits, false)).toHaveLength(1);
+    expect(pageProblems("(marketing)/product/[feature]/page.tsx", INSTANT, false)).toHaveLength(1);
+    expect(
+      pageProblems("(marketing)/about/page.tsx", `${INSTANT}\n<Suspense>`, false),
+    ).toHaveLength(1);
+    expect(pageProblems("(marketing)/(live)/status/page.tsx", waits, true)).toHaveLength(1);
+  });
+
   it("passes a page that claims instant under a loading.tsx", () => {
     expect(pageProblems("a/page.tsx", INSTANT, true)).toEqual([]);
   });

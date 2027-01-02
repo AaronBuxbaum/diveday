@@ -8,11 +8,11 @@ import { setLocaleAction } from "./set-locale";
 beforeEach(() => vi.mocked(revalidatePath).mockClear());
 
 describe("setLocaleAction", () => {
-  it("remembers a language DiveDay speaks in a cookie no script reads", async () => {
+  it("remembers a language DiveDay speaks where the language script can read it", async () => {
     const jar = requestWith({});
     await setLocaleAction("es-ES");
     expect(jar.get(LOCALE_COOKIE)?.value).toBe("es-ES");
-    expect(jar.options[LOCALE_COOKIE]).toMatchObject({ httpOnly: true, sameSite: "lax" });
+    expect(jar.options[LOCALE_COOKIE]).toMatchObject({ httpOnly: false, sameSite: "lax" });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 

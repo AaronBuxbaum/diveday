@@ -2,13 +2,16 @@ import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
 import { anElement, callComponent, onlyDrawn } from "@/test/element-of";
-import { requestWith } from "@/test/harness";
+import "@/test/harness";
 import { text } from "@/test/narrow";
 import { drawn, everyElement } from "@/test/server-tree";
 
 /** /pricing for the configured offer (ADR 20261108-configured-pricing). */
 
-const { default: PricingPage, generateMetadata } = await import("./page");
+vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
+
+const { PricingPage } = await import("./PricingPage");
+const { pricingMetadata } = await import("./metadata");
 const { PricingCompare, PricingFaq, PricingHero, PricingNotes } = await import(
   "./_components/PricingSections"
 );
@@ -27,14 +30,8 @@ async function textOf(node: unknown): Promise<string> {
   return textOf(element.props.children);
 }
 
-async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-US") {
-  requestWith({
-    headers: {
-      "accept-language": locale,
-      ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
-    },
-  });
-  const body = everyElement(await PricingPage()).find((child) => "offer" in child.props);
+async function pricingBody(locale: "en-US" | "es-ES" = "en-US") {
+  const body = everyElement(await PricingPage({ locale })).find((child) => "offer" in child.props);
   if (!body) throw new Error("no pricing body in the page");
   const tree = await drawn(callComponent(body), SECTIONS);
   const jsonLdProps = onlyDrawn(tree, JsonLd).props;
@@ -52,8 +49,8 @@ describe("/pricing with the original monthly-only pricing", () => {
     vi.stubEnv("PRICING_MONTHLY_CENTS", "9900");
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
   });
-  it("is the flat price, word for word, whatever arm a request claims", async () => {
-    const { offer, text } = await pricingBody("percent_of_volume");
+  it("is the flat price, word for word", async () => {
+    const { offer, text } = await pricingBody();
     expect(offer).toEqual({ plan: "flat_monthly", monthlyCents: 9_900, basisPoints: 0 });
     expect(text).toContain("$99");
     expect(text).not.toContain("card money");
@@ -62,12 +59,14 @@ describe("/pricing with the original monthly-only pricing", () => {
   // The export promise is written once, in the export band (`#export`).
   it("writes the export promise once", async () => {
     const t = diverTranslator("en-US");
-    const { text } = await pricingBody(null);
+    const { text } = await pricingBody();
     expect(text.split(t("marketing.export.terms")).length - 1).toBeLessThanOrEqual(1);
   });
 
   it("keeps today's metadata", async () => {
-    expect((await generateMetadata()).title).toBe("Pricing — one flat price per shop | DiveDay");
+    expect((await pricingMetadata("en-US")).title).toBe(
+      "Pricing — one flat price per shop | DiveDay",
+    );
   });
 });
 
@@ -78,7 +77,7 @@ describe("/pricing with default percentage pricing", () => {
   });
 
   it("hands the comparison the configured offer", async () => {
-    const { offer, text } = await pricingBody(null);
+    const { offer, text } = await pricingBody();
     expect(offer).toEqual({ plan: "percent_of_volume", monthlyCents: 0, basisPoints: 100 });
     expect(text).toContain("What a month could cost");
     expect(text).not.toContain("The same month on FareHarbor and on DiveDay");
@@ -87,7 +86,7 @@ describe("/pricing with default percentage pricing", () => {
     expect(text).toContain("1% of money recorded as received in DiveDay");
     vi.stubEnv("PRICING_BASIS_POINTS", "250");
     vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
-    const changed = await pricingBody(null);
+    const changed = await pricingBody();
     expect(changed.offer).toEqual({
       plan: "percent_of_volume",
       monthlyCents: 2_900,
@@ -98,7 +97,7 @@ describe("/pricing with default percentage pricing", () => {
   });
 
   it("shows the percentage offer its own lines, and none of the monthly-only offer’s", async () => {
-    const { text } = await pricingBody("percent_of_volume");
+    const { text } = await pricingBody();
     expect(text).toContain("1%");
     expect(text).toContain("of money recorded as received in DiveDay, with no monthly fee");
     expect(text).toContain("What counts toward the 1%?");
@@ -111,7 +110,7 @@ describe("/pricing with default percentage pricing", () => {
     expect(text).not.toContain("Automatic billing is in USD");
     expect(text).not.toContain("card money taken through DiveDay");
     expect(text).not.toContain("no cut");
-    const metadata = await generateMetadata();
+    const metadata = await pricingMetadata("en-US");
     expect(JSON.stringify(metadata)).not.toMatch(/no cut|flat price/);
   });
 
@@ -121,15 +120,16 @@ describe("/pricing with default percentage pricing", () => {
       const offer = { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 100 } as const;
       const faq = JSON.stringify(pricingFaq(t, "Rezdy and FareHarbor", offer, locale));
       expect(faq).not.toMatch(/no cut|sin comisión|ninguna comisión/i);
-      const { text } = await pricingBody("percent_of_volume", locale);
+      const { text } = await pricingBody(locale);
       expect(text).not.toMatch(/no cut|sin comisión|ninguna comisión/i);
     }
   });
 
   it("preserves pricing FAQ JSON-LD bytes for both plans and locales", async () => {
     for (const locale of ["en-US", "es-ES"] as const) {
-      for (const arm of ["flat_monthly", "percent_of_volume"] as const) {
-        const { jsonLd, data } = await pricingBody(arm, locale);
+      for (const basisPoints of ["0", "100"]) {
+        vi.stubEnv("PRICING_BASIS_POINTS", basisPoints);
+        const { jsonLd, data } = await pricingBody(locale);
         const legacyOutput = JSON.stringify(data).replace(/</g, "\\u003c");
         expect(jsonLd).toBe(legacyOutput);
       }
@@ -144,13 +144,13 @@ describe("/pricing with default percentage pricing", () => {
   it("follows the configured numbers, a base fee included", async () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "250");
     vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
-    const { text } = await pricingBody("percent_of_volume");
+    const { text } = await pricingBody();
     expect(text).toContain("2.5%");
     expect(text).toContain("plus $29 a month");
   });
 
   it("shows the percentage offer in es-ES", async () => {
-    const { text } = await pricingBody("percent_of_volume", "es-ES");
+    const { text } = await pricingBody("es-ES");
     expect(text).toMatch(/1\s?%/);
     expect(text).toContain("del dinero registrado como recibido en DiveDay, sin cuota mensual");
     expect(text).not.toContain("Comisión por reserva");
@@ -159,9 +159,11 @@ describe("/pricing with default percentage pricing", () => {
   it("shows the monthly-only offer what it shows today", async () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
     vi.stubEnv("PRICING_MONTHLY_CENTS", "9900");
-    const { text } = await pricingBody("flat_monthly");
+    const { text } = await pricingBody();
     expect(text).toContain("$99");
-    expect((await generateMetadata()).title).toBe("Pricing — one flat price per shop | DiveDay");
+    expect((await pricingMetadata("en-US")).title).toBe(
+      "Pricing — one flat price per shop | DiveDay",
+    );
   });
 });
 
@@ -169,7 +171,7 @@ describe("configured offer components", () => {
   it("renders a monthly-only amount without a percentage", async () => {
     vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
-    const { offer, text } = await pricingBody("percent_of_volume");
+    const { offer, text } = await pricingBody();
     expect(offer).toEqual({ plan: "flat_monthly", monthlyCents: 2900, basisPoints: 0 });
     expect(text).toContain("$29");
     expect(text).not.toContain("What counts toward");
@@ -179,7 +181,7 @@ describe("configured offer components", () => {
     vi.stubEnv("PRICING_MONTHLY_CENTS", "0");
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
     for (const locale of ["en-US", "es-ES"] as const) {
-      const { offer, text } = await pricingBody("percent_of_volume", locale);
+      const { offer, text } = await pricingBody(locale);
       expect(offer).toEqual({ plan: "flat_monthly", monthlyCents: 0, basisPoints: 0 });
       expect(text).toContain(locale === "en-US" ? "$0" : "0\u00a0US$");
       expect(text).not.toMatch(/(?<![\d.])0\s?%/);
@@ -191,7 +193,7 @@ it.each(["en-US", "es-ES"] as const)(
   "keeps the exact continuity answer accessible in %s",
   async (locale) => {
     const t = diverTranslator(locale);
-    const { text, jsonLd } = await pricingBody(null, locale);
+    const { text, jsonLd } = await pricingBody(locale);
     const promise = t(continuityPromise.claimKey);
     expect(text).toContain(promise);
     expect(jsonLd).toContain(promise);

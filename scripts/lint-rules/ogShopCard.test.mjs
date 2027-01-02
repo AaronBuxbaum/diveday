@@ -42,7 +42,7 @@ describe(RULE, () => {
       ["no lockup at all", shopCard({ fallback: "<p>Blue Mantis Divers</p>" })],
       ["the tagline in a comment", `// OG_TAGLINE\n${shopCard()}`],
       [
-        "src/app/(marketing)/water/[area]/opengraph-image.tsx",
+        "src/app/(marketing)/(live)/water/[area]/opengraph-image.tsx",
         shopCard({ body: "{OG_TAGLINE}\n      {OG_WORDMARK}" }),
       ],
       ["src/app/link-card/route.tsx", shopCard({ body: "{OG_TAGLINE}" })],

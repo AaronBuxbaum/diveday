@@ -158,7 +158,7 @@ that. Both readers hold the value to the slug charset
 (`shopSlugFromPublicPath`), so the most a forged one can name is a shop of
 this app. Why that residual is left standing rather than closed by a
 lookup is weighed where the lookup would have to go: the note on
-`refusedShopSlug` in `src/app/not-found.tsx`.
+`refusedShopSlug` in `src/app/_components/NotFoundPage.tsx`.
 
 Measured rather than assumed, against `next build` + `next start` on
 2026-09-12: the refusal already came back `private, no-cache, no-store,

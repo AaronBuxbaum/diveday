@@ -14,7 +14,9 @@ const refused = (files) => {
 describe(RULE, () => {
   it("refuses a card DiveDay owns that does not wear the lockup", () => {
     const files = {
-      "src/app/(marketing)/water/[area]/opengraph-image.tsx": ownCard({ body: "<p>Reef</p>" }),
+      "src/app/(marketing)/(live)/water/[area]/opengraph-image.tsx": ownCard({
+        body: "<p>Reef</p>",
+      }),
       "src/app/(token)/recap/[token]/opengraph-image.tsx": ownCard({
         shape: "arrow",
         body: "<p>{String(OG_WORDMARK)}</p>",

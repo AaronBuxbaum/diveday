@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   containerWidth,
+  isBuiltAhead,
   SKELETON_EXEMPT,
   skeletonLiteralCount,
   skeletonLiteralCounts,
@@ -52,18 +53,31 @@ describe("containerWidth", () => {
 
 describe("SKELETON_EXEMPT", () => {
   it("covers exactly the routes with no ancestor boundary to fall back to", () => {
-    expect(Object.keys(SKELETON_EXEMPT).sort()).toEqual([
-      "(marketing)",
-      "(marketing)/switching",
-      "(marketing)/switching/[competitor]",
-      "sign-in",
-    ]);
+    expect(Object.keys(SKELETON_EXEMPT).sort()).toEqual(["sign-in"]);
   });
 
   it("states a reason for each, since an exemption nobody can weigh is one nobody removes", () => {
     for (const [route, reason] of Object.entries(SKELETON_EXEMPT)) {
       expect(reason, route).toMatch(/\w+\s+\w+/);
     }
+  });
+});
+
+describe("isBuiltAhead", () => {
+  it("excuses only the pages built whole, never one that answers per visit", () => {
+    for (const route of [
+      "(marketing)",
+      "(marketing)/pricing",
+      "(marketing)/es/switching/[competitor]",
+    ])
+      expect(isBuiltAhead(route), route).toBe(true);
+    for (const route of [
+      "(marketing)/(live)/status",
+      "(marketing)/(live)/water/[area]",
+      "sign-in",
+      "shop",
+    ])
+      expect(isBuiltAhead(route), route).toBe(false);
   });
 });
 
