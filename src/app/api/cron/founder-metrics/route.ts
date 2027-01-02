@@ -15,6 +15,8 @@ import {
   countSetupRequestsBySource,
   countUnnotifiedSetupRequests,
 } from "@/features/reports/funnel";
+import { visitorDays } from "@/features/reports/site-report";
+import { sourceRows } from "@/features/reports/site-totals";
 import { notify } from "@/lib/messages/notifications";
 import { founderDigestRecipient } from "@/lib/platform/platform-mail";
 import {
@@ -78,6 +80,7 @@ async function sendDigest(now: Date): Promise<DigestOutcome> {
     const range = { startsAt: week.startsAt, endsAt: week.endsAt };
     const [
       events,
+      visitors,
       demoEntries,
       setupRequests,
       unnotifiedSetupRequests,
@@ -86,6 +89,7 @@ async function sendDigest(now: Date): Promise<DigestOutcome> {
       inboxDrafts,
     ] = await Promise.all([
       departureRollCallEvents(db, { from: week.startDate, to: week.endDate }),
+      visitorDays(db, { from: week.startsAt, to: week.endsAt }),
       countDemoEntriesBySource(db, range),
       countSetupRequestsBySource(db, range),
       countUnnotifiedSetupRequests(db, range),
@@ -108,6 +112,10 @@ async function sendDigest(now: Date): Promise<DigestOutcome> {
       weekEnd: week.endDate,
       diveDays: northStar.diveDays,
       diveDayShops: northStar.shops,
+      visitors: sourceRows(visitors).map(({ source, campaign, visitors: count }) => ({
+        source: (campaign ? `${source} (${campaign})` : source).slice(0, 60),
+        count,
+      })),
       demoEntries: rankSources(demoEntries),
       setupRequests: rankSources(setupRequests),
       unnotifiedSetupRequests,

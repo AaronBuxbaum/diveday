@@ -33,6 +33,7 @@ import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo
 import { formValue } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
+import { recordSiteOutcome } from "@/features/reports/site-visits";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
@@ -173,6 +174,7 @@ export const enterDemoAction = definePublicAction({
     // prospect for the funnel.
     const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
     if (!quiet) after(() => announceDemoEntry({ slug, role: persona, source }));
+    after(() => recordSiteOutcome("demo", "/"));
 
     const shop = await getShopBySlug(db, slug);
     if (shop) {

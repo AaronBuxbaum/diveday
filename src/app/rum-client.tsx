@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { useDeferredImport } from "@/components/use-deferred-import";
 import { usePathVisit } from "@/components/use-path-visit";
+import { looksAutomated } from "@/features/platform/automated-browser";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 
@@ -67,18 +68,6 @@ export function rumConfig(): RumConfig | null {
     // anything unparseable or out of range falls back to the documented default.
     sessionSampleRate: Number.isFinite(rate) && rate >= 0 && rate <= 1 ? rate : DEFAULT_SAMPLE_RATE,
   };
-}
-
-/**
- * Crawlers, headless browsers and audit tools are not divers: their sessions would skew the
- * geography and device numbers RUM exists to show, and Googlebot cannot reach Cognito at all, so
- * every visit would only fail.
- */
-const AUTOMATED_UA =
-  /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|pingdom|facebookexternalhit|preview|monitor|uptime|curl|wget|python-requests|phantomjs/i;
-
-export function looksAutomated(nav: Pick<Navigator, "userAgent" | "webdriver">): boolean {
-  return nav.webdriver === true || AUTOMATED_UA.test(nav.userAgent);
 }
 
 const SAMPLED_KEY = "diveday:rum-sampled";

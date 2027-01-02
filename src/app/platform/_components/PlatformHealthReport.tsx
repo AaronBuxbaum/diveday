@@ -7,6 +7,7 @@ import type { PlatformHealth, PlatformHealthRow } from "@/features/platform/plat
 import type { DiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz, formatDateWithYear } from "@/lib/time/format";
+import { PlatformPages } from "./PlatformPages";
 
 const FRAME_CLASS = "mx-auto w-full max-w-3xl px-6 py-16";
 const LIST_CLASS = "divide-y divide-border px-4 sm:px-5";
@@ -53,6 +54,7 @@ export function PlatformHealthReport({
   return (
     <main className="flex-1">
       <div className={FRAME_CLASS}>
+        <PlatformPages current="health" t={t} />
         <p className={EYEBROW_CLASS}>{t("platform.eyebrow")}</p>
         <h1 className={`mt-4 flex items-start gap-3 ${BANNER_TITLE_CLASS}`}>
           <StatusMark
@@ -91,6 +93,7 @@ export function PlatformHealthFallback() {
   return (
     <main className="flex-1 animate-pulse">
       <div className={FRAME_CLASS}>
+        <div className={`mb-10 min-h-11 w-64 ${bar}`} />
         <div className={`h-lh w-32 text-sm ${bar}`} />
         <div className={`mt-4 h-lh w-3/4 ${BANNER_TITLE_CLASS} ${bar}`} />
         <div className={`mt-3 h-lh w-56 text-sm ${bar}`} />

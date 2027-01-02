@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { looksAutomated } from "@/features/platform/automated-browser";
 import { record } from "@/test/narrow";
-import { looksAutomated, rumConfig, sessionSampled } from "./rum-client";
+import { rumConfig, sessionSampled } from "./rum-client";
 
 /**
  * **The data plane a RUM event is posted to follows the region it is signed for**, with no help

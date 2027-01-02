@@ -7,6 +7,7 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
     weekEnd: "2026-10-11",
     diveDays: 3,
     diveDayShops: 2,
+    visitors: [{ source: "scubaboard.com", count: 7 }],
     demoEntries: [
       { source: "home-hero", count: 4 },
       { source: "pricing", count: 1 },
@@ -41,6 +42,12 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
     expect(email.text.indexOf("North star")).toBeLessThan(email.text.indexOf("Demo entries"));
   });
 
+  it("counts visitors by where they came from and links to the full page", () => {
+    const email = founderDigestEmail(digest);
+    expect(email.text).toContain("Visitors: 7\n  scubaboard.com: 7");
+    expect(email.html).toMatch(/<a href="[^"]*\/platform\/analytics">Analytics<\/a>/);
+  });
+
   it("ends on the platform health page", () => {
     const email = founderDigestEmail(digest);
     expect(email.text.trimEnd()).toMatch(/Platform health: \S*\/platform$/);
@@ -52,6 +59,7 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
       ...digest,
       diveDays: 1,
       diveDayShops: 1,
+      visitors: [],
       demoEntries: [],
       setupRequests: [],
       stalls: [],

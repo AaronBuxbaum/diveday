@@ -466,6 +466,7 @@ describe("operator_alert: one kind, five events, the keys the five kinds had", (
         weekEnd: "2026-10-18",
         diveDays: 0,
         diveDayShops: 0,
+        visitors: [],
         demoEntries: [],
         setupRequests: [],
         unnotifiedSetupRequests: 0,

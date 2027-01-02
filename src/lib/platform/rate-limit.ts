@@ -303,6 +303,7 @@ export const RATE_LIMITS = {
   doctorFormByPerson: perHour(10),
   /** Public by necessity; bounds ingest spend and how far one source drags an alarmed p75. */
   webVitalsBeacon: perHour(300),
+  siteVisitBeacon: perHour(1_200),
   /** Zero per page view once the policy is right, so tighter than the vitals beacon. */
   cspReport: perHour(120),
   walletDeviceLog: perHour(60),

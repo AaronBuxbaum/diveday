@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useAfterIdle } from "@/components/use-after-idle";
 import { useWindowEvent } from "@/components/use-window-event";
 import { isRecord } from "@/lib/platform/unknown-value";
+import { SiteVisits } from "./site-visits-client";
 import { WebVitals } from "./web-vitals-client";
 
 /** The single browser-to-vitals seam for client mutation timing. */
@@ -70,7 +71,12 @@ export function Observability() {
     <>
       <WebVitals />
       <MutationDurations />
-      {ready ? <CloudWatchRum /> : null}
+      {ready ? (
+        <>
+          <CloudWatchRum />
+          <SiteVisits />
+        </>
+      ) : null}
     </>
   );
 }

@@ -9,6 +9,7 @@ export type FounderDigestEmailInput = {
   weekEnd: CalendarDate;
   diveDays: number;
   diveDayShops: number;
+  visitors: Array<{ source: string; count: number }>;
   demoEntries: Array<{ source: string; count: number }>;
   setupRequests: Array<{ source: string; count: number }>;
   unnotifiedSetupRequests: number;
@@ -124,6 +125,10 @@ export function founderDigestEmail(input: FounderDigestEmailInput): Notification
           : [],
     },
     {
+      title: `Visitors: ${total(input.visitors)}`,
+      lines: bySource(input.visitors),
+    },
+    {
       title: `Demo entries: ${total(input.demoEntries)}`,
       lines: bySource(input.demoEntries),
     },
@@ -171,7 +176,7 @@ export function founderDigestEmail(input: FounderDigestEmailInput): Notification
   return {
     subject: `DiveDay week of ${input.weekStart}: ${input.diveDays} dive ${input.diveDays === 1 ? "day" : "days"}`,
     // i18n-exempt: mail to DiveDay's own founder, one reader who reads English
-    text: `Week of ${input.weekStart} to ${input.weekEnd}\n\n${text}\n\nPlatform health: ${health}\n`,
-    html: `<p>Week of ${escapeHtml(input.weekStart)} to ${escapeHtml(input.weekEnd)}</p>${html}<p><a href="${escapeHtml(health)}">Platform health</a></p>`,
+    text: `Week of ${input.weekStart} to ${input.weekEnd}\n\n${text}\n\nAnalytics: ${health}/analytics\nPlatform health: ${health}\n`,
+    html: `<p>Week of ${escapeHtml(input.weekStart)} to ${escapeHtml(input.weekEnd)}</p>${html}<p><a href="${escapeHtml(`${health}/analytics`)}">Analytics</a></p><p><a href="${escapeHtml(health)}">Platform health</a></p>`,
   };
 }

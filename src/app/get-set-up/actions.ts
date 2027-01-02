@@ -8,6 +8,7 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { formValue } from "@/features/platform/form-parse";
 import { definePublicAnswer } from "@/features/platform/public-action";
 import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/funnel";
+import { recordSiteOutcome } from "@/features/reports/site-visits";
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -95,6 +96,7 @@ export const submitSetupRequestAction = definePublicAnswer({
       pricingPlan: (await requestPricingOffer()).plan,
     });
     after(() => announceSetupRequest(row));
+    after(() => recordSiteOutcome("setup", "/get-set-up"));
     after(() => sendSetupRequestReceipt(row.id));
 
     // What they use today, and which system, and nothing else, ride to the next page.

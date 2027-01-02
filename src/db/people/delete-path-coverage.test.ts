@@ -155,6 +155,9 @@ const UNSCOPED_REASONS: Record<string, string> = {
   group_list_divers: "the divers on a group list, which name no shop and go with their list",
   demo_entries:
     "a count of demo entries by funnel tag, deliberately unkeyed from the minted shop so the reaper does not erase the count; pruned by retention",
+  site_visits:
+    "DiveDay's count of pages opened; a shop's pages carry its slug, not its id, so a deleted demo leaves the count; pruned by retention",
+  page_speeds: "how fast DiveDay's pages opened, naming no shop; pruned by retention",
   demo_previews:
     "a prospect's preview link and its opens, keyed to the minted shop by slug so the reaper does not erase who looked; pruned by retention (ADR 20261116-demo-previews)",
   sms_opt_outs:
