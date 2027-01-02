@@ -25,8 +25,8 @@ the server side becomes one HTTPS POST per actual change.
 
 ## Decision
 
-**Add Web Push as a third, opt-in refresh trigger. It is additive — SSE and the interval stay exactly
-as they are**, and every guarantee they give continues to hold for devices that do not or cannot
+**Add Web Push as a third, opt-in refresh trigger. It is additive — the change check and the interval
+stay exactly as they are**, and every guarantee they give continues to hold for devices that do not or cannot
 subscribe.
 
 1. **Opt-in, per trip.** A staff member on a trip's manifest can turn on "notify this device". The
@@ -72,7 +72,7 @@ So the division is deliberate:
 
 | Device state | What happens |
 | --- | --- |
-| Page open and visible | SSE already covers it; push adds nothing |
+| Page open and visible | The change check already covers it; push adds nothing |
 | Page open, tab hidden, device awake | Worker `postMessage`s the client → **silent refresh**, no user action |
 | Device locked or page evicted | Notification only → the captain taps → refresh happens through the normal path |
 
