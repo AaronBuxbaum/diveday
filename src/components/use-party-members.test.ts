@@ -107,7 +107,9 @@ describe("usePartyMembers", () => {
     save(shopSlug, "Old diver", "old@example.com", receiptA, "1");
     const { result } = renderHook(() => usePartyMembers(null, shopSlug, getTrustedServerTime));
     await waitFor(() => expect(result.current.rememberedDiver?.fullName).toBe("Old diver"));
-    await act(() => forgetReturningDiver(shopSlug));
+    act(() => {
+      forgetReturningDiver(shopSlug);
+    });
     const generation = snapshotReturningDiverClearGenerations()?.[shopSlug];
     expect(generation).toBeTruthy();
     save(shopSlug, "New diver", "new@example.com", receiptB, "2");
