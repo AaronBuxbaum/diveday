@@ -67,7 +67,8 @@ of the table. Three watch the queues that keep messages the app never took
 `/api/health` from outside this account — the only alarm here that can fire when the app is not
 running to write anything (ADR
 [20260907-external-uptime-monitor](../architecture/decisions/20260907-external-uptime-monitor.md)),
-and the only one whose missing data is treated as breaching rather than as quiet.
+and the only one whose missing data is treated as breaching rather than as quiet. It is off until the
+first paying shop (`pollsUptime` in `infra/bin/infra.ts`).
 
 | Alarm | Fires at | What it means | First move |
 | --- | --- | --- | --- |
@@ -265,18 +266,18 @@ does not depend on the account's age or plan. What that covers, and what this st
 | Always free, per month | Used | Billed |
 | --- | --- | --- |
 | 10 custom metrics | 22 (13 signals + 5 web vitals + mutation duration + 3 render cost) | 12 × $0.30 = **$3.60** |
-| 10 standard-resolution alarms | 19 (10 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + 3 undelivered-message queues + the external uptime alarm) | 9 × $0.10 = **$0.90** |
+| 10 standard-resolution alarms | 18 (10 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + 3 undelivered-message queues) | 8 × $0.10 = **$0.80** |
 | 3 dashboards | 1 | **$0.00** (a 4th would be $3.00) |
 | 5 GB log ingestion + archive + Insights scan | well under | $0.50/GB ingested, $0.12/GB scanned beyond |
 | 1 Contributor Insights rule | 0 | — |
 | 1,800 minutes of Live Tail | 0 | — |
 
-One cost in this stack is not CloudWatch's: the Route 53 health check the uptime alarm watches is
+Turning the uptime alarm on adds $0.10 and a cost that is not CloudWatch's: its Route 53 health check is
 **$2.75/month** — $0.75 for a check against a non-AWS endpoint plus $1.00 each for HTTPS and string
 matching. It is the only signal that survives a total outage, and the reasoning is in ADR
 [20260907-external-uptime-monitor](../architecture/decisions/20260907-external-uptime-monitor.md).
 
-So the fixed monthly cost of everything in this runbook is about **$4.50**, plus that check. A counter-only signal
+So the fixed monthly cost of everything in this runbook is about **$4.40**, plus that check when it is on. A counter-only signal
 added to the registry costs **$0.30**; an alarmed signal costs **$0.40** — $0.30 for the metric plus
 $0.10 for the alarm.
 

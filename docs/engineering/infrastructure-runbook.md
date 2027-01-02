@@ -365,24 +365,23 @@ Anomaly Detection does**: it depends on Cost Explorer, which is a one-time conso
 API, and reports nothing until it has accumulated spend history. That is a prerequisite in
 [manual-actions.md](manual-actions.md), not something the stack handles.
 
-**What this account costs when idle**, read off the August and early-September bills rather than
+**What this account costs when idle** (the Route 53 uptime check adds $2.75 when it is turned on), read off the August and early-September bills rather than
 estimated from the stack, less the Business Support+ line ($25) that went away on 2026-11-02:
 
 | Line | $/month |
 | --- | ---: |
 | S3, across the four buckets | 12.00 |
-| Route 53 health check, 30s interval with string matching, on a non-AWS endpoint | 2.75 |
 | CloudWatch metrics and alarms past the always-free ten ([cloudwatch-observability-runbook.md](cloudwatch-observability-runbook.md)) | 2.50 |
 | Secrets Manager, three secrets ([§10](#10-the-credentials-secret), plus the database dump's URL) | 1.20 |
 | Tax | 0.10 |
-| **Floor** | **18.55** |
+| **Floor** | **15.80** |
 
 That is cost which exists whether or not anyone uses DiveDay. Everything else here is per-use. The
 whole bill across every provider, and what moving a service would and would not save, is in
 [cost-guardrails-runbook.md](cost-guardrails-runbook.md)'s "Where the money actually goes".
 
-**$18.55 is the floor**, with the support fee gone since the drop to Basic on 2026-11-02. The
-`monthlyBudgetLimit` default of `90` is unchanged, and the $30 notification is the floor plus about $11. The cap was `5` until 2026-08-12 and `30` until
+**$15.80 is the floor**, with the support fee gone since the drop to Basic on 2026-11-02. The
+`monthlyBudgetLimit` default of `90` is unchanged, and the $30 notification is the floor plus about $14. The cap was `5` until 2026-08-12 and `30` until
 2026-09-10; each raise happened because the floor had grown into the thresholds and they had begun
 firing every month on cost that never changes. If you add fixed cost, move the figures with it and
 update this table — that is the whole maintenance contract of this guardrail.
@@ -794,7 +793,7 @@ A well-formed wrong key is caught by the deploy instead (issue #2999). After `db
 Secrets Manager bills $0.40 per secret per month and has no free tier. Eight credential secrets plus
 three app-secret secrets would be $4.40 of fixed monthly cost — against the $5 budget this section
 was written for that was permanent noise in the 50% and 80% notifications, and against today's $90
-cap and $18.55 floor
+cap and $15.80 floor
 ([ADR 20260802-aws-cost-guardrails](../architecture/decisions/20260802-aws-cost-guardrails.md), as
 amended 2026-08-12 and 2026-09-10) it is affordable but still eleven documents to keep straight. Two secrets cost $0.80:
 one hand-off document and one stable root from which HKDF derives three independent app values. What

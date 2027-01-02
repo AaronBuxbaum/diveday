@@ -78,7 +78,7 @@ pins the narrowness.
 | A root-layout render crash | `src/app/global-error.tsx`, the one path `onRequestError` can't see (it's client-side, post-hydration) |
 | `src/proxy.ts` (the Auth.js edge middleware) | **Not covered.** A third runtime's worth of Sentry init was judged not worth it for this file's current size — see the ADR's consequences |
 | Scheduled cron handlers (`vercel.json`) | Each scheduled handler calls `Sentry.captureCheckIn`; `/api/cron/reminders` also captures per-scan exceptions tagged `cron_scan` and uses the monitor slug `diveday-daily-tick` |
-| The app being unreachable, or a deployment that never boots | **Not covered by Sentry** — there is no running app to report it. That is what the external uptime monitor over `/api/health` and the public schedule is for; see [incident-response-runbook.md](incident-response-runbook.md) |
+| The app being unreachable, or a deployment that never boots | **Not covered by Sentry** — there is no running app to report it. The cron dispatcher's alarm and the public schedule canary catch it within about three hours, and the external uptime monitor over `/api/health` in minutes once it is on; see [incident-response-runbook.md](incident-response-runbook.md) |
 | A decision the app handled and returned 200 for — a refused payment reconciliation, a send that gave up, a prune that failed a table | **Not covered by Sentry**, because nothing threw. Counted and alarmed in CloudWatch; see [cloudwatch-observability-runbook.md](cloudwatch-observability-runbook.md) |
 | How fast a page felt to a real visitor | **Not covered by Sentry** (performance is off). Core Web Vitals go to CloudWatch as p75 metrics with alarms, and Vercel Speed Insights keeps its own copy — same runbook |
 

@@ -14,6 +14,14 @@
 > only; database liveness is covered by `/status`, Sentry, and the cron dead-man's switches. The
 > arithmetic, the alternatives and the detection-latency cost are all in the amending ADR.
 
+> **Amended (2027-01-02).** The Route 53 check and its alarm are off until the first paying shop
+> (Aaron, 2027-01-02). Three checker regions every 30 seconds made 81% of the site's requests in
+> December 2026, and would keep an instance awake on pay-per-request hosting. Until then an outage
+> is noticed within about three hours: the cron dispatcher calls the app every three hours and its
+> alarm emails `alerts@dive.day` when it does not answer, and the public schedule canary opens the
+> marketing pages and the demo schedule in a browser. The alarm topic and its confirmed email stay.
+> To turn it back on, set `pollsUptime: true` in `infra/bin/infra.ts` and deploy.
+
 ## Context
 
 Every alerting path DiveDay has runs *inside* the deployment it is watching. Sentry reports what

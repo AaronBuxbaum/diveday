@@ -82,7 +82,7 @@ export const ALERTS = {
       "The weekly agency canary (`.github/workflows/agency-canary.yml`, which runs `pnpm exec tsx scripts/agency-canary.ts`) is red on main. Read the newest failed run linked in this issue's body and comments: its log names the agency and prints the forms as they are now. Read `scripts/agency-canary.ts`, `extension/README.md` and the Weekly canary section of `docs/engineering/cert-check-extension-runbook.md` first. Fix the filler or the judge with a failing test first, or record the changed form in `scripts/agency-canary-forms.json` when the extension still fills it. Run only that agency with `--agency <name>`, once, and never try to get past a bot check. Done is that command printing no record and the same form, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
   },
   "public-schedule-canary": {
-    title: "Fix the hourly public schedule canary, which draws no trip",
+    title: "Fix the public schedule canary: the site does not answer or draws no trip",
     kind: "risk",
     effort: "S",
     touches: [
@@ -91,12 +91,12 @@ export const ALERTS = {
       "docs/engineering/incident-response-runbook.md",
     ],
     noticed:
-      "The hourly `Public schedule canary` workflow failed on main. It loads the demo shop's public schedule (the pilot shop's, once CANARY_SHOP_SLUG names it) in a browser and fails when the page links no departure, says \"No trips on the books yet\", or does not answer 200. While it is red a diver opening the shop's schedule may be looking at an empty shell and nothing else would have told us. Each red hour after this one adds a comment with its link; the first green hour closes this issue.",
+      "The three-hourly `Public schedule canary` workflow failed on main. It loads three marketing pages, which must answer 200 with a heading, and the demo shop's public schedule (the pilot shop's, once CANARY_SHOP_SLUG names it) in a browser and fails when the page links no departure, says \"No trips on the books yet\", or does not answer 200. While it is red a diver opening the shop's schedule may be looking at an empty shell and nothing else would have told us. Each red run after this one adds a comment with its link; the first green run closes this issue.",
     why: "It was found by the scheduled run, not by a change anyone was making. The cause is the deployment (down or serving an empty shell), the demo's clock-anchored board having aged out (the demo-refresh cron missed), or the schedule's markup changing so the canary no longer finds a departure link; the run log says which.",
     proposed:
-      "Read the failed step's one-line reason. If the site is up and empty, run the demo refresh by hand as the incident runbook's table says and look at why it was missed. If the page draws trips and the canary does not see them, fix `drawnTripIds` with a failing test first. Do not loosen the check to make the hour green.",
+      "Read the failed step's one-line reason. If the site is up and empty, run the demo refresh by hand as the incident runbook's table says and look at why it was missed. If the page draws trips and the canary does not see them, fix `drawnTripIds` with a failing test first. Do not loosen the check to make the run green.",
     prompt:
-      "The hourly public schedule canary (`.github/workflows/public-schedule-canary.yml`, which runs `node scripts/public-schedule-canary.mjs`) is red on main. Read the newest failed run linked in this issue's body and comments and the reason it printed, then `scripts/public-schedule-canary.mjs`, its test, and the Uptime monitoring and demo-schedule rows of `docs/engineering/incident-response-runbook.md`. If the live page is empty, restore it as the runbook says and file why the demo refresh missed. If the page draws trips the canary does not link-match, fix the matcher with a failing test first. Done is a manual run of the workflow going green, plus `pnpm lint` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
+      "The three-hourly public schedule canary (`.github/workflows/public-schedule-canary.yml`, which runs `node scripts/public-schedule-canary.mjs`) is red on main. Read the newest failed run linked in this issue's body and comments and the reason it printed, then `scripts/public-schedule-canary.mjs`, its test, and the Uptime monitoring and demo-schedule rows of `docs/engineering/incident-response-runbook.md`. If the live page is empty, restore it as the runbook says and file why the demo refresh missed. If the page draws trips the canary does not link-match, fix the matcher with a failing test first. Done is a manual run of the workflow going green, plus `pnpm lint` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
   },
   "durations-refresh": {
     title: "Fix the weekly durations refresh, which is red on main",

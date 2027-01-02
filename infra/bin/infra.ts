@@ -45,5 +45,7 @@ new EmailStack(app, EMAIL_STACK_ID, {
 new GlobalStack(app, GLOBAL_STACK_ID, {
   stackName: GLOBAL_STACK_NAME,
   env: { region: ROUTE53_METRICS_REGION },
+  // Off until the first paying shop (ADR 20260907-external-uptime-monitor).
+  pollsUptime: false,
   tags,
 });

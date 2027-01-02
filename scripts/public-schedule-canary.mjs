@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Does the public schedule of a real shop draw a trip? (issue #3654)
+// Do the marketing pages answer, and does the public schedule of a real shop draw a trip? (issue #3654)
 //
-// Nothing else catches a 200 that draws an empty shell: the liveness probe reads `/api/health`,
-// which runs no page, and the demo's refresh cron reports only that it ran. This loads
-// `/s/<slug>` in a browser, the page a diver is sent to, and fails when it links no departure
-// or says "No trips on the books yet". Hourly, from `.github/workflows/public-schedule-canary.yml`,
-// whose last step files one `ci-red` issue and closes it on the first green hour.
+// Nothing else catches a 200 that draws an empty shell. This opens the marketing pages, which must
+// answer 200 with a heading, then `/s/<slug>`, which fails when it links no departure or says "No
+// trips on the books yet". Every three hours, from `.github/workflows/public-schedule-canary.yml`,
+// whose last step files one `ci-red` issue and closes it on the first green run.
 //
 //   node scripts/public-schedule-canary.mjs [--base-url https://dive.day] [--slug <slug>]
 //
@@ -18,6 +17,7 @@ import demoShop from "../src/db/demo/demo-shop.json" with { type: "json" };
 
 export const DEFAULT_BASE_URL = "https://dive.day";
 export const DEFAULT_SLUG = demoShop.slug;
+export const MARKETING_PATHS = ["/", "/product", "/pricing"];
 /** The diver bundle's empty-schedule sentence (`schedule.noTrips`): a page that says it is empty. */
 export const EMPTY_SCHEDULE_TEXT = "No trips on the books yet";
 
@@ -108,6 +108,18 @@ export function visibleScheduleSnapshot({ pattern, emptyText, readyOnly = false 
   return readyOnly ? drawnText.includes(emptyText) : { hrefs, text: drawnText };
 }
 
+export function judgeMarketingPage({ status, heading }) {
+  if (status !== 200) return { ok: false, reason: `the page answered ${status}, not 200` };
+  return String(heading ?? "").trim()
+    ? { ok: true, reason: "the page drew its heading" }
+    : { ok: false, reason: "the page answered and drew no heading" };
+}
+
+function report(url, verdict) {
+  console.log(`public-schedule-canary: ${url}: ${verdict.reason}`);
+  if (!verdict.ok) process.exitCode = 1;
+}
+
 function argValue(args, name) {
   const at = args.indexOf(name);
   return at >= 0 ? args[at + 1] : undefined;
@@ -126,6 +138,14 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
+    for (const path of MARKETING_PATHS) {
+      const answer = await page.goto(`${base}${path}`, { waitUntil: "load", timeout: 45_000 });
+      const headings = await page.locator("h1:visible").allInnerTexts();
+      report(
+        `${base}${path}`,
+        judgeMarketingPage({ status: answer?.status() ?? 0, heading: headings[0] }),
+      );
+    }
     const response = await page.goto(url, { waitUntil: "load", timeout: 45_000 });
     // Scope readiness and the verdict to the same visible same-shop departure set.
     const probe = { pattern: tripHrefPattern(slug).source, emptyText: EMPTY_SCHEDULE_TEXT };
@@ -144,8 +164,7 @@ async function main() {
       throw new Error("the page answered readiness, not its links");
     const { hrefs, text } = snapshot;
     const verdict = judgeSchedule({ status: response?.status() ?? 0, hrefs, text, slug });
-    console.log(`public-schedule-canary: ${url}: ${verdict.reason}`);
-    if (!verdict.ok) process.exitCode = 1;
+    report(url, verdict);
   } finally {
     await browser.close();
   }

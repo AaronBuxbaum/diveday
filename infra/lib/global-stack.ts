@@ -8,6 +8,10 @@ import type { Construct } from "constructs";
 import { UPTIME_TARGETS, uptimeAlarmNameFor } from "./observability";
 import { alertEmailFrom, UPTIME_ALARM_TOPIC_NAME, webhookHostFrom } from "./stack-config";
 
+export interface GlobalStackProps extends cdk.StackProps {
+  readonly pollsUptime: boolean;
+}
+
 /**
  * The external uptime monitor -- the one check that runs outside the thing it
  * checks. See ADR 20260907-external-uptime-monitor and the `UPTIME_TARGETS`
@@ -37,7 +41,7 @@ import { alertEmailFrom, UPTIME_ALARM_TOPIC_NAME, webhookHostFrom } from "./stac
  * Paying it once here is cheaper than discovering it during a migration.
  */
 export class GlobalStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props: cdk.StackProps) {
+  constructor(scope: Construct, id: string, { pollsUptime, ...props }: GlobalStackProps) {
     super(scope, id, props);
 
     const webhookHost = webhookHostFrom(this);
@@ -51,7 +55,7 @@ export class GlobalStack extends cdk.Stack {
     const alarmAction = new cloudwatchActions.SnsAction(uptimeAlarms);
 
     const uptimeHost = new URL(webhookHost).hostname;
-    for (const target of UPTIME_TARGETS) {
+    for (const target of pollsUptime ? UPTIME_TARGETS : []) {
       const healthCheck = new route53.CfnHealthCheck(this, `${target.constructId}HealthCheck`, {
         healthCheckConfig: {
           // `HTTPS_STR_MATCH`, not `HTTPS`: a 200 proves something answered,
