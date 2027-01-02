@@ -3,6 +3,7 @@ import enUS from "./locales/en-US/staff";
 import esES from "./locales/es-ES/staff";
 import { messageFallback } from "./message-fallback";
 import { translatorOnError } from "./on-error";
+import type { WithRawText } from "./raw-text";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
@@ -45,13 +46,7 @@ export function staffMessagesFor(locale: string | null | undefined): StaffMessag
   return STAFF_MESSAGES[toDiverLocale(locale)];
 }
 
-/**
- * A translator over the staff bundle. Types are inferred from the `messages`
- * argument rather than from `AppConfig`, so this coexists with the diver
- * translator without either one widening the other's key space.
- */
-export function staffTranslator(locale: string | null | undefined) {
-  const resolved = toDiverLocale(locale);
+function buildStaffTranslator(resolved: DiverLocale) {
   return createTranslator({
     locale: resolved,
     messages: staffMessagesFor(resolved),
@@ -60,7 +55,16 @@ export function staffTranslator(locale: string | null | undefined) {
   });
 }
 
-export type StaffTranslator = ReturnType<typeof staffTranslator>;
+/**
+ * A translator over the staff bundle. Types are inferred from the `messages`
+ * argument rather than from `AppConfig`, so this coexists with the diver
+ * translator without either one widening the other's key space.
+ */
+export function staffTranslator(locale: string | null | undefined): StaffTranslator {
+  return buildStaffTranslator(toDiverLocale(locale));
+}
+
+export type StaffTranslator = WithRawText<ReturnType<typeof buildStaffTranslator>>;
 
 /** A key the staff bundle actually holds — a typo is a type error, not a rendered key. */
 export type StaffMessageKey = Parameters<StaffTranslator>[0];

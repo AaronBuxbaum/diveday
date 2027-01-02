@@ -87,7 +87,7 @@ function config(): CloudWatchLogsConfig | null {
 /** The date is a reading aid only: CloudWatch indexes by each event's timestamp. */
 function streamNameFor(environment: string): string {
   const day = calendarDateInTimezone(new Date(nowMs()), "UTC");
-  const instance = globalThis.crypto?.randomUUID?.().slice(0, 8) ?? `${nowMs().toString(36)}`;
+  const instance = crypto.randomUUID().slice(0, 8);
   return `${day}/${environment}/${instance}`;
 }
 

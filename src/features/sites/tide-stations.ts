@@ -97,7 +97,7 @@ function coordinate(value: unknown): number | null {
 export function parseTideStation(payload: unknown, id: string): TideStation | null {
   const stations = fieldOf(payload, "stations");
   if (!Array.isArray(stations)) return null;
-  const [station]: unknown[] = stations;
+  const station: unknown = stations[0];
   if (!isRecord(station)) return null;
   const { name, state, lat, lng } = station;
   if (typeof name !== "string" || name.trim() === "") return null;

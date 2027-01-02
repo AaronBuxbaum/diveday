@@ -15,7 +15,8 @@ export function formFields(
   formData: FormData,
 ): Record<string, FormDataEntryValue | FormDataEntryValue[]> {
   // No prototype: a field named `__proto__` is an ordinary key.
-  const fields: Record<string, FormDataEntryValue | FormDataEntryValue[]> = Object.create(null);
+  const fields: Record<string, FormDataEntryValue | FormDataEntryValue[]> = {};
+  Object.setPrototypeOf(fields, null);
   for (const name of new Set(formData.keys())) {
     const values = formData.getAll(name);
     const [only] = values;
@@ -52,7 +53,7 @@ export function formValue() {
 }
 
 function firstEntry(value: unknown): FormDataEntryValue | null {
-  const first = Array.isArray(value) ? value[0] : value;
+  const first: unknown = Array.isArray(value) ? value[0] : value;
   return typeof first === "string" || first instanceof File ? first : null;
 }
 
@@ -97,7 +98,7 @@ export function readForm<Schema extends z.ZodType>(
 /** First value only; an absent one reaches `schema` as `absent`. */
 export function single<Schema extends z.ZodType>(schema: Schema, absent?: string) {
   return z.preprocess((value) => {
-    const first = Array.isArray(value) ? value[0] : value;
+    const first: unknown = Array.isArray(value) ? value[0] : value;
     return first === undefined ? absent : first;
   }, schema);
 }

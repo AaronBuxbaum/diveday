@@ -73,8 +73,8 @@ export async function OrderDetailPageBody({
   const { order, header, booking } = page;
   const canRefund = page.can.refund;
   const canDisputeSheet = page.can.disputeSheet;
-  const demo = shop.isDemo ?? false;
-  const timezone = shop.timezone ?? "UTC";
+  const demo = shop.isDemo;
+  const timezone = shop.timezone;
   // Money taken at the counter, or charged to a room (ADR 20261009-counter-payments).
   const counterCollection =
     order.order.collection === "stripe_invoice" ? null : order.order.collection;
@@ -154,10 +154,8 @@ export async function OrderDetailPageBody({
       <OrderDisputes header={header} timezone={timezone} locale={locale} t={t} />
       <SectionCard padding="lg">
         <div className="flex items-center justify-between gap-3">
-          <Badge tone={ORDER_STATUS_TABLE[order.order.status]?.tone ?? "neutral"}>
-            {ORDER_STATUS_TABLE[order.order.status]?.detailLabelKey
-              ? t(ORDER_STATUS_TABLE[order.order.status].detailLabelKey)
-              : order.order.status}
+          <Badge tone={ORDER_STATUS_TABLE[order.order.status].tone}>
+            {t(ORDER_STATUS_TABLE[order.order.status].detailLabelKey)}
           </Badge>
           <span className={FIGURE_INLINE_CLASS}>
             {formatMoneyCents(order.order.totalCents, order.order.currency, locale)}

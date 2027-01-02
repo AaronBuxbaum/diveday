@@ -150,30 +150,28 @@ export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: 
     courseTeachingNoteByPersonId: _by,
     ...publicTrip
   } = row.trip;
-  return row
-    ? {
-        ...publicTrip,
-        sellableCapacity: sellableSeats(
-          row.trip.capacity,
-          row.certifiedPassengers,
-          row.boatCapacity,
-          row.assignedCrewCount,
-        ),
-        boatCapacity: row.boatCapacity,
-        assignedCrewCount: row.assignedCrewCount,
-        // The certificate itself, for the manifest's head count.
-        certifiedPassengers: row.certifiedPassengers,
-        // Total persons, crew included, for the same head count.
-        certifiedTotalPersons: row.certifiedTotalPersons,
-        course: row.course,
-        diveSite: row.diveSite,
-        booked: row.booked,
-        rosterSize: row.rosterSize,
-        rosterDivers: row.rosterDivers,
-        /** Snorkelers on the roster, for the snorkel-site line (domain review F8). */
-        rosterSnorkelers: row.rosterSnorkelers,
-      }
-    : null;
+  return {
+    ...publicTrip,
+    sellableCapacity: sellableSeats(
+      row.trip.capacity,
+      row.certifiedPassengers,
+      row.boatCapacity,
+      row.assignedCrewCount,
+    ),
+    boatCapacity: row.boatCapacity,
+    assignedCrewCount: row.assignedCrewCount,
+    // The certificate itself, for the manifest's head count.
+    certifiedPassengers: row.certifiedPassengers,
+    // Total persons, crew included, for the same head count.
+    certifiedTotalPersons: row.certifiedTotalPersons,
+    course: row.course,
+    diveSite: row.diveSite,
+    booked: row.booked,
+    rosterSize: row.rosterSize,
+    rosterDivers: row.rosterDivers,
+    /** Snorkelers on the roster, for the snorkel-site line (domain review F8). */
+    rosterSnorkelers: row.rosterSnorkelers,
+  };
 }
 
 /**

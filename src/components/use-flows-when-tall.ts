@@ -2,6 +2,8 @@
 
 import { type RefObject, useEffect } from "react";
 
+type BoxSizedEntry = { borderBoxSize?: readonly ResizeObserverSize[] };
+
 /**
  * Takes a sticky roll-call panel out of its pin while it is too tall to leave one boat target of
  * the page under it, and marks it `data-roll-call-panel-flow`.
@@ -30,7 +32,7 @@ export function useFlowsWhenTall(ref: RefObject<HTMLElement | null>): void {
       else card.removeAttribute("data-roll-call-panel-flow");
     };
     const observer = new ResizeObserver((entries) => {
-      const entry = entries[entries.length - 1];
+      const entry: BoxSizedEntry | undefined = entries[entries.length - 1];
       write(entry?.borderBoxSize?.[0]?.blockSize ?? card.getBoundingClientRect().height);
     });
     const resize = () => write();

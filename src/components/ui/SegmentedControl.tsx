@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { documentFonts } from "@/components/browser-support";
 import {
   SEGMENT_CORNER,
   SEGMENT_RAISED,
@@ -123,7 +124,7 @@ function movePill(
 function watchTrack(nav: HTMLElement, currentKey: string | null, remeasure: () => void) {
   // Remeasure once fonts load, without motion.
   let live = true;
-  void document.fonts?.ready.then(() => {
+  void documentFonts()?.ready.then(() => {
     if (live) remeasure();
   });
   // The viewport can move the track without resizing it.

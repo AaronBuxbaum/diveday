@@ -45,7 +45,9 @@ const answer = (status: number, body: unknown) => {
 /** jsdom has no WebGL; the vector cases pretend the browser does. */
 const withWebGL2 = () => {
   const canvas: { getContext(kind: string): object | null } = HTMLCanvasElement.prototype;
-  vi.spyOn(canvas, "getContext").mockImplementation((kind) => (kind === "webgl2" ? {} : null));
+  vi.spyOn(canvas, "getContext").mockImplementation((kind) =>
+    kind === "webgl2" ? { getExtension: () => null } : null,
+  );
 };
 const STYLE = { version: 8, sources: {}, layers: [{ id: "place-names", type: "symbol" }] };
 

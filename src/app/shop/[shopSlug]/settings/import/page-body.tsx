@@ -236,7 +236,7 @@ export async function ImportPageBody({
   const base = `/shop/${shopSlug}/settings/import`;
   const assists = await importAssists(db, shop.id, session.user.personId);
   const tab = assists.tab(importTab(what));
-  const timeZone = shop.timezone ?? "UTC";
+  const timeZone = shop.timezone;
 
   return (
     <main className={settingsPaneClass()}>

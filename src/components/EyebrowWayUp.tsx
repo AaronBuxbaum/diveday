@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { EYEBROW_CLASS, EyebrowBackLink } from "@/components/EyebrowBackLink";
+import { useRoutePath } from "@/components/use-route-path";
 import { wayUpHref } from "@/lib/platform/staff-routes";
 
 /**
@@ -27,7 +27,7 @@ export function EyebrowWayUp({
   children: ReactNode;
   returnTo?: string | null;
 }) {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const href = returnTo === undefined ? wayUpHref(pathname ?? "") : returnTo;
   if (href === null) {
     return <p className={EYEBROW_CLASS}>{children}</p>;

@@ -85,7 +85,7 @@ export async function sendDueMonthEndEmails(
       withdrawBookkeeperClaimStop(db, { shopId: shop.id, stopToken: claim.stopToken });
     // Set the moment the send is handed to the provider: from then on the
     // email may be in the inbox, and its stop link must keep working.
-    let handedOver = false;
+    const send = { handedOver: false };
     try {
       await sendUnderClaim(release, async (noteDelivery) => {
         const locale = recipientLocale(null, shop.defaultLocale);
@@ -103,7 +103,7 @@ export async function sendDueMonthEndEmails(
           log("bookkeeper.address_changed", "info", { shopId: shop.id, month });
           return;
         }
-        handedOver = true;
+        send.handedOver = true;
         const delivery = await sendNotification(
           db,
           {
@@ -142,7 +142,7 @@ export async function sendDueMonthEndEmails(
     } catch (error) {
       summary.failed += 1;
       // Only a send that never reached the provider gives its link back.
-      if (!handedOver) await withdrawStop();
+      if (!send.handedOver) await withdrawStop();
       log("bookkeeper.shop_failed", "error", {
         shopId: shop.id,
         month,

@@ -2,7 +2,7 @@
  * Keep this diver's trip-prep page on their phone (`src/worker/ready-page-cache.ts`), scoped to
  * `/ready/`, never `/`. Silent by design: any failure leaves the page as it was online.
  */
-import { isRecord } from "@/lib/platform/unknown-value";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 
 const READY_WORKER_SCOPE = "/ready/";
 
@@ -107,7 +107,7 @@ export async function keepReadyPageOnDevice(): Promise<boolean> {
       channel.port1.onmessage = (event) => {
         clearTimeout(timer);
         channel.port1.close();
-        resolve(event.data?.ok === true);
+        resolve(fieldOf(event.data, "ok") === true);
       };
       worker.postMessage({ type: "KEEP_READY_PAGE" }, [channel.port2]);
     });
@@ -163,7 +163,7 @@ function askWorkerToForget(worker: ServiceWorker): Promise<boolean | null> {
     channel.port1.onmessage = (event) => {
       clearTimeout(timer);
       channel.port1.close();
-      resolve(event.data?.ok === true);
+      resolve(fieldOf(event.data, "ok") === true);
     };
     worker.postMessage({ type: "FORGET_READY_PAGE" }, [channel.port2]);
   });
@@ -172,7 +172,7 @@ function askWorkerToForget(worker: ServiceWorker): Promise<boolean | null> {
 /** Deletes this page's own kept copy, and no other link's. */
 async function dropThisPagesReadyCopy(): Promise<boolean> {
   try {
-    if (typeof caches === "undefined" || !caches || typeof location === "undefined") return false;
+    if (typeof caches === "undefined" || typeof location === "undefined") return false;
     const cache = await caches.open(READY_CACHE_NAME);
     await cache.delete(readyCopyKey(await readyPathHash(location.pathname)));
     return true;
@@ -203,7 +203,7 @@ export async function forgetReadyPageCopy(): Promise<boolean> {
     }
   }
   try {
-    if (typeof caches === "undefined" || !caches) return false;
+    if (typeof caches === "undefined") return false;
     await caches.delete(READY_CACHE_NAME);
     // The forget markers too, so a shared device keeps no path hash.
     await caches.delete(READY_FORGOTTEN_CACHE_NAME);

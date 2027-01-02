@@ -222,5 +222,5 @@ export async function listTripBuddyTeamEvents(
     )
     .where(and(eq(buddyTeamEvents.shopId, shopId), eq(buddyTeamEvents.tripId, tripId)))
     .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
-  return rows.map((row) => ({ ...row, memberNames: row.memberNames ?? [] }));
+  return rows;
 }

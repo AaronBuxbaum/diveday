@@ -243,7 +243,7 @@ function hasWebGL2(): boolean {
     const context = document.createElement("canvas").getContext("webgl2");
     if (!context) return false;
     // This probe is temporary; release its context before MapLibre creates its own.
-    context.getExtension?.("WEBGL_lose_context")?.loseContext();
+    context.getExtension("WEBGL_lose_context")?.loseContext();
     return true;
   } catch {
     return false;

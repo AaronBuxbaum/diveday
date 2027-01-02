@@ -520,7 +520,7 @@ export async function fetchExportPhotos(
   const { controller: deadline, cancel: cancelDeadline } = abortAfter(limits.totalPhotoTimeoutMs);
   let consumedBytes = 0;
   type Result = { photo?: ExportPhoto; entry: ExportMediaEntry };
-  const results: Result[] = new Array(unique.length);
+  const results = new Array<Result>(unique.length);
   const fetchPhoto = async (url: string): Promise<Result> => {
     const path = exportPhotoPath(url);
     const { controller, cancel } = abortAfter(PHOTO_FETCH_TIMEOUT_MS);
@@ -529,7 +529,7 @@ export async function fetchExportPhotos(
     const missing = (reason: Extract<ExportMediaEntry, { status: "missing" }>["reason"]) => ({
       entry: { path, status: "missing" as const, reason },
     });
-    let resourceLimit = false;
+    const overran = { resourceLimit: false };
     let photoBytes = 0;
     // Bound the body before either public arrayBuffer() or signed S3's reader
     // can allocate it. Content-Length is advisory; count actual streamed bytes.
@@ -557,7 +557,7 @@ export async function fetchExportPhotos(
               photoBytes + chunk.value.byteLength > limits.photoBytes ||
               consumedBytes + chunk.value.byteLength > limits.totalPhotoBytes
             ) {
-              resourceLimit = true;
+              overran.resourceLimit = true;
               controller.abort();
               await reader.cancel();
               stream.error(new Error("export_resource_limit"));
@@ -590,7 +590,7 @@ export async function fetchExportPhotos(
         const read = await readS3Object(url, config.data, { prefix }, boundedFetch);
         if (!read.ok)
           return missing(
-            resourceLimit
+            overran.resourceLimit
               ? "resource_limit"
               : controller.signal.aborted
                 ? "timed_out"
@@ -613,7 +613,11 @@ export async function fetchExportPhotos(
       };
     } catch {
       return missing(
-        resourceLimit ? "resource_limit" : controller.signal.aborted ? "timed_out" : "fetch_failed",
+        overran.resourceLimit
+          ? "resource_limit"
+          : controller.signal.aborted
+            ? "timed_out"
+            : "fetch_failed",
       );
     } finally {
       cancel();

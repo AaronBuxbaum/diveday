@@ -11,13 +11,14 @@ export function useCertCheckAnswers(current: boolean, padiOn: boolean) {
   useEffect(() => {
     if (!current) return;
     let live = true;
+    const isLive = () => live;
     void (async () => {
       const answer = await requestExtensionHello();
-      if (!live) return;
+      if (!isLive()) return;
       setHello(answer);
       if (!answer || !padiOn) return;
       const session = await requestPadiSession();
-      if (live) setPadi(session);
+      if (isLive()) setPadi(session);
     })();
     return () => {
       live = false;

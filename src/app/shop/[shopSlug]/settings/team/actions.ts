@@ -185,8 +185,7 @@ export const inviteStaffAction = defineAction({
       locale: shop.defaultLocale,
       to: parsed.data.email,
       inviteeName: parsed.data.fullName,
-      inviterName:
-        session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
+      inviterName: session.user.name,
       roles,
       timezone: shop.timezone,
     });
@@ -221,8 +220,7 @@ export const resendInviteAction = defineAction({
       locale: shop.defaultLocale,
       to: member.email,
       inviteeName: member.fullName,
-      inviterName:
-        session.user.name ?? staffTranslator(shop.defaultLocale)("settings.team.unnamedInviter"),
+      inviterName: session.user.name,
       roles: member.roles,
       timezone: shop.timezone,
     });

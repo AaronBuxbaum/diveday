@@ -251,7 +251,7 @@ describe("flushPendingRollCall (the sync event)", () => {
     const settled = await fireSync();
     expect(syncOfflineManifest).toHaveBeenCalledWith("trip-mine", "blue-mantis", 1);
     expect(settled.map((result) => result.status)).toEqual(["rejected"]);
-    expect(pending.events[0].syncStatus).toBe("pending");
+    expect(pending.events[0]?.syncStatus).toBe("pending");
   });
 
   it.each([
@@ -324,7 +324,7 @@ describe("flushPendingRollCall (the sync event)", () => {
     await fireSync();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0][0])).toBe("/api/offline-manifests/identity");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("/api/offline-manifests/identity");
   });
   it("spends no request at all when this device has nothing queued", async () => {
     vi.mocked(listOfflineManifests).mockResolvedValue([envelope("trip-mine", "blue-mantis")]);
@@ -361,18 +361,18 @@ describe("refreshSavedManifests (the push event)", () => {
 
     expect(beginOfflineTenantVerificationRound).toHaveBeenCalledTimes(1);
     expect(vi.mocked(beginOfflineTenantVerificationRound).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(fetch).mock.invocationCallOrder[0],
+      vi.mocked(fetch).mock.invocationCallOrder[0] ?? 0,
     );
     expect(purgeOfflineManifestsExceptShop).toHaveBeenCalledWith("blue-mantis", 1);
     expect(saveOfflineManifest).toHaveBeenCalledTimes(1);
     expect(vi.mocked(purgeOfflineManifestsExceptShop).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(saveOfflineManifest).mock.invocationCallOrder[0],
+      vi.mocked(saveOfflineManifest).mock.invocationCallOrder[0] ?? 0,
     );
     // Medical alert words go before the board is written (H-20261023-medical-alert-for-the): this body
     // names nobody, so all of them.
     expect(wipeOfflineMedicalAlerts).toHaveBeenCalledWith(null, 1);
     expect(vi.mocked(wipeOfflineMedicalAlerts).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(saveOfflineManifest).mock.invocationCallOrder[0],
+      vi.mocked(saveOfflineManifest).mock.invocationCallOrder[0] ?? 0,
     );
   });
   it("drops saved words on a departure the body does not say this viewer may hold (security review 2, L3)", async () => {

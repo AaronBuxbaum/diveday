@@ -260,7 +260,9 @@ export const recordWorkOrderWorkAction = defineAction({
       outcomeNote: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.outcomeNote), ""),
       performedOn: single(z.string().trim().max(10), ""),
     })
-    .catchall(z.unknown().transform((value) => (Array.isArray(value) ? value.at(-1) : value))),
+    .catchall(
+      z.unknown().transform((value): unknown => (Array.isArray(value) ? value.at(-1) : value)),
+    ),
   invalid: onBoard,
   async run(ctx, input) {
     const landing = bench(ctx).order(input.workOrderId);

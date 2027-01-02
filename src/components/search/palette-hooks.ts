@@ -69,13 +69,14 @@ export function useShopSearch(query: string, open: boolean) {
   useEffect(() => {
     if (!searchable) return;
     const controller = new AbortController();
+    const superseded = () => controller.signal.aborted || authorizationRevoked.current;
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(`/api/search?q=${encodeURIComponent(request.query)}`, {
           signal: controller.signal,
           cache: "no-store",
         });
-        if (controller.signal.aborted || authorizationRevoked.current) return;
+        if (superseded()) return;
         if (!response.ok) {
           const denied = response.status === 401 || response.status === 403;
           if (denied) onUnauthorized();
@@ -83,7 +84,7 @@ export function useShopSearch(query: string, open: boolean) {
           return;
         }
         const results: unknown = await response.json();
-        if (controller.signal.aborted || authorizationRevoked.current) return;
+        if (superseded()) return;
         if (!isSearchResults(results)) {
           setCompleted({ request, status: "error", results: EMPTY });
           return;
@@ -91,7 +92,7 @@ export function useShopSearch(query: string, open: boolean) {
         setCompleted({ request, status: "success", results });
       } catch {
         // Superseded and closed requests are cancellation, never a failed search.
-        if (!controller.signal.aborted && !authorizationRevoked.current) {
+        if (!superseded()) {
           setCompleted({ request, status: "error", results: EMPTY });
         }
       }
@@ -142,6 +143,7 @@ export function usePaletteRecents(
     const stored = readRecents(storageKey);
     if (stored.length === 0) return;
     const controller = new AbortController();
+    const aborted = () => controller.signal.aborted;
     void (async () => {
       try {
         const response = await fetch(
@@ -151,13 +153,13 @@ export function usePaletteRecents(
             cache: "no-store",
           },
         );
-        if (controller.signal.aborted) return;
+        if (aborted()) return;
         if (!response.ok) {
           if (response.status === 401 || response.status === 403) onUnauthorized();
           return;
         }
         const hits: unknown = await response.json();
-        if (controller.signal.aborted || !isSearchResults(hits)) return;
+        if (aborted() || !isSearchResults(hits)) return;
         const found = new Set([
           ...hits.divers.map((hit) => `diver:${hit.id}`),
           ...hits.trips.map((hit) => `trip:${hit.id}`),

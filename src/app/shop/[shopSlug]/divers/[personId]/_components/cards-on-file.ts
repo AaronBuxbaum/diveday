@@ -55,18 +55,18 @@ export function cardsOnFile(
   t: StaffTranslator,
   noCertificationDeclared: boolean,
 ): { text: string; tone: "muted" | "warning" } {
-  let unchecked = false;
   const named = (
     kind: CertificationCardKind,
     value: string,
     card: Parameters<typeof certificationCardRowState>[1],
   ) => {
     const state = certificationCardRowState(kind, card);
-    if (state === "verified") return value;
-    unchecked = true;
-    return state === "imported_unconfirmed"
-      ? t("shared.certificationSummary.confirmToClear", { value })
-      : t("shared.certificationSummary.selfDeclared", { value });
+    if (state === "verified") return { phrase: value, unchecked: false };
+    const phrase =
+      state === "imported_unconfirmed"
+        ? t("shared.certificationSummary.confirmToClear", { value })
+        : t("shared.certificationSummary.selfDeclared", { value });
+    return { phrase, unchecked: true };
   };
   const cards = [
     ...diver.certifications.map((card) =>
@@ -95,8 +95,8 @@ export function cardsOnFile(
     // way). A phrase wider than the line still breaks: the door's
     // `max-sm:break-words`.
     return {
-      text: cards.map((card) => card.replaceAll(" ", NBSP)).join(`${NBSP}· `),
-      tone: unchecked ? "warning" : "muted",
+      text: cards.map(({ phrase }) => phrase.replaceAll(" ", NBSP)).join(`${NBSP}· `),
+      tone: cards.some((card) => card.unchecked) ? "warning" : "muted",
     };
   }
   // "Not certified yet" is unverified too, and it is the row a staffer most needs to catch before a

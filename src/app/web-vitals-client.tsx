@@ -6,6 +6,8 @@ import { usePageLeave } from "@/components/use-page-leave";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability/web-vitals";
 
+type ReportedVital = { name: string; id: string; value: number; navigationType: string };
+
 /**
  * Reports Core Web Vitals to `/api/vitals` — the browser half of DiveDay's Speed Insights
  * equivalent (ADR 20260806-cloudwatch-rum-and-vitals). Acceptance is browser queueing, not evidence
@@ -18,7 +20,7 @@ export function WebVitals() {
   const route = useRef<string | null>(null);
   const navigationType = useRef<string | undefined>(undefined);
 
-  useReportWebVitals((metric) => {
+  useReportWebVitals((metric: ReportedVital) => {
     const name = WEB_VITAL_NAMES.find((known) => known === metric.name);
     if (!name) return;
     // Last value wins: the browser re-reports INP and CLS as a visit degrades,

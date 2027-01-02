@@ -783,6 +783,6 @@ type CartOffer = Pick<
 function focusUnanswered(review: HTMLElement | null) {
   const target =
     review?.querySelector<HTMLElement>("input:invalid, select:invalid, textarea:invalid") ?? review;
-  target?.scrollIntoView?.({ block: "center" });
+  target?.scrollIntoView({ block: "center" });
   target?.focus();
 }

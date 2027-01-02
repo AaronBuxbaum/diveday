@@ -213,7 +213,7 @@ function SeatedResult({
                 <span className="font-medium">{outcome.fullName}</span>
                 <span className="text-muted">
                   {" · "}
-                  {outcome.ok ? null : t(`trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason]}`)}
+                  {t(`trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason]}`)}
                 </span>
               </li>
             ))}

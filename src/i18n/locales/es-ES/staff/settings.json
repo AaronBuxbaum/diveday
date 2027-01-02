@@ -801,7 +801,6 @@
   "team": {
     "title": "Equipo",
     "credentialsNeedReview": "{count, plural, one {# credencial necesita revisión} other {# credenciales necesitan revisión}}",
-    "unnamedInviter": "Un compañero",
     "notice": {
       "invited": "Invitación enviada",
       "inviteResent": "Invitación reenviada",

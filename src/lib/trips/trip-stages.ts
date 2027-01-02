@@ -64,15 +64,16 @@ export function liveStageOf(
   if (!reading) return null;
   const at = reading.recordedAt.getTime();
   if (at < shopDayBounds(trip.startsAt, trip.timeZone).from.getTime()) return null;
-  if (!trip.endsAt) return reading;
-  if (stageIsStale(trip.endsAt, now)) return null;
+  const { endsAt } = trip;
+  if (!endsAt) return reading;
+  if (stageIsStale(endsAt, now)) return null;
   // A previous day's word belongs to that meeting, not a later meeting. A
   // meeting crossing midnight keeps its own word until the window ends.
   const dayEnd = shopDayBounds(reading.recordedAt, trip.timeZone).to.getTime();
   const windows = trip.meetingWindows?.length
     ? trip.meetingWindows
-    : trip.endsAt && trip.endsAt.getTime() - trip.startsAt.getTime() < 24 * 60 * 60 * 1000
-      ? [{ startsAt: trip.startsAt, endsAt: trip.endsAt }]
+    : endsAt.getTime() - trip.startsAt.getTime() < 24 * 60 * 60 * 1000
+      ? [{ startsAt: trip.startsAt, endsAt }]
       : [];
   const windowEnd = windows.reduce(
     (end, window) =>
@@ -81,19 +82,15 @@ export function liveStageOf(
         : end,
     dayEnd,
   );
-  const finalDay = trip.endsAt && at >= shopDayBounds(trip.endsAt, trip.timeZone).from.getTime();
-  const finalWindow =
-    trip.endsAt &&
-    windows.some(
-      (window) =>
-        window.endsAt.getTime() === trip.endsAt?.getTime() &&
-        window.startsAt.getTime() <= at &&
-        at < window.endsAt.getTime(),
-    );
+  const finalDay = at >= shopDayBounds(endsAt, trip.timeZone).from.getTime();
+  const finalWindow = windows.some(
+    (window) =>
+      window.endsAt.getTime() === endsAt.getTime() &&
+      window.startsAt.getTime() <= at &&
+      at < window.endsAt.getTime(),
+  );
   const oneSailing =
-    trip.endsAt &&
-    windows.length <= 1 &&
-    trip.endsAt.getTime() - trip.startsAt.getTime() < 24 * 60 * 60 * 1000;
+    windows.length <= 1 && endsAt.getTime() - trip.startsAt.getTime() < 24 * 60 * 60 * 1000;
   if (!finalDay && !finalWindow && !oneSailing && now.getTime() >= windowEnd) return null;
   return reading;
 }

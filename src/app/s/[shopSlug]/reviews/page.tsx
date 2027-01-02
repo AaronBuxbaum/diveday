@@ -73,7 +73,7 @@ export default async function PublicReviewsPage({
   ]);
   const base = publicReviewsPath(shop.slug);
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  const timezone = shop.timezone ?? "UTC";
+  const timezone = shop.timezone;
   const average = aggregate.average;
 
   return (

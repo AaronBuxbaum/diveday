@@ -156,7 +156,7 @@ export async function DiveSitesPageBody({
           title={query ? t("diveSites.list.noMatchHeading") : t("diveSites.list.emptyHeading")}
           body={t("diveSites.list.emptyBody")}
           action={
-            !mayEdit || query || librarySize > 0 ? null : (
+            !mayEdit || query ? null : (
               // The only place these two doors exist on an empty library: the header drops its
               // actions when the library is empty precisely so this card owns them, and a shop
               // reading "start with a site your crew knows well" can start from that sentence.

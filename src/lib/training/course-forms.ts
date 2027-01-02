@@ -113,12 +113,7 @@ function guardianStillOwed(
   if (signature.guardianSignedAt !== null) return false;
   if (isYouthForm(form)) return true;
   const signedOn = signature.paperSignedOn ?? signingDate(signature.signedAt, signer.timezone);
-  const minorWhenSigned = guardianSignatureRequired(
-    signer.dateOfBirth,
-    signedOn,
-    signer.minorDeclared,
-  );
-  return minorWhenSigned && signature.guardianSignedAt === null;
+  return guardianSignatureRequired(signer.dateOfBirth, signedOn, signer.minorDeclared);
 }
 
 /** Why a form is still owed: nobody signed it, or only the student did. */

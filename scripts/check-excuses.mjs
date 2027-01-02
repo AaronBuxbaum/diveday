@@ -22,7 +22,7 @@ const NOT_HELD = [/^scripts\/.*\.test\.mjs$/, /^scripts\/mutation\/fixtures\//];
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
 const EXCUSE =
-  /^\s*\*?\s*((?!no-shop-ok)[a-z]+(?:-[a-z]+)*-ok\b|biome-ignore(?:-all|-start)?(?!-end)(?:\s+[\w/]+)?|@ts-(?:ignore|expect-error|nocheck)\b|diveday:allow-[a-z0-9-]+|i18n-exempt|eslint-disable|prettier-ignore|(?:v8|c8|istanbul) ignore\b|Stryker disable\b)/;
+  /^\s*\*?\s*((?!no-shop-ok)[a-z]+(?:-[a-z]+)*-ok\b|biome-ignore(?:-all|-start)?(?!-end)(?:\s+[\w/]+)?|@ts-(?:ignore|expect-error|nocheck)\b|diveday:allow-[a-z0-9-]+|i18n-exempt|(?:es|ox)lint-disable|prettier-ignore|(?:v8|c8|istanbul) ignore\b|Stryker disable\b)/;
 const DECISION = /\bH-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 const DECISIONS = "docs/product/human-decisions";
 

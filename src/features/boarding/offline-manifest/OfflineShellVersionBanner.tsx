@@ -10,6 +10,10 @@ import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests
 
 type ShellStanding = "current" | "stale" | "updateReady";
 
+function serviceWorkerContainer(): ServiceWorkerContainer | undefined {
+  return navigator.serviceWorker;
+}
+
 function watchOfflineShell() {
   let standing: ShellStanding = "current";
   return {
@@ -22,7 +26,7 @@ function watchOfflineShell() {
         standing = "stale";
         onChange();
       });
-      const { serviceWorker }: { serviceWorker?: ServiceWorkerContainer } = navigator;
+      const serviceWorker = serviceWorkerContainer();
       const controlled = () => Boolean(serviceWorker?.controller);
       // The first worker taking control is an install, not an update.
       let hadController = controlled();

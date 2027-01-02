@@ -561,7 +561,7 @@ export async function completeWaiverThrough(
     const db = await getDb();
     await recordWaiverDraft(db, door.key, {
       signerName: parsed.data.signerName,
-      acknowledged: parsed.data.acknowledged === "on",
+      acknowledged: true,
       medicalAnswers: answers,
       guardian: guardianDraftFrom(formData, guardianRequired),
       shopAnswers,

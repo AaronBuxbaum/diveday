@@ -26,9 +26,10 @@ describe("authoritative CI type gate", () => {
   it("holds product code to the strict compiler settings in the app and the worker", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts.typecheck).toContain("pnpm typecheck:product");
-    for (const config of ["tsconfig.product.json", "src/worker/tsconfig.product.json"]) {
-      expect(scripts["typecheck:product"]).toContain(`tsc --noEmit -p ${config}`);
-      expect(JSON.parse(readFileSync(config, "utf8")).compilerOptions).toEqual({
+    expect(scripts["typecheck:product"]).toBe("tsc --noEmit -p src");
+    for (const config of ["src/tsconfig.json", "src/worker/tsconfig.json"]) {
+      const text = readFileSync(config, "utf8").replace(/^\s*\/\/.*$/gm, "");
+      expect(JSON.parse(text).compilerOptions).toMatchObject({
         noUncheckedIndexedAccess: true,
         noImplicitReturns: true,
         noImplicitOverride: true,
@@ -36,6 +37,23 @@ describe("authoritative CI type gate", () => {
         erasableSyntaxOnly: true,
       });
     }
+  });
+
+  it("lints product code with its types, every rule an error", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts.typecheck).toContain("pnpm lint:types");
+    expect(scripts["lint:types"]).toBe("oxlint --type-aware src");
+    const [product, ...others] = JSON.parse(readFileSync(".oxlintrc.json", "utf8")).overrides;
+    expect(others).toEqual([]);
+    expect(product.files).toEqual(["src/**/*.ts", "src/**/*.tsx"]);
+    for (const rule of Object.values(product.rules)) expect([rule].flat()[0]).toBe("error");
+    expect(Object.keys(product.rules)).toEqual(
+      expect.arrayContaining([
+        "typescript/no-floating-promises",
+        "typescript/no-unnecessary-condition",
+        "typescript/no-unsafe-assignment",
+      ]),
+    );
   });
 
   it("checks every script a check, a hook or CI runs", () => {

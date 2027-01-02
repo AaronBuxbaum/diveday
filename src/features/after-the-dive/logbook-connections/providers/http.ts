@@ -81,9 +81,7 @@ async function readJson(response: Response, signal: AbortSignal): Promise<unknow
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
       size += chunk.value.byteLength;
       if (size > MAX_RESPONSE_BYTES) {
         void reader.cancel().catch(() => undefined);
@@ -168,12 +166,12 @@ function lifetime(value: unknown): value is number {
   );
 }
 
+function isPermission(entry: unknown): entry is string {
+  return boundedString(entry, 128) && /^[A-Za-z0-9_:./-]+$/.test(entry);
+}
+
 export function permissionList(value: unknown): string[] {
-  if (
-    !Array.isArray(value) ||
-    value.length > 128 ||
-    !value.every((entry) => boundedString(entry, 128) && /^[A-Za-z0-9_:./-]+$/.test(entry))
-  ) {
+  if (!Array.isArray(value) || value.length > 128 || !value.every(isPermission)) {
     throw new LogbookProviderError("invalid_response");
   }
   return [...new Set(value)];

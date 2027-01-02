@@ -13,6 +13,11 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "lib": ["es2024", "webworker", "dom.iterable"],
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "erasableSyntaxOnly": true,
     // `node` only — for `process.env` in src/lib/time/clock.ts (esbuild defines it
     // away in the bundle) and for the node: imports that type-only edges reach.
     // Emphatically not the DOM types, which is the whole point of this config.

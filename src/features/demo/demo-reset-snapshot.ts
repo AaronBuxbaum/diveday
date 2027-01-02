@@ -23,6 +23,7 @@ import {
 } from "@/db/seed";
 import { log } from "@/lib/platform/log";
 import { mustExist } from "@/lib/platform/must-exist";
+import { isCallable } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";
 import { keyColumns } from "./key-columns";
 
@@ -229,7 +230,7 @@ const purgePlans = new WeakMap<object, PurgePlan>();
 export async function purgeMintedDemoShopsWithoutTriggers(db: AppDb): Promise<DemoPurge> {
   // Every table a shop's delete touched, cascades included, while each one ran
   // without triggers; null once any ran with them, whose cascades are unseen.
-  let touched: Set<string> | null = new Set<string>();
+  const purge: { touched: Set<string> | null } = { touched: new Set() };
   const shops = await purgeMintedDemoShops(db, async (tx, shopId) => {
     try {
       await tx.transaction(async (savepoint) => {
@@ -242,7 +243,7 @@ export async function purgeMintedDemoShopsWithoutTriggers(db: AppDb): Promise<De
           (recorded) => deleteDemoShopCascade(recorded, shopId),
           (deleted) => refuseOwnDeleteTriggers(savepoint, plan.foreignKeys, deleted),
         );
-        for (const table of cascadeReach(plan.foreignKeys, deletedFrom)) touched?.add(table);
+        for (const table of cascadeReach(plan.foreignKeys, deletedFrom)) purge.touched?.add(table);
       });
     } catch (error) {
       if (error instanceof DemoSightingCleanupBlocked) throw error;
@@ -251,11 +252,11 @@ export async function purgeMintedDemoShopsWithoutTriggers(db: AppDb): Promise<De
       }
       log("e2e_reset.purge_settle_refused", "warn", { message: errorMessage(error) });
       purgePlans.delete(db);
-      touched = null;
+      purge.touched = null;
       await deleteDemoShopCascade(tx, shopId);
     }
   });
-  return { shops, deletedFrom: touched ? [...touched].sort() : null };
+  return { shops, deletedFrom: purge.touched ? [...purge.touched].sort() : null };
 }
 
 async function purgePlan(tx: DbExecutor, db: AppDb): Promise<PurgePlan> {
@@ -395,8 +396,8 @@ function recordingDeletes(db: DbExecutor, into: Set<string>): DbExecutor {
           return target.delete(table);
         };
       }
-      const value = Reflect.get(target, property, receiver);
-      return typeof value === "function" ? value.bind(target) : value;
+      const value: unknown = Reflect.get(target, property, receiver);
+      return isCallable(value) ? value.bind(target) : value;
     },
   });
 }

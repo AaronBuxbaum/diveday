@@ -167,7 +167,7 @@ export async function fetchNeonUsage(options: ProbeOptions = {}): Promise<NeonUs
         computeComplete &&= metrics?.compute_unit_seconds !== undefined;
         storageComplete &&=
           metrics?.root_branch_bytes_month !== undefined &&
-          metrics?.child_branch_bytes_month !== undefined;
+          metrics.child_branch_bytes_month !== undefined;
         egressComplete &&= metrics?.public_network_transfer_bytes !== undefined;
         if (!metrics) continue;
         projectCompute = add(projectCompute, metrics.compute_unit_seconds);

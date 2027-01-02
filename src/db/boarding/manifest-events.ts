@@ -168,9 +168,11 @@ export async function connectAndListen(
   client.on("notification", (message) => {
     if (message.channel !== NOTIFY_CHANNEL || !message.payload) return;
     try {
-      const parsed = JSON.parse(message.payload);
-      if (typeof parsed?.shopId === "string" && typeof parsed?.tripId === "string") {
-        dispatch({ shopId: parsed.shopId, tripId: parsed.tripId });
+      const parsed: unknown = JSON.parse(message.payload);
+      const shopId = fieldOf(parsed, "shopId");
+      const tripId = fieldOf(parsed, "tripId");
+      if (typeof shopId === "string" && typeof tripId === "string") {
+        dispatch({ shopId, tripId });
       }
     } catch {
       // A malformed payload (a future/rolled-back version of this code

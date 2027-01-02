@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { TapButton } from "@/components/ui/TapButton";
 import { useFacebookSdk } from "@/components/use-facebook-sdk";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import type { SignupAction } from "./signup-types";
 
 /**
@@ -100,12 +101,21 @@ function setField(form: HTMLFormElement, name: string, value: string) {
   if (field instanceof HTMLInputElement) field.value = value;
 }
 
+function signupId(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 function finishedSignup(data: unknown): { wabaId?: string; phoneNumberId?: string } | null {
   try {
-    const parsed = typeof data === "string" ? JSON.parse(data) : data;
-    if (parsed?.type !== "WA_EMBEDDED_SIGNUP") return null;
-    if (parsed.event !== "FINISH" && parsed.event !== "FINISH_ONLY_WABA") return null;
-    return { wabaId: parsed.data?.waba_id, phoneNumberId: parsed.data?.phone_number_id };
+    const parsed: unknown = typeof data === "string" ? JSON.parse(data) : data;
+    if (fieldOf(parsed, "type") !== "WA_EMBEDDED_SIGNUP") return null;
+    const event = fieldOf(parsed, "event");
+    if (event !== "FINISH" && event !== "FINISH_ONLY_WABA") return null;
+    const ids = fieldOf(parsed, "data");
+    return {
+      wabaId: signupId(fieldOf(ids, "waba_id")),
+      phoneNumberId: signupId(fieldOf(ids, "phone_number_id")),
+    };
   } catch {
     // A non-JSON message from Facebook is not ours to interpret.
     return null;

@@ -395,7 +395,7 @@ function BookingFields({ context, t }: { context: DetailsSectionContext; t: Staf
         <BoatCapacityField
           label={t("trips.details.capacityLabel")}
           boats={boats}
-          initialMode={trip.diveMode ?? "boat"}
+          initialMode={trip.diveMode}
           assignedBoatId={trip.boatId}
           currentCapacity={trip.capacity}
           copy={t.raw("schedule.builder.boatCapacityWarning")}
@@ -444,7 +444,7 @@ function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
           // The same words the board's add panel uses, from the same keys: the two forms
           // describe one departure and must not call its modes different things.
           <Field label={t("boats.diveModeLabel")}>
-            <Select name="diveMode" defaultValue={trip.diveMode ?? "boat"} className={controlClass}>
+            <Select name="diveMode" defaultValue={trip.diveMode} className={controlClass}>
               {modeOptions.map((mode) => (
                 <option key={mode} value={mode}>
                   {t(MODE_KEYS[mode])}
@@ -458,7 +458,7 @@ function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
             label={t("boats.boatSelectLabel")}
             hint={t("trips.details.optionalHint")}
             boats={boats}
-            initialMode={trip.diveMode ?? "boat"}
+            initialMode={trip.diveMode}
             assignedBoatId={trip.boatId}
             currentCapacity={trip.capacity}
             copy={t.raw("schedule.builder.boatCapacityWarning")}

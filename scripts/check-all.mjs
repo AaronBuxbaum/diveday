@@ -60,17 +60,14 @@ export const phases = [
   {
     label: "typecheck:product",
     command: "pnpm",
-    args: ["exec", "tsc", "--noEmit", "-p", "tsconfig.product.json"],
-    andThen: {
-      command: "pnpm",
-      args: ["exec", "tsc", "--noEmit", "-p", "src/worker/tsconfig.product.json"],
-    },
+    args: ["exec", "tsc", "--noEmit", "-p", "src"],
   },
   {
     label: "typecheck:scripts",
     command: "pnpm",
     args: ["exec", "tsc", "--noEmit", "-p", "tsconfig.scripts.json"],
   },
+  { label: "lint:types", command: "pnpm", args: ["exec", "oxlint", "--type-aware", "src"] },
   { label: "test", command: "pnpm", args: ["exec", "vitest", "run", "--reporter=dot"] },
 ];
 

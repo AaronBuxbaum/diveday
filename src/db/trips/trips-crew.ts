@@ -96,7 +96,7 @@ function rewrittenCrewRows(
     // newcomer or a new role is this staffer's doing.
     const kept = prior !== undefined && prior.tripRole === tripRole;
     const preservePlan =
-      kept && prior && !changedPeople.includes(prior.trainingPlanInstructorPersonId ?? "");
+      kept && !changedPeople.includes(prior.trainingPlanInstructorPersonId ?? "");
     return {
       shopId: ids.shopId,
       tripId: ids.tripId,

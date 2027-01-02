@@ -489,13 +489,13 @@ export function summarizeDepartures(
   return departures.map((trip) => {
     const rows = readinessByTrip.get(trip.id) ?? [];
     const blockedRows = rows.filter((row) => row.readiness.status === "blocked");
-    const rollCall = departureRollCall.get(trip.id) ?? new Map();
+    const rollCall = departureRollCall.get(trip.id) ?? new Map<string, never>();
     let aboardCount = 0;
     for (const state of rollCall.values()) if (state === "boarded") aboardCount += 1;
     const aboardBlocked = blockedRows.filter((row) => rollCall.get(row.booking.id) === "boarded");
     // Each carrying their own departure result, so Today's verdict is the manifest's own (`rollCallCompleteness`).
     const tripCrew = crewByTrip.get(trip.id) ?? [];
-    const crewResults = departureCrewRollCall.get(trip.id) ?? new Map();
+    const crewResults = departureCrewRollCall.get(trip.id) ?? new Map<string, never>();
     const completeness = rollCallCompleteness({
       checkpoint: "departure",
       totalDivers: rows.length,

@@ -801,7 +801,6 @@
   "team": {
     "title": "Team",
     "credentialsNeedReview": "{count, plural, one {# credential needs review} other {# credentials need review}}",
-    "unnamedInviter": "A teammate",
     "notice": {
       "invited": "Invite sent",
       "inviteResent": "Invite resent",

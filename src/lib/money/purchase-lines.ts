@@ -63,6 +63,10 @@ export function ancillaryFingerprint(
   items: readonly Pick<NewOrderLineItem, "kind" | "description" | "quantity" | "unitAmountCents">[],
 ) {
   return JSON.stringify(
-    items.map((item) => [item.kind, item.description, item.quantity, item.unitAmountCents]).sort(),
+    items
+      .map((item) =>
+        JSON.stringify([item.kind, item.description, item.quantity, item.unitAmountCents]),
+      )
+      .sort(),
   );
 }

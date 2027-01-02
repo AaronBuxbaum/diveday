@@ -221,7 +221,7 @@ export async function WorkOrdersPageBody({
               </ul>
             </LedgerGroup>
           </div>
-        ) : showCollected && collectedPage ? (
+        ) : showCollected ? (
           <>
             <WorkOrderBoard
               groups={[{ status: "picked_up", rows: collectedPage.rows }]}

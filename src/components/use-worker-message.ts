@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 export function useWorkerMessage(
   type: string,
@@ -9,7 +10,8 @@ export function useWorkerMessage(
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const listen = (event: MessageEvent) => {
-      if (event.data?.type === type) onMessage(event.data);
+      const message: unknown = event.data;
+      if (isRecord(message) && message.type === type) onMessage(message);
     };
     navigator.serviceWorker.addEventListener("message", listen);
     return () => navigator.serviceWorker.removeEventListener("message", listen);

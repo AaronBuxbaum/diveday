@@ -26,7 +26,7 @@ export function fieldGuideCardsFor(briefings: readonly SiteBriefing[]) {
   const seen = new Set<string>();
   return briefings.flatMap(({ creatures }) =>
     creatures.filter((creature) => {
-      const key = creature.slug ?? creature.name;
+      const key = creature.slug;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -46,7 +46,7 @@ export function TripLookFor({ briefings, locale }: { briefings: SiteBriefing[]; 
       <GroupLabel as="h2">{t("trip.lookFor")}</GroupLabel>
       <ul className="mt-2 grid gap-x-6 gap-y-5 sm:grid-cols-2">
         {cards.map((card) => (
-          <li key={card.slug ?? card.name} className="flex min-w-0 gap-3">
+          <li key={card.slug} className="flex min-w-0 gap-3">
             <StoredPhoto
               // Capture-only rewrite; `src/lib/sites/marine-life-tiles.ts`.
               src={capturePhoto(card.imageUrl, 48)}

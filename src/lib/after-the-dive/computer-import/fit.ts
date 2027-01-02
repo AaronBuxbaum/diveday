@@ -74,10 +74,13 @@ export function parseFit(bytes: Uint8Array): ParsedComputerDive[] {
     recordMesgs: new Set(["timestamp", "depth", "temperature"]),
     diveGasMesgs: new Set(["messageIndex", "oxygenContent", "heliumContent"]),
   };
-  const unmappedFields = Object.entries(data).some(([group, items]) =>
-    items?.some((item: object) =>
-      Object.keys(item).some((field) => !retainedFields[group]?.has(field)),
-    ),
+  const messageGroups: [string, unknown][] = Object.entries(data);
+  const unmappedFields = messageGroups.some(
+    ([group, items]) =>
+      Array.isArray(items) &&
+      items.some((item: object) =>
+        Object.keys(item).some((field) => !retainedFields[group]?.has(field)),
+      ),
   );
   const file = data.fileIdMesgs?.[0];
   const session = data.sessionMesgs?.[0];

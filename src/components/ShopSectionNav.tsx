@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   type ReactNode,
   Suspense,
@@ -12,12 +11,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { documentFonts } from "@/components/browser-support";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { Badge } from "@/components/ui/badge";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { TapButton } from "@/components/ui/TapButton";
+import { useRoutePath } from "@/components/use-route-path";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -162,7 +163,7 @@ const sidebarRowClass = `flex min-h-11 items-center gap-3 ${SEGMENT_CORNER} px-3
  */
 export function ShopSidebar({ root, gates, items, blocked, copy }: NavProps) {
   const hydratedKey = useHydratedKey();
-  const pathname = usePathname() ?? "";
+  const pathname = useRoutePath() ?? "";
   const current = currentStaffSection(pathname, root, gates);
   const main = items.filter((item) => item.section !== "settings");
   const foot = items.filter((item) => item.section === "settings");
@@ -219,7 +220,7 @@ const tabClass =
  */
 export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   const hydratedKey = useHydratedKey();
-  const pathname = usePathname() ?? "";
+  const pathname = useRoutePath() ?? "";
   const [rail, setRail] = useState<HTMLDivElement | null>(null);
   const scrollCueRef = useRef<HTMLSpanElement>(null);
   const [scrollCue, setScrollCue] = useState<ScrollCue>("none");
@@ -411,14 +412,15 @@ function watchTabRail(
     attributes: true,
     attributeFilter: ["style", "class"],
   });
-  document.fonts?.addEventListener("loadingdone", scheduleUpdate);
+  const fonts = documentFonts();
+  fonts?.addEventListener("loadingdone", scheduleUpdate);
   return () => {
     cancelAnimationFrame(frame);
     rail.removeEventListener("scroll", scheduleUpdate);
     window.removeEventListener("resize", scheduleUpdate);
     resizeObserver?.disconnect();
     fontObserver?.disconnect();
-    document.fonts?.removeEventListener("loadingdone", scheduleUpdate);
+    fonts?.removeEventListener("loadingdone", scheduleUpdate);
   };
 }
 

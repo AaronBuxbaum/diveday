@@ -354,7 +354,6 @@ async function confirmPlace(
 ): Promise<PlaceChange> {
   if (
     activity.startsAt <= nowDate() ||
-    !activity.arrangementsConfirmedAt ||
     !(await liveStaff(tx, input.shopId, activity.coordinatorPersonId))
   )
     return { refusal: "unavailable" };

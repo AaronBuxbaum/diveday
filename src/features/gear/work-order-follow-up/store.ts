@@ -65,6 +65,7 @@ import {
   smsRecipient,
   workOrderReadyText,
 } from "@/lib/messages/notifications";
+import { asError } from "@/lib/platform/unknown-value";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -620,7 +621,7 @@ export async function sendDueServiceReminders(
     },
   };
 
-  let failure: unknown;
+  let failure: Error | undefined;
   for (const row of rows) {
     const { piece, person, shop } = row;
     const clock = shopClock(shop, now);
@@ -698,11 +699,11 @@ export async function sendDueServiceReminders(
         if (status === "sent") summary.sent += 1;
         else summary.failed += 1;
       } catch (error) {
-        failure ??= error;
+        failure ??= asError(error);
       }
     }
   }
-  if (failure !== undefined) throw failure;
+  if (failure) throw failure;
   return summary;
 }
 

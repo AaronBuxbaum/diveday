@@ -272,18 +272,25 @@ function diveDayCredentialsPlugin(db: DbExecutor) {
 /** Both sign-in stages use the configured provider, including token hashing, over their transaction. */
 type ProviderSession = { session: Session; user: User; verified: VerifiedUser };
 
-async function createProviderSession(
-  db: DbExecutor,
+async function openSession(
+  context: Awaited<DiveDayAuth["$context"]>,
   verified: VerifiedUser,
-): Promise<ProviderSession> {
-  const context = await createAuth(db).$context;
-  const session = await context.internalAdapter.createSession(verified.id, false, {
+): Promise<Session | null> {
+  return context.internalAdapter.createSession(verified.id, false, {
     personId: verified.personId,
     shopId: verified.shopId,
     shopSlug: verified.shopSlug,
     roles: verified.roles,
     name: verified.name,
   });
+}
+
+async function createProviderSession(
+  db: DbExecutor,
+  verified: VerifiedUser,
+): Promise<ProviderSession> {
+  const context = await createAuth(db).$context;
+  const session = await openSession(context, verified);
   if (!session) throw new APIError("INTERNAL_SERVER_ERROR", { message: "session_create_failed" });
   const user = await context.internalAdapter.findUserById(verified.id);
   if (!user) throw new APIError("INTERNAL_SERVER_ERROR", { message: "session_user_missing" });

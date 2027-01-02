@@ -73,7 +73,7 @@ export function recapLineCall(log: RecapLog): StructuredCall<typeof Line> {
 function creaturesKeepTheirSite(text: string): boolean {
   for (const sentence of text.split(/[.;!?]/)) {
     const marks = [...sentence.matchAll(/\{(?:site(\d+)|(?:species|count):(\d+):[^}]*)\}/g)].map(
-      (match) => ({ site: match[1], creature: match[2], at: match.index ?? 0 }),
+      (match) => ({ site: match[1], creature: match[2], at: match.index }),
     );
     const sites = marks.filter((mark) => mark.site);
     for (const mark of marks) {

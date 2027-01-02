@@ -1,5 +1,6 @@
 "use client";
 
+import type { ShareSheet } from "@/components/browser-support";
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
 import { TapButton } from "@/components/ui/TapButton";
@@ -55,10 +56,11 @@ export function BuddyShareButton({
   const [status, , flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
 
   async function share() {
-    if (navigator.share) {
+    const browser: ShareSheet = navigator;
+    if (browser.share) {
       // No title and no text: the destination is the shop's own schedule, whose link preview says
       // who it is better than a sentence DiveDay writes for the diver would.
-      await navigator.share({ url }).catch((error: unknown) => {
+      await browser.share({ url }).catch((error: unknown) => {
         // A share sheet the reader dismissed is not a failure to report.
         if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
       });

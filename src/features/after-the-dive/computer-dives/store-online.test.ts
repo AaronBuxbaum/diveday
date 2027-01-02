@@ -60,10 +60,7 @@ describe("beta online-logbook provenance", () => {
       { provider: "padi", beta: false },
       { csvMapping: {} },
     ]) {
-      await expect(
-        // @ts-expect-error options no form can post
-        previewComputerFiles(db, scope, [file()], options),
-      ).rejects.toThrow();
+      await expect(previewComputerFiles(db, scope, [file()], options)).rejects.toThrow();
     }
     expect(await db.select().from(computerImportBatches)).toHaveLength(0);
   });

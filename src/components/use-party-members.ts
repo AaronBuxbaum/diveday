@@ -87,7 +87,7 @@ export function usePartyMembers(
           const isNewOptIn =
             next?.clearGeneration === clear.generation &&
             (clear.receiptId ? next.receiptId !== clear.receiptId : next.receiptId !== null);
-          finishClear(isNewOptIn && next ? next : null);
+          finishClear(isNewOptIn ? next : null);
         })
         .catch(() => finishClear(null));
     });

@@ -572,7 +572,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
         {trip.course?.minimumAge ? <AgeAttestation age={trip.course.minimumAge} /> : null}
         {/* After booking, each diver's `/ready/<token>` link can be used to
             provide dive intent. */}
-        {creditOffered && tripCredit ? (
+        {creditOffered ? (
           <TripCreditChoice
             attemptId={tripCredit.attemptId}
             balance={money(tripCredit.balanceCents)}

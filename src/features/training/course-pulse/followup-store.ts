@@ -31,11 +31,7 @@ export async function claimCourseFollowup(
     intent: "claim" | "release";
   },
 ): Promise<CourseFollowupResult> {
-  if (
-    (input.intent !== "claim" && input.intent !== "release") ||
-    !Number.isSafeInteger(input.expectedRevision) ||
-    input.expectedRevision < 0
-  )
+  if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0)
     return { ok: false, reason: "unavailable" };
   const pulse = await getCoursePulse(db, {
     shopId: input.shopId,

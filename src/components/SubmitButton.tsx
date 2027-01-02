@@ -51,7 +51,7 @@ export function SubmitButton({
 }) {
   const status = useFormStatus();
   const pending = status.pending && (formAction === undefined || status.action === formAction);
-  const pressed = pending && (name === undefined || status.data?.get(name) === value);
+  const pressed = pending && (name === undefined || status.data.get(name) === value);
   const startedAt = useRef<number | null>(null);
   const sawPending = useRef(false);
 

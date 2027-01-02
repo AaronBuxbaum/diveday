@@ -174,9 +174,7 @@ function DisputeOrder({
       <p className="mt-2 text-sm">
         {t("disputeSheet.orderStatus", {
           description: order.description || t("orders.detail.fallbackDescription"),
-          status: ORDER_STATUS_TABLE[order.status]?.detailLabelKey
-            ? t(ORDER_STATUS_TABLE[order.status].detailLabelKey)
-            : order.status,
+          status: t(ORDER_STATUS_TABLE[order.status].detailLabelKey),
         })}
       </p>
       <p className="mt-1 text-sm text-muted">

@@ -555,7 +555,7 @@ export function TripDayPlan({
  */
 export function dayCoverPhoto(briefings: readonly SiteBriefing[]): string | null {
   for (const { diveSite } of briefings) {
-    const first = diveSite?.imageUrls?.[0];
+    const first = diveSite?.imageUrls[0];
     if (first) return first;
   }
   return null;

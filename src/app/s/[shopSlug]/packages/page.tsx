@@ -141,7 +141,7 @@ export default async function PublicPackagesPage({
       {canAcceptPayments(stripeAccount) ? (
         <DiverIntlProvider
           locale={locale}
-          timeZone={shop.timezone ?? "UTC"}
+          timeZone={shop.timezone}
           namespaces={["packages", "common"]}
         >
           <PackagePurchaseForm

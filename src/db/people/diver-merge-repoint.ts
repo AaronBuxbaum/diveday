@@ -22,6 +22,10 @@ import { nowDate } from "@/lib/time/clock";
  */
 const SINGLETON_PER_PERSON_TABLES = singletonPersonTables();
 
+const CHOSEN_SIZES_LIVE_IN: Record<(typeof SINGLETON_PER_PERSON_TABLES)[number], boolean> = {
+  rental_fit_profiles: true,
+};
+
 /**
  * Every list below is read off `person-columns.ts`, where each
  * column that references `people` has one row saying what a merge does with it.
@@ -110,7 +114,7 @@ export async function makeRoomForSingletons(
     const survivorHasOne = await hasPersonRow(tx, singleton, shopId, toPersonId);
     if (!survivorHasOne) continue;
     const sourceWins =
-      tableName === "rental_fit_profiles" &&
+      CHOSEN_SIZES_LIVE_IN[tableName] &&
       sourceSizesChosen &&
       (await hasPersonRow(tx, singleton, shopId, fromPersonId));
     await tx.execute(

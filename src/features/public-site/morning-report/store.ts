@@ -67,7 +67,7 @@ function reportDive(row: Awaited<ReturnType<typeof crewRecords>>[number]): Morni
     boatName: row.boatName,
     visibility: observedWords(row.conditions?.visibility),
     current: observedWords(row.conditions?.current),
-    species: row.species ?? [],
+    species: row.species,
   };
 }
 

@@ -209,7 +209,8 @@ export async function listTodayHelpWork(
     : [];
   const crewByTrip = new Map<string, Map<string, { personId: string; fullName: string }>>();
   for (const crew of crewRows) {
-    const byPerson = crewByTrip.get(crew.tripId) ?? new Map();
+    const byPerson =
+      crewByTrip.get(crew.tripId) ?? new Map<string, { personId: string; fullName: string }>();
     byPerson.set(crew.personId, { personId: crew.personId, fullName: crew.fullName });
     crewByTrip.set(crew.tripId, byPerson);
   }
