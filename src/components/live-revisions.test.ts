@@ -2,7 +2,7 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BACKUP_POLL_MS, REVISION_POLL_MS, useRevisionChanges } from "./use-revision-changes";
+import { REVISION_POLL_MS, useRevisionChanges } from "./use-revision-changes";
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -92,18 +92,13 @@ describe("hearing changes live", () => {
     const { changed, socket } = await listening();
     revision = 5;
     socket.says(moved(5));
-    await pass(BACKUP_POLL_MS);
+    await pass(REVISION_POLL_MS);
     expect(changed).toHaveBeenCalledTimes(1);
     expect(socket.closed).toBe(false);
   });
 
-  it("asks twice a minute while listening, and every five seconds once the connection drops", async () => {
-    const { socket } = await listening();
-    asked.mockClear();
-    await pass(BACKUP_POLL_MS);
-    expect(asks()).toBe(1);
-    act(() => socket.onclose());
-    ticket = () => new Response(null, { status: 503 });
+  it("keeps the five-second check going while it is listening", async () => {
+    await listening();
     asked.mockClear();
     await pass(REVISION_POLL_MS * 3);
     expect(asks()).toBe(3);
@@ -112,7 +107,7 @@ describe("hearing changes live", () => {
   it("stops trusting a connection that missed a change", async () => {
     const { changed, socket } = await listening();
     revision = 5;
-    await pass(BACKUP_POLL_MS);
+    await pass(REVISION_POLL_MS);
     expect(changed).toHaveBeenCalledTimes(1);
     expect(socket.closed).toBe(true);
     await pass(2_000);
@@ -179,5 +174,80 @@ describe("hearing changes live", () => {
     expect(socket.closed).toBe(true);
     await pass(120_000);
     expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it("opens nothing with no signal, and one connection when it returns", async () => {
+    const { socket } = await listening();
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    asked.mockClear();
+    act(() => socket.onclose());
+    await pass(300_000);
+    expect(asked).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await pass(0);
+    expect(FakeSocket.all).toHaveLength(2);
+  });
+});
+
+describe("a captain's screen on weak signal", () => {
+  const says = (to: number) => async () => Response.json({ revision: to });
+  const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+  let answer: () => Promise<Response>;
+  beforeEach(() => {
+    answer = says(4);
+    vi.stubGlobal("fetch", async (url: string) => (url === "/live" ? ticket() : answer()));
+  });
+  const slowly = () => {
+    let arrive = (_: Response) => {};
+    answer = () => new Promise((resolve) => (arrive = resolve));
+    return (to: number) => arrive(Response.json({ revision: to }));
+  };
+
+  it("re-reads for a change heard while the first ask is still on its way", async () => {
+    const arrive = slowly();
+    const { changed, socket } = await listening();
+    socket.says(moved(5));
+    expect(changed).toHaveBeenCalledTimes(1);
+    answer = says(5);
+    arrive(4);
+    await pass(REVISION_POLL_MS * 2);
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it("re-reads for a change heard after the first asks were lost", async () => {
+    answer = lost;
+    const { changed, socket } = await listening();
+    await pass(REVISION_POLL_MS * 2);
+    socket.says(moved(5));
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("notices a change within five seconds of signal returning to a connection that went quiet", async () => {
+    const { changed } = await listening();
+    answer = lost;
+    await pass(REVISION_POLL_MS * 6);
+    answer = says(5);
+    await pass(REVISION_POLL_MS);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("notices a change that an ask already on its way was too early for", async () => {
+    const { changed } = await watching();
+    const arrive = slowly();
+    await pass(REVISION_POLL_MS);
+    answer = says(5);
+    latest().says({ type: "subscribe_success" });
+    arrive(4);
+    await pass(REVISION_POLL_MS);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a counter that starts again", async () => {
+    answer = says(40);
+    const { changed } = await listening();
+    answer = says(3);
+    await pass(REVISION_POLL_MS);
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 });

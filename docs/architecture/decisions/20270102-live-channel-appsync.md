@@ -20,9 +20,9 @@ stays up to hold connections, and Lambda Web Functions refuse WebSockets.
   them after five minutes, the secret is not in them, and the channel names the caller's own shop.
 - **The browser connects to its own origin**, `/event/realtime`, which CloudFront forwards. The
   content security policy gains no host.
-- **The five-second check stays and checks the live channel.** It slows to every 30 seconds while the channel
-  is up, and returns to five the moment it drops. If it finds a change the channel did not deliver,
-  the screen drops that connection and opens another.
+- **The five-second check keeps its pace whether or not the channel is up**, so a silent connection or
+  a failed send leaves a screen no later than the check alone would. If it finds a change the channel
+  did not deliver, the screen drops that connection and opens another.
 - **`LIVE_EVENTS_HOST` turns it on.** Unset, as on Vercel, screens use the check alone.
 
 `@aws-sdk/credential-provider-node`, already installed under the other AWS clients, becomes a direct
@@ -39,12 +39,11 @@ dependency: it reads and renews the role's credentials.
 
 ## Consequences
 
-A change reaches other screens as fast as the network carries it. A dropped or silent connection
-costs seconds, never a missed change.
+A change reaches other screens as fast as the network carries it, and within about five seconds when
+the channel misses it, as long as the phone has signal.
 
 AppSync charges $1 per million messages and $0.08 per million connection minutes. Ten screens for
-eight hours a day, hearing 100 changes each, come to under $1 a month, and slowing the check saves
-about as much as that.
+eight hours a day, hearing 100 changes each, come to under $1 a month, on top of the check.
 
 A person who loses their role keeps hearing that a number moved until they close the page. Every
 read behind it still checks their role.
