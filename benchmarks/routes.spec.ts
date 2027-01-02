@@ -113,6 +113,7 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
     ]) {
       if (mode === "cold-document") await cdp.send("Network.clearBrowserCache");
       await cdp.send("Network.setCacheDisabled", { cacheDisabled: mode === "uncached-navigation" });
+      if (mode === "warm-document") await page.goto("about:blank");
       if (mode === "uncached-navigation") await page.goto(sourceRoute);
       if (mode === "cached-navigation") {
         await page.goBack();
