@@ -52,9 +52,14 @@ jobs:
       # The build and the migrations run before AWS credentials exist in this job.
       - name: Prepare the trial database
         if: inputs.command == 'deploy'
-        run: pnpm db:migrate
         env:
           DATABASE_URL: ${{ secrets.TRIAL_DATABASE_URL }}
+        run: |
+          # Neon's shared connection is unreliable for migrations; its direct one is the same address without "-pooler".
+          DATABASE_URL_UNPOOLED="${DATABASE_URL/-pooler./.}"
+          echo "::add-mask::$DATABASE_URL_UNPOOLED"
+          export DATABASE_URL_UNPOOLED
+          pnpm db:migrate
       - name: Build the AWS package
         if: inputs.command == 'deploy'
         env:
