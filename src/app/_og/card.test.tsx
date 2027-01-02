@@ -89,7 +89,7 @@ describe("the link-preview cards", () => {
   it("finds all six cards", async () => {
     const files = await cardFiles();
     expect(files.map((file) => path.relative(APP, file))).toEqual([
-      path.join("(marketing)", "water", "[area]", "opengraph-image.tsx"),
+      path.join("(marketing)", "(live)", "water", "[area]", "opengraph-image.tsx"),
       path.join("(token)", "recap", "[token]", "opengraph-image.tsx"),
       path.join("link-card", "route.tsx"),
       path.join("s", "[shopSlug]", "conditions", "opengraph-image.tsx"),

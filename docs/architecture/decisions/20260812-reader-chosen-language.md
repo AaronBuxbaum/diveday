@@ -50,8 +50,8 @@ public pages are a shop's storefront.
 
 5. **Writing it is a Server Action** (`src/app/actions/set-locale.ts`), not a GET route. A link that
    changes stored state is a link a preloader or a link-preview fetch can follow on the reader's
-   behalf. It `revalidatePath("/", "layout")` afterwards, because every rendered page holds words in
-   the old language and the words are chosen on the server.
+   behalf. It calls `refresh()` afterwards, which
+   redraws the picker's own page and touches no page kept for other visitors.
 
 6. **DiveDay's own public pages have a Spanish address, `?lang=es`** (Aaron on
    [#5095](https://github.com/AaronBuxbaum/diveday/issues/5095), 2026-12-19: "index Spanish"). A

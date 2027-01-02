@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { definePublicAnswer } from "@/features/platform/public-action";
@@ -27,8 +27,6 @@ export const setLocaleAction = definePublicAnswer({
       httpOnly: false,
       secure: runtimeMode().secureCookies,
     });
-    // Every rendered page holds words in the old language, and the words are
-    // chosen on the server, so nothing short of the whole tree is stale.
-    revalidatePath("/", "layout");
+    refresh();
   },
 });

@@ -24,6 +24,8 @@ with every route. A cold server therefore delayed the words a buyer came to read
 - **`diveday_locale` is script-readable too**, so the root document names a picked language before paint.
 - **`src/app/global-not-found.tsx` answers an address no route has.** A root `not-found.tsx` travels with
   every page and carries its request reads along.
+- **Picking a language throws no kept page away**: `setLocaleAction` calls `refresh()`, not
+  `revalidatePath`, which had emptied every page for every visitor.
 - These pages have no `loading.tsx` and no `<Suspense>` (`scripts/check-loading-skeletons.mjs`): a boundary
   puts a placeholder ahead of the words even in prebuilt HTML. The feature and guide pages, whose
   address varies, declare `instant = false`; without it they answer 500 once refreshed.

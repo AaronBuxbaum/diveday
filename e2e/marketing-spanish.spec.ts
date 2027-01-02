@@ -29,6 +29,9 @@ for (const path of PAGES) {
     ] as const) {
       const response = await request.get(path, { headers: { "accept-language": asked } });
       expect(response.status()).toBe(200);
+      expect(response.headers()["cache-control"], "the same page for everybody").toContain(
+        "s-maxage=",
+      );
       const html = await response.text();
       expect(html).toContain(`>${t("marketing.common.tryDemo")}<`);
       expect(html, "nothing left for the app to fill in").not.toContain("<!--$?-->");

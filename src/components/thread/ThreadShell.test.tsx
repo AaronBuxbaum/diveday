@@ -405,7 +405,7 @@ describe("the terminal outcomes are flat", () => {
 describe("the backstops ramp without changing a word", () => {
   it("say the page's name at the shell's size", () => {
     for (const file of [
-      "app/not-found.tsx",
+      "app/_components/NotFoundPage.tsx",
       "app/s/[shopSlug]/not-found.tsx",
       "components/ErrorPage.tsx",
     ]) {
@@ -414,7 +414,7 @@ describe("the backstops ramp without changing a word", () => {
   });
 
   it("still resolve the same message keys", () => {
-    const root = read("app/not-found.tsx");
+    const root = read("app/_components/NotFoundPage.tsx");
     for (const key of ["notFound.heading", "notFound.body", "notFound.backHome"]) {
       expect(root).toContain(key);
     }

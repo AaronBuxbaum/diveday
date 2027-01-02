@@ -14,7 +14,7 @@ vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const { default: SpreadsheetSwitchPage } = await import("./page");
 const { default: AlongsideSwitchPage } = await import("../alongside/page");
-const { default: MigrationGuidePage } = await import("../[competitor]/page");
+const { MigrationGuidePage } = await import("../[competitor]/MigrationGuidePage");
 
 afterEach(cleanup);
 
@@ -28,7 +28,7 @@ async function termColumns(page: unknown): Promise<string[]> {
 }
 
 function guide(competitor: string) {
-  return MigrationGuidePage({ params: Promise.resolve({ competitor }) });
+  return MigrationGuidePage({ locale: "en-US", params: Promise.resolve({ competitor }) });
 }
 
 describe("the switching guides' ruled term/detail tables", () => {
