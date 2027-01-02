@@ -104,7 +104,9 @@ function describePageShape(vocabulary, scrub) {
     .map((heading) => shapeWords(heading.textContent))
     .filter(Boolean)
     .slice(0, 6);
-  const boxes = Array.from(document.querySelectorAll("input, select, textarea"))
+  /** @type {NodeListOf<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>} */
+  const drawn = document.querySelectorAll("input, select, textarea");
+  const boxes = Array.from(drawn)
     .filter(
       (element) =>
         visible(element) && !/^(submit|button|image|reset|file)$/i.test(element.type || ""),

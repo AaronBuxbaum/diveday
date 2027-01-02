@@ -269,7 +269,7 @@ const RESET_CASCADES = Object.entries(RESET_KEEPS)
   .map(([name]) => name);
 
 /** Rolls the probe's transaction back. */
-const PROBE = Symbol("delete-path-coverage:probe");
+const PROBE = new Error("delete-path-coverage:probe");
 
 /**
  * **The e2e reset replays a copy, and the copy is held to the same list.**

@@ -57,7 +57,7 @@ it("re-reads the page when one of two marks lands and the phone woke while they 
   vi.mocked(syncOfflineManifest).mockReturnValue(sending.promise);
   const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, t));
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
-  act(() => window.dispatchEvent(new Event("focus")));
+  await act(() => window.dispatchEvent(new Event("focus")));
   await act(async () => {});
   expect(router.refresh).not.toHaveBeenCalled();
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("applied", "pending"));
@@ -74,7 +74,7 @@ it("leaves the page alone when the phone wakes to the same marks still waiting",
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   const shown = result.current.saved;
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
-  act(() => window.dispatchEvent(new Event("focus")));
+  await act(() => window.dispatchEvent(new Event("focus")));
   await waitFor(() => expect(result.current.saved).not.toBe(shown));
   expect(router.refresh).not.toHaveBeenCalled();
 });

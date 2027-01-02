@@ -86,7 +86,7 @@ it("keeps the last verified read time visible but unconfirmed after going offlin
   page.rerender(view(token));
   await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
-  act(() => window.dispatchEvent(new Event("offline")));
+  await act(() => window.dispatchEvent(new Event("offline")));
   expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(screen.getByText(label)).toBeVisible();
   expect(screen.queryByText(lines.confirmedLine)).toBeNull();

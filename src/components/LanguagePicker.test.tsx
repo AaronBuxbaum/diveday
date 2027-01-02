@@ -165,9 +165,9 @@ function mockPanel(triggerTop: number, panelHeight = 120) {
     return this.hasAttribute("data-language-menu") ? panelHeight - 2 : 44;
   });
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(160);
-  const resize = (height: number) => {
+  const resize = async (height: number) => {
     viewportHeight = height;
-    act(() => window.dispatchEvent(new Event("resize")));
+    await act(() => window.dispatchEvent(new Event("resize")));
   };
   return Object.assign(resize, {
     moveTrigger(top: number) {
@@ -199,21 +199,21 @@ describe("LanguagePicker viewport placement", () => {
     expect(panel).toHaveAttribute("data-side", "above");
     expect(panel.style.maxHeight).toBe("368px");
     expect(panel).toHaveClass("overflow-y-auto");
-    resize(900);
+    await resize(900);
     expect(panel).toHaveAttribute("data-side", "below");
     expect(panel.style.maxHeight).toBe("464px");
-    resize(800);
+    await resize(800);
     expect(panel).toHaveAttribute("data-side", "above");
     expect(panel.style.maxHeight).toBe("368px");
   });
 
   it("re-evaluates placement on resize and removes listeners when closed", async () => {
     const resize = mockPanel(700);
-    resize(900);
+    await resize(900);
     const remove = vi.spyOn(window, "removeEventListener");
     const panel = await openPicker();
     expect(panel).toHaveAttribute("data-side", "below");
-    resize(800);
+    await resize(800);
     expect(panel).toHaveAttribute("data-side", "above");
     cleanup();
     expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));

@@ -62,7 +62,6 @@ describePostgres("assigned crew reserves boat capacity against concurrent bookin
     } finally {
       await gate.release();
     }
-    if (!addPassenger) throw new Error("booking did not start");
     const [crewResult, bookingResult] = await Promise.all([assignCrew, addPassenger]);
     expect(crewResult).toBe(true);
     expect(bookingResult).toMatchObject({ ok: false, reason: "trip_full" });

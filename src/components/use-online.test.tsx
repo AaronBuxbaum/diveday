@@ -41,7 +41,7 @@ describe("useOnline", () => {
     container.remove();
   });
 
-  it("tracks online/offline events and removes both listeners on unmount", () => {
+  it("tracks online/offline events and removes both listeners on unmount", async () => {
     setOnline(true);
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
@@ -49,11 +49,11 @@ describe("useOnline", () => {
     expect(screen.getByText("online")).toBeInTheDocument();
 
     setOnline(false);
-    act(() => window.dispatchEvent(new Event("offline")));
+    await act(() => window.dispatchEvent(new Event("offline")));
     expect(screen.getByText("offline")).toBeInTheDocument();
 
     setOnline(true);
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     expect(screen.getByText("online")).toBeInTheDocument();
 
     const handlers = new Map(
@@ -66,7 +66,7 @@ describe("useOnline", () => {
     expect(remove).toHaveBeenCalledWith("offline", handlers.get("offline"));
   });
 
-  it("keeps one subscription across rerenders and cleans up StrictMode remounts", () => {
+  it("keeps one subscription across rerenders and cleans up StrictMode remounts", async () => {
     setOnline(false);
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
@@ -86,7 +86,7 @@ describe("useOnline", () => {
     expect(add.mock.calls.filter(([event]) => event === "online")).toHaveLength(subscriptionCount);
 
     setOnline(true);
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     expect(screen.getByText("online")).toBeInTheDocument();
 
     unmount();

@@ -125,7 +125,7 @@ export const beginTotpEnrollmentAction = defineAction({
 const totpCodeForm = z.object({ code: single(z.string().regex(/^\d{6}$/)) });
 /** An authenticator code or a recovery code, whichever the account holder typed. */
 const secondFactorForm = z.object({ code: single(z.string().trim().min(6).max(32)) });
-const sessionIdForm = z.object({ sessionId: single(z.string().uuid()) });
+const sessionIdForm = z.object({ sessionId: single(z.uuid()) });
 const stepUpForm = z.object({ purpose: text(), returnTo: text() });
 
 function secondFactorCode(formData: FormData) {

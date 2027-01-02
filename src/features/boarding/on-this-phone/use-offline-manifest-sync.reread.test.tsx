@@ -394,9 +394,9 @@ describe("repeated stale roster reads", () => {
     expect(router.refresh).toHaveBeenCalledTimes(3);
     expect(screen.queryByText(lines.confirmedLine)).toBeNull();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
-    act(() => window.dispatchEvent(new Event("offline")));
+    await act(() => window.dispatchEvent(new Event("offline")));
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(4));
     const token = readManifestHistoryCookie(document.cookie, TRIP_ID);
     if (!token) throw new Error("reconnect did not request a challenge");
@@ -489,10 +489,10 @@ describe("what makes the open manifest ask the server again", () => {
     expect(streams.at(-1)?.url).toBe(`/api/trips/${TRIP_ID}/manifest-events`);
     const push = () =>
       act(() => streams.at(-1)?.events.dispatchEvent(new Event("manifest-changed")));
-    push();
+    await push();
     expect(router.refresh).toHaveBeenCalledTimes(1);
     goOffline();
-    push();
+    await push();
     expect(router.refresh).toHaveBeenCalledTimes(1);
     unmount();
     expect(streams.every((stream) => stream.closed)).toBe(true);
@@ -503,14 +503,14 @@ describe("what makes the open manifest ask the server again", () => {
     await settledHook();
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const change = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
-    change();
+    await change();
     expect(router.refresh).not.toHaveBeenCalled();
     visibility.mockReturnValue("visible");
-    change();
+    await change();
     expect(router.refresh).toHaveBeenCalledTimes(1);
     goOffline();
-    change();
-    act(() => window.dispatchEvent(new Event("online")));
+    await change();
+    await act(() => window.dispatchEvent(new Event("online")));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     visibility.mockRestore();
   });

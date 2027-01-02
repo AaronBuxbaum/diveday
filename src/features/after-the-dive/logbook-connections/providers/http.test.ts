@@ -148,7 +148,7 @@ describe("OAuth response and configuration validation", () => {
     { ...validTokens, scope: "unsafe\nvalue" },
     { ...validTokens, refresh_token_expires_in: 0 },
   ])("rejects invalid token contracts without including response values", (response) => {
-    expect(() => tokenResponse(response, true)).toThrowError("invalid_response");
+    expect(() => tokenResponse(response, true)).toThrow("invalid_response");
   });
 
   it("uses response expiries and accepts documented case-insensitive bearer type", () => {

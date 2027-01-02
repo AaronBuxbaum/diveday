@@ -192,7 +192,7 @@ describe("sending what waits, by who is signed in", () => {
 describe("what a send is worth saying", () => {
   const reconnect = async () => {
     signal(true);
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     await act(async () => {});
   };
@@ -216,7 +216,7 @@ describe("what a send is worth saying", () => {
     vi.mocked(syncOfflineManifest).mockReturnValue(sending.promise);
     const { result } = open();
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await act(async () => {});
     vi.mocked(loadOfflineManifest).mockResolvedValue(queued("applied"));
     await act(async () => sending.resolve(queued("applied")));
@@ -251,7 +251,7 @@ describe("what a send is worth saying", () => {
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(slow.promise);
     const { result } = open();
     vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.message).toBe(words.offlineWithSavedCopy));
     vi.mocked(loadOfflineManifest).mockReturnValue(new Promise(() => {}));
     await act(async () => slow.resolve(null));
@@ -272,7 +272,7 @@ describe("what a send is worth saying", () => {
 describe("the phone's copy changing under the page", () => {
   const reread = async (held: OfflineManifestEnvelope | null) => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(held);
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await act(async () => {});
   };
 
@@ -362,7 +362,7 @@ describe("saving the page's rows on this phone", () => {
     const { result } = open();
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalled());
     vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved?.events).toHaveLength(1));
     await act(async () => saving.resolve(envelope()));
     expect(result.current.saved?.events).toHaveLength(1);
@@ -384,7 +384,7 @@ describe("saving the page's rows on this phone", () => {
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(slow.promise);
     await act(async () => start.resolve());
     vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
-    act(() => window.dispatchEvent(new Event("focus")));
+    await act(() => window.dispatchEvent(new Event("focus")));
     await act(async () => {});
     await act(async () => slow.resolve(envelope()));
     expect(second.result.current.saved?.events).toHaveLength(1);

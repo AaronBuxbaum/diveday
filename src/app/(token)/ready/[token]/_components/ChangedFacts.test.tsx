@@ -53,9 +53,9 @@ function storedFit(overrides: Partial<DiverRentalFit> = {}): DiverRentalFit {
 /** Distinct no-op actions, so a test can tell which door posts to which. */
 function actions() {
   return {
-    confirm: () => {},
-    saveTanks: (_formData: FormData) => {},
-    saveContact: (_formData: FormData) => {},
+    confirm: async () => {},
+    saveTanks: async (_formData: FormData) => {},
+    saveContact: async (_formData: FormData) => {},
   };
 }
 

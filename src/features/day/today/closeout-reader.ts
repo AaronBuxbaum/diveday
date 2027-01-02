@@ -734,7 +734,7 @@ export async function readDayLoadOut(
     db,
     shop,
     departures.map((departure) => departure.id),
-  ).catch((error) => {
+  ).catch((error: unknown) => {
     log("day.load_out_unread", "error", {
       shopId: shop.id,
       errorCode: error instanceof Error ? error.name : "unknown_error",

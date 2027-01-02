@@ -16,7 +16,7 @@ const ctx = fileScopedShopContext();
 
 /** A seeded reef-trip seat whose waiver is signed, so readiness clears it. */
 async function readySeat() {
-  const { db, shop } = await ctx;
+  const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const reef = trips.find((trip) => trip.title === "Two-Tank Reef — Molasses & French");
   if (!reef) throw new Error("seeded reef trip missing");

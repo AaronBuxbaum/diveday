@@ -559,8 +559,8 @@ async function main(argv = process.argv.slice(2)) {
   /** @type {import("node:child_process").ChildProcess | null} */
   let child = null;
   let stopping = false;
-  /** @type {Promise<void> | null} */
-  let warming = null;
+  /** @type {Promise<void>} */
+  let warming = Promise.resolve();
   let fastExits = 0;
   // Each is cleared to null when restarting proves futile (MAX_FUTILE_RESTARTS).
   let activeBudget = budget;
@@ -586,7 +586,7 @@ async function main(argv = process.argv.slice(2)) {
   };
 
   const startOnceGone = (pgid) => {
-    waitForGroupExit(pgid).then(() => {
+    void waitForGroupExit(pgid).then(() => {
       if (!stopping) start();
     });
   };

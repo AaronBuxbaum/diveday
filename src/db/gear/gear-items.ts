@@ -66,7 +66,7 @@ export type CreateGearItemOutcome =
 /**
  * What to write to `aboard_boat_id`: `undefined` to leave it, `null` to clear
  * it, or a hull id this shop still runs. A boat id from another shop or a
- * deleted hull is `"invalid"` — a forged or stale select must not hang a unit
+ * deleted hull is refused: a forged or stale select must not hang a unit
  * on a vessel the shop cannot see.
  */
 async function aboardBoatFor(
@@ -74,16 +74,15 @@ async function aboardBoatFor(
   shopId: string,
   kind: GearItemKind,
   aboardBoatId: string | null | undefined,
-): Promise<string | null | undefined | "invalid"> {
-  if (!isSafetyKitKind(kind)) return null;
-  if (aboardBoatId === undefined) return undefined;
-  if (!aboardBoatId) return null;
+): Promise<{ ok: true; boatId: string | null | undefined } | { ok: false }> {
+  if (!isSafetyKitKind(kind)) return { ok: true, boatId: null };
+  if (!aboardBoatId) return { ok: true, boatId: aboardBoatId === undefined ? undefined : null };
   const [boat] = await db
     .select({ id: boats.id })
     .from(boats)
     .where(and(eq(boats.id, aboardBoatId), eq(boats.shopId, shopId), isNull(boats.deletedAt)))
     .limit(1);
-  return boat ? boat.id : "invalid";
+  return boat ? { ok: true, boatId: boat.id } : { ok: false };
 }
 
 /**
@@ -100,8 +99,8 @@ export async function createGearItem(
   const purchasedOn = trimmedOrNull(input.purchasedOn);
   if (purchasedOn && !isValidCalendarDate(purchasedOn))
     return { ok: false, reason: "invalid_date" };
-  const aboardBoatId = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
-  if (aboardBoatId === "invalid") return { ok: false, reason: "invalid_boat" };
+  const aboard = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
+  if (!aboard.ok) return { ok: false, reason: "invalid_boat" };
   try {
     const [item] = await db
       .insert(gearItems)
@@ -113,7 +112,7 @@ export async function createGearItem(
         serialNumber: trimmedOrNull(input.serialNumber),
         brandModel: trimmedOrNull(input.brandModel),
         purchasedOn,
-        aboardBoatId: aboardBoatId ?? null,
+        aboardBoatId: aboard.boatId ?? null,
         nitroxDesignated: nitroxDesignatedFor(input.kind, input.nitroxDesignated) ?? null,
         thicknessMm: thicknessFor(input.kind, input.thicknessMm) ?? null,
       })
@@ -144,8 +143,8 @@ export async function editGearItem(
   const purchasedOn = trimmedOrNull(input.purchasedOn);
   if (purchasedOn && !isValidCalendarDate(purchasedOn))
     return { ok: false, reason: "invalid_date" };
-  const aboardBoatId = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
-  if (aboardBoatId === "invalid") return { ok: false, reason: "invalid_boat" };
+  const aboard = await aboardBoatFor(db, input.shopId, input.kind, input.aboardBoatId);
+  if (!aboard.ok) return { ok: false, reason: "invalid_boat" };
   const nitroxDesignated = nitroxDesignatedFor(input.kind, input.nitroxDesignated);
   const thicknessMm = thicknessFor(input.kind, input.thicknessMm);
   try {
@@ -160,7 +159,7 @@ export async function editGearItem(
         purchasedOn,
         // Left out of the write when the form did not carry it, so a unit's
         // hull survives an edit from a form that never showed the select.
-        ...(aboardBoatId === undefined ? {} : { aboardBoatId }),
+        ...(aboard.boatId === undefined ? {} : { aboardBoatId: aboard.boatId }),
         ...(nitroxDesignated === undefined ? {} : { nitroxDesignated }),
         ...(thicknessMm === undefined ? {} : { thicknessMm }),
         updatedAt: nowDate(),

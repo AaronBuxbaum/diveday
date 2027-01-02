@@ -188,21 +188,21 @@ export function addGithubCi(
       "Assumed only by main's .github/workflows/reg-suit-publish.yml, called from the visual-publish job of .github/workflows/visual.yml (which ci.yml calls), to upload prebuilt reg-suit snapshots to the visual bucket. Cannot delete objects or touch any other resource.",
     maxSessionDuration: cdk.Duration.hours(1),
   });
-  regSuitRole.addToPolicy(
+  regSuitRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ListVisualBucket",
       actions: ["s3:ListBucket", "s3:GetBucketLocation"],
       resources: [bucket.bucketArn],
     }),
   );
-  regSuitRole.addToPolicy(
+  regSuitRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadWriteVisualSnapshots",
       actions: ["s3:GetObject", "s3:PutObject"],
       resources: [bucket.arnForObjects("*")],
     }),
   );
-  regSuitRole.addToPolicy(denyReadingAnySecret());
+  regSuitRole.addToPrincipalPolicy(denyReadingAnySecret());
   new cdk.CfnOutput(this, "GitHubActionsRegSuitRoleArn", {
     value: regSuitRole.roleArn,
     description:
@@ -225,7 +225,7 @@ export function addGithubCi(
       "Assumed by .github/workflows/restore-drill.yml to read database dumps. List and get under the dump prefix only; cannot write, delete or read a secret.",
     maxSessionDuration: cdk.Duration.hours(1),
   });
-  restoreDrillRole.addToPolicy(
+  restoreDrillRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ListDumpPrefixForRestoreDrill",
       actions: ["s3:ListBucket"],
@@ -233,7 +233,7 @@ export function addGithubCi(
       conditions: { StringLike: { "s3:prefix": [`${DUMP_PREFIX}*`] } },
     }),
   );
-  restoreDrillRole.addToPolicy(
+  restoreDrillRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadDumpPrefixForRestoreDrill",
       actions: ["s3:GetObject"],
@@ -248,21 +248,21 @@ export function addGithubCi(
   // present that key (the first deploy with it still got AccessDenied, 2026-10-29), though
   // `iam simulate-principal-policy` with the key supplied says allowed. The role holds nothing
   // another service's bearer token could be spent on.
-  restoreDrillRole.addToPolicy(
+  restoreDrillRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "SignInToEcrPublicForRestoreDrill",
       actions: ["ecr-public:GetAuthorizationToken"],
       resources: ["*"],
     }),
   );
-  restoreDrillRole.addToPolicy(
+  restoreDrillRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "BearerTokenForEcrPublicSignIn",
       actions: ["sts:GetServiceBearerToken"],
       resources: ["*"],
     }),
   );
-  restoreDrillRole.addToPolicy(denyReadingAnySecret());
+  restoreDrillRole.addToPrincipalPolicy(denyReadingAnySecret());
   new cdk.CfnOutput(this, "GitHubActionsRestoreDrillRoleArn", {
     value: restoreDrillRole.roleArn,
     description:
@@ -276,7 +276,7 @@ export function addGithubCi(
       "Assumed by .github/workflows/infra.yml to run `cdk diff` against the deployed stack. Can create and discard a change set; never executes one.",
     maxSessionDuration: cdk.Duration.hours(1),
   });
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "DiffAgainstDeployedStack",
       actions: [
@@ -289,7 +289,7 @@ export function addGithubCi(
       resources: cdkStackArns,
     }),
   );
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "PassExecutionRoleForDiff",
       actions: ["iam:PassRole"],
@@ -301,7 +301,7 @@ export function addGithubCi(
   );
   // CDK inspects bootstrap outputs before publishing the template. This is
   // read-only and does not grant change-set operations on the toolkit stack.
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapStackForDiff",
       actions: ["cloudformation:DescribeStacks"],
@@ -311,7 +311,7 @@ export function addGithubCi(
       ),
     }),
   );
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapVersion",
       actions: ["ssm:GetParameter"],
@@ -327,7 +327,7 @@ export function addGithubCi(
   // base the diff on template differences", then diffs text only (no
   // replacement information). Read-only, on the bootstrap staging bucket's
   // template objects alone; the publish-side write stays with the assumed role.
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadPublishedTemplates",
       actions: ["s3:GetObject"],
@@ -362,14 +362,14 @@ export function addGithubCi(
   // ADR's Consequences section before assuming that stays true if this
   // stack (or another CDK app sharing this account) ever gains a file
   // asset.
-  cdkDiffRole.addToPolicy(
+  cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "AssumeCdkFilePublishingRole",
       actions: ["sts:AssumeRole"],
       resources: bootstrapRoleArns("file-publishing-role"),
     }),
   );
-  cdkDiffRole.addToPolicy(denyReadingAnySecret());
+  cdkDiffRole.addToPrincipalPolicy(denyReadingAnySecret());
 
   // The secret contains only the public placeholder in the synthesized
   // template. The approved infra-deploy workflow replaces it from Neon's API
@@ -395,7 +395,7 @@ export function addGithubCi(
   // bootstrap roles are what actually carry deploy-time permissions under the
   // modern CDK synthesizer, so this identity needs nothing broader than they
   // do.
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "AssumeCdkBootstrapRoles",
       actions: ["sts:AssumeRole"],
@@ -407,7 +407,7 @@ export function addGithubCi(
       ],
     }),
   );
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "DeployTheStack",
       actions: [
@@ -421,7 +421,7 @@ export function addGithubCi(
       resources: cdkStackArns,
     }),
   );
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapVersion",
       actions: ["ssm:GetParameter"],
@@ -435,7 +435,7 @@ export function addGithubCi(
   // reference to a construct. Read and write, scoped to that one path prefix
   // only: nothing else this role does touches Parameter Store.
   const vercelSyncParameterArn = `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter/diveday/env-sync/vercel/*`;
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadWriteVercelSyncCheckpoint",
       actions: ["ssm:GetParameter", "ssm:PutParameter"],
@@ -455,7 +455,7 @@ export function addGithubCi(
   // region the identity lives in, and the wizard calls `aws sesv2
   // get-email-identity --region` there. A grant on the wrong region's ARN
   // matches nothing and fails exactly as an absent grant does.
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadSesIdentityDkimTokens",
       actions: ["ses:GetEmailIdentity"],
@@ -472,21 +472,21 @@ export function addGithubCi(
   // Scoped reads for the post-deploy wizard and Neon dump provisioning. The
   // value from Neon is read only to compare it with the stored URI before a
   // put; neither secret grants access to any other secret in the account.
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadCredentialsDocumentForPostDeployWizard",
       actions: ["secretsmanager:GetSecretValue"],
       resources: [credentialsSecret.secretArn],
     }),
   );
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadAndUpdateDatabaseDumpConnection",
       actions: ["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue"],
       resources: [dumpConnectionSecret.secretArn],
     }),
   );
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "NeverReadAnyOtherSecretValue",
       effect: iam.Effect.DENY,

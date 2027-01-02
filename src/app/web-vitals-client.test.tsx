@@ -30,24 +30,24 @@ function report(name = "CLS", value = 0.1, id = "metric-1") {
     }),
   );
 }
-function hide() {
+async function hide() {
   Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  await act(() => document.dispatchEvent(new Event("visibilitychange")));
 }
-function show() {
+async function show() {
   Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  await act(() => document.dispatchEvent(new Event("visibilitychange")));
 }
-function pagehide() {
-  act(() => window.dispatchEvent(new Event("pagehide")));
+async function pagehide() {
+  await act(() => window.dispatchEvent(new Event("pagehide")));
 }
 
 const beacon = vi.fn((_url: string, _body: Blob) => true);
-beforeEach(() => {
+beforeEach(async () => {
   beacon.mockReset().mockReturnValue(true);
   vi.stubGlobal("navigator", { sendBeacon: beacon });
   window.history.replaceState({}, "", "/shop");
-  show();
+  await show();
 });
 afterEach(() => {
   cleanup();
@@ -55,59 +55,59 @@ afterEach(() => {
 });
 
 describe("web vitals visibility reporting", () => {
-  it("retries a rejected beacon on pagehide instead of marking it sent", () => {
+  it("retries a rejected beacon on pagehide instead of marking it sent", async () => {
     beacon.mockReturnValueOnce(false);
     render(<WebVitals />);
     report();
-    hide();
-    pagehide();
+    await hide();
+    await pagehide();
     expect(beacon).toHaveBeenCalledTimes(2);
-    pagehide();
+    await pagehide();
     expect(beacon).toHaveBeenCalledTimes(2);
   });
-  it("retains metrics when the beacon throws", () => {
+  it("retains metrics when the beacon throws", async () => {
     beacon.mockImplementationOnce(() => {
       throw new Error("transport unavailable");
     });
     render(<WebVitals />);
     report();
-    hide();
-    pagehide();
+    await hide();
+    await pagehide();
     expect(beacon).toHaveBeenCalledTimes(2);
   });
-  it("reports changed vitals after resuming without replaying identical reports", () => {
+  it("reports changed vitals after resuming without replaying identical reports", async () => {
     render(<WebVitals />);
     report();
-    hide();
-    pagehide();
-    show();
+    await hide();
+    await pagehide();
+    await show();
     report();
-    hide();
+    await hide();
     expect(beacon).toHaveBeenCalledTimes(1);
-    show();
+    await show();
     report("CLS", 0.2);
-    hide();
-    pagehide();
+    await hide();
+    await pagehide();
     expect(beacon).toHaveBeenCalledTimes(2);
   });
-  it("accepts a new metric identity after a bfcache restore even at the same value", () => {
+  it("accepts a new metric identity after a bfcache restore even at the same value", async () => {
     render(<WebVitals />);
     report();
-    hide();
-    show();
+    await hide();
+    await show();
     report("CLS", 0.1, "metric-restored");
-    hide();
+    await hide();
     expect(beacon).toHaveBeenCalledTimes(2);
   });
-  it("sends no empty report and removes listeners on unmount", () => {
+  it("sends no empty report and removes listeners on unmount", async () => {
     const view = render(<WebVitals />);
-    hide();
-    pagehide();
+    await hide();
+    await pagehide();
     expect(beacon).not.toHaveBeenCalled();
     report();
     view.unmount();
-    hide();
-    pagehide();
+    await hide();
+    await pagehide();
     expect(beacon).not.toHaveBeenCalled();
   });
 });
@@ -128,14 +128,14 @@ it("only sends updated metrics after resume, preserving the redacted entry route
   render(<WebVitals />);
   report("CLS", 0.1);
   report("LCP", 1000, "lcp-1");
-  hide();
+  await hide();
   const first = await payload();
   expect(JSON.stringify(first)).not.toContain("secret");
   expect(first.metrics).toHaveLength(2);
-  show();
+  await show();
   window.history.replaceState({}, "", "/shop/new-route");
   report("CLS", 0.2);
-  hide();
+  await hide();
   expect(await payload(1)).toEqual({
     url: first.url,
     navigationType: "navigate",

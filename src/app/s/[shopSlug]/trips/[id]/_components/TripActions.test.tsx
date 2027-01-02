@@ -23,9 +23,9 @@ it("says the link is copied for four seconds, then offers the share again", asyn
     fireEvent.click(screen.getByRole("button", { name: "shareWithBuddy" }));
   });
   expect(screen.getByRole("button", { name: "linkCopied" })).toBeTruthy();
-  act(() => vi.advanceTimersByTime(3999));
+  await act(() => vi.advanceTimersByTime(3999));
   expect(screen.getByRole("button", { name: "linkCopied" })).toBeTruthy();
-  act(() => vi.advanceTimersByTime(1));
+  await act(() => vi.advanceTimersByTime(1));
   expect(screen.getByRole("button", { name: "shareWithBuddy" })).toBeTruthy();
 });
 
@@ -37,6 +37,6 @@ it("says the copy failed, then goes back", async () => {
     fireEvent.click(screen.getByRole("button", { name: "shareWithBuddy" }));
   });
   expect(screen.getByRole("button", { name: "linkCopyFailed" })).toBeTruthy();
-  act(() => vi.advanceTimersByTime(4000));
+  await act(() => vi.advanceTimersByTime(4000));
   expect(screen.getByRole("button", { name: "shareWithBuddy" })).toBeTruthy();
 });

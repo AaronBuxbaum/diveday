@@ -575,7 +575,7 @@ describe("a navigation on a network that never answers", () => {
   async function settledAfter<T>(promise: Promise<T>, ms: number): Promise<T | "still waiting"> {
     const marker = Symbol("pending");
     let outcome: T | typeof marker = marker;
-    promise.then((value) => {
+    void promise.then((value) => {
       outcome = value;
     });
     await vi.advanceTimersByTimeAsync(ms);

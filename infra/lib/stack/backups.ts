@@ -200,7 +200,7 @@ export function addBackups(
     userName: BACKUP_UPLOADER_USER_NAME,
   });
 
-  backupUploaderUser.addToPolicy(
+  backupUploaderUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "WriteBackupBundlesOnly",
       actions: ["s3:PutObject", "s3:AbortMultipartUpload"],
@@ -273,7 +273,7 @@ export function addBackups(
     userName: MEDIA_UPLOADER_USER_NAME,
   });
 
-  mediaUploaderUser.addToPolicy(
+  mediaUploaderUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ManageMediaObjectsOnly",
       actions: [
@@ -286,7 +286,7 @@ export function addBackups(
     }),
   );
 
-  mediaUploaderUser.addToPolicy(
+  mediaUploaderUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ListMediaVersionsOnly",
       actions: ["s3:ListBucketVersions"],
@@ -299,7 +299,7 @@ export function addBackups(
 
   // Private evidence remains blocked at CloudFront. Only authorized server-side
   // document routes and export assembly read these three exact namespaces.
-  mediaUploaderUser.addToPolicy(
+  mediaUploaderUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadPrivateEvidenceOnly",
       actions: ["s3:GetObject"],

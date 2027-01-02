@@ -103,11 +103,11 @@ const addSchema = z.object({
   // and the row wears the "No price set" badge until somebody prices it.
   priceDollars: z.preprocess(
     (value) => (value === "" ? undefined : value),
-    z.coerce.number().nonnegative().finite().optional(),
+    z.coerce.number().nonnegative().optional(),
   ),
   depositDollars: z.preprocess(
     (value) => (value === "" ? undefined : value),
-    z.coerce.number().nonnegative().finite().optional(),
+    z.coerce.number().nonnegative().optional(),
   ),
   cancellationWindowHours: z.preprocess(
     (value) => (value === "" ? undefined : value),

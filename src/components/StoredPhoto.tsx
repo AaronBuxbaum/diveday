@@ -42,7 +42,7 @@ export function StoredPhoto({
         alt={alt}
         fill
         sizes={sizes}
-        priority={priority}
+        preload={priority}
         unoptimized={src.startsWith("/api/person-photos/")}
         className={`object-cover ${focus}`}
       />

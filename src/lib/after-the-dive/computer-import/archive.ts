@@ -7,7 +7,7 @@ declare module "node:zlib" {
   function inflateRawSync(
     buf: InputType,
     options: ZlibOptions & { info: true },
-  ): { buffer: NonSharedBuffer; engine: Zlib };
+  ): { buffer: Buffer<ArrayBuffer>; engine: Zlib };
 }
 
 const ARCHIVE = { entries: 20, outputBytes: 10 * 1024 * 1024, ratio: 200 } as const;

@@ -32,23 +32,24 @@ const PARALLELISM = 32;
 const BLOB_REFRESH_MS = 14 * 24 * 60 * 60 * 1000;
 async function pool(items, task, signal) {
   let cursor = 0;
-  let failure;
+  /** @type {unknown[]} */
+  const failures = [];
   const stop = new AbortController();
   const poolSignal = AbortSignal.any([signal, stop.signal]);
   const workers = Array.from({ length: Math.min(PARALLELISM, items.length) }, async () => {
-    while (!failure && cursor < items.length) {
+    while (failures.length === 0 && cursor < items.length) {
       try {
         aborted(poolSignal);
         const item = items[cursor++];
         await task(item, poolSignal);
       } catch (error) {
-        failure ??= error;
+        failures.push(error);
         stop.abort(error);
       }
     }
   });
   await Promise.all(workers);
-  if (failure) throw failure;
+  if (failures.length > 0) throw failures[0];
   aborted(signal);
 }
 

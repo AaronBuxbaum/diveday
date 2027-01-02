@@ -99,7 +99,7 @@ describe("RowMenu", () => {
     screenHeight = 844;
     document.documentElement.style.setProperty("--tabbar-h", "64px");
     try {
-      act(() => window.dispatchEvent(new Event("resize")));
+      await act(() => window.dispatchEvent(new Event("resize")));
       expect(panel).toHaveClass("bottom-full");
     } finally {
       document.documentElement.style.removeProperty("--tabbar-h");
@@ -114,7 +114,7 @@ describe("RowMenu", () => {
     expect(panel).toHaveClass("bottom-full");
 
     placeTrigger(300);
-    act(() => window.dispatchEvent(new Event("scroll")));
+    await act(() => window.dispatchEvent(new Event("scroll")));
     expect(panel).toHaveClass("bottom-full");
   });
 
@@ -127,7 +127,7 @@ describe("RowMenu", () => {
       const panel = document.querySelector("[data-row-menu]");
 
       placeTrigger(190);
-      act(() => window.dispatchEvent(new Event("scroll")));
+      await act(() => window.dispatchEvent(new Event("scroll")));
       expect(panel).toHaveClass("top-full");
     } finally {
       document.documentElement.style.scrollPaddingTop = "";

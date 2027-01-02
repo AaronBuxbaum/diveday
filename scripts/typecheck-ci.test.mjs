@@ -39,14 +39,30 @@ describe("authoritative CI type gate", () => {
     }
   });
 
-  it("lints product code with its types, every rule an error", () => {
+  it("lints product code, tests and scripts with their types, every rule an error", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts.typecheck).toContain("pnpm lint:types");
-    expect(scripts["lint:types"]).toBe("oxlint --type-aware src");
-    const [product, ...others] = JSON.parse(readFileSync(".oxlintrc.json", "utf8")).overrides;
+    expect(scripts["lint:types"]).toBe("oxlint --type-aware src e2e scripts config infra");
+    const [everything, product, ...others] = JSON.parse(
+      readFileSync(".oxlintrc.json", "utf8"),
+    ).overrides;
     expect(others).toEqual([]);
     expect(product.files).toEqual(["src/**/*.ts", "src/**/*.tsx"]);
-    for (const rule of Object.values(product.rules)) expect([rule].flat()[0]).toBe("error");
+    expect(everything.excludeFiles).toBeUndefined();
+    expect(everything.files).toEqual([
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "e2e/**/*.ts",
+      "scripts/**/*.ts",
+      "scripts/**/*.mjs",
+      "config/**/*.mjs",
+      "infra/**/*.ts",
+    ]);
+    expect(Object.keys(everything.rules)).toEqual(
+      expect.arrayContaining(["typescript/await-thenable", "typescript/no-floating-promises"]),
+    );
+    for (const { rules } of [everything, product])
+      for (const rule of Object.values(rules)) expect([rule].flat()[0]).toBe("error");
     expect(Object.keys(product.rules)).toEqual(
       expect.arrayContaining([
         "typescript/no-floating-promises",
@@ -68,6 +84,16 @@ describe("authoritative CI type gate", () => {
       "scripts/**/*.test.mjs",
       "scripts/mutation/fixtures",
     ]);
+  });
+
+  it("checks the browser extension against Chrome's own types", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts.typecheck).toContain("pnpm typecheck:extension");
+    expect(scripts["typecheck:extension"]).toBe("tsc --noEmit -p tsconfig.extension.json");
+    const config = JSON.parse(readFileSync("tsconfig.extension.json", "utf8"));
+    expect(config.compilerOptions).toMatchObject({ checkJs: true, types: ["chrome"] });
+    expect(config.include).toEqual(["extension/*.js"]);
+    expect(config.exclude).toEqual(["node_modules"]);
   });
 
   it("does not accept stale routes after generation fails", () => {

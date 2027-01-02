@@ -35,7 +35,7 @@ export function addSms(
   const snsSmsSenderUser = new iam.User(this, "SnsSmsSenderUser", {
     userName: "diveday-sns-sms-sender",
   });
-  snsSmsSenderUser.addToPolicy(
+  snsSmsSenderUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       actions: ["sns:Publish"],
       // A direct-to-phone-number Publish (no TopicArn) has no ARN to scope
@@ -98,7 +98,7 @@ export function addSms(
     assumedBy: new iam.ServicePrincipal("sns.amazonaws.com"),
     description: "Lets SNS write SMS delivery receipts to CloudWatch Logs.",
   });
-  smsDeliveryStatusRole.addToPolicy(
+  smsDeliveryStatusRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       actions: [
         "logs:CreateLogGroup",

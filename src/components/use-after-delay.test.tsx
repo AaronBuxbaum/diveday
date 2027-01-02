@@ -12,40 +12,40 @@ afterEach(() => {
 
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-it("runs the newest callback once, when the wait ends", () => {
+it("runs the newest callback once, when the wait ends", async () => {
   const first = vi.fn();
   const second = vi.fn();
   const { rerender } = renderHook(({ run }) => useAfterDelay(true, 1200, run), {
     initialProps: { run: first },
   });
-  pass(1199);
+  await pass(1199);
   rerender({ run: second });
   expect(second).not.toHaveBeenCalled();
-  pass(1);
-  pass(5000);
+  await pass(1);
+  await pass(5000);
   expect(first).not.toHaveBeenCalled();
   expect(second).toHaveBeenCalledTimes(1);
 });
 
-it("does nothing once the wait is called off, and starts over when it resumes", () => {
+it("does nothing once the wait is called off, and starts over when it resumes", async () => {
   const run = vi.fn();
   const { rerender } = renderHook(({ waiting }) => useAfterDelay(waiting, 1200, run), {
     initialProps: { waiting: true },
   });
-  pass(1000);
+  await pass(1000);
   rerender({ waiting: false });
-  pass(5000);
+  await pass(5000);
   expect(run).not.toHaveBeenCalled();
   rerender({ waiting: true });
-  pass(1199);
+  await pass(1199);
   expect(run).not.toHaveBeenCalled();
-  pass(1);
+  await pass(1);
   expect(run).toHaveBeenCalledTimes(1);
 });
 
-it("cancels the wait on unmount", () => {
+it("cancels the wait on unmount", async () => {
   const run = vi.fn();
   renderHook(() => useAfterDelay(true, 1200, run)).unmount();
-  pass(5000);
+  await pass(5000);
   expect(run).not.toHaveBeenCalled();
 });

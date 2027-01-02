@@ -13,12 +13,12 @@ const neonQuotaEvidenceSchema = z
         verifiedAt: z.iso.datetime(),
         periodStart: z.iso.datetime(),
         periodEnd: z.iso.datetime(),
-        computeLimitHours: z.number().finite().positive(),
+        computeLimitHours: z.number().positive(),
         /** Instantaneous storage is separate from the API's cumulative GiB-months. */
         storage: z
           .object({
-            usedBytes: z.number().finite().nonnegative(),
-            limitBytes: z.number().finite().positive(),
+            usedBytes: z.number().nonnegative(),
+            limitBytes: z.number().positive(),
             observedAt: z.iso.datetime(),
             source: z.string().trim().min(1),
           })

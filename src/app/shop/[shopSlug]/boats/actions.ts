@@ -61,13 +61,6 @@ function boatDescription(form: BoatForm): string | null {
 function boatPapers(
   form: BoatForm,
 ): BoatPapersInput | "invalid" | "radio-invalid" | "channel-distress" {
-  const day = (
-    name: "coiExpiresOn" | "inspectionDueOn" | "registrationExpiresOn" | "insuranceExpiresOn",
-  ): string | null | "invalid" => {
-    const value = form[name];
-    if (!value) return null;
-    return isValidCalendarDate(value) ? value : "invalid";
-  };
   const people = (name: "certifiedPassengers" | "certifiedTotalPersons") => {
     const value = form[name];
     if (!value) return null;
@@ -76,17 +69,16 @@ function boatPapers(
   };
   const certifiedPassengers = people("certifiedPassengers");
   const certifiedTotalPersons = people("certifiedTotalPersons");
-  const coiExpiresOn = day("coiExpiresOn");
-  const inspectionDueOn = day("inspectionDueOn");
-  const registrationExpiresOn = day("registrationExpiresOn");
-  const insuranceExpiresOn = day("insuranceExpiresOn");
+  const coiExpiresOn = form.coiExpiresOn || null;
+  const inspectionDueOn = form.inspectionDueOn || null;
+  const registrationExpiresOn = form.registrationExpiresOn || null;
+  const insuranceExpiresOn = form.insuranceExpiresOn || null;
   if (
     certifiedPassengers === "invalid" ||
     certifiedTotalPersons === "invalid" ||
-    coiExpiresOn === "invalid" ||
-    inspectionDueOn === "invalid" ||
-    registrationExpiresOn === "invalid" ||
-    insuranceExpiresOn === "invalid"
+    [coiExpiresOn, inspectionDueOn, registrationExpiresOn, insuranceExpiresOn].some(
+      (day) => day !== null && !isValidCalendarDate(day),
+    )
   ) {
     return "invalid";
   }
@@ -102,12 +94,12 @@ function boatPapers(
   const workingChannel = normalizeWorkingChannel(form.workingChannel);
   // Its own refusal: "Provide a boat name and capacity." over a mistyped
   // MMSI sent the owner looking at the two fields that were fine.
-  if (callSign === "invalid" || mmsi === "invalid" || workingChannel === "invalid") {
-    return "radio-invalid";
-  }
+  if (!callSign.ok || !mmsi.ok) return "radio-invalid";
   // 16 and 70 are every boat's distress and calling channels: said in its own
   // words, because "check the working channel" over a real channel reads wrong.
-  if (workingChannel === "distress") return "channel-distress";
+  if (!workingChannel.ok) {
+    return workingChannel.reason === "distress" ? "channel-distress" : "radio-invalid";
+  }
   return {
     certifiedPassengers,
     certifiedTotalPersons,
@@ -115,9 +107,9 @@ function boatPapers(
     inspectionDueOn,
     registrationExpiresOn,
     insuranceExpiresOn,
-    callSign,
-    mmsi,
-    workingChannel,
+    callSign: callSign.value,
+    mmsi: mmsi.value,
+    workingChannel: workingChannel.value,
     outOfServiceFrom: yard.window?.from ?? null,
     outOfServiceUntil: yard.window?.until ?? null,
     outOfServiceReason: yard.window?.reason ?? null,

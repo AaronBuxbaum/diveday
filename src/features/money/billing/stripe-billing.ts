@@ -190,10 +190,7 @@ const idResponse = z.object({ id: z.string().min(1) });
 const checkoutResponse = z.object({ id: z.string().min(1) });
 const checkoutStatusResponse = z.object({ status: z.enum(["open", "complete", "expired"]) });
 const urlResponse = z.object({
-  url: z
-    .string()
-    .url()
-    .refine((value) => URL.canParse(value) && new URL(value).protocol === "https:"),
+  url: z.url().refine((value) => URL.canParse(value) && new URL(value).protocol === "https:"),
 });
 
 export function checkoutTrialEnd(firstChargeAt: Date | null, now: Date): number | null {
@@ -253,7 +250,7 @@ const priceProductResponse = z.object({
 });
 const priceMeterResponse = z.object({ recurring: z.object({ meter: z.string().min(1) }) });
 const meterSummariesResponse = z.object({
-  data: z.array(z.object({ aggregated_value: z.number().finite() })),
+  data: z.array(z.object({ aggregated_value: z.number() })),
 });
 const invoiceItemsResponse = z.object({
   has_more: z.boolean().optional(),
@@ -279,7 +276,7 @@ function billingCalls(config: BillingConfig, fetchImpl: Fetch) {
     path: string,
     body?: URLSearchParams,
     idempotencyKey?: string,
-  ): Promise<unknown | null> {
+  ): Promise<unknown> {
     try {
       return await stripeRequest(config.secretKey, fetchImpl, {
         method,

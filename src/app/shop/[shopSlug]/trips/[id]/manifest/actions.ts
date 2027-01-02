@@ -68,13 +68,13 @@ function manifestBack(ctx: ActionContext, bound: ManifestActionContext): string 
 
 const executedDiveSchema = z.object({
   diveNumber: z.coerce.number().int().min(1).max(20),
-  actualSiteId: z.union([z.literal(""), z.string().uuid()]),
+  actualSiteId: z.union([z.literal(""), z.uuid()]),
   enteredAt: z.string().optional(),
   exitedAt: z.string().optional(),
   // Trimmed first: a whitespace-only box coerces to 0 and would log a 0 m dive.
   maxDepthMeters: z.preprocess(
     (value) => (typeof value === "string" ? value.trim() : value),
-    z.union([z.literal(""), z.coerce.number().finite().min(0)]),
+    z.union([z.literal(""), z.coerce.number().min(0)]),
   ),
   depthUnit: z.enum(["meters", "feet"]),
   visibility: z.string().trim().max(120).optional(),
@@ -289,7 +289,7 @@ export const deleteSightingAction = defineAnswer({
 });
 
 const privateNoteSchema = z.object({
-  bookingId: single(z.string().uuid()),
+  bookingId: single(z.uuid()),
   note: single(z.string().trim().min(1).max(1_000)),
 });
 
@@ -335,10 +335,10 @@ const formTeamSchema = z.object({
   members: allValues().pipe(z.array(memberTokenSchema).min(2).max(40)),
 });
 const teamMemberSchema = z.object({
-  teamId: single(z.string().uuid()),
+  teamId: single(z.uuid()),
   member: single(memberTokenSchema),
 });
-const teamSchema = z.object({ teamId: single(z.string().uuid()) });
+const teamSchema = z.object({ teamId: single(z.uuid()) });
 
 /**
  * The one place a team refusal turns into a query param. Two refusals a
@@ -450,7 +450,7 @@ export const rollCallAction = defineAnswer({
 });
 
 const preDepartureCheckSchema = z.object({
-  checklistItemId: single(z.string().uuid()),
+  checklistItemId: single(z.uuid()),
   status: single(z.enum(["checked", "cleared"])),
 });
 
@@ -487,7 +487,7 @@ export const preDepartureCheckAction = defineAnswer({
 });
 
 const noteSnagSchema = z.object({
-  checklistItemId: single(z.string().uuid()),
+  checklistItemId: single(z.uuid()),
   note: single(z.string().trim().min(1).max(SNAG_NOTE_MAX)),
 });
 
@@ -526,7 +526,7 @@ export const noteSnagAction = defineAnswer({
 });
 
 const answerSnagSchema = z.object({
-  snagId: single(z.string().uuid()),
+  snagId: single(z.uuid()),
   answer: single(z.enum(["fixed", "still_there"])),
 });
 

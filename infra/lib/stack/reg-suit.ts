@@ -71,7 +71,7 @@ export function addRegSuit(this: InfraStack, ctx: ReturnType<typeof readPreamble
 
   // 3. Grant Permissions
   bucket.grantReadWrite(user);
-  user.addToPolicy(
+  user.addToPrincipalPolicy(
     new iam.PolicyStatement({
       actions: ["s3:PutObjectAcl", "s3:GetObjectAcl"],
       resources: [bucket.arnForObjects("*")],

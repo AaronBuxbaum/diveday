@@ -118,22 +118,25 @@ export function emergencyReferenceForDeparture(
   return { ...reference, vessel: "", boat };
 }
 
+type RadioReading<Reason extends string> =
+  { ok: true; value: string | null } | { ok: false; reason: Reason };
+
 /** The longest call sign a form accepts: ITU call signs run to seven, ship stations to nine. */
 export const MAX_CALL_SIGN_LENGTH = 12;
 
 /**
  * A call sign as typed, made what is read over the radio: trimmed, inner runs
- * of space collapsed, upper-cased. Null for an empty box; `"invalid"` for
+ * of space collapsed, upper-cased. Null for an empty box; refused for
  * anything past {@link MAX_CALL_SIGN_LENGTH} or holding more than letters,
  * digits, a space or a hyphen, so a typo refuses the save rather than printing.
  */
-export function normalizeCallSign(input: string): string | null | "invalid" {
+export function normalizeCallSign(input: string): RadioReading<"invalid"> {
   const value = input.trim().replace(/\s+/g, " ").toUpperCase();
-  if (value === "") return null;
+  if (value === "") return { ok: true, value: null };
   if (value.length > MAX_CALL_SIGN_LENGTH || !/^[A-Z0-9][A-Z0-9 -]*$/.test(value)) {
-    return "invalid";
+    return { ok: false, reason: "invalid" };
   }
-  return value;
+  return { ok: true, value };
 }
 
 /**
@@ -141,10 +144,11 @@ export function normalizeCallSign(input: string): string | null | "invalid" {
  * dropped, and what is left must be exactly nine digits (ITU-R M.585). Null
  * for an empty box, `"invalid"` otherwise, matching the column's check.
  */
-export function normalizeMmsi(input: string): string | null | "invalid" {
+export function normalizeMmsi(input: string): RadioReading<"invalid"> {
   const value = input.replace(/[\s-]/g, "");
-  if (value === "") return null;
-  return /^[0-9]{9}$/.test(value) ? value : "invalid";
+  if (value === "") return { ok: true, value: null };
+  if (!/^[0-9]{9}$/.test(value)) return { ok: false, reason: "invalid" };
+  return { ok: true, value };
 }
 
 /** The longest working channel a form accepts: "72 or 69" fits, a sentence does not. */
@@ -167,19 +171,24 @@ const DISTRESS_CHANNELS = new Set([16, 70]);
  * refuses the save rather than printing on the emergency card; `"distress"`
  * for 16 or 70, which the settings form refuses in its own words.
  */
-export function normalizeWorkingChannel(input: string): string | null | "invalid" | "distress" {
+export function normalizeWorkingChannel(input: string): RadioReading<"invalid" | "distress"> {
   const value = input.trim().replace(/\s+/g, " ").toUpperCase();
-  if (value === "") return null;
+  if (value === "") return { ok: true, value: null };
   if (
     value.length > MAX_WORKING_CHANNEL_LENGTH ||
     !/^\d{1,2}[A-Z]?(\s*(\/|OR)\s*\d{1,2}[A-Z]?)*$/.test(value)
   ) {
-    return "invalid";
+    return { ok: false, reason: "invalid" };
   }
   const channels = value.split(/\s*(?:\/|OR)\s*/).map((channel) => Number.parseInt(channel, 10));
-  if (channels.some((channel) => channel < 1 || channel > VHF_CHANNEL_MAX)) return "invalid";
-  if (channels.some((channel) => DISTRESS_CHANNELS.has(channel))) return "distress";
-  return value.replace(/\s*\/\s*/g, "/").replace(/\s*OR\s*/g, " or ");
+  if (channels.some((channel) => channel < 1 || channel > VHF_CHANNEL_MAX))
+    return { ok: false, reason: "invalid" };
+  if (channels.some((channel) => DISTRESS_CHANNELS.has(channel)))
+    return { ok: false, reason: "distress" };
+  return {
+    ok: true,
+    value: value.replace(/\s*\/\s*/g, "/").replace(/\s*OR\s*/g, " or "),
+  };
 }
 
 /**

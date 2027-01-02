@@ -34,14 +34,14 @@ describe("the board's stale line", () => {
     expect(screen.getByText("Not updated since 07:44")).toBeTruthy();
   });
 
-  it("refreshes the board every five minutes and stops when it leaves", () => {
+  it("refreshes the board every five minutes and stops when it leaves", async () => {
     const { unmount } = render(<BoardAwake renderedAt={1} stale="Not updated" />);
-    act(() => vi.advanceTimersByTime(5 * 60_000 - 1));
+    await act(() => vi.advanceTimersByTime(5 * 60_000 - 1));
     expect(router.refresh).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(1));
+    await act(() => vi.advanceTimersByTime(1));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     unmount();
-    act(() => vi.advanceTimersByTime(10 * 60_000));
+    await act(() => vi.advanceTimersByTime(10 * 60_000));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });

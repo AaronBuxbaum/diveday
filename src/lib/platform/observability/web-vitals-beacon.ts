@@ -18,7 +18,7 @@ export const webVitalsBeaconSchema = z.object({
     .array(
       z.object({
         name: z.enum(WEB_VITAL_NAMES),
-        value: z.number().finite().nonnegative().max(3_600_000),
+        value: z.number().nonnegative().max(3_600_000),
       }),
     )
     .min(1)
@@ -36,7 +36,7 @@ export const mutationDurationBeaconSchema = z.object({
           .string()
           .trim()
           .regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
-        durationMs: z.number().finite().nonnegative().max(600_000),
+        durationMs: z.number().nonnegative().max(600_000),
       }),
     )
     .min(1)

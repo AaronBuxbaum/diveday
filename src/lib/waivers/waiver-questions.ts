@@ -294,31 +294,33 @@ export function questionsNotAskedBy(
 
 /**
  * One raw form value read as an answer to one question: the typed value,
- * `null` for blank, or `invalid` for a value the kind cannot hold. A `choice`
+ * `null` for blank, or refused for a value the kind cannot hold. A `choice`
  * answer must be one of the question's own options, spelled exactly.
  */
 export function readShopAnswer(
   question: ShopQuestion,
   raw: string | null | undefined,
-): ShopAnswerValue | null | "invalid" {
-  if (typeof raw !== "string") return null;
+): { ok: true; answer: ShopAnswerValue | null } | { ok: false } {
+  if (typeof raw !== "string") return { ok: true, answer: null };
   const value = normalizeShopText(raw);
-  if (value === "") return null;
-  if (CONTROL_CHARACTER.test(value)) return "invalid";
+  if (value === "") return { ok: true, answer: null };
+  if (CONTROL_CHARACTER.test(value)) return { ok: false };
   switch (question.kind) {
     case "yes_no":
-      return value === "yes" ? true : value === "no" ? false : "invalid";
+      return value === "yes" || value === "no"
+        ? { ok: true, answer: value === "yes" }
+        : { ok: false };
     case "text":
-      return value.length <= SHOP_ANSWER_TEXT_MAX ? value : "invalid";
+      return value.length <= SHOP_ANSWER_TEXT_MAX ? { ok: true, answer: value } : { ok: false };
     case "number": {
-      if (!new RegExp(`^\\d{1,${SHOP_ANSWER_NUMBER_DIGITS}}$`).test(value)) return "invalid";
+      if (!new RegExp(`^\\d{1,${SHOP_ANSWER_NUMBER_DIGITS}}$`).test(value)) return { ok: false };
       const number = Number.parseInt(value, 10);
-      return number <= SHOP_ANSWER_NUMBER_MAX ? number : "invalid";
+      return number <= SHOP_ANSWER_NUMBER_MAX ? { ok: true, answer: number } : { ok: false };
     }
     case "date":
-      return isValidCalendarDate(value) ? value : "invalid";
+      return isValidCalendarDate(value) ? { ok: true, answer: value } : { ok: false };
     case "choice":
-      return optionsOf(question).includes(value) ? value : "invalid";
+      return optionsOf(question).includes(value) ? { ok: true, answer: value } : { ok: false };
   }
 }
 
@@ -382,8 +384,9 @@ export function buildShopAnswers(
   if (questions.length === 0) return { ok: true, snapshot: null };
   const snapshot: ShopAnswer[] = [];
   for (const question of questions) {
-    const answer = readShopAnswer(question, read(question.id));
-    if (answer === "invalid") return { ok: false, questionId: question.id, reason: "invalid" };
+    const reading = readShopAnswer(question, read(question.id));
+    if (!reading.ok) return { ok: false, questionId: question.id, reason: "invalid" };
+    const { answer } = reading;
     if (answer === null && question.required) {
       return { ok: false, questionId: question.id, reason: "required" };
     }
@@ -429,9 +432,10 @@ export function draftShopAnswersFrom(
   const draft: DraftShopAnswers = {};
   for (const question of questions) {
     const raw = read(question.id);
-    const answer = readShopAnswer(question, raw);
-    if (answer !== null && answer !== "invalid") draft[question.id] = answer;
-    else if (answer === "invalid" && question.kind === "number") {
+    const reading = readShopAnswer(question, raw);
+    if (reading.ok) {
+      if (reading.answer !== null) draft[question.id] = reading.answer;
+    } else if (question.kind === "number") {
       const typed = normalizeShopText(String(raw));
       if (isNumberAsTyped(typed)) draft[question.id] = typed;
     }

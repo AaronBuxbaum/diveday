@@ -26,7 +26,7 @@ describe("DownloadAcknowledgmentLink", () => {
     expect(link.className).toBe(buttonClass());
   });
 
-  it("acknowledges a click for 2.5 seconds and restarts the timer on a reclick", () => {
+  it("acknowledges a click for 2.5 seconds and restarts the timer on a reclick", async () => {
     vi.useFakeTimers();
     render(<DownloadAcknowledgmentLink {...PROPS} />);
     const link = screen.getByRole("link");
@@ -34,12 +34,12 @@ describe("DownloadAcknowledgmentLink", () => {
     fireEvent.click(link);
     expect(screen.getByRole("link", { name: PROPS.acknowledgedLabel })).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(2000));
+    await act(() => vi.advanceTimersByTime(2000));
     fireEvent.click(link);
-    act(() => vi.advanceTimersByTime(2000));
+    await act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole("link", { name: PROPS.acknowledgedLabel })).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(500));
+    await act(() => vi.advanceTimersByTime(500));
     expect(screen.getByRole("link", { name: PROPS.idleLabel })).toBeInTheDocument();
   });
 

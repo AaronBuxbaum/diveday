@@ -127,6 +127,7 @@ describe("rule files and the author's statement", () => {
     for (const config of ["", "src/", "src/worker/"])
       expect(ruleFileKind(`${config}tsconfig.json`)?.kind).toBe("types");
     expect(ruleFileKind("tsconfig.scripts.json")?.kind).toBe("types");
+    expect(ruleFileKind("tsconfig.extension.json")?.kind).toBe("types");
     expect(ruleFileKind("scripts/settings-excuses.mjs")).not.toBeNull();
     expect(ruleFileKind("scripts/mutation/weekly-files.json")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/mutation/policy.json")?.kind).toBe("policy");

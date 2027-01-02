@@ -77,14 +77,14 @@ export function addClusterDump(
     description:
       "Runs the weekly full-cluster pg_dump (S20). Write-only into the dump bucket's dumps/ prefix.",
   });
-  dumpRole.addToPolicy(
+  dumpRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "WriteDatabaseDumpsOnly",
       actions: ["s3:PutObject", "s3:AbortMultipartUpload"],
       resources: [databaseDumpBucket.arnForObjects(`${DUMP_PREFIX}*`)],
     }),
   );
-  dumpRole.addToPolicy(
+  dumpRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ConfirmDatabaseDumpLanded",
       // The size read-back at the end of the buildspec. `s3:GetObject` is
@@ -194,7 +194,7 @@ export function addClusterDump(
   // Initialize one recovery point only when the deploy workflow has just
   // replaced the placeholder secret. A normal infra deployment does not
   // create an extra full-cluster copy.
-  cdkDeployRole.addToPolicy(
+  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "StartFirstDatabaseDump",
       actions: ["codebuild:StartBuild"],
@@ -209,7 +209,7 @@ export function addClusterDump(
     assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com"),
     description: "Lets EventBridge Scheduler start the weekly database dump build.",
   });
-  dumpSchedulerRole.addToPolicy(
+  dumpSchedulerRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "StartDatabaseDumpBuild",
       actions: ["codebuild:StartBuild"],

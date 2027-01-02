@@ -74,7 +74,7 @@ const teamForm = z
   })
   .catchall(formValue());
 
-const UUID = z.string().uuid();
+const UUID = z.uuid();
 
 /**
  * A row id that is not a UUID cannot be on the roster, so it gets the answer a missing row gets
@@ -425,7 +425,7 @@ export const restoreStaffAction = defineAction({
  * 20261005-crew-schedule-is-a-setting), so they live with the people, here.
  */
 const credentialSchema = z.object({
-  personId: z.string().uuid(),
+  personId: z.uuid(),
   kind: z.enum(STAFF_CREDENTIAL_KINDS),
   name: z.string().trim().min(1).max(160),
   issuingBody: z.string().trim().max(160),

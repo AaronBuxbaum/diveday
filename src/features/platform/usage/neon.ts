@@ -21,12 +21,12 @@ const REQUESTED_METRICS = [
 
 const metricsSchema = z
   .object({
-    compute_unit_seconds: z.number().finite().nonnegative().optional(),
-    root_branch_bytes_month: z.number().finite().nonnegative().optional(),
-    child_branch_bytes_month: z.number().finite().nonnegative().optional(),
-    public_network_transfer_bytes: z.number().finite().nonnegative().optional(),
+    compute_unit_seconds: z.number().nonnegative().optional(),
+    root_branch_bytes_month: z.number().nonnegative().optional(),
+    child_branch_bytes_month: z.number().nonnegative().optional(),
+    public_network_transfer_bytes: z.number().nonnegative().optional(),
   })
-  .passthrough();
+  .loose();
 
 const consumptionResponseSchema = z.object({
   projects: z.array(
@@ -43,7 +43,7 @@ const consumptionResponseSchema = z.object({
                     timeframe_end: z.string().optional(),
                     metrics: metricsSchema.optional(),
                   })
-                  .passthrough(),
+                  .loose(),
               )
               .optional(),
           }),

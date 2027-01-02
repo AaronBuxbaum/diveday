@@ -6,7 +6,7 @@ import { readinessWaiverLinkPath } from "@/lib/bookings/booking-capabilities";
 import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { FactRefused } from "./refusal";
 
-export const waiverRequestLinkArgs = z.object({ bookingId: z.string().uuid() }).strict();
+export const waiverRequestLinkArgs = z.object({ bookingId: z.uuid() }).strict();
 
 /**
  * **The Sign link a seat's waiver request carried** (`waiverRequestLink`): the

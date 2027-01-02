@@ -45,7 +45,9 @@
   const byCode = document.createElement("div");
   const byName = document.createElement("div");
   form.append(byCode, byName);
+  /** @type {HTMLButtonElement | null} */
   let codeButton = null;
+  /** @type {HTMLButtonElement | null} */
   let nameButton = null;
   if (spec?.either) {
     box("card_number", "CMAS code", byCode);
@@ -63,12 +65,13 @@
     if (fields.includes("birthDate")) box("birth_date", "Date of birth", form);
     nameButton = searchButton("Search", form);
   }
+  /** @type {HTMLElement | null} */
   let pressed = null;
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     pressed = event.submitter || null;
   });
-  document.getElementById("sample").append(form);
+  document.getElementById("sample")?.append(form);
 
   const [year, month, day] = SAMPLE.birthDate.split("-");
   const date = spec

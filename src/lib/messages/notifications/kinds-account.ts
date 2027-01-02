@@ -178,8 +178,8 @@ export const usageCeilingAlertSchema = z.object({
   level: z.enum(ALERTING_LEVELS),
   /** What the period the sample belongs to is called, e.g. `2026-08`. */
   periodKey: z.string().trim().min(1).max(20),
-  value: z.number().finite().nonnegative(),
-  ceiling: z.number().finite().positive(),
+  value: z.number().nonnegative(),
+  ceiling: z.number().positive(),
   /** Whole percent of the ceiling, pre-rounded so the body does no arithmetic. */
   percent: z.number().int().min(0),
   /** What the provider does at this ceiling: bills, suspends, or silently drops. */

@@ -21,13 +21,13 @@ it("turns true when the browser reports idle", () => {
   expect(result.current).toBe(true);
 });
 
-it("falls back to a timeout without requestIdleCallback", () => {
+it("falls back to a timeout without requestIdleCallback", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("requestIdleCallback", undefined);
   const { result } = renderHook(() => useAfterIdle(200));
-  act(() => vi.advanceTimersByTime(199));
+  await act(() => vi.advanceTimersByTime(199));
   expect(result.current).toBe(false);
-  act(() => vi.advanceTimersByTime(1));
+  await act(() => vi.advanceTimersByTime(1));
   expect(result.current).toBe(true);
 });
 

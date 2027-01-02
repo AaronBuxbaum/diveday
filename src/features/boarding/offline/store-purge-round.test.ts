@@ -68,7 +68,7 @@ describe("overlapping verified-tenant purge rounds", () => {
     const olderRound = await beginOfflineTenantVerificationRound();
     let latestRound = 1;
     let currentChecks = 0;
-    let newerPurge: Promise<string[]> | null = null;
+    const newerPurges: Promise<string[]>[] = [];
     let signalNewerStarted!: () => void;
     const newerStarted = new Promise<void>((resolve) => {
       signalNewerStarted = resolve;
@@ -83,9 +83,11 @@ describe("overlapping verified-tenant purge rounds", () => {
           queueMicrotask(() => {
             latestRound = 2;
             void beginOfflineTenantVerificationRound().then((newerRound) => {
-              newerPurge = purgeOfflineManifestsExceptShop("reef-runners", newerRound, {
-                isCurrent: () => latestRound === 2,
-              });
+              newerPurges.push(
+                purgeOfflineManifestsExceptShop("reef-runners", newerRound, {
+                  isCurrent: () => latestRound === 2,
+                }),
+              );
               signalNewerStarted();
             });
           });
@@ -98,9 +100,7 @@ describe("overlapping verified-tenant purge rounds", () => {
 
     expect(currentChecks).toBe(4);
     expect(deleted).toEqual([]);
-    expect(newerPurge).not.toBeNull();
-    if (!newerPurge) throw new Error("newly verified purge was not started");
-    expect(await newerPurge).toEqual([]);
+    expect(await Promise.all(newerPurges)).toEqual([[]]);
     expect((await loadOfflineManifest(tripId))?.snapshot.shop.slug).toBe("reef-runners");
   });
 

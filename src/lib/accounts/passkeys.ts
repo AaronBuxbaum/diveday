@@ -16,7 +16,7 @@ export const passkeyAssertionSchema = z.object({
     signature: base64url,
     userHandle: base64url.optional(),
   }),
-  clientExtensionResults: z.object({}).passthrough(),
+  clientExtensionResults: z.looseObject({}),
   authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
 });
 export const passkeyRegistrationSchema = z.object({
@@ -28,7 +28,7 @@ export const passkeyRegistrationSchema = z.object({
     attestationObject: base64url,
     transports: z.array(z.string()).optional(),
   }),
-  clientExtensionResults: z.object({}).passthrough(),
+  clientExtensionResults: z.looseObject({}),
   authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
 });
 export type PasskeyCeremony = "sign-in" | "register" | "step-up";

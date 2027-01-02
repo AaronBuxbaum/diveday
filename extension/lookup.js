@@ -102,9 +102,11 @@ function tabLoaded(tabId, deadline) {
  * tab in the staffer's window, as before.
  */
 const LOOKUP_WINDOW_IDLE_MS = 20_000;
+/** @type {number | null} */
 let lookupWindowId = null;
 let lookupsOpen = 0;
-let lookupWindowCloser = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let lookupWindowCloser;
 
 async function lookupWindow() {
   if (lookupWindowId !== null) {
@@ -120,6 +122,7 @@ async function lookupWindow() {
     focused: false,
     state: "minimized",
   });
+  if (opened?.id === undefined) throw new Error("no lookup window");
   lookupWindowId = opened.id;
   return lookupWindowId;
 }
@@ -230,6 +233,7 @@ async function check(query, pages) {
     // The answer has settled when three reads a second apart agree and
     // differ from the form as it was, whether the page navigated or redrew
     // itself; a page that draws its result row by row gets the extra second.
+    /** @type {string | null} */
     let previous = null;
     let same = 0;
     while (Date.now() < deadline) {
