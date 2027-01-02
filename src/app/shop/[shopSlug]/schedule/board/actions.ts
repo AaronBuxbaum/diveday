@@ -161,7 +161,7 @@ export const addDepartureAction = defineAction({
         : "";
     const { db, shop, session } = await requireBoardAuthor(ctx);
     const invalid = async () => {
-      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
       return land(`${back}&builder=invalid${returnWeek}`);
     };
     const parsed = addSchema.safeParse(Object.fromEntries(formData));
@@ -199,7 +199,7 @@ export const addDepartureAction = defineAction({
     // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a series would re-mint
     // practice days on the board every night.
     if (isRehearsal && repeatIntervalWeeks > 0) {
-      await trackEvent({
+      trackEvent({
         name: "schedule_builder_action",
         action: "add",
         outcome: "invalid",
@@ -249,7 +249,7 @@ export const addDepartureAction = defineAction({
     if (!details.ok) {
       const refused = addRefusalLanding(details);
       if (!refused) return await invalid();
-      await trackEvent({
+      trackEvent({
         name: "schedule_builder_action",
         action: "add",
         outcome: refused.outcome,
@@ -266,7 +266,7 @@ export const addDepartureAction = defineAction({
       lastDay &&
       lastDay.startsAt.getTime() - startsAt.getTime() >= repeatIntervalWeeks * 7 * 86_400_000
     ) {
-      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
       return land(`${back}&builder=days-span-repeat${returnWeek}`);
     }
 
@@ -305,7 +305,7 @@ export const addDepartureAction = defineAction({
     };
     const landed = async (outcome: AddOutcome, inTheYard: string) => {
       if (outcome.ok) {
-        await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
+        trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
         return landAfterAdd(db, {
           shop,
           shopSlug: ctx.shopSlug,
@@ -315,7 +315,7 @@ export const addDepartureAction = defineAction({
         });
       }
       if (!outcome.inTheYardOn) return invalid();
-      await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "add", outcome: "invalid" });
       return land(`${back}&builder=${inTheYard}&on=${outcome.inTheYardOn}${returnWeek}`);
     };
 
@@ -451,13 +451,13 @@ export const moveDepartureAction = defineAction({
     const { session, db, shop } = await requireBoardAuthor(ctx);
     const parsed = moveSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) {
-      await trackEvent({ name: "schedule_builder_action", action: "move", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "move", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
 
     const wall = parseWallTime(parsed.data.date, parsed.data.startTime);
     if (!wall) {
-      await trackEvent({ name: "schedule_builder_action", action: "move", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "move", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
     const outcome = await moveTrip(
@@ -468,7 +468,7 @@ export const moveDepartureAction = defineAction({
       { actorPersonId: session.user.personId, captureRescheduleStart: true },
     );
     if (!outcome.ok) {
-      await trackEvent({
+      trackEvent({
         name: "schedule_builder_action",
         action: "move",
         outcome: outcome.reason,
@@ -476,7 +476,7 @@ export const moveDepartureAction = defineAction({
       const on = outcome.reason === "boat_out_of_service" ? `&on=${outcome.on}` : "";
       return land(`${back}?builder=${outcome.reason.replace(/_/g, "-")}${on}`);
     }
-    await trackEvent({ name: "schedule_builder_action", action: "move", outcome: "ok" }); // a second tap moved nothing: log and tell nobody
+    trackEvent({ name: "schedule_builder_action", action: "move", outcome: "ok" }); // a second tap moved nothing: log and tell nobody
     if (outcome.previousStartsAt.getTime() === outcome.trip.startsAt.getTime())
       return land(`${back}?builder=moved`, undefined, { also: [back] });
     // **Tell the divers**: every booked seat hears the new time after the eight-second hold every
@@ -511,13 +511,13 @@ export const duplicateDepartureAction = defineAction({
     const { session, db, shop } = await requireBoardAuthor(ctx);
     const parsed = duplicateSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) {
-      await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
 
     const wall = parseWallTime(parsed.data.date, parsed.data.startTime);
     if (!wall) {
-      await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
     const copy = await copyDeparture(
@@ -532,10 +532,10 @@ export const duplicateDepartureAction = defineAction({
     // A refused copy says why when its hull is in the yard that day.
     if (!copy.ok) {
       const outcome = copy.inTheYard ? "boat_out_of_service" : "invalid";
-      await trackEvent({ name: "schedule_builder_action", action: "copy", outcome });
+      trackEvent({ name: "schedule_builder_action", action: "copy", outcome });
       return land(`${back}?builder=${copy.inTheYard ? "boat-out-of-service" : "invalid"}`);
     }
-    await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
+    trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
     return land(`${back}?builder=${copy.crewCame ? "copied" : "copied-no-crew"}`, undefined, {
       also: [back],
     });
@@ -551,7 +551,7 @@ export const removeDepartureAction = defineAction({
     const { session, db, shop } = await requireBoardAuthor(ctx);
     const tripId = parseForm(removeDepartureForm, formData);
     if (!tripId.ok) {
-      await trackEvent({ name: "schedule_builder_action", action: "remove", outcome: "invalid" });
+      trackEvent({ name: "schedule_builder_action", action: "remove", outcome: "invalid" });
       return land(`${back}?builder=invalid`);
     }
 
@@ -559,14 +559,14 @@ export const removeDepartureAction = defineAction({
       actorPersonId: session.user.personId,
     });
     if (!outcome.ok) {
-      await trackEvent({
+      trackEvent({
         name: "schedule_builder_action",
         action: "remove",
         outcome: outcome.reason,
       });
       return land(`${back}?builder=${outcome.reason.replace(/_/g, "-")}`);
     }
-    await trackEvent({ name: "schedule_builder_action", action: "remove", outcome: "ok" });
+    trackEvent({ name: "schedule_builder_action", action: "remove", outcome: "ok" });
     return land(`${back}?builder=removed`, undefined, { also: [back] });
   },
 });

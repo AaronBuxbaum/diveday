@@ -464,7 +464,7 @@ export async function settleClaimedSeat(
   outcome: Extract<ClaimSeatResult, { ok: true }>,
 ): Promise<void> {
   try {
-    await trackEvent({ name: "seat_claimed", source: "diver" });
+    trackEvent({ name: "seat_claimed", source: "diver" });
   } catch (error) {
     log("seat_claim.event_failed", "error", {
       bookingId: outcome.bookingId,

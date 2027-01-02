@@ -122,11 +122,11 @@ describe("parsing a violation report", () => {
           body: {
             effectiveDirective: "script-src",
             blockedURL: "eval",
-            sourceFile: "https://va.vercel-scripts.com/v1/script.js",
+            sourceFile: "https://cdn.example.com/v1/script.js",
           },
         },
       ]);
-      expect(modern?.source).toBe("https://va.vercel-scripts.com");
+      expect(modern?.source).toBe("https://cdn.example.com");
     });
 
     it("reads unknown when the browser names no source, or names something that is not a URL", () => {

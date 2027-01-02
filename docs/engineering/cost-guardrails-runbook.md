@@ -24,7 +24,7 @@ and the only consequences of crossing one are an email and a Sentry event.
 | Provider | What for | Guardrail | Who watches |
 | --- | --- | --- | --- |
 | AWS | SES, SNS, S3 (visual baselines, backups), Location Service | `AWS::Budgets::Budget` + Cost Anomaly Detection, both alert-only | AWS itself, via email — no DiveDay code involved |
-| Vercel | Hosting, functions, bandwidth, Analytics, Speed Insights | `vercel_spend` in `src/lib/platform/cost-guardrails.ts`, polled daily | `/api/cron/usage` |
+| Vercel | Hosting, functions, bandwidth | `vercel_spend` in `src/lib/platform/cost-guardrails.ts`, polled daily | `/api/cron/usage` |
 | Neon | Postgres compute, storage, egress | `neon_compute`, `neon_storage`, `neon_egress`, polled daily | `/api/cron/usage` |
 | Sentry | Error events | `sentry_errors` — **console only** | Nobody. See below. |
 | Meta (WhatsApp Cloud API) | Delivered-message pricing depends on account/category/market/rate | Verified callback observations; no monetary ceiling or assumed allowance | Account/invoice reconciliation still required |

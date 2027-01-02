@@ -20,9 +20,9 @@ the next sweep should stop re-finding it as a hole.
 `src/app/observability.ts` (`redactCapabilityUrl`) redacts both shapes:
 `CAPABILITY_ROUTE_PREFIXES` rewrites the path-segment tokens to their
 template form (e.g. `/waivers/[token]`), and `CAPABILITY_QUERY_PARAMS`
-redacts each of those query values on *any* path — before Vercel Analytics or
-Speed Insights ever see the event; see `src/app/observability-client.tsx` for
-the single mount point both SDKs go through (CR-001, hardened after a
+redacts each of those query values on *any* path — before any
+telemetry client sees the event; see `src/app/observability-client.tsx` for
+the single mount point they go through (CR-001, hardened after a
 security review found the `confirm` token unprotected in the original fix).
 `/forgot-password` carries no token in its URL at all — the email is a POST
 body field — so it needs no redaction entry. Ordinary public/staff routes
@@ -246,42 +246,11 @@ the recommended option into the refused one.
 authority over anything sent server to server, and reading the rule above as
 "one file is the boundary" is how the next leak gets built.
 
-That was not hypothetical. A security review of this section on 2026-08-14 found a live one:
-`trackEvent` (`src/lib/platform/analytics.ts`) calls `@vercel/analytics/server`, whose `track` composes the
-event's page URL **itself** — from Vercel's request context, falling back to the `Referer` header —
-with no parameter a caller can pass a redacted value through. `trackEvent` runs while rendering
-`/waivers/[token]` (`waiver_signed`), from `/ready/[token]`'s actions, and from `/claim/[token]`'s
-seat-claim path, so those raw capability URLs were reaching Vercel Analytics in the clear.
-
-It is closed, and since 2026-08-27 it is closed through a **supported hook rather than an
-undocumented global**. `trackEvent` (`src/lib/platform/analytics.ts`) passes the SDK a `beforeSend` that runs
-the page URL through the same `redactCapabilityUrl` the browser SDKs use, and returns `null` —
-withholding the event entirely — if it ever cannot. That option does not exist in any published
-`@vercel/analytics`: it is `patches/@vercel__analytics@2.0.1.patch`, carrying
-[vercel/analytics#208](https://github.com/vercel/analytics/pull/208) verbatim until it is released
-(issue #622).
-
-What it replaced was a delegating shim over `globalThis[Symbol.for("@vercel/request-context")]`,
-which depended on three undocumented details of Vercel's runtime — the symbol, the `{ get(): { url } }`
-shape, and the writability of the slot. The last of those cost a day of thrown errors and one 504
-before anyone noticed, found in a log drain rather than by a check. That is the argument for the
-patch over the shim: a wrong guess about the SDK's *own* source fails when the patch stops applying,
-which is an install-time error, where a wrong guess about the runtime's private globals fails
-silently by quietly resuming the leak.
-
-Three consequences worth carrying forward:
-
-- **The definition of a capability URL lives in `src/lib/platform/capability-urls.ts`**, re-exported by
-  `src/app/observability.ts`. Both halves of the app redact through one function, which is the only
-  way they can be relied on to agree. `src/lib` may not import `src/app`, which is why it lives there.
-- **The hook covers more than the shim did.** The shim edited `requestContext.url`; `beforeSend`
-  receives whatever the SDK actually resolved, which includes the `Referer` fallback the shim could
-  not reach.
-- **The patch is pinned to `@vercel/analytics@2.0.1` on purpose.** Bumping the dependency makes the
-  patch key stop matching and `pnpm install` say so, which is the intended alarm: whoever bumps it
-  checks whether the release carries `beforeSend` natively, and if it does, deletes the patch and
-  changes nothing else. `src/lib/platform/analytics.test.ts` proves the redaction against the hook's contract
-  rather than against the SDK's source, so it keeps working either way.
+That was not hypothetical. Until 2026-08-27 `trackEvent` (`src/lib/platform/analytics.ts`) handed its events to
+Vercel, whose package read the page's address for itself, so raw waiver, ready and claim links reached it
+in the clear. `trackEvent` now writes a log line that carries no address at all
+(ADR 20270102-usage-counts-in-our-own-logs). `src/lib/platform/capability-urls.ts` stays the one definition of a
+capability URL, and both halves of the app redact through it.
 
 The rule that follows, and the one to apply to the next such sender: **any server-to-server
 transmission to a third party must either omit the request URL or redact it before it leaves**,
@@ -307,12 +276,11 @@ Everything above happens **inside this application's process**. Every consumer c
 
 | Consumer | Where |
 | --- | --- |
-| Vercel Analytics, Vercel Speed Insights | `beforeSend` hooks in `src/app/observability-client.tsx` |
 | Sentry (server and browser) | `beforeSend`/`beforeBreadcrumb` via `redactEvent`/`redactBreadcrumb`, wired in `src/instrumentation.ts` and `src/instrumentation-client.ts` |
 | CloudWatch RUM page views | `src/app/rum-client.tsx`. RUM's own automatic page-view recorder is switched off precisely so this is the only path a URL takes to it (ADR 20260806-cloudwatch-rum-and-vitals) |
 | The Core Web Vitals beacon | `src/app/web-vitals-client.tsx` on the way out, and again in `src/app/api/vitals/route.ts` on the way in. The server-side copy is the one that counts: a hand-rolled POST bypasses the browser entirely, and the route is what writes to a log group |
 
-All five mount through the one component (`observability-client.tsx`) for the same reason the list
+The browser ones all mount through the one component (`observability-client.tsx`) for the same reason the list
 is short: a telemetry client added anywhere else would not be covered.
 
 Vercel's own request logging is not one of those events. The platform records
@@ -459,7 +427,7 @@ Stated precisely, because an overstated control is worse than an admitted gap.
 `CAPABILITY_ROUTE_PREFIXES` (`src/lib/platform/capability-urls.ts`) and the redaction is
 pinned by a case in `src/app/observability.test.ts`, whose own doc comment calls
 itself "the guard that would have caught `/unsubscribe/[token]`". So the raw
-token no longer reaches Analytics, Speed Insights or Sentry.
+token no longer reaches Sentry, RUM or the log.
 
 What is still true is the storage, and it is why the row above answers "No":
 two token kinds share the route (a last-minute-list entry's opt-out and a

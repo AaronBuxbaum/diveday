@@ -59,7 +59,7 @@ export const callDayBlowoutAction = defineAction({
     for (const { tripId, outcome } of results) {
       if (!outcome.ok) continue;
       called += 1;
-      await trackEvent({
+      trackEvent({
         name: "blowout_called",
         resumed: outcome.resumed,
         total: outcome.total,

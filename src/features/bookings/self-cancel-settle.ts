@@ -44,7 +44,7 @@ export async function settleSelfCancelledSeat(
       refund.status !== "not_owed" &&
       refund.status !== "credit_returned"
     ) {
-      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
+      trackEvent({ name: "refund_issued", auto: true, status: refund.status });
     }
   } catch (error) {
     log("booking.self_cancel_refund_failed", "error", {

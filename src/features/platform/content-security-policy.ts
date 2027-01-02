@@ -62,9 +62,6 @@ const MAP_PROBE_IMAGE_SOURCES: readonly string[] = [
 /** `tunnelRoute: "/monitoring"` makes Sentry same-origin, but a misconfigured tunnel must not let this policy kill error reporting silently. */
 const SENTRY_INGEST_HOSTS = ["https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io"];
 
-/** Off Vercel the insights SDKs fall back to this CDN; listed so the policy does not depend on the host. */
-const VERCEL_INSIGHTS_HOST = "https://va.vercel-scripts.com";
-
 /** Meta's SDK for a shop's WhatsApp signup (ADR 20260802-whatsapp-cloud-api-per-shop), on that one route only: never loadable where a diver pays. */
 const META_SIGNUP_SCRIPT_HOST = "https://connect.facebook.net";
 const META_SIGNUP_CONNECT_HOSTS = [
@@ -135,7 +132,6 @@ export function enforcedPolicy(options: CspOptions): string {
   const scriptSrc = [
     "'self'",
     "'unsafe-inline'",
-    VERCEL_INSIGHTS_HOST,
     ...(options.metaSignup ? [META_SIGNUP_SCRIPT_HOST] : []),
     ...(options.development ? ["'unsafe-eval'"] : []),
   ];
@@ -165,7 +161,6 @@ export function enforcedPolicy(options: CspOptions): string {
       "connect-src",
       [
         "'self'",
-        VERCEL_INSIGHTS_HOST,
         ...SENTRY_INGEST_HOSTS,
         ...rumConnectHosts(options.rumRegion, options.rumIdentityPoolId),
         ...(options.metaSignup ? META_SIGNUP_CONNECT_HOSTS : []),

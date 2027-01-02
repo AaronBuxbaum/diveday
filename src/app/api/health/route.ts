@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { publicRoute } from "@/features/platform/public-route";
-import { readEnv } from "@/lib/platform/env";
+import { deployedCommit } from "@/lib/platform/deployment";
 
 /**
  * A liveness probe should answer fast or not at all — a slow answer is itself the failure a monitor
@@ -57,7 +57,7 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
  * What it discloses, and nothing more:
  *
  *   `status` — `"ok"`, always, because a handler that cannot run cannot answer;
- *     a dead deployment produces Vercel's own 5xx or a timeout, which is what
+ *     a dead deployment produces the host's own 5xx or a timeout, which is what
  *     the monitor reads.
  *   `commit` — the 7-character short SHA of the deployed build, so an operator
  *     can tell "the bad deploy is still live" from "the rollback landed"
@@ -85,9 +85,7 @@ export const GET = publicRoute({
     // — green forever, including while it is down.
     await connection();
 
-    // Vercel sets this on the deployment; anything else (local, a self-hosted
-    // runner) simply has no build identity to report.
-    const commit = (readEnv("VERCEL_GIT_COMMIT_SHA") ?? "unknown").slice(0, 7);
+    const commit = (deployedCommit() ?? "unknown").slice(0, 7);
 
     return Response.json({ status: "ok", commit }, { headers: NO_STORE });
   },

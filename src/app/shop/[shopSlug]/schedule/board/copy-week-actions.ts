@@ -32,7 +32,7 @@ export const copyLastYearWeekAction = defineAction({
     if (!outcome.ok) {
       return land(`${here}&builder=${outcome.reason.replace(/_/g, "-")}`);
     }
-    await trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
+    trackEvent({ name: "schedule_builder_action", action: "copy", outcome: "ok" });
     return land(`${here}&builder=week-copied&count=${outcome.tripIds.length}`);
   },
 });

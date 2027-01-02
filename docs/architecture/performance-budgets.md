@@ -170,7 +170,7 @@ Either the shared floor or a named route regressed. The error names which budget
 ## Field validation
 
 The automated budget bounds bytes over the wire; it does not prove the page feels fast on a specific
-phone. Real-user vitals flow to Vercel Speed Insights (`<SpeedInsights />` in the root layout);
+phone. Real-user vitals flow to CloudWatch through `/api/vitals`;
 V-02's outdoor field test (`docs/product/features/roadmap.md`) is where the manifest is exercised on a real
 device on real marina Wi-Fi.
 

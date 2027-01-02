@@ -1,3 +1,4 @@
+import { deployEnvironment } from "@/lib/platform/deployment";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
@@ -50,7 +51,7 @@ import { BOOKING_LINK_TOKEN_SHAPE } from "./booking-link-shape";
  * A secret under 32 bytes, at every version; a `BOOKING_LINK_SECRET` (or
  * `_PREVIOUS`) whose secret is `AUTH_SECRET` itself; and the development fallback for
  * `AUTH_SECRET` anywhere that could be production (`NODE_ENV=production`,
- * `VERCEL_ENV` set, or a `DATABASE_URL` that is not on this machine). A
+ * any `deployEnvironment()`, or a `DATABASE_URL` that is not on this machine). A
  * `BOOKING_LINK_SECRET` that is set but malformed makes signing throw, loudly,
  * rather than fall back to v1. Verifying never throws: a version with no usable
  * key answers null, the same as a forged tag.
@@ -72,7 +73,7 @@ export type BookingLinkKeyring = {
 /** Where a development secret must never sign: anything that could be a real deployment. */
 function devSecretAllowed(env: Environment): boolean {
   if (env.NODE_ENV === "production") return false;
-  if (env.VERCEL_ENV) return false;
+  if (deployEnvironment(env)) return false;
   const url = env.DATABASE_URL;
   if (!url) return true;
   try {
@@ -168,7 +169,7 @@ export function deploymentKeyring(): BookingLinkKeyring {
     env.BOOKING_LINK_SECRET,
     env.BOOKING_LINK_SECRET_PREVIOUS,
     env.NODE_ENV,
-    env.VERCEL_ENV,
+    deployEnvironment(env),
     env.DATABASE_URL,
   ].join("\0");
   if (cached?.fingerprint !== fingerprint) {

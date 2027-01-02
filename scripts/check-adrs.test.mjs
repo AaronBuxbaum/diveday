@@ -134,9 +134,9 @@ describe("runtime dependencies named in an ADR", () => {
     expect(undocumentedDependencies(["better-auth", "left-pad"], adrs)).toEqual(["left-pad"]);
   });
 
-  it("exempts exactly two names", () => {
-    expect([...DEPENDENCY_EXEMPT].toSorted()).toEqual(["@vercel/speed-insights", "react-dom"]);
-    expect(undocumentedDependencies(["react-dom", "@vercel/speed-insights"], [])).toEqual([]);
+  it("exempts exactly one name", () => {
+    expect([...DEPENDENCY_EXEMPT].toSorted()).toEqual(["react-dom"]);
+    expect(undocumentedDependencies(["react-dom"], [])).toEqual([]);
     expect(undocumentedDependencies(["react-dom-extra"], [])).toEqual(["react-dom-extra"]);
   });
 });

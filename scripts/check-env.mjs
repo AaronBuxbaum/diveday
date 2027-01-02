@@ -80,11 +80,11 @@ if (manual) {
   }
 }
 
-if (process.env.VERCEL_ENV === "production") {
+if ((process.env.DEPLOY_ENV || process.env.VERCEL_ENV) === "production") {
   const missing = keysRequiredInProduction().filter((key) => !process.env[key]?.trim());
   if (missing.length > 0) {
     failures.push(
-      `production is missing ${missing.join(", ")}. ${missing.map((key) => `${key}: ${envEntry(key)?.absent ?? "no documented effect"}.`).join(" ")} Set them on the Vercel project (see config/env-registry.mjs).`,
+      `production is missing ${missing.join(", ")}. ${missing.map((key) => `${key}: ${envEntry(key)?.absent ?? "no documented effect"}.`).join(" ")} Set them on the deployment (see config/env-registry.mjs).`,
     );
   }
   // Set is not enough for the sealing keys: the app reads a value that does not decode to 32 bytes
@@ -98,13 +98,13 @@ if (process.env.VERCEL_ENV === "production") {
   });
   if (malformed.length > 0) {
     failures.push(
-      `production has a malformed ${malformed.join(", ")}. Each must be 32 bytes in base64 (\`openssl rand -base64 32\`); the app treats any other value as no key, and every staffer who turned on two-factor is locked out. Fix it on the Vercel project.`,
+      `production has a malformed ${malformed.join(", ")}. Each must be 32 bytes in base64 (\`openssl rand -base64 32\`); the app treats any other value as no key, and every staffer who turned on two-factor is locked out. Fix it on the deployment.`,
     );
   }
   const present = keysForbiddenInProduction().filter((key) => process.env[key]?.trim());
   if (present.length > 0) {
     failures.push(
-      `production sets ${present.join(", ")}, which only the e2e harness may set. Remove them from the Vercel project (see config/env-registry.mjs).`,
+      `production sets ${present.join(", ")}, which only the e2e harness may set. Remove them from the deployment (see config/env-registry.mjs).`,
     );
   }
 }

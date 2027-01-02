@@ -33,7 +33,7 @@ export const resendInvoiceAction = defineAnswer({
     ctx.revalidate(ctx.path());
 
     if (outcome.status === "sent") {
-      await trackEvent({ name: "staff_recovery", kind: "invoice_resent", surface: "today" });
+      trackEvent({ name: "staff_recovery", kind: "invoice_resent", surface: "today" });
       return { status: "sent" };
     }
     return { status: "error", reason: outcome.status };

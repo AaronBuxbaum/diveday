@@ -80,18 +80,18 @@ pins the narrowness.
 | Scheduled cron handlers (`vercel.json`) | Each scheduled handler calls `Sentry.captureCheckIn`; `/api/cron/reminders` also captures per-scan exceptions tagged `cron_scan` and uses the monitor slug `diveday-daily-tick` |
 | The app being unreachable, or a deployment that never boots | **Not covered by Sentry** — there is no running app to report it. The cron dispatcher's alarm and the public schedule canary catch it within about three hours, and the external uptime monitor over `/api/health` in minutes once it is on; see [incident-response-runbook.md](incident-response-runbook.md) |
 | A decision the app handled and returned 200 for — a refused payment reconciliation, a send that gave up, a prune that failed a table | **Not covered by Sentry**, because nothing threw. Counted and alarmed in CloudWatch; see [cloudwatch-observability-runbook.md](cloudwatch-observability-runbook.md) |
-| How fast a page felt to a real visitor | **Not covered by Sentry** (performance is off). Core Web Vitals go to CloudWatch as p75 metrics with alarms, and Vercel Speed Insights keeps its own copy — same runbook |
+| How fast a page felt to a real visitor | **Not covered by Sentry** (performance is off). Core Web Vitals go to CloudWatch as p75 metrics with alarms — same runbook |
 
 ### Capability-URL redaction
 
 Waiver/readiness/recap/verify/reset-password/invite links, and the staff calendar-feed URL, all
 carry a bearer token in the URL itself. Sentry
-must never receive one unredacted, same rule as Analytics/Speed Insights
+must never receive one unredacted, same rule as every telemetry client
 (`docs/engineering/capability-telemetry-runbook.md`). `observability.ts`'s `beforeSend` and
 `beforeBreadcrumb` hooks reuse the same `redactCapabilityUrl` those SDKs use, applied to the
 event's request URL/referrer and to navigation/xhr/fetch breadcrumbs. If a new capability route or
 query parameter is ever added, update `CAPABILITY_ROUTE_PREFIXES`/`CAPABILITY_QUERY_PARAMS` in
-`src/app/observability.ts` once — every consumer (Analytics, Speed Insights, Sentry) picks it up
+`src/app/observability.ts` once — every consumer (Sentry, RUM, the vitals beacon) picks it up
 from that one place.
 
 ### What Sentry keeps, and what it never collects

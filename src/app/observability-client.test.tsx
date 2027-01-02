@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("mounts the telemetry clients only once the browser is idle", async () => {
+it("mounts the RUM client only once the browser is idle", async () => {
   vi.stubGlobal("requestIdleCallback", (run: () => void) => {
     idle.run = run;
     return 7;
@@ -37,7 +37,7 @@ it("mounts the telemetry clients only once the browser is idle", async () => {
   await act(() => vi.advanceTimersByTime(10_000));
   expect(screen.queryAllByTestId("telemetry")).toHaveLength(0);
   act(() => idle.run?.());
-  expect(screen.queryAllByTestId("telemetry")).toHaveLength(3);
+  expect(screen.queryAllByTestId("telemetry")).toHaveLength(1);
 });
 
 it("gives up its idle wait when it leaves", () => {
@@ -58,5 +58,5 @@ it("waits 200ms where there is no idle callback", async () => {
   await act(() => vi.advanceTimersByTime(199));
   expect(screen.queryAllByTestId("telemetry")).toHaveLength(0);
   await act(() => vi.advanceTimersByTime(1));
-  expect(screen.queryAllByTestId("telemetry")).toHaveLength(3);
+  expect(screen.queryAllByTestId("telemetry")).toHaveLength(1);
 });

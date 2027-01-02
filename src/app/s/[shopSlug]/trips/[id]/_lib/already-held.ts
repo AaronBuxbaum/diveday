@@ -30,7 +30,7 @@ export function answerAlreadyHeld(
   const member = party[failedIndex];
   const lead = party[0];
   after(async () => {
-    await trackEvent({ name: "booking_blocked", source: "diver", reason: "already_booked" });
+    trackEvent({ name: "booking_blocked", source: "diver", reason: "already_booked" });
     // The holder's note and the lead's are independent: a failed lookup of the
     // held seat is logged by code alone and never costs the lead their answer.
     try {

@@ -1657,6 +1657,18 @@ export const ENV_GROUPS = /** @type {const} */ ([
         absent: "set by Next to the bound server port; isolates loopback e2e auth transport",
       },
       {
+        key: "DEPLOY_ENV",
+        from: "platform",
+        targets: NOWHERE,
+        absent: "set by the AWS deploy; Vercel sets VERCEL_ENV instead",
+      },
+      {
+        key: "DEPLOY_COMMIT",
+        from: "platform",
+        targets: NOWHERE,
+        absent: "set by the AWS deploy; Vercel sets VERCEL_GIT_COMMIT_SHA instead",
+      },
+      {
         key: "VERCEL_ENV",
         from: "platform",
         targets: NOWHERE,

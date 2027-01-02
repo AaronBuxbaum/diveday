@@ -124,7 +124,7 @@ export const addToWaitlistAction = defineAction({
       phone: parsed.data.phone,
     });
     if (outcome.ok || outcome.reason === "already_waitlisted") {
-      await trackEvent({ name: "waitlist_joined", source: "staff" });
+      trackEvent({ name: "waitlist_joined", source: "staff" });
       return land(waitlistedLanding(back), "diver-waitlisted");
     }
     return land(back, WAITLIST_NOTICE[outcome.reason]);
@@ -149,7 +149,7 @@ export const addKnownDiverToWaitlistAction = defineAction({
       personId: parsed.data.personId,
     });
     if (outcome.ok || outcome.reason === "already_waitlisted") {
-      await trackEvent({ name: "waitlist_joined", source: "staff" });
+      trackEvent({ name: "waitlist_joined", source: "staff" });
       return land(waitlistedLanding(back), "diver-waitlisted");
     }
     if (outcome.reason === "not_found") return land(back, "diver-invalid");
@@ -263,7 +263,7 @@ export const removeBookingAction = defineAction({
     // `removeSeat` answers "cancelled" for a seat already cancelled (a double
     // tap): that removal was counted the first time.
     const removedNow = from !== "cancelled";
-    if (removedNow) await trackEvent({ name: "booking_cancelled", source: "staff" });
+    if (removedNow) trackEvent({ name: "booking_cancelled", source: "staff" });
     // Freeing the seat is roster work any staff member does, but moving money is owner/manager work
     // (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await ctx.allowed())) {
@@ -302,7 +302,7 @@ export const removeBookingAction = defineAction({
       refund.status !== "not_owed" &&
       refund.status !== "credit_returned"
     ) {
-      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
+      trackEvent({ name: "refund_issued", auto: true, status: refund.status });
     }
     // The refund rode on this staffer's removal; the activity log names them,
     // since the payment trail records only what moved (D5).

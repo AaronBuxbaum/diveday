@@ -46,7 +46,7 @@ export const resendConfirmationAction = defineAnswer({
     for (const bookingId of retryable) {
       const delivery = await resendConfirmationWithWaiver(db, shopId, bookingId);
       if (delivery?.status === "sent") {
-        await trackEvent({ name: "staff_recovery", kind: "confirmation_resent", surface: "today" });
+        trackEvent({ name: "staff_recovery", kind: "confirmation_resent", surface: "today" });
         continue;
       }
       failure ??= {

@@ -27,11 +27,10 @@ export const WORD_CAP = 500;
 
 /**
  * Runtime dependencies that need no ADR of their own: `react-dom` is half of React, which
- * ADR 0001 already settles, and `@vercel/speed-insights` is a one-line measurement beacon beside
- * `@vercel/analytics`. Exactly these two; anything else new needs a decision on file (AGENTS.md:
- * "New runtime dependency → ADR").
+ * ADR 0001 already settles. Anything else new needs a decision on file (AGENTS.md: "New runtime
+ * dependency → ADR").
  */
-export const DEPENDENCY_EXEMPT = ["@vercel/speed-insights", "react-dom"];
+export const DEPENDENCY_EXEMPT = ["react-dom"];
 
 /**
  * Dependency names (of `names`) that appear in none of the `adrTexts`. A plain substring test, as

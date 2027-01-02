@@ -1,3 +1,4 @@
+import { deployEnvironment } from "@/lib/platform/deployment";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /** Absent is a first-class state: with no credentials `log()` writes to the console only and nothing warns (ADR 20260806-cloudwatch-log-shipping). */
 export type CloudWatchLogsConfig = {
@@ -25,7 +26,7 @@ export function readCloudWatchLogsConfig(
   const logGroupName = required(env.CLOUDWATCH_LOG_GROUP);
   const accessKeyId = required(env.CLOUDWATCH_AWS_ACCESS_KEY_ID);
   const secretAccessKey = required(env.CLOUDWATCH_AWS_SECRET_ACCESS_KEY);
-  const environment = required(env.VERCEL_ENV || env.NODE_ENV || "development");
+  const environment = required(deployEnvironment(env) || env.NODE_ENV || "development");
   if (!region || !logGroupName || !accessKeyId || !secretAccessKey || !environment) return null;
   return { region, logGroupName, accessKeyId, secretAccessKey, environment };
 }
