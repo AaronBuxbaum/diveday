@@ -39,7 +39,10 @@ export const MAC_RUNNER_IMAGE = "macos-26";
 export const MAC_WORKFLOW = ".github/workflows/deck-ios.yml";
 
 export const ARM_RUNNER_IMAGE = `${RUNNER_IMAGE}-arm`;
-export const ARM_WORKFLOW = ".github/workflows/aws-trial.yml";
+export const ARM_WORKFLOWS = [
+  ".github/workflows/aws-trial.yml",
+  ".github/workflows/aws-deploy.yml",
+];
 
 /** The one dynamic `runs-on:` allowed: the runner pick, falling back to the image. */
 export const RUNNER_PICK = `\${{ fromJSON(needs.changes.outputs.runner || '"${RUNNER_IMAGE}"') }}`;
@@ -55,7 +58,7 @@ export function findRunnerDrift(workflows) {
       if (!match) return;
       const label = match[1].replace(/^["']|["']$/g, "");
       if (file === MAC_WORKFLOW && label === MAC_RUNNER_IMAGE) return;
-      if (file === ARM_WORKFLOW && label === ARM_RUNNER_IMAGE) return;
+      if (ARM_WORKFLOWS.includes(file) && label === ARM_RUNNER_IMAGE) return;
       if (label !== RUNNER_IMAGE && match[1] !== RUNNER_PICK) {
         drift.push(
           `${file}:${index + 1} runs on \`${label}\`; every job runs on \`${RUNNER_IMAGE}\`.`,

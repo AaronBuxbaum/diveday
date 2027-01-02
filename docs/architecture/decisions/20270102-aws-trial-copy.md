@@ -12,7 +12,7 @@ whether two instances show the same fresh page, and the real bill.
 
 ## Decision
 
-- **One throwaway stack, `DiveDayTrial`** (`infra/lib/web-stack.ts`), built by `infra/bin/trial.ts`
+- **One throwaway stack, `DiveDayTrial`** (`infra/lib/web-stack.ts`), built by `infra/bin/web.ts`
   and not by the production CDK app. `.github/workflows/aws-trial.yml` creates and deletes it, each
   behind the `infra-deploy` approval. It reads no production secret, database or domain.
 - **The app runs as one Lambda Web Function.** An instance serves many requests at once, CPU is paid

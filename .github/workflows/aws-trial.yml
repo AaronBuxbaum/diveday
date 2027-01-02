@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  CDK_APP: npx tsx infra/bin/trial.ts
+  CDK_APP: npx tsx infra/bin/web.ts
 
 jobs:
   trial:

@@ -55,7 +55,7 @@ export function StatusReport({
   const s = (key: DiverMessageKeyUnder<"marketing.status">) => t(`marketing.status.${key}`);
 
   return (
-    <main className="flex-1">
+    <main className="flex-1" data-platform-status={status}>
       <div className="mx-auto w-full max-w-3xl px-6 py-16 lg:py-24">
         <Eyebrow>{s("eyebrow")}</Eyebrow>
         <h1 className={`mt-4 flex items-start gap-3 ${BANNER_TITLE_CLASS}`}>

@@ -70,12 +70,13 @@ describe("the role that deploys a green main with nobody watching", () => {
     expect(Object.keys(conditions)).toEqual(["StringEquals"]);
   });
 
-  it("reads no secret itself", () => {
-    expect(statements).toContainEqual({
-      Sid: "NeverReadAnySecretValue",
-      Effect: "Deny",
-      Action: "secretsmanager:GetSecretValue",
-      Resource: "*",
-    });
+  it("reads the app's own settings, and no other secret", () => {
+    const settings = { Ref: expect.stringMatching(/^AppSettings/) };
+    expect(
+      statements.filter(({ Action }) => JSON.stringify(Action).includes("secretsmanager:")),
+    ).toEqual([
+      expect.objectContaining({ Effect: "Allow", Resource: settings }),
+      expect.objectContaining({ Effect: "Deny", NotResource: settings }),
+    ]);
   });
 });

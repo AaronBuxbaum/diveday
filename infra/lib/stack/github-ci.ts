@@ -3,7 +3,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { InfraStack } from "../infra-stack";
-import { SES_REGION } from "../stack-config";
+import { PRIMARY_REGION, SES_REGION } from "../stack-config";
 import type { addBackups } from "./backups";
 import type { addCdkDeployer } from "./cdk-deployer";
 import type { addCostGuardrails } from "./cost-guardrails";
@@ -14,6 +14,7 @@ import type { readPreamble } from "./preamble";
 import type { addRegSuit } from "./reg-suit";
 import type { addSesCredential } from "./ses-credential";
 import {
+  APP_SETTINGS_SECRET_NAME,
   AWS_DEPLOY_WORKFLOW_ON_MAIN,
   cdkStackArnsFor,
   DUMP_CONNECTION_SECRET_NAME,
@@ -21,6 +22,7 @@ import {
   GITHUB_DEPLOY_ENVIRONMENT,
   GITHUB_REPO_SUB,
   REG_SUIT_PUBLISHER_ON_MAIN,
+  WEB_STACK_NAME,
 } from "./shared";
 import type { addSms } from "./sms";
 
@@ -408,7 +410,7 @@ export function addGithubCi(
       "sts:AssumeRoleWithWebIdentity",
     ),
     description:
-      "Assumed only by main's .github/workflows/aws-deploy.yml, to deploy the infrastructure of a commit whose CI on main is green. Reads no secret.",
+      "Assumed only by main's .github/workflows/aws-deploy.yml, to deploy the infrastructure of a commit whose CI on main is green, and the app. Reads the app's own settings and no other secret.",
     maxSessionDuration: cdk.Duration.hours(1),
   });
   for (const statement of deployStatements()) mainDeployRole.addToPrincipalPolicy(statement);
@@ -419,7 +421,44 @@ export function addGithubCi(
   ]) {
     mainDeployRole.addToPrincipalPolicy(statement);
   }
-  mainDeployRole.addToPrincipalPolicy(denyReadingAnySecret());
+  // The app's own settings, which Vercel's build of every merge reads today too. Filled by
+  // `scripts/fill-app-settings.mjs`; empty, the app's deploy refuses.
+  const appSettings = new secretsmanager.Secret(this, "AppSettings", {
+    secretName: APP_SETTINGS_SECRET_NAME,
+    description:
+      "What the app reads when it runs on AWS (ADR 20270102-app-goes-live-after-a-check).",
+    secretStringValue: cdk.SecretValue.unsafePlainText("{}"),
+    removalPolicy: cdk.RemovalPolicy.RETAIN,
+  });
+  for (const statement of [
+    new iam.PolicyStatement({
+      sid: "ReadAppSettings",
+      actions: ["secretsmanager:GetSecretValue"],
+      resources: [appSettings.secretArn],
+    }),
+    new iam.PolicyStatement({
+      sid: "NeverReadAnyOtherSecretValue",
+      effect: iam.Effect.DENY,
+      actions: ["secretsmanager:GetSecretValue"],
+      notResources: [appSettings.secretArn],
+    }),
+    new iam.PolicyStatement({
+      sid: "ChooseTheLiveRevision",
+      actions: ["cloudformation:DescribeStacks", "cloudformation:UpdateStack"],
+      resources: [
+        `arn:${this.partition}:cloudformation:${PRIMARY_REGION}:${this.account}:stack/${WEB_STACK_NAME}/*`,
+      ],
+    }),
+    new iam.PolicyStatement({
+      sid: "TryTheNewRevision",
+      actions: ["lambda:InvokeWebFunctionEndpoint"],
+      resources: [
+        `arn:${this.partition}:lambda:${PRIMARY_REGION}:${this.account}:web-function/${WEB_STACK_NAME}-app*`,
+      ],
+    }),
+  ]) {
+    mainDeployRole.addToPrincipalPolicy(statement);
+  }
   new cdk.CfnOutput(this, "GitHubActionsMainDeployRoleArn", {
     value: mainDeployRole.roleArn,
     description:

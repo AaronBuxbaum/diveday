@@ -99,12 +99,12 @@ describe("the synthesized stack", () => {
     const keys = template.findResources("AWS::IAM::AccessKey");
     const secrets = template.findResources("AWS::SecretsManager::Secret");
 
-    // Four: the credentials document, the app-secret seed, the cron bearer
-    // token (S19b, read only by the dispatcher Lambda), and the direct
-    // connection string the weekly pg_dump reads (S20). The third is the only
-    // secret in the stack whose *value* a human supplies -- it deploys holding
-    // "unset" -- which is why it is not part of the hand-off document below.
-    expect(Object.keys(secrets)).toHaveLength(4);
+    // Five: the credentials document, the app-secret seed, the cron bearer
+    // token (S19b, read only by the dispatcher Lambda), the direct connection
+    // string the weekly pg_dump reads (S20), and the app's settings on AWS.
+    // A person supplies the value of the last two, which deploy holding "unset"
+    // and "{}", so neither is part of the hand-off document below.
+    expect(Object.keys(secrets)).toHaveLength(5);
     const secret = Object.values(secrets).find(
       (resource) => named.parse(resource).Properties?.Name === "diveday/env",
     );
@@ -329,15 +329,15 @@ describe("the synthesized stack", () => {
       (statement) =>
         statement.includes("secretsmanager:GetSecretValue") && !statement.includes('"Deny"'),
     );
-    // Exactly four reads exist in the whole stack, each scoped to one secret:
+    // Exactly five reads exist in the whole stack, each scoped to one secret:
     // GitHubActionsCdkDeployRole reads the credentials document and the dump
     // connection for provisioning; the database-dump job reads only that dump
-    // connection (S20); the cron dispatcher reads only the app secret seed
-    // (S19b). Nothing may read both, and nothing may read on "*".
+    // connection (S20); the cron dispatcher reads only the app secret seed (S19b);
+    // the main deploy role reads only the app's settings. Nothing may read on "*".
     expect(
       allows,
       "a new secretsmanager:GetSecretValue Allow appeared -- every read must be scoped to one named secret",
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     for (const statement of allows) {
       expect(statement).not.toContain('"Resource":"*"');
     }
@@ -355,6 +355,7 @@ describe("the synthesized stack", () => {
     // also reach the credentials document the wizard needs.
     const dumpReads = allows.filter((statement) => statement.includes("DatabaseDumpConnection"));
     expect(dumpReads).toHaveLength(2);
+    expect(allows.filter((statement) => statement.includes("AppSettings"))).toHaveLength(1);
     for (const statement of dumpReads) {
       expect(statement).not.toContain("CredentialsEnvDocument");
     }

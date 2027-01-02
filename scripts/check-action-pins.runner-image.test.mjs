@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ARM_RUNNER_IMAGE,
-  ARM_WORKFLOW,
+  ARM_WORKFLOWS,
   findCacheKeyDrift,
   findRunnerDrift,
   MAC_RUNNER_IMAGE,
@@ -63,10 +63,13 @@ describe("the iOS shell's macOS image", () => {
 });
 
 describe("the Arm image the AWS package is built on", () => {
-  it("passes only in the workflow that builds it", () => {
-    expect(findRunnerDrift([[ARM_WORKFLOW, `    runs-on: ${ARM_RUNNER_IMAGE}\n`]])).toEqual([]);
+  it.each(ARM_WORKFLOWS)("passes in %s, pinned", (file) => {
+    expect(findRunnerDrift([[file, `    runs-on: ${ARM_RUNNER_IMAGE}\n`]])).toEqual([]);
+    expect(findRunnerDrift([[file, "    runs-on: ubuntu-latest\n"]])).toHaveLength(1);
+  });
+
+  it("passes nowhere else", () => {
     expect(findRunnerDrift([["ci.yml", `    runs-on: ${ARM_RUNNER_IMAGE}\n`]])).toHaveLength(1);
-    expect(findRunnerDrift([[ARM_WORKFLOW, "    runs-on: ubuntu-latest\n"]])).toHaveLength(1);
   });
 });
 

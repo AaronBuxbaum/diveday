@@ -30,10 +30,34 @@ describe("the workflow that deploys a green main to AWS", () => {
     );
   });
 
-  it("gives the deploying role to that one job, for the commit CI proved", () => {
-    expect(workflow.match(/role-to-assume:/g)).toHaveLength(1);
-    expect(job("infrastructure")).toContain("role-to-assume: ${{ vars.AWS_MAIN_DEPLOY_ROLE_ARN }}");
-    expect(job("infrastructure")).toContain("ref: ${{ needs.choose.outputs.sha }}");
+  it("deploys the commit CI proved, infrastructure and app", () => {
+    for (const name of ["infrastructure", "app"])
+      expect(job(name)).toContain("ref: ${{ needs.choose.outputs.sha }}");
+  });
+
+  it("deploys the app only when its own switch is on", () => {
+    expect(job("app")).toMatch(/if: vars\.AWS_APP_DEPLOY == 'true' && /);
+  });
+
+  it("migrates and builds without the AWS role, then tries the release before visitors get it", () => {
+    const steps = [
+      "aws-app.mjs settings",
+      'AWS_ACCESS_KEY_ID: ""',
+      "prepare-production.mjs",
+      "open-next build",
+      'rm "$SETTINGS"',
+      "cdk deploy DiveDayWeb",
+      "aws-app.mjs check",
+      "aws-app.mjs promote",
+    ];
+    const at = steps.map((step) => job("app").indexOf(step));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  it("undoes only from main, and deploys nothing in that run", () => {
+    expect(job("undo")).toContain("github.ref == 'refs/heads/main'");
+    expect(job("choose")).toContain("!inputs.undo");
   });
 
   it("asks whether the commit is on the branch main, never on a tag of that name", () => {
