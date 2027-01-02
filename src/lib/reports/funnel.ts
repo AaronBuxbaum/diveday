@@ -152,7 +152,7 @@ export function setUpHref(source: FunnelSource): string {
 }
 
 /** The founder's scheduling page: a 20-minute call. */
-const CALL_URL = "https://calendar.app.google/weoxPQBhbZDviHCp9";
+export const CALL_URL = "https://calendar.app.google/weoxPQBhbZDviHCp9";
 
 /** The "Book a 20-minute call" door, tagged as `utm_content`. */
 export function callHref(source: FunnelSource): string {

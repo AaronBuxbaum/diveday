@@ -1,4 +1,5 @@
 import { beaconRoute } from "@/features/platform/beacon-route";
+import { recordPageSpeed } from "@/features/reports/site-visits";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { log } from "@/lib/platform/log";
 import {
@@ -33,7 +34,7 @@ export const POST = beaconRoute({
   bucket: "web-vitals",
   limit: RATE_LIMITS.webVitalsBeacon,
   maxBytes: MAX_BODY_BYTES,
-  record: (body) => {
+  record: async (body) => {
     const mutationDurations = mutationDurationBeaconSchema.safeParse(body);
     if (mutationDurations.success) {
       for (const mutation of mutationDurations.data.mutations) {
@@ -50,5 +51,6 @@ export const POST = beaconRoute({
     const route = redactCapabilityUrl(normalizeBeaconPath(webVitals.data.url));
 
     log("web_vital.reported", "info", webVitalsLogContext(webVitals.data, route));
+    await recordPageSpeed(webVitals.data, route);
   },
 });

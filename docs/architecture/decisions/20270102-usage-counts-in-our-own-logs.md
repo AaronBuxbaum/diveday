@@ -3,6 +3,7 @@
 - **Status:** Accepted (Aaron Buxbaum, 2027-01-02, asked what still needs Vercel itself)
 - **Date:** 2027-01-02
 - **Supersedes:** 20260718-vercel-analytics and 20260827-analytics-beforesend-is-a-pnpm-patch, both deleted
+- **Amended by:** [20270102-site-analytics-in-our-database](20270102-site-analytics-in-our-database.md): visits and their sources are rows too
 - **Amends:** [20260723-event-instrumentation](20260723-event-instrumentation.md): the event list stays, its destination changes
 
 ## Context
@@ -27,7 +28,5 @@ events had nowhere else to go.
 
 ## Consequences
 
-- Vercel's dashboard stops counting. Page views are the `web_vital.reported` lines and events the
-  `product.` lines, both read in CloudWatch Logs Insights.
-- Lost: where a visitor came from, and unique visitors per day. The set-up form and the demo still record
-  their own source in the database.
+- Vercel's dashboard stops counting. Product events are the `product.` lines, read in CloudWatch Logs
+  Insights. Page views, arrivals and daily visitors are rows, read at `/platform/analytics`.

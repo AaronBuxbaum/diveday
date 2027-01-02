@@ -39,6 +39,7 @@ import { recoveryActivitiesFacts } from "./recovery-activities";
 import { retentionFacts } from "./retention";
 import { reviewsFacts } from "./reviews";
 import { safetyDrillsFacts } from "./safety-drills";
+import { siteAnalyticsFacts } from "./site-analytics";
 import { stripeWebhookEventsFacts } from "./stripe-webhook-events";
 import type { PersonRowsOf, TableFactsOf, TablesKept } from "./table-facts";
 import { tripCreditFacts } from "./trip-credit";
@@ -94,6 +95,7 @@ export const TABLE_FACTS = {
   ...retentionFacts,
   ...reviewsFacts,
   ...safetyDrillsFacts,
+  ...siteAnalyticsFacts,
   ...stripeWebhookEventsFacts,
   ...tripCreditFacts,
   ...tripHelpRequestsFacts,

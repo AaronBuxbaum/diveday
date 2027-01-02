@@ -99,6 +99,8 @@ export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
   /** A funnel tag, nothing about a person (ADR 20261007-founder-metrics); a year plus a season compares weeks. */
   demo_entries: 400,
   demo_previews: 400,
+  site_visits: 400,
+  page_speeds: 400,
   /**
    * The other half of the delivery trail's conversation, same window (ADR 20260907-two-way-inbox). These rows
    * carry a diver's words, which is why there is a window at all.

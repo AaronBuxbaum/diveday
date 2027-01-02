@@ -24,5 +24,49 @@
     "unreadable": "Couldn’t be read",
     "never": "No record yet",
     "late": "Late"
+  },
+  "pages": {
+    "label": "Platform pages"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "headline": "{count, plural, =0 {No visitors yet} one {# visitor} other {# visitors}}",
+    "window": "{days, plural, one {The last day, in UTC. The day before had {before}.} other {The last # days, in UTC. The # days before had {before}.}}",
+    "period": "Days to show",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "daily": "Visitors each day",
+    "dayCount": "{day}: {count}",
+    "steps": "What visitors did",
+    "visited": "Visited",
+    "demo": "Tried the demo",
+    "contact": "Booked a call or emailed",
+    "setup": "Asked to be set up",
+    "before": "{count} before",
+    "sources": "Where they came from",
+    "direct": "Typed it in or opened an untagged link",
+    "ledTo": "{demo} tried the demo, {contact} got in touch, {setup} asked to be set up",
+    "pages": "Pages they read",
+    "views": "{count, plural, one {# view} other {# views}}",
+    "visitors": "{count, plural, one {# visitor} other {# visitors}}",
+    "shops": "Shops using DiveDay",
+    "staffDays": "Staff on {count, plural, one {# day} other {# days}}",
+    "shopPublic": "{divers, plural, one {# visitor} other {# visitors}} to its pages, {bookings, plural, one {# online booking} other {# online bookings}}",
+    "lastStaff": "Last used {date}",
+    "screens": "Screens shops use",
+    "speed": "Speed",
+    "speedNote": "Three visits in four were at least this fast.",
+    "loads": "Shows in",
+    "responds": "Responds in",
+    "moves": "Layout shift",
+    "rating": {
+      "good": "Good",
+      "needs_improvement": "Could be better",
+      "poor": "Poor"
+    },
+    "places": "Time zones",
+    "devices": "Devices",
+    "phone": "Phone",
+    "computer": "Computer",
+    "none": "Nothing yet"
   }
 }

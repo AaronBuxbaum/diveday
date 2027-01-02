@@ -26,6 +26,7 @@ export const founderDigestSchema = z.object({
   weekEnd: calendarDateSchema,
   diveDays: z.number().int().nonnegative(),
   diveDayShops: z.number().int().nonnegative(),
+  visitors: z.array(sourceCountSchema).max(200),
   demoEntries: z.array(sourceCountSchema).max(200),
   setupRequests: z.array(sourceCountSchema).max(200),
   unnotifiedSetupRequests: z.number().int().nonnegative(),

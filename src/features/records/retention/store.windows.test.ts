@@ -213,6 +213,27 @@ const STALE_AND_FRESH = {
         .returning({ id: schema.demoEntries.id }),
     ),
   demo_previews: demoPreviewRetentionFixture,
+  site_visits: async ({ db }, at) =>
+    idOf(
+      await db
+        .insert(schema.siteVisits)
+        .values({
+          kind: "view",
+          area: "marketing",
+          page: "/",
+          visitor: token(),
+          device: "phone",
+          visitedAt: at,
+        })
+        .returning({ id: schema.siteVisits.id }),
+    ),
+  page_speeds: async ({ db }, at) =>
+    idOf(
+      await db
+        .insert(schema.pageSpeeds)
+        .values({ page: "/", device: "phone", lcpMs: 900, measuredAt: at })
+        .returning({ id: schema.pageSpeeds.id }),
+    ),
   inbound_messages: async ({ db, shop }, at) =>
     idOf(
       await db

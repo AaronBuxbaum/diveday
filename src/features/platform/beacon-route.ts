@@ -8,7 +8,7 @@ export type BeaconRouteSpec = {
   readonly limit: RateLimitConfig;
   readonly maxBytes: number;
   readonly answer?: 200 | 204;
-  readonly record: (body: unknown) => void;
+  readonly record: (body: unknown) => void | Promise<void>;
 };
 
 export type BeaconRoute = (request: Request) => Promise<Response>;
@@ -32,7 +32,7 @@ export function beaconRoute(spec: BeaconRouteSpec): BeaconRoute {
   return async (request) => {
     const read = await readBeacon(spec, request);
     if (read) {
-      spec.record(read.body);
+      await spec.record(read.body);
       await flushLogs();
     }
     return new Response(null, { status: spec.answer ?? 204 });

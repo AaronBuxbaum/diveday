@@ -111,6 +111,7 @@ import {
   pinStaffSessionsSeenNow,
 } from "./settings-states";
 import { prepareSignedInDiver } from "./signed-in-diver";
+import { countAMonthOfVisitors } from "./site-visits";
 import { slideOneDepartureOntoAnother } from "./slide-one-departure-onto-another";
 import { seedDisconnectedSquareReceipt } from "./square-receipt";
 import { holdAStaffCalendarFeed, holdNoStaffCalendarFeed } from "./staff-calendar-feed";
@@ -209,6 +210,7 @@ const FACTS = {
   signedInDiver: privateOnly(({ db, shop, now }) => prepareSignedInDiver(db, shop, now)),
   weatherAlternatives: ({ db, shop, now }) => prepareWeatherAlternatives(db, shop.id, now),
   platformSignals: (context) => readThePlatformsHealth(context),
+  siteVisits: (context) => countAMonthOfVisitors(context),
   noCardDeclared: ({ db, shop, now }) => declareNoCard(db, shop.id, now),
   stuckPayment: ({ db, shop, now }) => leavePaymentUnconfirmed(db, shop.id, now),
   heldForCancelledSeat: ({ db, shop, now }) => holdMoneyForACancelledSeat(db, shop.id, now),

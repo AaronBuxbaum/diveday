@@ -24,5 +24,49 @@
     "unreadable": "No se pudo leer",
     "never": "Aún sin registro",
     "late": "Con retraso"
+  },
+  "pages": {
+    "label": "Páginas de la plataforma"
+  },
+  "analytics": {
+    "title": "Analítica",
+    "headline": "{count, plural, =0 {Aún sin visitantes} one {# visitante} other {# visitantes}}",
+    "window": "{days, plural, one {El último día, en UTC. El día anterior hubo {before}.} other {Los últimos # días, en UTC. En los # días anteriores hubo {before}.}}",
+    "period": "Días que se muestran",
+    "days": "{days, plural, one {# día} other {# días}}",
+    "daily": "Visitantes por día",
+    "dayCount": "{day}: {count}",
+    "steps": "Qué hicieron los visitantes",
+    "visited": "Visitaron",
+    "demo": "Probaron la demo",
+    "contact": "Reservaron una llamada o escribieron",
+    "setup": "Pidieron la puesta en marcha",
+    "before": "Antes: {count}",
+    "sources": "De dónde vinieron",
+    "direct": "Escribieron la dirección o abrieron un enlace sin etiqueta",
+    "ledTo": "{demo} probaron la demo, {contact} se pusieron en contacto, {setup} pidieron la puesta en marcha",
+    "pages": "Páginas que leyeron",
+    "views": "{count, plural, one {# vista} other {# vistas}}",
+    "visitors": "{count, plural, one {# visitante} other {# visitantes}}",
+    "shops": "Centros que usan DiveDay",
+    "staffDays": "Personal activo {count, plural, one {# día} other {# días}}",
+    "shopPublic": "{divers, plural, one {# visitante} other {# visitantes}} en sus páginas, {bookings, plural, one {# reserva en línea} other {# reservas en línea}}",
+    "lastStaff": "Último uso: {date}",
+    "screens": "Pantallas que usan los centros",
+    "speed": "Velocidad",
+    "speedNote": "Tres de cada cuatro visitas fueron al menos así de rápidas.",
+    "loads": "Se muestra en",
+    "responds": "Responde en",
+    "moves": "Saltos del diseño",
+    "rating": {
+      "good": "Bien",
+      "needs_improvement": "Mejorable",
+      "poor": "Mal"
+    },
+    "places": "Zonas horarias",
+    "devices": "Dispositivos",
+    "phone": "Teléfono",
+    "computer": "Computadora",
+    "none": "Nada todavía"
   }
 }

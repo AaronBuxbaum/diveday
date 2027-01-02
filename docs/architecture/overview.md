@@ -15,7 +15,7 @@ service until something other than the web app needs one ([ADR-0001](decisions/0
 | Styling | Tailwind 4 + semantic CSS tokens | [0004](decisions/0004-design-tokens.md) |
 | Database | Postgres via Drizzle ORM; PGlite in dev/test, Neon in production | [0005](decisions/0005-database.md), [20260718 Neon](decisions/20260718-vercel-neon-hosting.md), [20260718 Drizzle beta](decisions/20260718-drizzle-v1-beta.md) |
 | Hosting | Vercel (Git integration, preview deploys) | [20260718 hosting](decisions/20260718-vercel-hosting.md) |
-| Analytics | `product.` and `web_vital.reported` log lines | [20270102 usage counts](decisions/20270102-usage-counts-in-our-own-logs.md) |
+| Analytics | Visits, arrivals and page speed in Postgres, read at `/platform/analytics`; `product.` log lines | [20270102 site analytics](decisions/20270102-site-analytics-in-our-database.md), [20270102 usage counts](decisions/20270102-usage-counts-in-our-own-logs.md) |
 | Auth | better-auth credentials, pending second-factor proof, DB-backed sessions, proxy gating | [20260824](decisions/20260824-migrate-staff-auth-to-better-auth.md), [pending sign-in](decisions/20261026-pending-sign-in-challenge.md) |
 | Transactional email | AWS SES (`@aws-sdk/client-sesv2`) behind `src/lib/messages/notifications/` | [20260803 SES sole provider](decisions/20260803-ses-sole-email-provider.md) |
 | Offline manifests | Encrypted IndexedDB snapshot + data-free service-worker shell | [20260718 offline manifests](decisions/20260718-offline-manifest-snapshots.md) |

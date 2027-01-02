@@ -18,6 +18,18 @@ vi.mock("@/features/messages/email-bounces", () => ({
 vi.mock("@/features/ai/draft-use", () => ({
   countDraftUses: vi.fn(async () => ({ used: 2, edited: 1, discarded: 1 })),
 }));
+vi.mock("@/features/reports/site-report", () => ({
+  visitorDays: vi.fn(async () => [
+    {
+      day: "2026-10-06",
+      source: "hello-letter",
+      campaign: "december",
+      demo: false,
+      contact: false,
+      setup: false,
+    },
+  ]),
+}));
 vi.mock("@/features/reports/funnel", () => ({
   countDemoEntriesBySource: vi.fn(),
   countSetupRequestsBySource: vi.fn(),
@@ -165,6 +177,7 @@ describe("Monday's digest", () => {
       weekEnd: "2026-10-11",
       diveDays: 1,
       diveDayShops: 1,
+      visitors: [{ source: "hello-letter (december)", count: 1 }],
       demoEntries: [
         { source: "home-hero", count: 4 },
         { source: "pricing", count: 1 },

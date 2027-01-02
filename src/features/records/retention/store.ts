@@ -31,11 +31,13 @@ import {
   lostItems,
   notificationDeliveries,
   notificationSendQueue,
+  pageSpeeds,
   pushSubscriptions,
   retentionPruneState,
   setupRequests,
   shopBackupDeliveryClaims,
   shopContactEmailConfirmationTokens,
+  siteVisits,
   staffReplies,
   stripeWebhookEvents,
   todayReadMarks,
@@ -434,6 +436,16 @@ export const PRUNE_ARMS = {
     from: demoPreviews,
     id: demoPreviews.id,
     clock: demoPreviews.createdAt,
+  },
+  site_visits: {
+    from: siteVisits,
+    id: siteVisits.id,
+    clock: siteVisits.visitedAt,
+  },
+  page_speeds: {
+    from: pageSpeeds,
+    id: pageSpeeds.id,
+    clock: pageSpeeds.measuredAt,
   },
   // `last_seen_at`: a mark a staffer keeps moving is live state.
   trip_read_marks: {

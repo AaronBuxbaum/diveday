@@ -20,6 +20,7 @@ import { recovered } from "@/features/platform/action-failure";
 import { parseForm, readForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { recordShopMilestone } from "@/features/reports/founder-metrics";
+import { recordSiteOutcome } from "@/features/reports/site-visits";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale, requestTranslator } from "@/i18n/request";
@@ -233,6 +234,7 @@ export const bookSpot = defineTokenAnswer({
       return { error: message };
     }
     trackEvent({ name: "booking_completed", source: "diver", partySize: validParty.length });
+    after(() => recordSiteOutcome("booking", publicTripPath(shopSlug, tripId)));
     // The shop's first booking through its own pages is an activation step (ADR
     // 20261007-founder-metrics); the confirmation never waits on it.
     after(() =>
