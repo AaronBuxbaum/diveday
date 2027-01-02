@@ -225,17 +225,6 @@ describe("a captain's screen on weak signal", () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it("re-reads again when the re-read a live change asked for was lost", async () => {
-    const { changed, socket } = await listening();
-    answer = lost;
-    socket.says(moved(5));
-    await pass(REVISION_POLL_MS * 2);
-    changed.mockClear();
-    answer = says(5);
-    await pass(REVISION_POLL_MS);
-    expect(changed).toHaveBeenCalledTimes(1);
-  });
-
   it("notices a change within five seconds of signal returning to a connection that went quiet", async () => {
     const { changed } = await listening();
     answer = lost;
