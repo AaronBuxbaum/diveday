@@ -461,12 +461,17 @@ export async function readAfterDiveRollCallByTrip(
   const { rows, uncertain } = await seatRollCallProjection(db, shopId, tripIds);
   const checkpoints = new Map<string, Map<string, Map<string, "boarded" | "not_boarded">>>();
   for (const row of foldStandingAfterDive(rows)) {
-    const trip =
-      checkpoints.get(row.tripId) ?? new Map<string, Map<string, "boarded" | "not_boarded">>();
-    const checkpoint = trip.get(row.checkpoint) ?? new Map<string, "boarded" | "not_boarded">();
+    let trip = checkpoints.get(row.tripId);
+    if (!trip) {
+      trip = new Map();
+      checkpoints.set(row.tripId, trip);
+    }
+    let checkpoint = trip.get(row.checkpoint);
+    if (!checkpoint) {
+      checkpoint = new Map();
+      trip.set(row.checkpoint, checkpoint);
+    }
     checkpoint.set(row.bookingId, row.status);
-    trip.set(row.checkpoint, checkpoint);
-    checkpoints.set(row.tripId, trip);
   }
   return {
     afterDive: foldAfterDiveByTrip(rows),
