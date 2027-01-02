@@ -61,6 +61,16 @@ describe("redOnMain", () => {
   });
 });
 
+it("runs main's drills one after another, so the newest run has read every earlier one", () => {
+  const workflow = readFileSync(
+    new URL("../../.github/workflows/mutation.yml", import.meta.url),
+    "utf8",
+  );
+  expect(workflow).toContain(
+    "concurrency:\n  group: mutation\n  cancel-in-progress: false\n  queue: max\n",
+  );
+});
+
 it("reads the job name the weekly workflow gives each drill", () => {
   const workflow = readFileSync(
     new URL("../../.github/workflows/mutation.yml", import.meta.url),
