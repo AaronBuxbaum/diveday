@@ -1,8 +1,40 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript"],
-  "categories": { "correctness": "off" },
+  "categories": {
+    "correctness": "off"
+  },
   "overrides": [
+    {
+      "files": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "e2e/**/*.ts",
+        "scripts/**/*.ts",
+        "scripts/**/*.mjs",
+        "config/**/*.mjs",
+        "infra/**/*.ts"
+      ],
+      "rules": {
+        "typescript/await-thenable": "error",
+        "typescript/no-array-delete": "error",
+        "typescript/no-floating-promises": "error",
+        "typescript/no-for-in-array": "error",
+        "typescript/no-misused-promises": [
+          "error",
+          {
+            "checksVoidReturn": false
+          }
+        ],
+        "typescript/only-throw-error": [
+          "error",
+          {
+            "allowThrowingAny": true,
+            "allowThrowingUnknown": true
+          }
+        ]
+      }
+    },
     {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "excludeFiles": [
@@ -16,7 +48,12 @@
       "rules": {
         "typescript/await-thenable": "error",
         "typescript/no-floating-promises": "error",
-        "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+        "typescript/no-misused-promises": [
+          "error",
+          {
+            "checksVoidReturn": false
+          }
+        ],
         "typescript/no-unnecessary-condition": "error",
         "typescript/no-unnecessary-type-assertion": "error",
         "typescript/no-unsafe-argument": "error",

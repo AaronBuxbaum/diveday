@@ -27,7 +27,7 @@ const existence = vi.hoisted(
   (): {
     answer: boolean;
     throws: boolean;
-    throwsWith: unknown;
+    throwsWith: Error | null;
     asked: PublicRouteQuery[];
     liveShops: Set<string> | null;
     hiddenCourses: Set<string> | null;

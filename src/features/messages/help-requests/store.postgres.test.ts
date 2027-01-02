@@ -83,7 +83,6 @@ describePostgres("named help assignment against a crew removal", () => {
       await gate.release();
     }
     expect(await removing).toBe(true);
-    if (!assigning) throw new Error("assignment was not started");
     await assigning;
     expect(
       await pg.db.select().from(tripAssignments).where(eq(tripAssignments.tripId, trip.id)),
@@ -140,7 +139,6 @@ describePostgres("diver request edits against named helper assignment", () => {
     } finally {
       await gate.release();
     }
-    if (!assigning) throw new Error("assignment was not started");
     const assigned = assigning.then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
@@ -212,7 +210,6 @@ describePostgres("named help assignment against the helper's removal from the te
       await gate.release();
     }
     expect(await assigning).toMatchObject({ ok: true });
-    if (!removing) throw new Error("removal was not started");
     expect(await removing).toEqual({ ok: true });
     const [after] = await pg.db
       .select()

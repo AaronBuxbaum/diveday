@@ -99,7 +99,7 @@ describe("RecapSendControl", () => {
     expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
-  it("recounts the time left every thirty seconds", () => {
+  it("recounts the time left every thirty seconds", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-16T12:00:40.000Z"));
     renderStaff(
@@ -113,9 +113,9 @@ describe("RecapSendControl", () => {
       />,
     );
     expect(screen.getByText("4h 00m")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(29_999));
+    await act(() => vi.advanceTimersByTime(29_999));
     expect(screen.getByText("4h 00m")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1));
+    await act(() => vi.advanceTimersByTime(1));
     expect(screen.getByText("3h 59m")).toBeInTheDocument();
   });
 });

@@ -67,7 +67,11 @@ export const phases = [
     command: "pnpm",
     args: ["exec", "tsc", "--noEmit", "-p", "tsconfig.scripts.json"],
   },
-  { label: "lint:types", command: "pnpm", args: ["exec", "oxlint", "--type-aware", "src"] },
+  {
+    label: "lint:types",
+    command: "pnpm",
+    args: ["exec", "oxlint", "--type-aware", "src", "e2e", "scripts", "config", "infra"],
+  },
   { label: "test", command: "pnpm", args: ["exec", "vitest", "run", "--reporter=dot"] },
 ];
 

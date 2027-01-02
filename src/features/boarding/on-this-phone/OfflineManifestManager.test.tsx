@@ -196,7 +196,7 @@ describe("OfflineManifestManager", () => {
     );
     vi.mocked(syncOfflineManifest).mockRejectedValue(new Error("network outcome unknown"));
     setOnline(true);
-    act(() => window.dispatchEvent(new Event("online")));
+    await act(() => window.dispatchEvent(new Event("online")));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     expect(within(summary).getByText("3 offline changes pending")).toBeVisible();
   });

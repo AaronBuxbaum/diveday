@@ -239,7 +239,7 @@ describe("OfflineManifestList", () => {
     });
   }
 
-  it("removes the unanswered notice when the device goes offline", () => {
+  it("removes the unanswered notice when the device goes offline", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     const t = offlineManifestTranslator("en-US");
     const { container } = render(
@@ -253,7 +253,7 @@ describe("OfflineManifestList", () => {
     );
     expect(container.textContent).toContain(t("shared.offlineManifest.single.unansweredBanner"));
     online.mockReturnValue(false);
-    act(() => window.dispatchEvent(new Event("offline")));
+    await act(() => window.dispatchEvent(new Event("offline")));
     expect(container.textContent).not.toContain(
       t("shared.offlineManifest.single.unansweredBanner"),
     );

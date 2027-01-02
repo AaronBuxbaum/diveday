@@ -27,9 +27,12 @@ describe("E2E navigation gate", () => {
   it("releases pending gates on a fixture reset", async () => {
     armNavigationGate("first");
     armNavigationGate("second");
-    const pending = [waitForNavigationGate("first"), waitForNavigationGate("second")];
+    const first = waitForNavigationGate("first");
+    const second = waitForNavigationGate("second");
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
     clearNavigationGates();
-    await Promise.all(pending);
+    await Promise.all([first, second]);
     expect(waitForNavigationGate("first")).toBeUndefined();
     expect(waitForNavigationGate("second")).toBeUndefined();
   });

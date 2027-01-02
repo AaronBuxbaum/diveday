@@ -57,7 +57,7 @@ describe("ready-page clock rollback", () => {
     let marker = await clockCache.match("/ready/clock-observation");
     expect(marker?.headers.get("x-diveday-clock-watermark")).toBe(String(higherClock));
 
-    await vi.resetModules();
+    vi.resetModules();
     const restartedWorker = await import("./ready-page-cache");
     expect(
       await restartedWorker.saveReadyPage({
@@ -88,7 +88,7 @@ describe("ready-page clock rollback", () => {
 
     expect(kept).toBe(true);
     // Cache Storage survives a service-worker restart; module-local state does not.
-    await vi.resetModules();
+    vi.resetModules();
     const restartedWorker = await import("./ready-page-cache");
     const served = await restartedWorker.readyPageFallback(
       store.storage,

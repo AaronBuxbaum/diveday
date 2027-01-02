@@ -29,19 +29,20 @@ const MAX_VISUAL_PLAN_BYTES = 1_000_000;
  */
 export async function mapConcurrent(items, task, limit = availableParallelism()) {
   let cursor = 0;
-  let failure;
+  /** @type {unknown[]} */
+  const failures = [];
   const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
-    while (cursor < items.length && !failure) {
+    while (cursor < items.length && failures.length === 0) {
       const item = items[cursor++];
       try {
         await task(item);
       } catch (error) {
-        failure ??= error;
+        failures.push(error);
       }
     }
   });
   await Promise.all(workers);
-  if (failure) throw failure;
+  if (failures.length > 0) throw failures[0];
 }
 
 /** Decode untrusted PNG bytes and emit a metadata-free canonical PNG. */

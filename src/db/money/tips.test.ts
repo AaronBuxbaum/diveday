@@ -331,7 +331,7 @@ describe("startTipCheckout around the Stripe call", () => {
       ok: false,
       reason: "checkout_unavailable",
     });
-    await advanceClock(PAYMENT_CLAIM_STALE_AFTER_MS + 1);
+    advanceClock(PAYMENT_CLAIM_STALE_AFTER_MS + 1);
 
     const retried = await startTipCheckout(db, tipInput(bookingId), fakeCheckout());
     expect(retried.ok).toBe(true);

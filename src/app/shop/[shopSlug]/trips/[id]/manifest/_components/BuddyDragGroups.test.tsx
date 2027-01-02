@@ -60,10 +60,10 @@ afterEach(() => {
 });
 
 /** Press, hold past the threshold, move onto `target`, release. */
-function dragOnto(from: string, to: string) {
+async function dragOnto(from: string, to: string) {
   const source = chip(from);
   fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
-  act(() => vi.advanceTimersByTime(300));
+  await act(() => vi.advanceTimersByTime(300));
   under = chip(to);
   fireEvent.pointerMove(source, { pointerId: 1, clientX: 90, clientY: 40 });
   fireEvent.pointerUp(source, { pointerId: 1, clientX: 90, clientY: 40 });
@@ -94,41 +94,41 @@ function renderInForm(onSubmit = vi.fn()) {
 }
 
 describe("pairing by drag", () => {
-  it("ticks exactly the two people involved and submits the builder's own form", () => {
+  it("ticks exactly the two people involved and submits the builder's own form", async () => {
     const { onSubmit } = renderInForm();
 
-    dragOnto("Marie Tharp", "Sylvia Earle");
+    await dragOnto("Marie Tharp", "Sylvia Earle");
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].sort()).toEqual(["diver:b1", "diver:b2"]);
   });
 
-  it("pairs a diver with a crew member, which is the whole reason crew are offered", () => {
+  it("pairs a diver with a crew member, which is the whole reason crew are offered", async () => {
     const { onSubmit } = renderInForm();
 
-    dragOnto("Marie Tharp", "Keiko Tanaka");
+    await dragOnto("Marie Tharp", "Keiko Tanaka");
 
     expect(onSubmit.mock.calls[0][0].sort()).toEqual(["crew:p1", "diver:b1"]);
   });
 
-  it("clears anything already ticked, so a drag means the two people it looks like", () => {
+  it("clears anything already ticked, so a drag means the two people it looks like", async () => {
     // Otherwise a stray tick from earlier silently joins the team, and a
     // manifest surface must never form a group nobody asked for.
     const { onSubmit } = renderInForm();
     fireEvent.click(checkbox("Eugenie Clark"));
     expect(checkbox("Eugenie Clark").checked).toBe(true);
 
-    dragOnto("Marie Tharp", "Sylvia Earle");
+    await dragOnto("Marie Tharp", "Sylvia Earle");
 
     expect(onSubmit.mock.calls[0][0].sort()).toEqual(["diver:b1", "diver:b2"]);
   });
 
-  it("does nothing when the drop lands on nobody", () => {
+  it("does nothing when the drop lands on nobody", async () => {
     const { onSubmit } = renderInForm();
     const source = chip("Marie Tharp");
 
     fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
-    act(() => vi.advanceTimersByTime(300));
+    await act(() => vi.advanceTimersByTime(300));
     under = document.body;
     fireEvent.pointerMove(source, { pointerId: 1, clientX: 300, clientY: 400 });
     fireEvent.pointerUp(source, { pointerId: 1, clientX: 300, clientY: 400 });
@@ -136,12 +136,12 @@ describe("pairing by drag", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("does not pair someone with themselves", () => {
+  it("does not pair someone with themselves", async () => {
     const { onSubmit } = renderInForm();
     const source = chip("Marie Tharp");
 
     fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
-    act(() => vi.advanceTimersByTime(300));
+    await act(() => vi.advanceTimersByTime(300));
     under = source;
     fireEvent.pointerMove(source, { pointerId: 1, clientX: 12, clientY: 12 });
     fireEvent.pointerUp(source, { pointerId: 1, clientX: 12, clientY: 12 });
@@ -164,14 +164,14 @@ describe("what a drag must not take away", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("gives a finger that moves early back to the page, so the panel still scrolls", () => {
+  it("gives a finger that moves early back to the page, so the panel still scrolls", async () => {
     const { onSubmit } = renderInForm();
     const source = chip("Marie Tharp");
 
     fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
     // Past the slop before the hold fires — this is a scroll.
     fireEvent.pointerMove(source, { pointerId: 1, clientX: 10, clientY: 90 });
-    act(() => vi.advanceTimersByTime(300));
+    await act(() => vi.advanceTimersByTime(300));
     under = chip("Sylvia Earle");
     fireEvent.pointerUp(source, { pointerId: 1, clientX: 10, clientY: 90 });
 
@@ -189,12 +189,12 @@ describe("what a drag must not take away", () => {
 });
 
 describe("what a screen reader hears", () => {
-  it("names who is held, and who they are about to be paired with", () => {
+  it("names who is held, and who they are about to be paired with", async () => {
     renderInForm();
     const source = chip("Marie Tharp");
 
     fireEvent.pointerDown(source, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
-    act(() => vi.advanceTimersByTime(300));
+    await act(() => vi.advanceTimersByTime(300));
     expect(screen.getByRole("status")).toHaveTextContent("Holding Marie Tharp.");
 
     under = chip("Sylvia Earle");

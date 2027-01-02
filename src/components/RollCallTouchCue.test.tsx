@@ -51,24 +51,24 @@ describe("the roll call's touch cue", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("says the line when a press is refused, then goes", () => {
+  it("says the line when a press is refused, then goes", async () => {
     vi.useFakeTimers();
     render(<RollCallTouchCue message={LINE} />);
     act(() => refuse());
     expect(screen.getByRole("status")).toHaveTextContent(LINE);
     // It takes no taps: the roll-call controls stay reachable under it.
     expect(screen.getByRole("status").parentElement?.className).toContain("pointer-events-none");
-    act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS));
+    await act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS));
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("lands again for a second refusal, for a whole cue", () => {
+  it("lands again for a second refusal, for a whole cue", async () => {
     vi.useFakeTimers();
     render(<RollCallTouchCue message={LINE} />);
     act(() => refuse());
-    act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS - 100));
+    await act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS - 100));
     act(() => refuse());
-    act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS - 100));
+    await act(() => vi.advanceTimersByTime(ROLL_CALL_TOUCH_CUE_MS - 100));
     expect(screen.getByRole("status")).toHaveTextContent(LINE);
   });
 

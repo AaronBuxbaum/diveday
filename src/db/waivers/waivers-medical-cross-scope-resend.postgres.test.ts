@@ -114,7 +114,6 @@ describePostgres("person-scoped waiver issuance against a physician update", () 
       await gate.release();
     }
 
-    if (!evaluation) throw new Error("physician evaluation was not started");
     const [issued, cleared] = await Promise.all([issue, evaluation]);
     expect(cleared).toMatchObject({ ok: true });
     expect(issued.ok || issued.reason === "already_completed").toBe(true);

@@ -5,17 +5,17 @@ import { useInterval } from "./use-interval";
 
 afterEach(() => vi.useRealTimers());
 
-it("calls the latest tick every period and stops on unmount", () => {
+it("calls the latest tick every period and stops on unmount", async () => {
   vi.useFakeTimers();
   const first = vi.fn();
   const second = vi.fn();
   const { rerender, unmount } = renderHook(({ tick }) => useInterval(tick, 1000), {
     initialProps: { tick: first },
   });
-  act(() => vi.advanceTimersByTime(1000));
+  await act(() => vi.advanceTimersByTime(1000));
   expect(first).toHaveBeenCalledTimes(1);
   rerender({ tick: second });
-  act(() => vi.advanceTimersByTime(2000));
+  await act(() => vi.advanceTimersByTime(2000));
   expect(first).toHaveBeenCalledTimes(1);
   expect(second).toHaveBeenCalledTimes(2);
   unmount();

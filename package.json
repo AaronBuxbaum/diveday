@@ -13,7 +13,7 @@
     "start": "next start",
     "lint": "biome check .",
     "mutate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mutation/run.mjs",
-    "lint:types": "oxlint --type-aware src",
+    "lint:types": "oxlint --type-aware src e2e scripts config infra",
     "lint:fix": "biome check --write .",
     "lint:rules": "biome lint --only=plugin src",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/worker && pnpm typecheck:product && pnpm typecheck:scripts && pnpm lint:types",

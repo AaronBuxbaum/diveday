@@ -85,6 +85,29 @@ describe("CounterAutosave", () => {
     }
   });
 
+  it("asks for no save when the sent form loses focus, until the signer changes an answer", async () => {
+    vi.useFakeTimers();
+    try {
+      const action = vi.fn(async () => "closed" as const);
+      const { container } = renderForm(action);
+      const second = container.querySelectorAll("input")[1];
+      const form = container.querySelector("form");
+      if (!second || !form) throw new Error("form missing");
+      fireEvent.submit(form);
+      fireEvent.focusOut(second, { relatedTarget: null });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(action).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
+
+      fireEvent.change(second, { target: { value: "after a refusal" } });
+      fireEvent.focusOut(second, { relatedTarget: null });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(action).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not reload for a save that answers after the signer submitted", async () => {
     let answer: (outcome: "closed") => void = () => undefined;
     const action = vi.fn(() => new Promise<"closed">((resolve) => (answer = resolve)));
