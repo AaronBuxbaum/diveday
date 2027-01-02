@@ -694,8 +694,7 @@ export async function moveTripCrewMember(
     return { ok: true };
   });
   if (outcome.ok) {
-    await publishManifestEvent(db, shopId, fromTripId);
-    await publishManifestEvent(db, shopId, toTripId);
+    await publishManifestEvent(db, shopId, fromTripId, toTripId);
     await flushUrgentCrewNotices(db, { shopId, tripIds: [fromTripId, toTripId], now: options.now });
   }
   return outcome;

@@ -400,8 +400,7 @@ export async function moveSeat(
   const moved = await moveBooking(db, input);
   if (!moved.ok) return moved;
   const result = await afterSeatMoved(db, input, moved, notices);
-  await publishManifestEvent(db, input.shopId, moved.fromTripId);
-  await publishManifestEvent(db, input.shopId, moved.toTripId);
+  await publishManifestEvent(db, input.shopId, moved.fromTripId, moved.toTripId);
   return result;
 }
 
@@ -428,8 +427,7 @@ export async function moveParty(
     const result = await afterSeatMoved(db, { ...input, bookingId: seat.bookingId }, seat, notices);
     seats.push({ ...result, bookingId: seat.bookingId });
   }
-  await publishManifestEvent(db, input.shopId, input.fromTripId);
-  await publishManifestEvent(db, input.shopId, input.toTripId);
+  await publishManifestEvent(db, input.shopId, input.fromTripId, input.toTripId);
   return { ok: true, seats };
 }
 

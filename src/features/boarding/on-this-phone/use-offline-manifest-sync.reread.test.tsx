@@ -476,8 +476,11 @@ describe("what makes the open manifest ask the server again", () => {
 
   it("re-reads when the departure's revision moves, and not while offline", async () => {
     await settledHook();
-    const [url, moved] = vi.mocked(useRevisionChanges).mock.lastCall ?? [];
-    expect(url).toBe(`/api/trips/${TRIP_ID}/manifest-revision`);
+    const [from, moved] = vi.mocked(useRevisionChanges).mock.lastCall ?? [];
+    expect(from).toEqual({
+      asks: `/api/trips/${TRIP_ID}/manifest-revision`,
+      live: `/api/trips/${TRIP_ID}/manifest-live`,
+    });
     act(() => moved?.());
     expect(router.refresh).toHaveBeenCalledTimes(1);
     goOffline();

@@ -26,7 +26,7 @@ export type S3SignatureInput = {
   accessKeyId: string;
   secretAccessKey: string;
   region: string;
-  service?: "s3" | "monitoring";
+  service?: "s3" | "monitoring" | "appsync";
   now: Date;
 };
 
