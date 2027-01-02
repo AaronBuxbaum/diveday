@@ -21,7 +21,7 @@ async function openSsiManual(query, from) {
       return { ok: false, reason: "timeout" };
     }
     const loaded = await chrome.tabs.get(tab.id);
-    const url = new URL(loaded.url);
+    const url = new URL(loaded.url ?? "");
     if (
       url.origin !== "https://my.divessi.com" ||
       url.pathname.replace(/\/+$/, "") !== "/online_diver_check"

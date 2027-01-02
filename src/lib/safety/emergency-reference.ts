@@ -118,7 +118,6 @@ export function emergencyReferenceForDeparture(
   return { ...reference, vessel: "", boat };
 }
 
-/** A radio box as read: what to save (null for an empty box), or why it cannot be saved. */
 type RadioReading<Reason extends string> =
   { ok: true; value: string | null } | { ok: false; reason: Reason };
 

@@ -107,7 +107,7 @@ function fillStudentForm(query, origins, signInPath, labels) {
     writing = true;
     for (const [box, value] of fields) {
       if (!value || box.value) continue;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, value);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, value);
       box.dispatchEvent(new Event("input", { bubbles: true }));
       box.dispatchEvent(new Event("change", { bubbles: true }));
     }

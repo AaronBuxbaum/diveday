@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "noImplicitAny": false,
+    "incremental": false,
+    "lib": ["es2024", "dom", "dom.iterable", "webworker.importscripts"],
+    "types": ["chrome"],
+    "plugins": []
+  },
+  "include": ["extension/*.js"],
+  "exclude": ["node_modules"]
+}

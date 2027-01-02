@@ -86,6 +86,16 @@ describe("authoritative CI type gate", () => {
     ]);
   });
 
+  it("checks the browser extension against Chrome's own types", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts.typecheck).toContain("pnpm typecheck:extension");
+    expect(scripts["typecheck:extension"]).toBe("tsc --noEmit -p tsconfig.extension.json");
+    const config = JSON.parse(readFileSync("tsconfig.extension.json", "utf8"));
+    expect(config.compilerOptions).toMatchObject({ checkJs: true, types: ["chrome"] });
+    expect(config.include).toEqual(["extension/*.js"]);
+    expect(config.exclude).toEqual(["node_modules"]);
+  });
+
   it("does not accept stale routes after generation fails", () => {
     const run = vi.fn(() => ({ status: 2 }));
     expect(typecheckCI(run)).toBe(2);

@@ -8,9 +8,7 @@ const stepOf = (node: EventTarget | null) =>
 /**
  * Saves the form around `ref` as it is filled in: at once when focus leaves a section, or
  * `settleMs` after the last answer in it. A submit carries every answer itself, so it drops a
- * waiting save, and losing focus asks for none until an answer changes again: sending the form
- * disables its button, which the browser reports as focus leaving. `stillOurs()` is false once a
- * submit, or the form going, has spoken since.
+ * waiting save; `stillOurs()` is false once a submit, or the form going, has spoken since.
  */
 export function useStepAutosave(
   ref: RefObject<HTMLElement | null>,
@@ -31,7 +29,7 @@ export function useStepAutosave(
     if (!form) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let generation = 0;
-    let sent = false;
+    let sentAsItStands = false;
     const saveIn = (wait: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -44,16 +42,16 @@ export function useStepAutosave(
       generation += 1;
     };
     const onSubmit = () => {
-      sent = true;
+      sentAsItStands = true;
       drop();
     };
     const onFocusOut = (event: FocusEvent) => {
-      if (sent) return;
+      if (sentAsItStands) return;
       const from = stepOf(event.target);
       if (from && from !== stepOf(event.relatedTarget)) saveIn(0);
     };
     const onChange = () => {
-      sent = false;
+      sentAsItStands = false;
       edited();
       saveIn(settleMs);
     };

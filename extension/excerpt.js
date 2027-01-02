@@ -196,6 +196,7 @@ function excerptAroundName(text, firstName, lastName) {
     month < 1 || month > 12 || day < 1 || day > 31 ? null : `${year}-${month}-${day}`;
   const hasDate = (line) => {
     for (const m of line.matchAll(DATE_ON_LINE)) {
+      /** @type {string | null} */
       let date = null;
       if (m[1]) {
         date = isoDate(Number(m[1]), Number(m[2]), Number(m[3]));
@@ -306,6 +307,7 @@ function excerptAroundName(text, firstName, lastName) {
     if (partner.get(index) !== index + 1 || stray(index - 1) || stray(index + 2)) return false;
     const a = parts[index];
     const b = parts[index + 1];
+    if (!a || !b) return false;
     const given = a.part === "given" ? a : b;
     const family = a.part === "given" ? b : a;
     if (
