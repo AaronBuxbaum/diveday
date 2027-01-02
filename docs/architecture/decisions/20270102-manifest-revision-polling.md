@@ -20,9 +20,9 @@ saved on the device current: that is what the captain has after signal dies.
 - **`manifest_revisions` holds one counter per departure.** `publishManifestEvent` adds one after the
   write commits. It never throws: the mark is already saved.
 - **An open manifest asks `GET /api/trips/[id]/manifest-revision` every five seconds** and re-reads
-  when the number moves. The answer is a number, never a roster, and every ask checks live staff roles.
-- **A hidden page still asks, once a minute.** It must not stop: a hidden page is still refreshing
-  the saved copy.
+  when the number moves. Every ask checks live staff roles.
+- **A hidden page still asks, once a minute.** It is still refreshing the
+  saved copy.
 - **A failed ask keeps the last number**, so a change made during a dead spot is noticed on the next
   answer.
 - The five-minute refresh, the refresh on signal or focus, and Web Push
