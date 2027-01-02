@@ -24,6 +24,7 @@ import {
   withErasureCoordinatedPersonSend,
 } from "@/db/boarding/erasure-coordinated-send";
 import {
+  manifestRevision,
   publishManifestEvent,
   publishManifestEventsForPerson,
 } from "@/db/boarding/manifest-events";
@@ -76,6 +77,7 @@ import {
   bookings,
   incidentReportPeople,
   incidentReports,
+  manifestRevisions,
   offlineReviewRefusals,
   pushSubscriptions,
   tripDives,
@@ -280,9 +282,11 @@ const pushScene = scene(
       p256dh: "swept",
       auth: "swept",
     });
+    await db.insert(manifestRevisions).values({ shopId: a.shopId, tripId: trip.id, revision: 2 });
     return trip.id;
   },
   ({ shopId }, tripId, a) => [
+    call(manifestRevision, shopId, tripId),
     call(publishManifestEvent, shopId, tripId),
     call(publishManifestEventsForPerson, shopId, a.personId),
   ],

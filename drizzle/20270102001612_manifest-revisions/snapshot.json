@@ -1,0 +1,246 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ceb39a11-68b3-4217-bb7d-e4ec6ca0ea6d",
+  "prevIds": [
+    "ba4caeb1-5d75-4f3e-806e-45da0a747799"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "manifest_revisions"
+      ],
+      "writes": [
+        "s|tbl|public.manifest_revisions",
+        "n|tbl|public.manifest_revisions",
+        "e|tbl|public.manifest_revisions",
+        "n|rel|public.manifest_revisions",
+        "n|type|public.manifest_revisions",
+        "n|rel|public.manifest_revisions_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "manifest_revisions"
+      ],
+      "writes": [
+        "s|fk|public.manifest_revisions.manifest_revisions_shop_id_shops_id_fkey",
+        "n|fk|public.manifest_revisions.manifest_revisions_shop_id_shops_id_fkey",
+        "e|fk|public.manifest_revisions.manifest_revisions_shop_id_shops_id_fkey",
+        "n|con|public.manifest_revisions.manifest_revisions_shop_id_shops_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.manifest_revisions",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.manifest_revisions.shop_id",
+        "n|col|public.shops.id",
+        "e|uniqueness|public.shops.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "manifest_revisions"
+      ],
+      "writes": [
+        "s|fk|public.manifest_revisions.manifest_revisions_trip_id_trips_id_fkey",
+        "n|fk|public.manifest_revisions.manifest_revisions_trip_id_trips_id_fkey",
+        "e|fk|public.manifest_revisions.manifest_revisions_trip_id_trips_id_fkey",
+        "n|con|public.manifest_revisions.manifest_revisions_trip_id_trips_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.manifest_revisions",
+        "n|sch|public",
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.manifest_revisions.trip_id",
+        "n|col|public.trips.id",
+        "e|uniqueness|public.trips.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "manifest_revisions"
+      ],
+      "writes": [
+        "s|fk|public.manifest_revisions.manifest_revisions_trip_shop_fk",
+        "n|fk|public.manifest_revisions.manifest_revisions_trip_shop_fk",
+        "e|fk|public.manifest_revisions.manifest_revisions_trip_shop_fk",
+        "n|con|public.manifest_revisions.manifest_revisions_trip_shop_fk"
+      ],
+      "reads": [
+        "n|tbl|public.manifest_revisions",
+        "n|sch|public",
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.manifest_revisions.shop_id",
+        "n|col|public.manifest_revisions.trip_id",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.id",
+        "e|uniqueness|public.trips.id.shop_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "manifest_revisions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "shop_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "trip_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "manifest_revisions_shop_id_shops_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "shop_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "manifest_revisions_trip_id_trips_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "trip_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trips",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "manifest_revisions_trip_shop_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "trip_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trips",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "manifest_revisions_pk",
+        "columns": [
+          "shop_id",
+          "trip_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "manifest_revisions",
+        "name": "manifest_revisions_positive",
+        "value": "\"revision\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

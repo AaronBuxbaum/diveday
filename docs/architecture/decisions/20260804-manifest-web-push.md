@@ -5,10 +5,9 @@
 
 ## Context
 
-[20260726-manifest-push-refresh](20260726-manifest-push-refresh.md) gave the manifest two refresh
-triggers: an SSE stream (primary) and a 5-minute interval plus reconnect/visibility-return listeners
-(fallback). [20260804-manifest-push-transport](20260804-manifest-push-transport.md) then costed the
-transport options and, in withdrawing the tab-visibility gate, named the case neither trigger covers:
+The manifest had two refresh triggers: a live channel (an SSE stream when this was written, a
+revision check since [20270102-manifest-revision-polling](20270102-manifest-revision-polling.md)) and a
+5-minute interval plus reconnect/visibility-return listeners (fallback). Neither covers this case:
 
 > A captain walks to the boat with the phone pocketed and the page hidden. Roll-call changes land on
 > shore. Then the boat leaves the bay and the signal dies.
@@ -21,19 +20,18 @@ platform's answer to exactly this**, because the push service wakes the service 
 requiring a page.
 
 It is also, incidentally, the cheapest transport considered: there is no persistent connection at all,
-so the connection-hours that dominate 20260804-manifest-push-transport's cost analysis go to zero and
-the server side becomes one HTTPS POST per actual change. That record compared ways to *hold a
-connection* and did not consider not holding one; this record fills that gap.
+so connection-hours go to zero and
+the server side becomes one HTTPS POST per actual change.
 
 ## Decision
 
-**Add Web Push as a third, opt-in refresh trigger. It is additive — SSE and the interval stay exactly
-as they are**, and every guarantee in 20260726 continues to hold for devices that do not or cannot
+**Add Web Push as a third, opt-in refresh trigger. It is additive — the change check and the interval
+stay exactly as they are**, and every guarantee they give continues to hold for devices that do not or cannot
 subscribe.
 
 1. **Opt-in, per trip.** A staff member on a trip's manifest can turn on "notify this device". The
-   subscription is scoped to that one trip and expires with it, mirroring the SSE endpoint's per-trip
-   scope (`/api/trips/[id]/manifest-events`) and keeping tenant isolation simple. Rows live in
+   subscription is scoped to that one trip and expires with it, mirroring the live channel's per-trip
+   scope (`/api/trips/[id]/manifest-revision`) and keeping tenant isolation simple. Rows live in
    `push_subscriptions`, carrying `shop_id` and `trip_id`, and every read is scoped by both.
 2. **Every push shows a notification, so pushes are made rare.** Chrome and Edge reject a subscription
    unless `userVisibleOnly: true`, so a silent data-sync push is not available to us. Two throttles
@@ -74,7 +72,7 @@ So the division is deliberate:
 
 | Device state | What happens |
 | --- | --- |
-| Page open and visible | SSE already covers it; push adds nothing |
+| Page open and visible | The change check already covers it; push adds nothing |
 | Page open, tab hidden, device awake | Worker `postMessage`s the client → **silent refresh**, no user action |
 | Device locked or page evicted | Notification only → the captain taps → refresh happens through the normal path |
 
@@ -310,8 +308,7 @@ Recorded as decided rather than deferred, so it is not re-opened later as unfini
   close"](#background-sync--an-outbound-gap-this-record-does-not-close).
 - **Replace SSE with push** — tempting on cost (push has no connection-hours), but push is opt-in,
   permission-gated, unavailable on iOS outside an installed web app, and best-effort in latency. It
-  cannot carry the primary path. Additive is the only safe shape, and it leaves
-  20260804-manifest-push-transport's measure-then-decide plan intact.
+  cannot carry the primary path. Additive is the only safe shape.
 - **Push on every roll-call write** — ~100 notifications/day/shop. A channel a captain mutes protects
   nobody, so coalescing is part of the feature, not a refinement of it.
 - **Push only "significant" transitions** (a diver becomes blocked, a checkpoint completes) — fewer
@@ -354,10 +351,7 @@ those are deleted on sight.
 
 **Escape hatch.** Because it is additive and opt-in, removal is: drop the fan-out call inside
 `publishManifestEvent`, remove the opt-in control, drop the table. Nothing else depends on it, and the
-manifest keeps refreshing exactly as it did before. That is also what makes it safe to ship before
-20260804-manifest-push-transport's measurement lands — it does not foreclose any option in that record,
-and if push turns out to carry more of the load than expected, it strengthens the case for eventually
-holding fewer connections.
+manifest keeps refreshing exactly as it did before.
 
 **Amended 2026-12-04: the opt-in is per device per shop.** A device follows every departure its
 person crews, and an owner's or a manager's follows every departure, derived at send time from the roster

@@ -27,11 +27,12 @@ async function scene(db: AppDb = ctx.db) {
   await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
   const card = await insertCard(db, { shopId: shop.id, personId: diver.id });
   const one = { kind: "level", shopId: shop.id, certificationId: card.id } as const;
-  const manifest = manifestOpenOn(shop.id, trip.id);
+  const manifest = await manifestOpenOn(db, shop.id, trip.id);
   let heard = 0;
-  const news = () => {
-    const fresh = manifest.refreshes() > heard;
-    heard = manifest.refreshes();
+  const news = async () => {
+    const now = await manifest.refreshes();
+    const fresh = now > heard;
+    heard = now;
     return fresh;
   };
   const remove = (over: Partial<Parameters<typeof deleteCard>[1]> = {}, on: AppDb = db) =>
@@ -44,22 +45,22 @@ async function scene(db: AppDb = ctx.db) {
 it("tells an open manifest when a card on it is certified, taken back or deleted", async () => {
   const { db, diver, one, news, remove, review } = await scene();
   expect(await review({ reviewedByPersonId: diver.id })).toMatchObject({ ok: false });
-  expect(news()).toBe(false);
+  expect(await news()).toBe(false);
   const reviewed = await review();
-  expect(news()).toBe(true);
+  expect(await news()).toBe(true);
   if (!reviewed.ok || !reviewed.certification.reviewedAt) throw new Error("setup: no review");
   const { reviewedAt } = reviewed.certification;
   const early = new Date(reviewedAt.getTime() - 1);
   expect(await unreviewCard(db, { ...one, reviewedAt: early })).toMatchObject({ ok: false });
-  expect(news()).toBe(false);
+  expect(await news()).toBe(false);
   expect(await unreviewCard(db, { ...one, reviewedAt })).toEqual({ ok: true });
-  expect(news()).toBe(true);
+  expect(await news()).toBe(true);
   expect(await remove({ certificationId: crypto.randomUUID() })).toBe(false);
-  expect(news()).toBe(false);
+  expect(await news()).toBe(false);
   expect(await remove()).toBe(true);
-  expect(news()).toBe(true);
+  expect(await news()).toBe(true);
   expect(await remove()).toBe(false);
-  expect(news()).toBe(false);
+  expect(await news()).toBe(false);
 });
 
 it("holds the diver, then the boats they are on, before it deletes a card", async () => {

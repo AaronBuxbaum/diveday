@@ -1,64 +1,52 @@
-import { describe, expect, it } from "vitest";
-import { EMPTY_DB } from "@/test/sentinel-db";
-import { publishManifestEvent, subscribeManifestEvents } from "./manifest-events";
+import { sql } from "drizzle-orm";
+import { expect, it, vi } from "vitest";
+import { tripsWithDeleted } from "@/db/schema";
+import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
+import { manifestRevision, publishManifestEvent } from "./manifest-events";
 
-// vitest.config.ts sets DATABASE_URL to "" for every test worker, so this
-// suite always exercises the in-process dispatch fallback (dev/test on
-// PGlite has no cross-process notify to model) — see the module docblock and
-// ADR 20260726-manifest-push-refresh for the Postgres LISTEN/NOTIFY path this
-// intentionally doesn't cover.
+const ctx = fileScopedShopContext();
 
-// That same empty DATABASE_URL makes `publishManifestEvent` return from its
-// in-process dispatch branch before it ever touches the database (see
-// manifest-events.ts), so booting a real PGlite here would cost ~5s per test
-// to hand it an argument nothing reads. A typed stand-in is the honest fixture.
-const db = EMPTY_DB;
+async function twoTrips() {
+  const [one, two] = await ctx.db
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .limit(2);
+  if (!one || !two) throw new Error("expected two seeded departures");
+  return [one.id, two.id] as const;
+}
 
-describe("manifest-events", () => {
-  it("notifies a subscriber only for its own shop and trip", async () => {
-    const received: string[] = [];
-    const unsubscribe = subscribeManifestEvents("shop-a", "trip-1", () => received.push("a"));
-    try {
-      await publishManifestEvent(db, "shop-a", "trip-2");
-      await publishManifestEvent(db, "shop-b", "trip-1");
-      expect(received).toEqual([]);
+it("counts each change to one departure, and leaves every other alone", async () => {
+  const { db, shop } = ctx;
+  const [changed, quiet] = await twoTrips();
+  const before = await manifestRevision(db, shop.id, changed);
+  const quietBefore = await manifestRevision(db, shop.id, quiet);
+  await publishManifestEvent(db, shop.id, changed);
+  await publishManifestEvent(db, shop.id, changed);
+  expect(await manifestRevision(db, shop.id, changed)).toBe(before + 2);
+  expect(await manifestRevision(db, shop.id, quiet)).toBe(quietBefore);
+});
 
-      await publishManifestEvent(db, "shop-a", "trip-1");
-      expect(received).toEqual(["a"]);
-    } finally {
-      unsubscribe();
-    }
+it("neither counts nor shows another shop's departure", async () => {
+  const { db, shop } = ctx;
+  const [tripId] = await twoTrips();
+  const other = await insertShop(db);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await publishManifestEvent(db, shop.id, tripId);
+  expect(await manifestRevision(db, other.id, tripId)).toBe(0);
+  warn.mockRestore();
+});
+
+it("never fails the write it follows, and says the signal was lost", async () => {
+  const { db, shop } = ctx;
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const nowhere = "11111111-1111-4111-8111-111111111111";
+  await db.execute(sql`savepoint before_refusal`);
+  await expect(publishManifestEvent(db, shop.id, nowhere)).resolves.toBeUndefined();
+  await db.execute(sql`rollback to savepoint before_refusal`);
+  expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+    event: "manifest_events.revision_unwritten",
+    tripId: nowhere,
   });
-
-  it("stops delivering after unsubscribe", async () => {
-    let count = 0;
-    const unsubscribe = subscribeManifestEvents("shop-a", "trip-1", () => {
-      count++;
-    });
-    await publishManifestEvent(db, "shop-a", "trip-1");
-    expect(count).toBe(1);
-
-    unsubscribe();
-    await publishManifestEvent(db, "shop-a", "trip-1");
-    expect(count).toBe(1);
-  });
-
-  it("notifies every independent subscriber to the same trip", async () => {
-    let first = 0;
-    let second = 0;
-    const unsubscribeFirst = subscribeManifestEvents("shop-a", "trip-1", () => {
-      first++;
-    });
-    const unsubscribeSecond = subscribeManifestEvents("shop-a", "trip-1", () => {
-      second++;
-    });
-    try {
-      await publishManifestEvent(db, "shop-a", "trip-1");
-      expect(first).toBe(1);
-      expect(second).toBe(1);
-    } finally {
-      unsubscribeFirst();
-      unsubscribeSecond();
-    }
-  });
+  warn.mockRestore();
 });

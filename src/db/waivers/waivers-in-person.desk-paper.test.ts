@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
-import { subscribeManifestEvents } from "@/db/boarding/manifest-events";
+import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { manifestOpenOn } from "@/test/open-manifest";
 import {
   medicalReferralAnswers,
   now,
@@ -107,8 +107,7 @@ it("tells the boat's open manifest to re-read once a paper waiver is signed, and
   const { db, shop, trip, booking } = await waiverContext();
   const divemaster = (await listStaff(db, shop.id)).find((row) => row.roles.includes("divemaster"));
   if (!divemaster) throw new Error("demo divemaster missing");
-  const reread = vi.fn();
-  const stop = subscribeManifestEvents(shop.id, trip.id, reread);
+  const manifest = await manifestOpenOn(db, shop.id, trip.id);
   const sign = (at: Date) =>
     recordInPersonWaiver(db, {
       shopId: shop.id,
@@ -117,12 +116,8 @@ it("tells the boat's open manifest to re-read once a paper waiver is signed, and
       medicalAttested: true,
       now: at,
     });
-  try {
-    expect(await sign(now)).toMatchObject({ ok: true, alreadySigned: false });
-    expect(reread).toHaveBeenCalledTimes(1);
-    expect(await sign(later)).toMatchObject({ ok: true, alreadySigned: true });
-    expect(reread).toHaveBeenCalledTimes(1);
-  } finally {
-    stop();
-  }
+  expect(await sign(now)).toMatchObject({ ok: true, alreadySigned: false });
+  expect(await manifest.refreshes()).toBe(1);
+  expect(await sign(later)).toMatchObject({ ok: true, alreadySigned: true });
+  expect(await manifest.refreshes()).toBe(1);
 });

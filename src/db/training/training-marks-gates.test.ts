@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { subscribeManifestEvents } from "@/db/boarding/manifest-events";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
@@ -15,6 +14,7 @@ import {
 import { changeTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
 import { fileScopedShopContext } from "@/test/db";
+import { manifestOpenOn } from "@/test/open-manifest";
 import {
   insertBooking,
   insertPerson,
@@ -135,16 +135,9 @@ describe("training marks — the gates the build review closed (in-memory PGlite
   describe("tells the charter's manifest when the enrollment behind its mark changes", () => {
     type Ctx = Awaited<ReturnType<typeof charterContext>>;
     async function charterEvents(ctx: Ctx, act: () => Promise<unknown>) {
-      let events = 0;
-      const stop = subscribeManifestEvents(ctx.shop.id, ctx.charter.id, () => {
-        events += 1;
-      });
-      try {
-        await act();
-      } finally {
-        stop();
-      }
-      return events;
+      const manifest = await manifestOpenOn(ctx.db, ctx.shop.id, ctx.charter.id);
+      await act();
+      return manifest.refreshes();
     }
 
     it("when the course seat is canceled", async () => {

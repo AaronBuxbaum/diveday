@@ -28,6 +28,8 @@ import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test
 import { __resetForTests as forgetSavedOfflineReads } from "./save-turn";
 import { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
+vi.mock("@/components/use-revision-changes", () => ({ useRevisionChanges: vi.fn() }));
+
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
   return {

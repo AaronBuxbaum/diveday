@@ -1,14 +1,19 @@
 # AWS migration dossier
 
-## Current direction — 2026-11-10
+## Current direction — 2027-01-02
 
-Aaron chose AWS hosting, serverless first, with Neon retained for its restore/branching safety
-net. [#4219](https://github.com/AaronBuxbaum/diveday/issues/4219) is the throwaway OpenNext +
-CloudFront go/no-go spike: live manifest SSE, Next PPR/streaming, cache revalidation, cron/RUM
-integration and Lambda-to-Neon latency. Containers are the fallback, not a selected deployment.
-Per-PR preview URLs remain an owner question. There are no users yet, so there is no user-driven
-cutover downtime constraint. No production cloud changes, credentials or purchases are approved
-by the spike or this document.
+Aaron chose pay-per-request AWS hosting, with Neon retained for its restore and branching safety net
+([#4219](https://github.com/AaronBuxbaum/diveday/issues/4219), paused 2026-11-20, reopened
+2027-01-02). The order is:
+
+1. Live roll call stops holding a connection open
+   ([20270102-manifest-revision-polling](decisions/20270102-manifest-revision-polling.md)).
+2. A throwaway OpenNext + CloudFront deployment answers what code cannot: page streaming, cache
+   revalidation and Lambda-to-Neon latency.
+3. Publishing, rollback and a preview on request, then the DNS cutover.
+
+Vercel stays live until the cutover. Containers are the fallback. There are no users yet, so cutover
+downtime is not a constraint. Creating anything in the AWS account still needs Aaron's approval.
 
 External heartbeat/status, the hourly demo public-schedule browser canary, EventBridge cron
 dispatch and S3 media have already been implemented. Deployment/operations must still be verified;
@@ -59,7 +64,7 @@ So this is not a greenfield migration. It is finishing one that is most of the w
 | Vendor | What we buy | How coupled the code is |
 | --- | --- | --- |
 | **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/platform/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/platform/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/platform/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
-| **Neon** | Production Postgres, PITR, branch-from-timestamp restore, LISTEN/NOTIFY for the manifest stream | Only through `DATABASE_URL`/`DATABASE_URL_UNPOOLED` and the documented connection ceiling ([realtime-manifest-events-runbook.md](../engineering/realtime-manifest-events-runbook.md)). The driver is stock `drizzle-orm/node-postgres` |
+| **Neon** | Production Postgres, PITR, branch-from-timestamp restore | Only through `DATABASE_URL`/`DATABASE_URL_UNPOOLED`. The driver is stock `drizzle-orm/node-postgres` |
 | **Sentry** | Thrown exceptions (server + client), source-map symbolication, release attribution, issue grouping, one cron monitor | `next.config.ts` `withSentryConfig`, `src/instrumentation*.ts`, `src/app/global-error.tsx`, one explicit check-in in `/api/cron/reminders` |
 | **Upstash** | Distributed rate-limit store — **currently unset**, so the in-memory store is what runs | One `RateLimitStore` implementation behind an interface |
 | Stripe, Meta (WhatsApp), Open-Meteo, GitHub | Payments, a shop's own WhatsApp sender, marine forecast, CI and code | Not replaceable by AWS. Out of scope — see [What stays](#what-stays) |

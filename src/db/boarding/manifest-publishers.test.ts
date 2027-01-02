@@ -14,8 +14,8 @@ const ctx = fileScopedShopContext();
 /**
  * Which writes announce a manifest change.
  *
- * The seam (`publishManifestEvent`) drives all three refresh triggers — the SSE
- * stream, the offline snapshot save it provokes, and Web Push. Before this,
+ * The seam (`publishManifestEvent`) drives all three refresh triggers — the
+ * revision an open page asks for, the offline snapshot save it provokes, and Web Push. Before this,
  * only writes made *on the manifest page itself* published, so push told a
  * captain about their own edits and nothing else. These four are the writes
  * that change the roster from somewhere else while a captain is walking to the
@@ -36,7 +36,13 @@ async function context() {
     .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!staff) throw new Error("expected a seeded staff person");
-  return { db, shop, trip, staffId: staff.id, manifest: manifestOpenOn(shop.id, trip.id) };
+  return {
+    db,
+    shop,
+    trip,
+    staffId: staff.id,
+    manifest: await manifestOpenOn(db, shop.id, trip.id),
+  };
 }
 
 describe("writes that announce a manifest change", () => {
@@ -56,7 +62,7 @@ describe("writes that announce a manifest change", () => {
     });
     expect(outcome.ok).toBe(true);
 
-    expect(manifest.refreshes()).toBeGreaterThan(0);
+    expect(await manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("announces when a booking is canceled", async () => {
@@ -70,7 +76,7 @@ describe("writes that announce a manifest change", () => {
 
     await cancelBooking(db, shop.id, booking.id);
 
-    expect(manifest.refreshes()).toBeGreaterThan(0);
+    expect(await manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("does not announce when the cancel matched nothing", async () => {
@@ -78,13 +84,13 @@ describe("writes that announce a manifest change", () => {
     // wake a phone.
     const { db, shop, manifest } = await context();
     await cancelBooking(db, shop.id, "11111111-1111-1111-1111-111111111111");
-    expect(manifest.refreshes()).toBe(0);
+    expect(await manifest.refreshes()).toBe(0);
   });
 
   it("announces when the crew changes", async () => {
     const { db, shop, trip, staffId, manifest } = await context();
     await setTripCrew(db, shop.id, trip.id, [staffId]);
-    expect(manifest.refreshes()).toBeGreaterThan(0);
+    expect(await manifest.refreshes()).toBeGreaterThan(0);
   });
 
   it("does not announce when a crew change was refused", async () => {
@@ -92,10 +98,10 @@ describe("writes that announce a manifest change", () => {
     // false, and a refusal must stay silent.
     const { db, shop, staffId } = await context();
     const unknown = "11111111-1111-1111-1111-111111111111";
-    const elsewhere = manifestOpenOn(shop.id, unknown);
+    const elsewhere = await manifestOpenOn(db, shop.id, unknown);
     const refused = await setTripCrew(db, shop.id, unknown, [staffId]);
     expect(refused).toBe(false);
-    expect(elsewhere.refreshes()).toBe(0);
+    expect(await elsewhere.refreshes()).toBe(0);
   });
 
   it("announces when the departure is blown out", async () => {
@@ -106,6 +112,6 @@ describe("writes that announce a manifest change", () => {
       calledByPersonId: staffId,
     });
     expect(outcome.ok).toBe(true);
-    expect(manifest.refreshes()).toBeGreaterThan(0);
+    expect(await manifest.refreshes()).toBeGreaterThan(0);
   });
 });

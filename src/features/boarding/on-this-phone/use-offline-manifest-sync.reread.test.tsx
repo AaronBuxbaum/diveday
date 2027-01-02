@@ -11,6 +11,7 @@ import {
   __resetForTests as resetManifestRereadForTests,
   subscribeManifestReread,
 } from "@/components/manifest-stale-generation";
+import { useRevisionChanges } from "@/components/use-revision-changes";
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
@@ -28,6 +29,8 @@ import { router } from "@/test/client-navigation";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { __resetForTests as forgetSavedOfflineReads } from "./save-turn";
 import { useOfflineManifestSync } from "./use-offline-manifest-sync";
+
+vi.mock("@/components/use-revision-changes", () => ({ useRevisionChanges: vi.fn() }));
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
@@ -471,32 +474,15 @@ describe("what makes the open manifest ask the server again", () => {
     expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("follows the live event stream while online and closes it when the page goes", async () => {
-    const streams: { url: string; closed: boolean; events: EventTarget }[] = [];
-    class TestStream extends EventTarget {
-      private readonly entry: (typeof streams)[number];
-      constructor(url: string) {
-        super();
-        this.entry = { url, closed: false, events: this };
-        streams.push(this.entry);
-      }
-      close() {
-        this.entry.closed = true;
-      }
-    }
-    vi.stubGlobal("EventSource", TestStream);
-    const { unmount } = await settledHook();
-    expect(streams.at(-1)?.url).toBe(`/api/trips/${TRIP_ID}/manifest-events`);
-    const push = () =>
-      act(() => streams.at(-1)?.events.dispatchEvent(new Event("manifest-changed")));
-    await push();
+  it("re-reads when the departure's revision moves, and not while offline", async () => {
+    await settledHook();
+    const [url, moved] = vi.mocked(useRevisionChanges).mock.lastCall ?? [];
+    expect(url).toBe(`/api/trips/${TRIP_ID}/manifest-revision`);
+    act(() => moved?.());
     expect(router.refresh).toHaveBeenCalledTimes(1);
     goOffline();
-    await push();
+    act(() => moved?.());
     expect(router.refresh).toHaveBeenCalledTimes(1);
-    unmount();
-    expect(streams.every((stream) => stream.closed)).toBe(true);
-    vi.unstubAllGlobals();
   });
 
   it("asks when the crew comes back to the page, and not while it is hidden or offline", async () => {

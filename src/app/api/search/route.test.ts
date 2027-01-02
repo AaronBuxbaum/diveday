@@ -12,7 +12,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-// Same reasoning as src/app/api/trips/[id]/manifest-events/route.test.ts: a bare mock avoids ever
+// Same reasoning as src/app/api/trips/[id]/manifest-revision/route.test.ts: a bare mock avoids ever
 // loading the real better-auth module outside Next's bundler.
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
 // scope — absent here since the route is invoked directly.

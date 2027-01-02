@@ -54,8 +54,8 @@ describe("pushManifestChanged", () => {
     vi.stubEnv("VAPID_PUBLIC_KEY", "");
     const { db, shop, trip } = await subscribed();
     await pushManifestChanged(db, shop.id, trip.id, trip.startsAt);
-    // Push being unconfigured is a supported state, not an error: the SSE
-    // stream and the interval still refresh the manifest.
+    // Push being unconfigured is a supported state, not an error: the
+    // revision check and the interval still refresh the manifest.
     expect(sendWebPush).not.toHaveBeenCalled();
   });
 

@@ -9,7 +9,7 @@ import {
 } from "@/components/manifest-stale-generation";
 import { useKeptOnDevice } from "@/components/use-kept-on-device";
 import { useRefreshWhileOnline } from "@/components/use-refresh-while-online";
-import { useServerEvent } from "@/components/use-server-event";
+import { useRevisionChanges } from "@/components/use-revision-changes";
 import { useWorkerMessage } from "@/components/use-worker-message";
 import { useOfflineManifestSaved } from "@/features/boarding/manifest-deck";
 import { loadOfflineManifest } from "@/features/boarding/offline";
@@ -22,7 +22,7 @@ import { useSaveTurns } from "./save-turn";
 import { useSendTurns } from "./send-turn";
 import { offlineCopyMessage, queueCounts, type SyncCard } from "./sync-card";
 
-// Fallback for the SSE subscription below (ADR 20260726-manifest-push-refresh).
+// Fallback for the revision check below (ADR 20270102-manifest-revision-polling).
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
 
 function noteReload(
@@ -145,8 +145,8 @@ export function useOfflineManifestSync(payload: OfflineManifestPayload, t: Staff
   }, [tripId, send, refreshQuietly]);
   useRefreshWhileOnline({ everyMs: AUTO_REFRESH_MS, refresh: refreshQuietly, onReconnect });
 
-  // Primary trigger (ADR 20260726-manifest-push-refresh).
-  useServerEvent(`/api/trips/${tripId}/manifest-events`, "manifest-changed", refreshQuietly);
+  // Primary trigger (ADR 20270102-manifest-revision-polling).
+  useRevisionChanges(`/api/trips/${tripId}/manifest-revision`, refreshQuietly);
 
   // Third trigger (ADR 20260804-manifest-web-push): the worker forwards a Web Push here and never writes the snapshot itself.
   useWorkerMessage(

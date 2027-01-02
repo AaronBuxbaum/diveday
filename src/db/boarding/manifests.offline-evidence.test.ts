@@ -5,12 +5,12 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { manifestOpenOn } from "@/test/open-manifest";
 import { ensureTripAssignment } from "@/test/rows";
 import {
   clearAnswers,
   manifestContext,
 } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
-import { subscribeManifestEvents } from "./manifest-events";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { capturedBasis } from "./manifests.test-support";
 import { crewSubject } from "./roll-call-subject";
@@ -282,7 +282,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     ).toMatchObject({ state: "not_boarded" });
   });
 
-  it("raises the manifest-events push signal for a genuine write but not a duplicate replay", async () => {
+  it("tells an open manifest for a genuine write but not a duplicate replay", async () => {
     const { db, shop, reef, booking, staff } = await manifestContext();
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,
@@ -295,42 +295,35 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       medicalAnswers: clearAnswers,
     });
 
-    let signalCount = 0;
-    const unsubscribe = subscribeManifestEvents(shop.id, reef.id, () => {
-      signalCount++;
+    const manifest = await manifestOpenOn(db, shop.id, reef.id);
+    const clientEventId = "33333333-3333-4333-8333-333333333333";
+    const first = await recordRollCall(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      bookingId: booking.booking.id,
+      recordedByPersonId: staff.id,
+      status: "boarded",
+      source: "offline",
+      clientEventId,
+      offlineSnapshotSavedAt: nowDate(),
+      occurredAt: nowDate(),
     });
-    try {
-      const clientEventId = "33333333-3333-4333-8333-333333333333";
-      const first = await recordRollCall(db, {
-        shopId: shop.id,
-        tripId: reef.id,
-        bookingId: booking.booking.id,
-        recordedByPersonId: staff.id,
-        status: "boarded",
-        source: "offline",
-        clientEventId,
-        offlineSnapshotSavedAt: nowDate(),
-        occurredAt: nowDate(),
-      });
-      expect(first).toMatchObject({ ok: true });
-      expect(signalCount).toBe(1);
+    expect(first).toMatchObject({ ok: true });
+    expect(await manifest.refreshes()).toBe(1);
 
-      const duplicate = await recordRollCall(db, {
-        shopId: shop.id,
-        tripId: reef.id,
-        bookingId: booking.booking.id,
-        recordedByPersonId: staff.id,
-        status: "boarded",
-        source: "offline",
-        clientEventId,
-        offlineSnapshotSavedAt: nowDate(),
-        occurredAt: nowDate(),
-      });
-      expect(duplicate).toMatchObject({ ok: true, duplicate: true });
-      expect(signalCount).toBe(1);
-    } finally {
-      unsubscribe();
-    }
+    const duplicate = await recordRollCall(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      bookingId: booking.booking.id,
+      recordedByPersonId: staff.id,
+      status: "boarded",
+      source: "offline",
+      clientEventId,
+      offlineSnapshotSavedAt: nowDate(),
+      occurredAt: nowDate(),
+    });
+    expect(duplicate).toMatchObject({ ok: true, duplicate: true });
+    expect(await manifest.refreshes()).toBe(1);
   });
 
   it("rejects invalid checkpoints and implausible offline clocks", async () => {

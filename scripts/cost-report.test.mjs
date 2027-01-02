@@ -218,11 +218,9 @@ describe("cost-report", () => {
 
   it("keeps source topology claims tied to the current implementation", () => {
     const read = (path) => readFileSync(join(process.cwd(), path), "utf8");
-    expect(read(SOURCE_TOPOLOGY.manifestRoute)).toContain(
-      `const STREAM_TTL_MS = ${SOURCE_TOPOLOGY.manifestRetirementSeconds}_000`,
-    );
-    expect(read("src/db/boarding/manifest-events.ts")).toContain(
-      `LISTEN_IDLE_CLOSE_MS = ${SOURCE_TOPOLOGY.listenerIdleSeconds}_000`,
+    expect(read(SOURCE_TOPOLOGY.manifestRoute)).toContain("manifestRevision");
+    expect(read("src/components/use-revision-changes.ts")).toContain(
+      `REVISION_POLL_MS = ${SOURCE_TOPOLOGY.manifestPollSeconds}_000`,
     );
     expect(read("infra/lib/global-stack.ts")).toContain("new route53.CfnHealthCheck");
     expect(read("infra/lib/stack/cluster-dump.ts")).toContain(

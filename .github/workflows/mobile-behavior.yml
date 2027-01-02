@@ -27,7 +27,7 @@ on:
       - "src/components/use-picked-up-again.ts"
       - "src/components/use-refresh-while-online.ts"
       - "src/components/use-reported-notice.ts"
-      - "src/components/use-server-event.ts"
+      - "src/components/use-revision-changes.ts"
       - "src/components/use-window-event.ts"
       - "src/components/use-worker-message.ts"
       - "src/app/manifest.ts"

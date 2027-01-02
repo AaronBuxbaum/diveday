@@ -1,16 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, cards } from "@/db/schema";
+import { bookings, cards, manifestRevisions } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { undoAgencyCheck } from "@/features/certifications/agency-check";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking } from "@/test/rows";
+import { manifestOpenOn } from "@/test/open-manifest";
+import { insertBooking, insertShop } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { subscribeManifestEvents } from "./manifest-events";
 import { createCard, reviewCard, unreviewCard } from "./readiness";
 
 /**
@@ -20,9 +20,6 @@ import { createCard, reviewCard, unreviewCard } from "./readiness";
  * cleared them is undone, and the crew boards from that screen. The event
  * carries nothing about readiness; it only says "re-read", once per live,
  * unsailed departure the person holds a seat on, and never for another trip.
- *
- * vitest.config.ts sets DATABASE_URL to "" for every worker, so these observe
- * the in-process dispatch (the same filtering the LISTEN/NOTIFY path has).
  */
 
 const ctx = fileScopedShopContext();
@@ -83,22 +80,21 @@ async function scene() {
   return { db, shop, personId, first, second, elsewhere, cancelledBoat, sailed };
 }
 
-/** Run `act` while subscribed to every trip in `watched`; the ids that heard something, sorted. */
+/** Run `act` with every trip in `watched` open on a screen; each id once per change it was told of, sorted. */
 async function heardDuring(
   shopId: string,
   watched: readonly { id: string }[],
   act: () => Promise<unknown>,
 ): Promise<string[]> {
+  const open = [];
+  for (const { id } of watched)
+    open.push({ id, manifest: await manifestOpenOn(ctx.db, shopId, id) });
+  await act();
   const heard: string[] = [];
-  const unsubscribers = watched.map((trip) =>
-    subscribeManifestEvents(shopId, trip.id, () => heard.push(trip.id)),
-  );
-  try {
-    await act();
-  } finally {
-    for (const unsubscribe of unsubscribers) unsubscribe();
+  for (const { id, manifest } of open) {
+    heard.push(...Array.from({ length: await manifest.refreshes() }, () => id));
   }
-  return [...heard].sort();
+  return heard.sort();
 }
 
 function ids(...trips: readonly { id: string }[]) {
@@ -295,32 +291,29 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       reviewNote: "PADI page lists this diver.",
     });
 
-    let standingAtEvent: string | undefined;
+    const level = and(eq(cards.kind, "level"), eq(cards.id, card.id));
+    const standing: Promise<{ status: string }[]>[] = [];
     const heard = await heardDuring(shop.id, [first, second, elsewhere], async () => {
-      const unsubscribe = subscribeManifestEvents(shop.id, first.id, () => {
-        void db
-          .select({ status: cards.status })
-          .from(cards)
-          .where(and(eq(cards.kind, "level"), eq(cards.id, card.id)))
-          .then((rows) => {
-            standingAtEvent = rows[0]?.status;
-          });
+      const insert = db.insert.bind(db);
+      const signals = vi.spyOn(db, "insert").mockImplementation((table) => {
+        if (table === manifestRevisions) {
+          standing.push(db.select({ status: cards.status }).from(cards).where(level).execute());
+        }
+        return insert(table);
       });
-      try {
-        await undoAgencyCheck(db, {
-          shopId: shop.id,
-          personId,
-          certificationId: card.id,
-          undoneByPersonId: owner,
-        });
-      } finally {
-        unsubscribe();
-      }
+      await undoAgencyCheck(db, {
+        shopId: shop.id,
+        personId,
+        certificationId: card.id,
+        undoneByPersonId: owner,
+      });
+      signals.mockRestore();
     });
 
     expect(heard).toEqual(ids(first, second));
-    // The re-read a device makes on the event already finds the card undone.
-    await vi.waitFor(() => expect(standingAtEvent).toBe("pending"));
+    // The re-read a device makes on the signal already finds the card undone.
+    expect(standing.length).toBeGreaterThan(0);
+    for (const rows of await Promise.all(standing)) expect(rows[0]?.status).toBe("pending");
   });
 
   it("signals when a paper release is recorded for the diver", async () => {
@@ -339,7 +332,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     expect(heard).toEqual(ids(first, second));
   });
 
-  it("never reaches another shop's subscribers", async () => {
+  it("never reaches another shop's screens", async () => {
     const { db, shop, personId, first } = await scene();
     const card = await createCard(db, {
       kind: "level",
@@ -350,19 +343,17 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-TENANT",
     });
     if (!card) throw new Error("card insert failed");
-    const heard: string[] = [];
-    const unsubscribe = subscribeManifestEvents("another-shop", first.id, () => heard.push("x"));
-    try {
-      await reviewCard(db, {
+    const reviewer = await cardReviewerId(db, shop.id);
+    const other = await insertShop(db);
+    const heard = await heardDuring(other.id, [first], () =>
+      reviewCard(db, {
         kind: "level",
-        reviewedByPersonId: await cardReviewerId(db, shop.id),
+        reviewedByPersonId: reviewer,
         shopId: shop.id,
         certificationId: card.id,
         status: "verified",
-      });
-    } finally {
-      unsubscribe();
-    }
+      }),
+    );
     expect(heard).toEqual([]);
   });
 });
