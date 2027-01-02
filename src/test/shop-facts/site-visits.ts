@@ -16,7 +16,6 @@ const ARRIVALS = [
 ] as const;
 const PERIOD_DAYS = 28;
 
-/** Four weeks of visitors from four places, some of whom went on to the demo and the set-up form. */
 export async function countAMonthOfVisitors({ db, shop, now }: FactContext): Promise<void> {
   const at = (days: number) => new Date(now.getTime() - days * DAY_MS);
   const visits = ARRIVALS.flatMap(({ count, page, source, campaign, timeZone }) =>

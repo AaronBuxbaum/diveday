@@ -2,7 +2,6 @@ import { doublePrecision, index, integer, pgTable, text, uuid } from "drizzle-or
 import type { SiteArea, SiteDevice, SiteVisitKind } from "@/lib/reports/site-visits";
 import { appNowTimestamp } from "./columns";
 
-/** ADR 20270102-site-analytics-in-our-database. */
 export const siteVisits = pgTable(
   "site_visits",
   {

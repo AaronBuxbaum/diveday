@@ -22,7 +22,6 @@ function within({ from, to }: Range) {
   return and(gte(siteVisits.visitedAt, from), lt(siteVisits.visitedAt, to));
 }
 
-/** Each browser's day on DiveDay's own pages: how it arrived and what it went on to do. */
 export async function visitorDays(db: DbExecutor, range: Range): Promise<VisitorDay[]> {
   const did = (kind: string) => sql`bool_or(${siteVisits.kind} = ${kind})`.mapWith(asBoolean);
   const first = (column: typeof siteVisits.source | typeof siteVisits.campaign) =>
@@ -101,7 +100,6 @@ async function devices(db: DbExecutor, range: Range) {
     .groupBy(siteVisits.device);
 }
 
-/** The three figures Google grades, each as what three visits in four were at least as good as. */
 async function speeds(db: DbExecutor, range: Range) {
   const threeInFour = (
     column: typeof pageSpeeds.lcpMs | typeof pageSpeeds.inpMs | typeof pageSpeeds.cls,

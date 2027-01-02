@@ -4,7 +4,6 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { accountAddress, isPlatformOwner } from "@/features/platform/platform-health";
 import { founderDigestRecipient } from "@/lib/platform/platform-mail";
 
-/** DiveDay's own pages open for its owner alone; every other signed-in person gets a 404. */
 export async function openForPlatformOwner(): Promise<AppDb> {
   const session = await requireStaffSession();
   const db = await getDb();

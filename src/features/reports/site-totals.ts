@@ -12,14 +12,12 @@ export type SitePeriodLength = (typeof SITE_PERIODS)[number];
 
 export type SitePeriod = {
   length: SitePeriodLength;
-  /** The start of the equally long period this one is compared with. */
   before: Date;
   from: Date;
   to: Date;
   days: CalendarDate[];
 };
 
-/** The last `length` UTC days, today included. */
 export function sitePeriod(asked: unknown, now: Date): SitePeriod {
   const length = isOneOf(SITE_PERIODS, asked) ? asked : "28";
   const size = Number(length);
@@ -61,7 +59,6 @@ export function visitorTotals(visitors: readonly VisitorDay[]): SiteTotals {
 
 export type SourceRow = SiteTotals & { source: string; campaign: string | null };
 
-/** Arrivals by source and campaign, the busiest first. */
 export function sourceRows(visitors: readonly VisitorDay[]): SourceRow[] {
   const groups = new Map<string, VisitorDay[]>();
   for (const visitor of visitors) {

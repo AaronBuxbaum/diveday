@@ -34,7 +34,6 @@ export type SiteVisitBeacon = z.infer<typeof siteVisitBeaconSchema>;
 
 type Visitor = { visitor: string; device: ReturnType<typeof deviceOf>; host: string };
 
-/** One browser for one UTC day: tomorrow the same browser gets a different code. */
 export function visitorCode(ip: string | null, userAgent: string, now: Date): string {
   if (!authSecret) throw new Error("AUTH_SECRET is required to count a visitor.");
   const day = calendarDateInTimezone(now, "UTC");
@@ -42,7 +41,6 @@ export function visitorCode(ip: string | null, userAgent: string, now: Date): st
   return signPayload(key, `${ip ?? ""}|${userAgent}`).slice(0, 22);
 }
 
-/** Who is asking, or null for a robot and for a browser the founder marked as his own. */
 async function currentVisitor(now: Date): Promise<Visitor | null> {
   const [requestHeaders, jar] = await Promise.all([headers(), cookies()]);
   const userAgent = requestHeaders.get("user-agent") ?? "";
@@ -89,7 +87,6 @@ export function recordSiteVisit(beacon: SiteVisitBeacon): Promise<void> {
   return recovered("site_visit", undefined, () => store(beacon));
 }
 
-/** What a visit led to, under the same day's code as its page views. */
 export function recordSiteOutcome(
   kind: Extract<SiteVisitKind, "demo" | "setup" | "booking">,
   path: string,

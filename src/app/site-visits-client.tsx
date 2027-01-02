@@ -38,7 +38,6 @@ function contactDoor(event: Event): "call" | "email" | null {
   return link?.href.startsWith("mailto:") && link.href.includes("@dive.day") ? "email" : null;
 }
 
-/** Counts each page a person opens, and the two ways of reaching DiveDay that leave the site. */
 export function SiteVisits() {
   const arrived = useRef(false);
 

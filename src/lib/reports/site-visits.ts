@@ -39,7 +39,6 @@ function segmentName(segment: string, index: number, inShop: boolean): string {
   return DATE.test(segment) ? "[date]" : segment;
 }
 
-/** The page a path names, with every shop, record and token in it replaced by what it is. */
 export function visitedPage(rawPath: string): VisitedPage | null {
   if (!rawPath.startsWith("/") || rawPath.startsWith("//")) return null;
   const segments = pathOf(rawPath);
@@ -63,7 +62,6 @@ export type Arrival = {
   utmCampaign?: string | null;
 };
 
-/** Where an arrival came from: the link's own tag, else the site that linked here, else direct. */
 export function arrivalSource(
   arrival: Arrival,
   ownHost: string,

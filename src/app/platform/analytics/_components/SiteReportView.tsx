@@ -213,7 +213,6 @@ function PageSpeed({
   );
 }
 
-/** What `/platform/analytics` says: who came, from where, what it led to, and how it felt. */
 export function SiteReportView({ locale, report }: { locale: DiverLocale; report: SiteReport }) {
   const t = staffTranslator(locale);
   const { totals, before, period } = report;
