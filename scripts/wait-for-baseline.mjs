@@ -170,6 +170,7 @@ function appendOutput(file, lines) {
   appendFileSync(file, `${lines.join("\n")}\n`);
 }
 
+/** @param {{ key: string, version: string | null, note?: string }} baseline */
 export function baselineEnvironment({ key, version, note }) {
   const lines = [`REG_EXPECTED_KEY=${key}`];
   if (version) {

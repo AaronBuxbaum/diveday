@@ -427,6 +427,7 @@ function wholeSuiteViolation(segment, scripts) {
   const command = withoutEnvAssignments(tokens);
   if (command[0] !== "pnpm") return null;
 
+  /** @type {string | null} */
   let script = null;
   let args = [];
   if (command[1] === "exec" && command[2] === "vitest" && command[3] === "run") {

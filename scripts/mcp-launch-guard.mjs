@@ -29,10 +29,7 @@ const PACKAGE_MANAGERS = new Set(["pnpm", "pnpx", "npm", "npx", "yarn", "bun", "
  */
 export function packageManagerIn(word) {
   if (typeof word !== "string") return undefined;
-  const name = word
-    .split("/")
-    .pop()
-    .replace(/\.(cmd|exe|bat|ps1)$/i, "");
+  const name = (word.split("/").pop() ?? "").replace(/\.(cmd|exe|bat|ps1)$/i, "");
   return PACKAGE_MANAGERS.has(name) ? name : undefined;
 }
 
@@ -65,12 +62,15 @@ function isPathCommand(command) {
   return typeof command === "string" && command.includes("/");
 }
 
+/** @typedef {{ command?: string, args?: string[] }} McpServer */
+/** @typedef {{ name?: string, runtimeExecutable?: string, runtimeArgs?: string[], port?: number }} LaunchEntry */
+
 /**
  * Problems with how this repository's agent-facing processes are launched.
  *
  * @param {object} input
- * @param {object} input.mcp - the parsed `.mcp.json`.
- * @param {object} [input.launch] - the parsed `.claude/launch.json`.
+ * @param {{ mcpServers?: Record<string, McpServer> }} input.mcp
+ * @param {{ configurations?: LaunchEntry[] }} [input.launch]
  * @param {(command: string) => boolean} input.exists - does this path exist, resolved against the repo root?
  * @returns {string[]} one sentence per problem.
  */

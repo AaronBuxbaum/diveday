@@ -18,12 +18,27 @@ describe("which comment lines count", () => {
       "/**",
       " * Seats a walk-up.",
       " *",
-      " * @param {string} id",
+      " * @param {string} id the seat to fill",
       " */",
       "{/* Muted, not bold. */}",
       "const x = 1; // tail",
     ].join("\n");
     expect(countComments(source, DECISIONS)).toBe(5);
+  });
+
+  it("leaves a type the checker reads uncounted, and counts prose after one", () => {
+    const types = [
+      "/** @typedef {{ file: string, added: boolean }} Change */",
+      "/**",
+      " * @param {{ run?: () => void }} options",
+      " * @param {string} [name]",
+      " * @returns {Promise<void>}",
+      " */",
+      "const found = /** @type {string[]} */ ([]);",
+    ].join("\n");
+    expect(countComments(types, DECISIONS)).toBe(0);
+    expect(countComments("/** @returns {string} the newest one */", DECISIONS)).toBe(1);
+    expect(countComments("// @param {string} id, kept because callers pass it", DECISIONS)).toBe(1);
   });
 
   it("leaves tool directives and a line citing an ADR or H- decision uncounted", () => {

@@ -64,7 +64,7 @@ export async function collectSubstrateLeaves(
     const source = await readFile(path.join(root, importer), "utf8");
     for (const { specifier } of importsOf(source)) {
       const target = resolved(importer, specifier, files, resolveSpecifier);
-      if (target !== importer && incoming.has(target)) incoming.get(target).add(importer);
+      if (target !== importer && incoming.has(target)) incoming.get(target)?.add(importer);
     }
   }
   for (const [file, importers] of incoming) {

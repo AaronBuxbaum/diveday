@@ -9,6 +9,8 @@ import { bottom, rectsDiffer, right, round1 } from "./geometry.mjs";
 import { guide } from "./page-index.mjs";
 import { CORNERS } from "./ring-checks.mjs";
 
+/** @typedef {{ corner: string, expected: number, actual: number, gap: number, miss: number }} CornerMiss */
+
 function outlineVisible(outline) {
   return Boolean(outline && outline.style !== "none" && outline.width > 0 && outline.alpha > 0.02);
 }
@@ -143,20 +145,21 @@ export function analyzeStates(element, rest, hover, focus) {
           h: container.rect[3] - container.bw[0] - container.bw[2],
         };
         const fill = { x: box.rect[0], y: box.rect[1], w: box.rect[2], h: box.rect[3] };
+        /** @type {CornerMiss | null} */
         let worst = null;
-        CORNERS.forEach((corner, k) => {
+        for (const [k, corner] of CORNERS.entries()) {
           const outerRadius = Math.max(
             0,
             container.rad[k] - Math.max(container.bw[0], container.bw[3]),
           );
-          if (outerRadius <= 0.5) return;
+          if (outerRadius <= 0.5) continue;
           const dx =
             corner === "tl" || corner === "bl" ? fill.x - inner.x : right(inner) - right(fill);
           const dy =
             corner === "tl" || corner === "tr" ? fill.y - inner.y : bottom(inner) - bottom(fill);
-          if (dx < -0.5 || dy < -0.5 || dx > CORNER_NEAR || dy > CORNER_NEAR) return;
+          if (dx < -0.5 || dy < -0.5 || dx > CORNER_NEAR || dy > CORNER_NEAR) continue;
           const gap = (dx + dy) / 2;
-          if (container.clips && gap < 0.75) return;
+          if (container.clips && gap < 0.75) continue;
           const expected = Math.max(0, outerRadius - gap);
           const miss = Math.abs(box.rad[k] - expected);
           if (miss > 2 && (!worst || miss > worst.miss)) {
@@ -168,7 +171,7 @@ export function analyzeStates(element, rest, hover, focus) {
               miss,
             };
           }
-        });
+        }
         if (worst) {
           flags.push(
             make("fill-corners", {

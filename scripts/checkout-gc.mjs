@@ -163,6 +163,7 @@ function main(argv) {
   const mainRoot = realpathSync(path.dirname(common));
   const selfRoot = realpathSync(git(process.cwd(), ["rev-parse", "--show-toplevel"]).trim());
 
+  /** @type {string | null} */
   let cwds = null;
   try {
     cwds = readBounded("lsof", ["-a", "-d", "cwd", "-Fn"], {

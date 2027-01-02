@@ -261,7 +261,10 @@ function lostCaptures(missing, { plan, expectedTests }) {
     .filter(({ testId }) => testId && planned.has(testId));
 }
 
-/** Require a complete capture, except when a full-capture fresh start has no baseline yet. */
+/**
+ * Require a complete capture, except when a full-capture fresh start has no baseline yet.
+ * @param {{ actualDir: string, expectedDir: string, requireExpected?: boolean, allowEmptyExpected?: boolean, captureMode?: string, captureManifest?: string, expectedTests?: string, plan?: { unchanged: string[], filled: string[] } | null }} options
+ */
 export function verifyCompleteScreenshotInventory({
   actualDir,
   expectedDir,

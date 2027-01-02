@@ -602,7 +602,7 @@ export async function collectViolations(root = ROOT) {
     const contents = await readFile(path.join(root, file), "utf8");
     for (const { specifier } of importsOf(contents)) {
       if (!specifier.startsWith("../")) continue;
-      const target = resolveSpecifier(file, specifier);
+      const target = path.normalize(path.join(path.dirname(file), specifier));
       if (importerConcept && conceptOf(target) === importerConcept) continue;
       record(
         file,

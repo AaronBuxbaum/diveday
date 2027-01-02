@@ -492,18 +492,18 @@ async function main() {
     for (const bundle of BUNDLES) {
       const { file, dir, minimumKeys } = bundle;
       const label = file ?? `${dir}/`;
-      const namespaceFiles = async (locale) =>
-        (await readdir(path.join(ROOT, LOCALES_DIR, locale, dir)))
+      const namespaceFiles = async (folder, locale) =>
+        (await readdir(path.join(ROOT, LOCALES_DIR, locale, folder)))
           .filter((name) => name.endsWith(".json"))
           .sort();
       const read = async (locale) => {
-        if (file) {
+        if (dir === undefined) {
           return flatten(
             JSON.parse(await readFile(path.join(ROOT, LOCALES_DIR, locale, file), "utf8")),
           );
         }
         const merged = {};
-        for (const name of await namespaceFiles(locale)) {
+        for (const name of await namespaceFiles(dir, locale)) {
           merged[name.replace(/\.json$/, "")] = JSON.parse(
             await readFile(path.join(ROOT, LOCALES_DIR, locale, dir, name), "utf8"),
           );
@@ -516,9 +516,9 @@ async function main() {
         // and every file actually composed by each locale's index.ts — an
         // orphaned <namespace>.json would otherwise sit unshipped forever while
         // reading as "translated".
-        const referenceFiles = await namespaceFiles(DEFAULT_LOCALE);
+        const referenceFiles = await namespaceFiles(dir, DEFAULT_LOCALE);
         for (const locale of locales.filter((name) => name !== DEFAULT_LOCALE)) {
-          const files = await namespaceFiles(locale);
+          const files = await namespaceFiles(dir, locale);
           for (const name of referenceFiles.filter((n) => !files.includes(n)))
             violations.push(`${locale}/${dir}: missing namespace file ${name}`);
           for (const name of files.filter((n) => !referenceFiles.includes(n)))
@@ -537,7 +537,7 @@ async function main() {
             violations.push(`${locale}/${dir}: missing index.ts — nothing composes the bundle`);
             continue;
           }
-          for (const name of await namespaceFiles(locale)) {
+          for (const name of await namespaceFiles(dir, locale)) {
             if (!index.includes(`"./${name}"`))
               violations.push(
                 `${locale}/${dir}/index.ts: ${name} exists but is never imported — the namespace would silently not ship`,

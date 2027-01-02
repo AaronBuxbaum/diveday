@@ -14,13 +14,25 @@ const ROOT = process.cwd();
 const SCHEMA = "src/db/schema/";
 const NOT_PRODUCT = /\.test\.|test-support|^src\/test\/|^src\/db\/seed\//;
 
+/** @typedef {import("oxc-parser").Argument} Argument */
+/** @typedef {{ key: string, at: string }} Place */
+/** @typedef {{ name: string, list: Argument }} DatabaseEnum */
+/** @typedef {{ enums: DatabaseEnum[], constants: Map<string, string[][]>, written: Place[], unions: Place[] }} Found */
+
+/** @returns {node is import("oxc-parser").StringLiteral} */
 const isWord = (node) => node?.type === "Literal" && typeof node.value === "string";
+/** @returns {string[] | undefined} */
 const wordsOf = (node) =>
   node?.type === "ArrayExpression" && node.elements.every(isWord)
     ? node.elements.map((element) => element.value)
     : undefined;
 const keyOf = (words) => [...words].sort().join("|");
 
+/**
+ * @param {string} file
+ * @param {string} source
+ * @param {Found} found
+ */
 function read(file, source, found) {
   const { program, errors } = parseSync(file, source);
   if (errors.length > 0) throw new Error(`${file}: ${errors[0].message}`);
@@ -28,12 +40,13 @@ function read(file, source, found) {
   const at = ({ start }) => `${file}:${source.slice(0, start).split("\n").length}`;
   new Visitor({
     CallExpression({ callee, arguments: args }) {
-      if (callee.type === "CallExpression" && callee.callee.name === "everyMember") {
-        orderings.add(args[0]);
-      }
-      if (callee.name === "pgEnum" && file.startsWith(SCHEMA)) {
-        found.enums.push({ name: args[0].value, list: args[1] });
-      }
+      const maker = callee.type === "CallExpression" ? callee.callee : undefined;
+      if (maker?.type === "Identifier" && maker.name === "everyMember") orderings.add(args[0]);
+      if (callee.type !== "Identifier" || callee.name !== "pgEnum") return;
+      if (!file.startsWith(SCHEMA)) return;
+      const [name, list] = args;
+      if (!isWord(name)) throw new Error(`${at(callee)}: a pgEnum's name is not a string`);
+      found.enums.push({ name: name.value, list });
     },
     VariableDeclarator({ id, init }) {
       let value = init;
@@ -41,7 +54,8 @@ function read(file, source, found) {
         value = value.expression;
       }
       const words = wordsOf(value);
-      if (words) found.constants.set(id.name, [...(found.constants.get(id.name) ?? []), words]);
+      if (!words || id.type !== "Identifier") return;
+      found.constants.set(id.name, [...(found.constants.get(id.name) ?? []), words]);
     },
     ArrayExpression(node) {
       const words = wordsOf(node);
@@ -49,15 +63,16 @@ function read(file, source, found) {
       found.written.push({ key: keyOf(words), at: at(node) });
     },
     TSUnionType({ types, start }) {
-      const words = types
-        .map((type) => type.literal?.value)
-        .filter((word) => typeof word === "string");
+      const words = types.flatMap((type) =>
+        type.type === "TSLiteralType" && isWord(type.literal) ? [type.literal.value] : [],
+      );
       if (words.length >= 3) found.unions.push({ key: keyOf(words), at: at({ start }) });
     },
   }).visit(program);
 }
 
 async function main() {
+  /** @type {Found} */
   const found = { enums: [], constants: new Map(), written: [], unions: [] };
   const files = (await appFiles(ROOT, "src"))
     .map((file) => file.split(path.sep).join("/"))
@@ -70,7 +85,8 @@ async function main() {
   const reported = new Set();
   for (const { name, list } of found.enums) {
     const typed = wordsOf(list);
-    const lists = typed ? [typed] : (found.constants.get(list.name) ?? []);
+    const listName = list.type === "Identifier" ? list.name : "";
+    const lists = typed ? [typed] : (found.constants.get(listName) ?? []);
     const [words] = lists;
     if (!words) {
       problems.push(
@@ -79,7 +95,7 @@ async function main() {
       continue;
     }
     if (new Set(lists.map(keyOf)).size > 1) {
-      problems.push(`${name}: two different lists are named ${list.name}. Rename one.`);
+      problems.push(`${name}: two different lists are named ${listName}. Rename one.`);
       continue;
     }
     const key = keyOf(words);

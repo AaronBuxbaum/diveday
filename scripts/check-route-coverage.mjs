@@ -308,7 +308,7 @@ export function deriveCoverage({ routes, specSources = new Map(), visualSources 
     const events = [
       ...[...code.matchAll(TEST_START)].map((match) => ({ kind: "test", index: match.index })),
       ...pathLiterals(code).map((literal) => ({ kind: "path", ...literal })),
-      ...captureCalls(code).map((call) => ({ kind: "capture", ...call })),
+      ...captureCalls(code),
     ]
       .filter((event) => event.kind === "test" || runs(event.index))
       .sort((a, b) => a.index - b.index);

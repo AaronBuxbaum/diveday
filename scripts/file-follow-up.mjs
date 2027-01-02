@@ -22,6 +22,12 @@ import {
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { tracker } from "./tracker.mjs";
 
+/** @typedef {Record<"slug" | "touches" | "symptom" | "fix", string> & { dryRun: boolean }} Papercut */
+
+/** @typedef {"noticed" | "why" | "proposed" | "prompt"} Prose */
+/** @typedef {Record<Prose | "title" | "kind" | "effort" | "touches", string> & Partial<Record<"waitingOn" | "parked" | "overQuota", string>>} Typed */
+/** @typedef {Omit<Typed, "touches"> & { touches: string[], labels: string[], idea: boolean, dryRun: boolean, inline?: boolean }} FollowUp */
+
 /**
  * **The door onto the follow-up tracker that cannot file a malformed issue.**
  *
@@ -46,6 +52,7 @@ import { tracker } from "./tracker.mjs";
  * whole point; filing is what it does when it has nothing left to refuse.
  */
 
+/** @type {Record<string, keyof Typed>} */
 const VALUE_FLAGS = {
   "--title": "title",
   "--kind": "kind",
@@ -137,7 +144,13 @@ function currentBranch(root) {
   }
 }
 /** The four prose flags name a file to read, or `-` for stdin. */
-const FILE_FLAGS = new Set(["--noticed", "--why", "--proposed", "--prompt"]);
+/** @type {Map<string, Prose>} */
+const FILE_FLAGS = new Map([
+  ["--noticed", "noticed"],
+  ["--why", "why"],
+  ["--proposed", "proposed"],
+  ["--prompt", "prompt"],
+]);
 const REQUIRED_FLAGS = [
   "--title",
   "--kind",
@@ -152,6 +165,7 @@ const REQUIRED_FLAGS = [
 /** Which composed section each required heading is written from. A heading with
  *  no field here is a heading this helper cannot write, and the render throws
  *  rather than emitting a body that the guard would then reject at the door. */
+/** @type {Map<string, Prose>} */
 const SECTION_FIELDS = new Map([
   ["What I noticed", "noticed"],
   ["Why it isn't already done", "why"],
@@ -173,9 +187,12 @@ const SECTION_FIELDS = new Map([
  * `idea` instead: out of the triage inbox and every ready-for-* sweep until a human promotes it.
  *
  * Returns `{ error }` instead of exiting, so the tests can read the message.
+ * @param {string[]} argv
+ * @returns {FollowUp | { error: string }}
  */
 export function parseFileArgs(argv) {
-  const values = {};
+  const values = /** @type {Typed} */ ({});
+  /** @type {string[]} */
   const labels = [];
   let dryRun = false;
   let idea = false;
@@ -220,7 +237,7 @@ export function parseFileArgs(argv) {
     return { error: `file-follow-up: missing required ${missing.join(", ")}` };
   }
   // One stdin, so at most one flag may read from it.
-  const fromStdin = [...FILE_FLAGS].filter((name) => values[VALUE_FLAGS[name]] === "-");
+  const fromStdin = [...FILE_FLAGS.keys()].filter((name) => values[VALUE_FLAGS[name]] === "-");
   if (fromStdin.length > 1) {
     return {
       error: `file-follow-up: only one flag can read stdin, and ${fromStdin.join(", ")} all do`,
@@ -246,10 +263,12 @@ export function parseFileArgs(argv) {
   // machine — `pnpm gates`, the persona walk's brake (#1497), and the guard's
   // own "waiting on somebody else" tally all read the label, never the line.
   // This door knows the intent, because the caller typed it.
-  for (const [field, label, flag] of [
+  /** @type {["waitingOn" | "parked", string, string][]} */
+  const labelledLines = [
     ["waitingOn", WAITING_LABEL, "--waiting-on"],
     ["parked", PARKED_LABEL, "--parked"],
-  ]) {
+  ];
+  for (const [field, label, flag] of labelledLines) {
     if (values[field] !== undefined && !applied.has(label)) {
       return {
         error: `file-follow-up: ${flag} writes a line only the \`${label}\` label gives meaning — add \`--label ${label}\`, or drop ${flag}`,
@@ -411,6 +430,7 @@ async function readSection(root, spec) {
  *
  *   node scripts/file-follow-up.mjs --papercut <slug> --touches <path> --symptom "<text>" --fix "<text>"
  */
+/** @type {Record<string, "slug" | "touches" | "symptom" | "fix">} */
 const PAPERCUT_FLAGS = {
   "--papercut": "slug",
   "--touches": "touches",
@@ -420,8 +440,12 @@ const PAPERCUT_FLAGS = {
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const PAPERCUT_LABEL = "papercut";
 
+/**
+ * @param {string[]} argv
+ * @returns {Papercut | { error: string }}
+ */
 export function parsePapercutArgs(argv) {
-  const values = {};
+  const values = /** @type {Record<"slug" | "touches" | "symptom" | "fix", string>} */ ({});
   let dryRun = false;
   for (let at = 0; at < argv.length; at += 1) {
     const name = argv[at];
@@ -458,7 +482,11 @@ export function parsePapercutArgs(argv) {
   return { ...values, dryRun };
 }
 
-/** The follow-up a papercut files: the same fields `parseFileArgs` returns, prose inline. */
+/**
+ * The follow-up a papercut files: the same fields `parseFileArgs` returns, prose inline.
+ * @param {Papercut} papercut
+ * @returns {FollowUp}
+ */
 export function papercutFollowUp({ slug, touches, symptom, fix, dryRun }) {
   const line = (text) => String(text).replace(/\s+/g, " ").trim();
   const paths = touches
@@ -484,20 +512,20 @@ export function papercutFollowUp({ slug, touches, symptom, fix, dryRun }) {
 async function main() {
   const argv = process.argv.slice(2);
   const papercut = argv.includes("--papercut") ? parsePapercutArgs(argv) : null;
-  if (papercut?.error) {
+  if (papercut && "error" in papercut) {
     console.error(papercut.error);
     process.exit(1);
   }
   const parsed = papercut ? papercutFollowUp(papercut) : parseFileArgs(argv);
-  if (parsed.error) {
+  if ("error" in parsed) {
     console.error(parsed.error);
     process.exit(1);
   }
 
   const root = process.cwd();
+  /** @type {Partial<Record<Prose, string>>} */
   const sections = {};
-  for (const flag of FILE_FLAGS) {
-    const field = VALUE_FLAGS[flag];
+  for (const [flag, field] of FILE_FLAGS) {
     if (parsed.inline) {
       sections[field] = parsed[field];
       continue;
@@ -579,6 +607,7 @@ async function main() {
 
   // One read of every open issue serves both refusals below. It fails open: the scheduled
   // `check:follow-ups` still sees the inbox, and a tracker hiccup should not cost a filing.
+  /** @type {{ number: number, title: string, labels?: { name: string }[] }[] | null} */
   let open = null;
   try {
     open = tracker().listIssues({ state: "open" });

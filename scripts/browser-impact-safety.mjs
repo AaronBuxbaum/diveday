@@ -11,6 +11,7 @@ export function browserRuntimeInput(file) {
   return RUNTIME.test(file) && !NON_RUNTIME.test(file);
 }
 
+/** @param {{ changed: string[], selected: number, existing?: (file: string) => boolean }} options */
 export function browserFallbacks({ changed, selected, existing = () => true }) {
   const reasons = [];
   for (const file of changed) {
@@ -25,7 +26,10 @@ export function browserFallbacks({ changed, selected, existing = () => true }) {
   return reasons;
 }
 
-/** A broad fallback is explicit, not a deceptively narrow green smoke run. */
+/**
+ * A broad fallback is explicit, not a deceptively narrow green smoke run.
+ * @param {(spec: string) => boolean} [excluded]
+ */
 export function expandBrowserFallback(selection, specs, reasons, excluded = () => false) {
   if (reasons.length === 0) return selection;
   for (const spec of specs.keys()) {

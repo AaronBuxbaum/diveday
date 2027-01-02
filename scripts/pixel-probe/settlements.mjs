@@ -1,5 +1,7 @@
 import { buildIndex, isPainted, isVisible, visualLeft } from "./page-index.mjs";
 
+/** @typedef {{ version: number, conditionsLine: { el: number, mode: number }[], certCheckSteps: { el: number, xs: number[] }[], recapPanelEdges: { el: number, starts: number[] }[] }} SettlementContext */
+
 const has = (el, classes) => {
   const tokens = new Set(String(el?.cls || "").split(/\s+/));
   return classes.split(" ").every((token) => tokens.has(token));
@@ -11,10 +13,12 @@ const round1 = (value) => Math.round(value * 10) / 10;
  * Evidence for specifically reviewed structures, not another analyzer.
  * The original flags stay intact. Old records without this evidence cannot
  * claim these settlements; a new capture must prove the structure again.
+ * @returns {SettlementContext}
  */
 export function settlementContextFor(snapshot) {
   const ix = buildIndex(snapshot);
   const kids = (el) => (ix.kids[el?.i] || []).map((i) => ix.els[i]);
+  /** @type {SettlementContext} */
   const context = { version: 1, conditionsLine: [], certCheckSteps: [], recapPanelEdges: [] };
   if (snapshot.truncated) return context;
 

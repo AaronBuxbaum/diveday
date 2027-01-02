@@ -14,7 +14,8 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { readState } from "./agent-task-state.mjs";
 import { baseDecision, baseRedArgs, readBaseVerdict, repoSlug } from "./base-ci.mjs";
-import { affectedSpecs, captureMs, changedDiff, durations, estimateMs } from "./e2e-affected.mjs";
+import { captureMs } from "./capture-titles.mjs";
+import { affectedSpecs, changedDiff, durations, estimateMs } from "./e2e-affected.mjs";
 import { requireFreshBuild } from "./e2e-build-evidence.mjs";
 import { ownDecision, readOwnVerdict } from "./own-ci.mjs";
 import { gitReader } from "./stack-map.mjs";
@@ -100,8 +101,9 @@ export const CORES_PER_E2E_WORKER = 3;
  * the problem"): free cores (cores minus the one-minute load, so another thread's gate counts)
  * over CORES_PER_E2E_WORKER, at least one, at most CI's own cores/2. Read just before each step,
  * so the count follows the load. An `E2E_WORKERS` the operator set wins.
+ * @param {{ cores: number, load: number, override?: string }} box
  */
-export function e2eWorkers({ cores, load, override } = {}) {
+export function e2eWorkers({ cores, load, override }) {
   const set = Number(override);
   if (Number.isFinite(set) && set > 0) {
     return {
@@ -220,6 +222,9 @@ function tail(file) {
  * Playwright and both e2e servers running (issue #2623: about 70 minutes on 2026-10-15, holding
  * the checkout's ports so the next run in it timed out across dozens of specs). After a clean
  * exit the group is already empty and the kill finds nothing.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {import("./subprocess.mjs").Bound & import("node:child_process").SpawnSyncOptions & { run?: typeof runBounded, kill?: typeof process.kill }} options
  */
 export function runStep(command, args, { run = runBounded, kill = process.kill, ...options }) {
   const result = run(command, args, { ...options, detached: true });
@@ -260,11 +265,10 @@ export async function main(args = process.argv.slice(2)) {
     prBase: readPullRequestBase(git),
     explicitBase: args.includes("--base") ? args[args.indexOf("--base") + 1] : undefined,
   });
-  const base = resolvedBase.ref;
+  const base = resolvedBase.ref ?? undefined;
   if (resolvedBase.warning) console.log(resolvedBase.warning);
-  const selection = quick
-    ? changedDiff({ root: ROOT, base, git })
-    : affectedSpecs({ root: ROOT, base, git });
+  const reached = quick ? null : affectedSpecs({ root: ROOT, base, git });
+  const selection = quick ? changedDiff({ root: ROOT, base, git }) : reached;
   if (!selection) {
     console.error("verify --push: could not diff against a base (is origin/main fetched?).");
     process.exit(1);
@@ -276,9 +280,9 @@ export async function main(args = process.argv.slice(2)) {
     testsOnly,
   } = browserSpecs({
     changed: selection.changed,
-    strong: selection.strong ?? new Map(),
-    reach: selection.reach ?? new Map(),
-    rank: selection.rank ?? new Map(),
+    strong: reached?.strong ?? new Map(),
+    reach: reached?.reach ?? new Map(),
+    rank: reached?.rank ?? new Map(),
     record,
   });
   const strong = specs.filter((spec) => !reachRun.includes(spec));
@@ -332,7 +336,7 @@ export async function main(args = process.argv.slice(2)) {
   else specs.push(...baseSpecs.filter((spec) => !specs.includes(spec)));
   const captures = [
     ...new Set([
-      ...(quick || docsOnly || testsOnly ? [] : [...selection.captures.keys()]),
+      ...(quick || docsOnly || testsOnly ? [] : [...(reached?.captures.keys() ?? [])]),
       ...ownCaptures,
     ]),
   ].sort();
@@ -362,7 +366,7 @@ export async function main(args = process.argv.slice(2)) {
     : plan({ changed: selection.changed, specs, captures });
 
   if (quick) {
-    for (const reason of unitSelection.reasons) console.log(`  unit selection: ${reason}`);
+    for (const reason of unitSelection?.reasons ?? []) console.log(`  unit selection: ${reason}`);
     console.log(
       `verify --push --quick: ${selection.changed.length} file(s) against ${selection.base}; ` +
         "static checks and the unit tests they reach. CI runs the rest; fix forward if it goes red.",
@@ -378,7 +382,7 @@ export async function main(args = process.argv.slice(2)) {
         `(about ${Math.round(estimateMs(specs, record) / 60000)} CI-minutes of browser tests).`,
     );
     for (const spec of strong) {
-      console.log(`  ${spec}  — ${[...selection.strong.get(spec)].slice(0, 2).join("; ")}`);
+      console.log(`  ${spec}  — ${[...(reached?.strong.get(spec) ?? [])].slice(0, 2).join("; ")}`);
     }
     if (reachRun.length > 0) console.log(`  reached: ${reachRun.join(" ")}`);
     if (captures.length > 0) {
@@ -388,7 +392,7 @@ export async function main(args = process.argv.slice(2)) {
       );
       for (const title of captures) {
         // A capture only this branch's own red CI names has no diff reason.
-        const why = selection.captures.get(title) ?? ["red on this branch's last CI run"];
+        const why = reached?.captures.get(title) ?? ["red on this branch's last CI run"];
         console.log(`    ${title}  — ${[...why].slice(0, 2).join("; ")}`);
       }
     }
@@ -413,8 +417,13 @@ export async function main(args = process.argv.slice(2)) {
   }
 
   const logs = gitPath(git, "diveday-verify");
+  const excludesPath = gitPath(git, "info/exclude");
+  if (!logs || !excludesPath) throw new Error("verify --push: git could not name its own folder.");
   mkdirSync(logs, { recursive: true });
+  /** @type {string[]} */
   const ran = [];
+  /** @type {{ name: string, status: string, reused?: boolean, key?: string | null, command?: string[], log?: string, durationMs?: number }[]} */
+  const stepResults = [];
   const evidence = {
     version: 1,
     sha: head,
@@ -422,7 +431,7 @@ export async function main(args = process.argv.slice(2)) {
     baseSource: resolvedBase.source,
     mode: quick ? "quick" : "full",
     startedAt: new Date().toISOString(),
-    steps: [],
+    steps: stepResults,
     notRunHere: skipped,
   };
   const saveEvidence = () =>
@@ -452,9 +461,10 @@ export async function main(args = process.argv.slice(2)) {
       readFileSync(path.join(ROOT, "package.json"), "utf8").includes('"lint": "biome check ."');
     // Include local/global git excludes because Biome honors them; changing exclusions invalidates receipt.
     const excludeFile = git(["config", "--path", "--get", "core.excludesfile"]);
+    /** @type {string | null} */
     let excludes = "";
     try {
-      excludes += readFileSync(gitPath(git, "info/exclude"), "utf8");
+      excludes += readFileSync(excludesPath, "utf8");
     } catch {}
     if (excludeFile) {
       try {
@@ -524,6 +534,7 @@ export async function main(args = process.argv.slice(2)) {
     );
   let collected = false;
   let browserNote;
+  /** @type {{ step: string, workers: number, formula: string }[]} */
   const workerCounts = [];
   for (const step of steps) {
     if (staticNames.has(step.name)) {

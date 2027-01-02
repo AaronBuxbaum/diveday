@@ -79,6 +79,7 @@ async function downloadRecords(repo, artifacts) {
       try {
         if (result.status !== 0) throw new Error(`exit ${result.status}`);
         const file = readdirSync(target).find((name) => name.endsWith(".json"));
+        if (!file) throw new Error(`run ${artifact.run} holds no record`);
         const record = JSON.parse(readFileSync(path.join(target, file), "utf8"));
         records.push({ ...record, at: record.at || artifact.created_at });
       } catch {

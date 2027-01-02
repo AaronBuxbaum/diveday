@@ -1,5 +1,7 @@
 import { collectGeometry } from "./collect.mjs";
 
+/** @typedef {(what: string, ms: number, work: Promise<unknown>, degraded: unknown) => Promise<unknown>} Bound */
+
 /**
  * **Hover and focus, forced — never performed.**
  *
@@ -29,9 +31,23 @@ export const STALLED = Symbol("pixel-probe-stalled");
 const OBJECT_GROUP = "pixel-probe";
 
 /**
+ * @template {unknown} T
+ * @param {Bound} bound
+ * @param {string} what
+ * @param {number} ms
+ * @param {Promise<T>} work
+ * @returns {Promise<T | typeof STALLED>}
+ */
+export async function valueWithin(bound, what, ms, work) {
+  const outcome = await bound(`pixel probe (not the screenshot): ${what}`, ms, work, STALLED);
+  return outcome === STALLED ? STALLED : work;
+}
+
+/**
  * Measures one element in whatever state is currently forced. Runs in the
  * page through `Runtime.callFunctionOn`, with the element as `this`, so like
  * `collectGeometry` it must be self-contained.
+ * @this {HTMLElement}
  */
 function measureElementState() {
   const sx = window.scrollX || 0;
@@ -138,6 +154,7 @@ function measureElementState() {
     let top = Number.NEGATIVE_INFINITY;
     let right = Number.POSITIVE_INFINITY;
     let bottom = Number.POSITIVE_INFINITY;
+    /** @type {"fixed" | "absolute" | null} */
     let escaping = null;
     for (let cursor = element; cursor && cursor !== root; cursor = cursor.parentElement) {
       const style = getComputedStyle(cursor);
@@ -168,7 +185,7 @@ function measureElementState() {
     let y2 = Number.NEGATIVE_INFINITY;
     let seen = 0;
     for (let node = walker.nextNode(); node && seen < 120; node = walker.nextNode()) {
-      const data = node.data;
+      const data = node.nodeValue ?? "";
       const start = data.search(/\S/);
       if (start < 0) continue;
       const parent = node.parentElement;
@@ -235,6 +252,7 @@ function measureElementState() {
         .filter((sibling) => sibling !== this)
         .slice(0, 16)
     : [];
+  /** @type {[key: string, node: Element][]} */
   const relatives = [["self", this]];
   let ancestor = this.parentElement;
   for (let level = 1; ancestor && level <= 4; level += 1) {
@@ -271,11 +289,15 @@ function measureElementState() {
   };
 }
 
-/** Every element in `this` array plus all their ancestors, each once. */
+/**
+ * Every element in `this` array plus all their ancestors, each once.
+ * @this {Element[]}
+ */
 function flattenWithAncestors() {
   const all = [];
   const seen = new Map();
   for (const element of this) {
+    /** @type {Element | null} */
     let node = element;
     while (node && node.nodeType === 1) {
       if (!seen.has(node)) {
@@ -288,13 +310,17 @@ function flattenWithAncestors() {
   return all;
 }
 
-/** For each element in `this`, its chain (self first) as indexes into the flattened list. */
+/**
+ * For each element in `this`, its chain (self first) as indexes into the flattened list.
+ * @this {Element[]}
+ */
 function ancestorChains() {
   const seen = new Map();
   let next = 0;
   const chains = [];
   for (const element of this) {
     const chain = [];
+    /** @type {Element | null} */
     let node = element;
     while (node && node.nodeType === 1) {
       if (!seen.has(node)) {
@@ -320,7 +346,7 @@ const asFunction = (fn) => fn.toString();
  * @param {"full" | "ring"} options.mode `ring` only forces focus, to measure the ring's reach
  * @param {Set<number>} [options.hoverOnly] candidates never forced into focus: ones no
  *   keyboard focuses (`takesFocus` in ring-checks.mjs), whose forced ring is unreachable
- * @param {(what: string, ms: number, work: Promise<unknown>, degraded: unknown) => Promise<unknown>} options.bound
+ * @param {Bound} options.bound
  *   the caller's renderer-bounded await (`withRendererBound` in the visual spec)
  * @param {number} options.callMs the bound on any one protocol step
  * @param {number} options.deadline wall-clock ms after which no new candidate starts
@@ -338,12 +364,18 @@ export async function statePass(page, options) {
     unforcedFocus: 0,
     truncated: 0,
     stalled: false,
+    /** @type {string | null} */
     error: null,
   };
   if (candidates.length === 0) return { results, stats };
 
+  /**
+   * @template {unknown} T
+   * @param {string} what
+   * @param {Promise<T>} work
+   */
   const guarded = async (what, work) => {
-    const outcome = await bound(`pixel probe (not the screenshot): ${what}`, callMs, work, STALLED);
+    const outcome = await valueWithin(bound, what, callMs, work);
     if (outcome === STALLED) {
       stats.stalled = true;
       throw new Error(`pixel probe: ${what} stalled`);
@@ -405,6 +437,7 @@ export async function statePass(page, options) {
         objectGroup: OBJECT_GROUP,
       }),
     );
+    if (!picked.objectId) throw new Error("pixel probe: the candidates resolved to no object");
     const { result: flat } = await guarded(
       "listing ancestors",
       cdp.send("Runtime.callFunctionOn", {
@@ -423,6 +456,7 @@ export async function statePass(page, options) {
       }),
     );
     const chains = chainsResult.value;
+    if (!flat.objectId) throw new Error("pixel probe: the ancestors resolved to no object");
     const { result: properties } = await guarded(
       "reading element handles",
       cdp.send("Runtime.getProperties", {

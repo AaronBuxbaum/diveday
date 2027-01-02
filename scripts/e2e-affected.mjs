@@ -418,12 +418,19 @@ export const HUB_SPECS = 10;
 /** A seeded name or constant on a changed seed line selects strongly only when this few specs say it. */
 export const SEED_STRONG_SPECS = 3;
 
+/** @typedef {ReturnType<typeof parseDiff>} Diff */
+/** @typedef {ReturnType<typeof moduleIndex>} Modules */
+/** @typedef {{ changed: string[], diff: Diff, localeKeys?: string[], seedValues?: Map<string, Set<string>> }} Question */
+/** @typedef {{ specs: Map<string, string>, graph?: Map<string, Set<string>>, modules?: Modules, lines?: Map<string, Set<number>> }} SpecSources */
+/** @typedef {Question & SpecSources} SpecQuestion */
+
 /**
  * The selection. `changed` is every file the diff touches, `diff` its parsed hunks, `specs`
  * every spec's source, `graph` the import graph. The reach tier is skipped only when both `graph`
  * and `modules` are absent; with `modules` (the `symbol-reach.mjs` index) and `lines` it follows
  * an edit name by name. `strong` and `reach` map a spec to why it was picked; `rank` orders the
  * reach specs for {@link withinBudget}.
+ * @param {SpecQuestion} options
  */
 export function selectSpecs({
   changed,
@@ -524,7 +531,7 @@ export function selectSpecs({
   if (graph || modules) {
     const edited = changed.filter(
       (file) =>
-        (modules ? modules.index.has(file) : graph.has(file)) && !file.startsWith("src/app/"),
+        (modules ? modules.index.has(file) : graph?.has(file)) && !file.startsWith("src/app/"),
     );
     if (edited.length > 0) {
       const reached = new Map();
@@ -595,26 +602,11 @@ export function visualBlocks(source) {
   }));
 }
 
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * A Playwright `-g` source for one test title: its literal text, `${scheme}` as the light run
- * and any other template hole as anything.
- */
-function titlePattern(title) {
-  return title
-    .replace(/\\(["'`\\])/g, "$1")
-    .split(/(\$\{[^}]*\})/)
-    .map((piece) =>
-      /^\$\{scheme\}$/.test(piece) ? "light" : /^\$\{/.test(piece) ? ".*" : escapeRegex(piece),
-    )
-    .join("");
-}
-
 /**
  * The captures a diff can move, by test title: one whose source quotes removed text, visits a
  * route whose own directory the diff edits (a hub route, visited by more than {@link HUB_SPECS}
  * captures, selects none), or sits on a changed line of the capture spec. Each value says why.
+ * @param {Question & { source?: string, file: string }} options
  */
 export function selectCaptures({ changed, diff, source, file, localeKeys = [], seedValues }) {
   const picked = new Map();
@@ -668,33 +660,6 @@ export function selectCaptures({ changed, diff, source, file, localeKeys = [], s
   return picked;
 }
 
-/**
- * The `-g` argument that runs `titles` in light mode only (a dark capture is the same test
- * under another `describe`, and CI's reg-suit run has both): any of the titles, none under a
- * `dark mode` describe. Null for no titles.
- */
-export function captureGrep(titles) {
-  if (titles.length === 0) return null;
-  return `^(?!.*dark mode).*(?:${titles.map(titlePattern).join("|")})`;
-}
-
-/** Recorded CI milliseconds for the light-mode run of each title, from the `visual` record. */
-export function captureMs(titles, root = ROOT) {
-  let record = {};
-  try {
-    record =
-      JSON.parse(readFileSync(path.join(root, "scripts/e2e-durations.json"), "utf8")).visual ?? {};
-  } catch {}
-  let total = 0;
-  for (const title of titles) {
-    const own = new RegExp(`(?:^| › )${titlePattern(title)}$`);
-    for (const [key, ms] of Object.entries(record)) {
-      if (!key.includes("dark mode") && own.test(key)) total += ms;
-    }
-  }
-  return total;
-}
-
 /** Recorded CI milliseconds per spec, and a default for a spec the record has not met. */
 export function durations(root = ROOT) {
   try {
@@ -713,10 +678,13 @@ export function estimateMs(specs, record) {
 /** A diff that can change what a page does: any non-test `src/` file, or the e2e harness. */
 const APP_CHANGE = /^src\/(?!.*\.test\.[^/]+$)|^e2e\/(?:fixtures|helpers|servers|browser)\.ts$/;
 
+/** @typedef {{ root?: string, base?: string, commit?: string, workingTree?: boolean, git?: ReturnType<typeof gitReader> }} DiffOptions */
+
 /**
  * Everything the CLI and `verify-push.mjs` need, from git and the working tree: the diff from
  * `base`'s fork point to HEAD, or, with `commit`, that one commit against its parent (specs and
  * graph are still the working tree's). A diff that changes the app also adds the {@link SMOKE} tests.
+ * @param {DiffOptions} options
  */
 export function changedDiff({
   root = ROOT,
@@ -764,6 +732,7 @@ export function changedLocaleKeysIn(git, names, from, to) {
   return keys;
 }
 
+/** @param {DiffOptions} options */
 export function affectedSpecs({
   root = ROOT,
   base,

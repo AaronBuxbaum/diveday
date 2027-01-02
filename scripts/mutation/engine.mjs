@@ -170,7 +170,10 @@ function isConstAssertion(node) {
   );
 }
 
-/** Walks the expression and statement nodes a mutant may touch, with each node's parent. */
+/**
+ * Walks the expression and statement nodes a mutant may touch, with each node's parent.
+ * @param {string | null} [key]
+ */
 function walk(node, visit, parent = null, key = null, fn = null) {
   if (Array.isArray(node)) {
     for (const child of node) walk(child, visit, parent, key, fn);
@@ -346,6 +349,9 @@ function candidates(program, source) {
  * `lines` (optional) keeps only mutants whose spliced text starts on one of those lines, which
  * is how a pull request's changed lines are drilled. Returns `{ mutants, unparsable }`:
  * `unparsable` is how many candidates were dropped because the mutated text did not parse.
+ * @param {string} file
+ * @param {string} source
+ * @param {{ lines?: Set<number> }} options
  */
 export function mutantsFor(file, source, { lines } = {}) {
   const parsed = parse(file, source);

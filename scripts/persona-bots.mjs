@@ -231,11 +231,11 @@ const issues = [];
 for (const entry of plan.file) {
   const touches = [
     ...new Set(
-      entry.surfaces
-        .map((surface) =>
-          sourceFileForPath(surface.path, routes, (file) => existsSync(path.join(root, file))),
-        )
-        .filter(Boolean),
+      entry.surfaces.flatMap(
+        (surface) =>
+          sourceFileForPath(surface.path, routes, (file) => existsSync(path.join(root, file))) ??
+          [],
+      ),
     ),
   ];
   const issue = renderIssue(entry, { runContext, touches });

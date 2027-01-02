@@ -38,6 +38,20 @@ describe("authoritative CI type gate", () => {
     }
   });
 
+  it("checks every script a check, a hook or CI runs", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts.typecheck).toContain("pnpm typecheck:scripts");
+    expect(scripts["typecheck:scripts"]).toBe("tsc --noEmit -p tsconfig.scripts.json");
+    const config = JSON.parse(readFileSync("tsconfig.scripts.json", "utf8"));
+    expect(config.compilerOptions.checkJs).toBe(true);
+    expect(config.include).toEqual(["scripts/**/*.mjs", "config/**/*.mjs"]);
+    expect(config.exclude).toEqual([
+      "node_modules",
+      "scripts/**/*.test.mjs",
+      "scripts/mutation/fixtures",
+    ]);
+  });
+
   it("does not accept stale routes after generation fails", () => {
     const run = vi.fn(() => ({ status: 2 }));
     expect(typecheckCI(run)).toBe(2);

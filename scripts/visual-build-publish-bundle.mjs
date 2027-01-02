@@ -114,7 +114,10 @@ function readReport(file) {
   return report;
 }
 
-/** Build an attempt-scoped report bundle and a validated TSV manifest. */
+/**
+ * Build an attempt-scoped report bundle and a validated TSV manifest.
+ * @param {{ sourceDir: string, bundleDir: string, publicationId?: string, skipPassedActual?: boolean, contentAddressedActual?: boolean, referencedActual?: string[], captureTests?: Map<string, string> | null }} options
+ */
 export function buildVisualPublishBundle({
   sourceDir,
   bundleDir,
@@ -276,13 +279,9 @@ export function buildVisualPublishBundle({
     const output = path.join(bundleDir, "payload", `${publishPath}.gz`);
     mkdirSync(path.dirname(output), { recursive: true });
     // A PNG is already deflated: level 9 spent seconds on ~1,700 images to save almost nothing.
-    writeFileSync(
-      output,
-      gzipSync(bytes, { level: contentType === "image/png" ? 1 : 9, mtime: 0 }),
-      {
-        flag: "wx",
-      },
-    );
+    writeFileSync(output, gzipSync(bytes, { level: contentType === "image/png" ? 1 : 9 }), {
+      flag: "wx",
+    });
     manifest.push(`${publishPath}\t${contentType}`);
   }
   writeFileSync(path.join(bundleDir, "manifest.tsv"), `${manifest.join("\n")}\n`, { flag: "wx" });

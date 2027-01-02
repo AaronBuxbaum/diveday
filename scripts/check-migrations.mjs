@@ -533,7 +533,7 @@ export function auditMigration(
  * `repo-safeguards`, the Vercel build), and the `GRANDFATHERED_THROUGH` watermark needs no
  * history and audits more, not less.
  *
- * @returns {{ folders: string[] | null, how: string }}
+ * @returns {{ folders: string[] | null, how: string, commit?: string }}
  */
 export function gitBaseFolders(run) {
   const base = resolveBaseCommit(run);

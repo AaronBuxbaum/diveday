@@ -56,8 +56,8 @@ export function tokens(source) {
       }
       noBlockCommentEnd = true;
     }
-    if (char === '"' || char === "'" || char === "`") {
-      const failed = failedQuotes.get(char);
+    const failed = failedQuotes.get(char);
+    if (failed) {
       const visited = [];
       cursor++;
       while (cursor < source.length && source[cursor] !== char && !failed.has(cursor)) {

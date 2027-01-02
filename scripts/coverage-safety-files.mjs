@@ -89,6 +89,8 @@ const NOT_LOGIC = [
 ];
 
 const DOMAIN_EXPERT = REVIEWS.find((review) => review.agent === "dive-domain-expert");
+if (!DOMAIN_EXPERT) throw new Error("coverage-safety-files: REVIEWS names no dive-domain-expert");
+const SAFETY_PATTERNS = DOMAIN_EXPERT.patterns;
 
 /**
  * The files in `files` (repository paths) that need a coverage floor: non-test `.ts` or `.tsx`
@@ -100,7 +102,7 @@ export function matchedSafetyFiles(files) {
   return files
     .filter((file) => /^src\/(lib|db|features)\/.+\.tsx?$/.test(file))
     .filter((file) => !NOT_LOGIC.some((re) => re.test(file)))
-    .filter((file) => DOMAIN_EXPERT.patterns.some((re) => re.test(reviewPath(file))))
+    .filter((file) => SAFETY_PATTERNS.some((re) => re.test(reviewPath(file))))
     .toSorted();
 }
 

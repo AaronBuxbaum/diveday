@@ -95,7 +95,9 @@ export function extensionFiles(dir = EXTENSION_DIR) {
   const seen = new Set();
   const queue = manifestPaths(manifest).map((path) => ({ path, from: "manifest.json" }));
   while (queue.length > 0) {
-    const { path: named, from } = queue.shift();
+    const next = queue.shift();
+    if (!next) break;
+    const { path: named, from } = next;
     const base = from === "manifest.json" ? "" : posix.dirname(from);
     const path = posix.normalize(posix.join(base, named.replace(/^\//, "")));
     if (path.startsWith("../") || path === ".." || posix.isAbsolute(path)) {
@@ -199,9 +201,9 @@ export function packExtension({ dir = EXTENSION_DIR, outDir = DEFAULT_OUT_DIR } 
   const listed = extensionFiles(dir);
   if (!listed.ok) return listed;
   const { files } = listed;
-  const entries = Object.fromEntries(
-    files.map((file) => [file, [readFileSync(join(dir, file)), { mtime: ZIP_MTIME }]]),
-  );
+  /** @type {import("fflate").Zippable} */
+  const entries = {};
+  for (const file of files) entries[file] = [readFileSync(join(dir, file)), { mtime: ZIP_MTIME }];
   const path = join(outDir, `diveday-cert-check-${manifest.version}.zip`);
   mkdirSync(outDir, { recursive: true });
   writeFileSync(path, zipSync(entries, { level: 9 }));

@@ -13,6 +13,9 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   ceiling from `SUBPROCESS_TIMEOUTS`; argument arrays, never a shell string built from a payload
   (an unbounded call hung `pnpm check` on 2026-08-14). Biome's `noRestrictedImports` refuses
   `node:child_process` in `scripts/` outside the wrappers and the two long-lived servers.
+- **Every script is type-checked** (`pnpm typecheck:scripts`, part of `pnpm typecheck`): state an
+  option's or an empty list's type in JSDoc with no prose after it, which `check:repo comments`
+  does not count.
 - **A hook fails open** on a bad payload, a missing binary, a timeout or its own bug; a `Stop` hook
   honours `stop_hook_active`; a refusal names the correct form. Hooks load at session start. Roster
   and reasoning: [docs/agents/session-hooks.md](../../docs/agents/session-hooks.md).

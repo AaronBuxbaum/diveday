@@ -20,7 +20,14 @@ import { fileURLToPath } from "node:url";
 /** The label that makes a lower layer run CI anyway (Aaron merges up to it when the top is red). */
 export const FORCE_LABEL = "ci-now";
 
-/** Whether `number` should run, given the repository's stacks (`GET /stacks`) and its own base. */
+/** @typedef {{ number: number, pull_requests: { number: number }[] }} Stack */
+/** @typedef {{ run: boolean | null, why: string, layers?: number[], top?: number, forceFull?: boolean }} Verdict */
+
+/**
+ * Whether `number` should run, given the repository's stacks (`GET /stacks`) and its own base.
+ * @param {{ number: number, baseIsDefault: boolean, stacks: Stack[], labels?: string[] }} options
+ * @returns {Verdict}
+ */
 export function decide({ number, baseIsDefault, stacks, labels = [] }) {
   const stack = stacks.find((s) => (s.pull_requests ?? []).some((p) => p.number === number));
   if (!stack) {
@@ -75,11 +82,14 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * `fetchStacks()` returns the array from `GET /repos/{repo}/stacks` and `fetchLabels()` the
  * pull request's label names, read live: labelling a skipped layer and re-running its jobs works
  * because the event payload's labels are never consulted. Both are injected for the test.
+ * @param {() => Promise<string[]>} [fetchLabels]
+ * @returns {Promise<Verdict>}
  */
 export async function gate(env, fetchStacks, wait = sleep, fetchLabels = async () => []) {
   if (env.GITHUB_EVENT_NAME !== "pull_request") return { run: true, why: "not a pull request" };
   const number = Number(env.PR_NUMBER);
   const baseIsDefault = env.PR_BASE_REF === env.DEFAULT_BRANCH;
+  /** @type {Verdict} */
   let last = { run: true, why: "no answer" };
   for (let attempt = 0; attempt < 7; attempt += 1) {
     try {

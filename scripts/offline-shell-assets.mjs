@@ -48,6 +48,7 @@ function readRouteManifest(distDir, route) {
   if (!existsSync(file)) {
     throw new Error(`offline shell assets: ${file} is missing; run this after \`next build\``);
   }
+  /** @type {vm.Context} */
   const sandbox = { globalThis: undefined };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(readFileSync(file, "utf8"), sandbox, { timeout: 5_000 });
@@ -167,7 +168,7 @@ export function collectOfflineShellAssets(distDir, route = SHELL_ROUTE) {
     ...(buildManifest.rootMainFiles ?? []),
     ...(webpack ? webpackAsyncFiles(distDir, clientModules) : []),
   ];
-  const listed = [...new Set(raw.map(normalizeAsset).filter(Boolean))];
+  const listed = [...new Set(raw.flatMap((file) => normalizeAsset(file) ?? []))];
   for (const asset of listed) {
     const onDisk = path.join(distDir, decodeURIComponent(asset.slice("/_next/".length)));
     if (!existsSync(onDisk)) {

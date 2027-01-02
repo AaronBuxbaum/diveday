@@ -19,6 +19,12 @@ import {
 } from "./reg-suit-publish-objects.mjs";
 import { comparePublicationIds, publicationIdFromEnv } from "./visual-publication-id.mjs";
 
+/** @typedef {typeof import("@aws-sdk/client-s3")} S3 */
+/** @typedef {Pick<S3, "HeadObjectCommand" | "GetObjectCommand" | "PutObjectCommand" | "CopyObjectCommand">} Commands */
+/** @typedef {{ client: import("@aws-sdk/client-s3").S3Client, commands: Commands, bundle: string, bucket: string | undefined, prNumber?: string }} PublishTarget */
+/** @typedef {{ actualKey: string | undefined, snapshotVersion: string | undefined, publicationId: ReturnType<typeof publicationIdFromEnv>, signal?: AbortSignal, requestTimeoutMs?: number }} PublishRun */
+/** @typedef {PublishTarget & PublishRun & { onEvent?: (event: string, key: string) => void }} PublishOptions */
+
 const PARALLELISM = 32;
 // S3 expires every object 60 days after it was last written (ADR
 // 20260826-prune-visual-bucket). A blob that never changes is never re-uploaded,
@@ -122,6 +128,7 @@ async function publishImmutableAsset(args, onEvent) {
  */
 async function publishBlob(args, onEvent) {
   const { client, commands, bucket, entry, signal, timeoutMs } = args;
+  /** @type {import("@aws-sdk/client-s3").HeadObjectCommandOutput | null} */
   let head = null;
   try {
     head = await send(
@@ -354,6 +361,7 @@ async function publishMarker({
   throw new Error(`snapshot marker kept changing during publication at ${actualKey}/out.json`);
 }
 
+/** @param {PublishOptions} options */
 export async function publishBundle({
   client,
   commands,

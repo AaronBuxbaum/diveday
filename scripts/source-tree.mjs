@@ -50,6 +50,11 @@ export function blankComments(source) {
   );
 }
 
+/**
+ * @param {string} root
+ * @param {string} directory
+ * @param {(name: string, relative: string) => boolean} [include]
+ */
 export function repoFiles(root, directory, include = () => true) {
   return filesUnder(
     directory,

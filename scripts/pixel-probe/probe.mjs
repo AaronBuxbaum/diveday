@@ -11,7 +11,17 @@ import { ringCandidates, takesFocus } from "./ring-checks.mjs";
 import { settlementContextFor } from "./settlements.mjs";
 import { shortHash } from "./signatures.mjs";
 import { analyzeStates, ringReach } from "./state-checks.mjs";
-import { STALLED, statePass } from "./states.mjs";
+import { STALLED, statePass, valueWithin } from "./states.mjs";
+
+/** @typedef {Exclude<ReturnType<typeof collectGeometry>, unknown[]>} Snapshot */
+/** @typedef {Awaited<ReturnType<typeof statePass>>["stats"]} PassStats */
+/** @typedef {{ version: number, capture: string, scheme: "light" | "dark", width: number, sweep: boolean, titlePath: string[], testFile: string, entryFile: string }} ProbeIdentity */
+/** @typedef {{ exhaustiveAudit?: boolean, initialPaintAudit?: boolean, source: string, probed: boolean, skipped: string | null, url: string, path: string, ms?: number }} ProbeOutcome */
+/** @typedef {{ flags: ReturnType<typeof analyzeSnapshot>, census: ReturnType<typeof censusOf> | null, counts: { elements?: number, truncated?: boolean }, dropped: Record<string, number> }} ProbeFindings */
+/** @typedef {{ doc?: Snapshot["doc"], settlementContext?: ReturnType<typeof settlementContextFor>, states?: PassStats & { groups: number }, rings?: PassStats }} ProbeEvidence */
+/** @typedef {ProbeIdentity & ProbeOutcome & ProbeFindings & ProbeEvidence} ProbeRecord */
+/** @typedef {import("./states.mjs").Bound} Bound */
+/** @typedef {{ collectMs: number, callMs: number, statesMs: number, ringsMs: number, shotMs: number }} Budgets */
 
 /**
  * **The pixel probe, run against one page at one width.**
@@ -126,14 +136,14 @@ async function clipShot(page, ctx, rect, margin, docSize) {
   const region = cropRegion([x1, y1, x2 - x1, y2 - y1], docSize.width, docSize.height, 0);
   if (!region) return null;
   const clip = { x: region.x, y: region.y, width: region.w, height: region.h };
-  const buffer = await ctx.bound(
-    "pixel probe (not the screenshot): a clipped state crop",
+  const buffer = await valueWithin(
+    ctx.bound,
+    "a clipped state crop",
     ctx.budgets.shotMs,
     // `caret: "initial"` so Playwright does not write a style onto every
     // element for the shot; no `animations` option, because transitions are
     // already off (`withTransitionsOff`) and that option injects its own.
     page.screenshot({ clip, fullPage: true, caret: "initial", scale: "css" }),
-    STALLED,
   );
   if (buffer === STALLED) return null;
   return { buffer, clip: region };
@@ -162,17 +172,19 @@ function relative(file) {
  * @param {string} [ctx.entryFile] registering spec to load for an imported test
  * @param {boolean} [ctx.exhaustiveAudit] opt-in states were registered for this run
  * @param {boolean} [ctx.initialPaintAudit] actual SSR fallback captures were enabled
+ * @param {string} [ctx.source]
  * @param {Set<string>} ctx.atlasSeen signatures already photographed by this process
  * @param {string} ctx.atlasRun the shared id of this capture run
  * @param {string} [ctx.outDir] isolated output directory for probe verification
- * @param {Function} ctx.bound `(what, ms, work, degraded) => Promise`
- * @param {object} ctx.budgets `{ collectMs, callMs, statesMs, ringsMs, shotMs }`
+ * @param {Bound} ctx.bound
+ * @param {Budgets} ctx.budgets
  */
 export async function probeViewport(page, ctx) {
   const started = Date.now();
   const outDir = ctx.outDir ?? OUT_DIR;
   const name = safeName(ctx.capture);
   const stem = `${name}-${ctx.sweep ? "sweep-" : ""}vw-${ctx.width}`;
+  /** @type {ProbeRecord} */
   const record = {
     version: 1,
     capture: ctx.capture,
@@ -196,13 +208,14 @@ export async function probeViewport(page, ctx) {
   };
   const capturesDir = ensureDir(path.join(outDir, "captures"));
   try {
-    const snapshot = await ctx.bound(
-      "pixel probe (not the screenshot): collecting geometry",
+    const snapshot = await valueWithin(
+      ctx.bound,
+      "collecting geometry",
       ctx.budgets.collectMs,
       page.evaluate(collectGeometry, {}),
-      STALLED,
     );
     if (snapshot === STALLED) throw new Error("collecting geometry stalled");
+    if (Array.isArray(snapshot)) throw new Error("collecting geometry returned no snapshot");
     record.url = snapshot.url;
     record.path = snapshot.path;
     record.doc = snapshot.doc;

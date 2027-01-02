@@ -310,13 +310,19 @@ function graftedShas() {
   }
 }
 
-/** line number -> { at: Date, bounded, sha } for one tracked file, or null when git can't say. */
+/**
+ * line number -> { at: Date, bounded, sha } for one tracked file, or null when git can't say.
+ * @param {string | null} [rev]
+ */
 function blameByLine(file, grafted, rev = null) {
   const output = git(["blame", "--line-porcelain", ...(rev ? [rev] : []), "--", file]);
   if (!output) return null;
   const byLine = new Map();
+  /** @type {string | null} */
   let sha = null;
+  /** @type {number | null} */
   let lineNumber = null;
+  /** @type {number | null} */
   let authorTime = null;
   for (const line of output.split("\n")) {
     const header = /^([0-9a-f]{40}) \d+ (\d+)/.exec(line);
