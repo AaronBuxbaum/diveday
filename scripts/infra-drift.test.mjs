@@ -2,19 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findIssueProblems } from "./check-follow-ups.mjs";
 import { driftedStacks, ISSUE_TITLE, issueBody, reconcileIssue } from "./infra-drift.mjs";
 
-const diff = [
-  "Stack DiveDay",
-  "Resources",
-  "[+] AWS::CloudWatch::Alarm NewAlarm NewAlarm1234",
-  "",
-  "Stack DiveDayEmail",
-  "There were no differences",
-  "",
-  "\u001b[1mStack DiveDayGlobal\u001b[22m",
-  "There were no differences",
-  "",
-  "✨  Number of stacks with differences: 1",
-].join("\n");
+const alarm = { action: "Add", type: "AWS::CloudWatch::Alarm", id: "New", replacement: "False" };
 
 function fakeTracker(issues = []) {
   const calls = [];
@@ -32,11 +20,12 @@ function fakeTracker(issues = []) {
 
 describe("driftedStacks", () => {
   it("names each stack with a change and leaves the unchanged ones out", () => {
-    expect(driftedStacks(diff)).toEqual(["DiveDay"]);
-  });
-
-  it("refuses text that names no stack, so a diff that never ran is not read as deployed", () => {
-    expect(() => driftedStacks("Unable to resolve AWS account")).toThrow(/names no stack/);
+    expect(
+      driftedStacks([
+        { stack: "DiveDay", changes: [alarm] },
+        { stack: "DiveDayEmail", changes: [] },
+      ]),
+    ).toEqual(["DiveDay"]);
   });
 });
 

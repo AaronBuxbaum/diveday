@@ -1,37 +1,30 @@
 #!/usr/bin/env node
-/** Lists the `cdk diff` changes a person must deploy (ADR 20270102-deploy-to-aws-on-merge). `--unattended` is a deploy nobody watches. */
+/** Lists the changes a person must deploy (ADR 20270102-deploy-to-aws-on-merge), from `infra-changes.mjs`. `--unattended` is a deploy nobody watches. */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-const EXEMPT = new Set(["AWS::Budgets::Budget"]);
-const REPLACEABLE = new Set(["AWS::SNS::Subscription"]);
-const CHANGE = /^\[[-+~]\] (AWS::\S+) (.*)$/;
-const LOSS = /\b(destroy|orphan|replace|may be replaced)$/;
+const REPLACEABLE = new Set(["AWS::Budgets::Budget", "AWS::SNS::Subscription"]);
 
-/** @param {string} diffText @param {{ unattended?: boolean }} [options] */
-export function heldChanges(diffText, { unattended = false } = {}) {
-  return diffText
-    .replace(ANSI, "")
-    .split("\n")
-    .map((line) => line.trimEnd())
-    .filter((line) => {
-      const [, type, rest] = line.match(CHANGE) ?? [];
-      if (!type) return false;
-      if (unattended && / CredentialsEnvDocument\w*$/.test(rest)) return true;
-      const loss = rest.match(LOSS)?.[1];
-      if (!loss || EXEMPT.has(type)) return false;
-      return !(REPLACEABLE.has(type) && loss.includes("replace"));
-    });
+/** @param {import("./infra-changes.mjs").StackChanges[]} found @param {{ unattended?: boolean }} [options] */
+export function heldChanges(found, { unattended = false } = {}) {
+  return found.flatMap(({ stack, changes }) =>
+    changes.flatMap(({ action, type, id, replacement }) => {
+      const line = (/** @type {string} */ what) => [`${what}: ${type} ${stack}/${id}`];
+      if (action !== "Add" && action !== "Modify") return line(action);
+      if (action === "Modify" && replacement !== "False" && !REPLACEABLE.has(type)) {
+        return line(replacement === "True" ? "Replace" : "May replace");
+      }
+      return unattended && id.startsWith("CredentialsEnvDocument") ? line("Credentials") : [];
+    }),
+  );
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [input, output, ...flags] = process.argv.slice(2);
-  const held = heldChanges(readFileSync(input, "utf8"), {
-    unattended: flags.includes("--unattended"),
-  });
+  const found = JSON.parse(readFileSync(input, "utf8"));
+  const held = heldChanges(found, { unattended: flags.includes("--unattended") });
   writeFileSync(output, held.join("\n"));
   for (const line of held) console.log(line);
   if (process.env.GITHUB_OUTPUT) {

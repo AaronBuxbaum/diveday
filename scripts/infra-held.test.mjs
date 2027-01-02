@@ -1,39 +1,55 @@
 import { describe, expect, it } from "vitest";
 import { heldChanges } from "./infra-held.mjs";
 
-const alarm = "[-] AWS::CloudWatch::Alarm DiveDay/Old OldAlarm1234 destroy";
-const bucket = "[~] AWS::S3::Bucket DiveDay/Media Media1234 replace";
-const maybe = "[~] AWS::S3::Bucket DiveDay/Media Media1234 may be replaced";
-const credentials =
-  "[~] AWS::SecretsManager::Secret DiveDay/CredentialsEnvDocument CredentialsEnvDocument5F0A";
+const change = (action, type, id, replacement = "False") => ({ action, type, id, replacement });
+const held = (changes, options) => heldChanges([{ stack: "DiveDay", changes }], options);
 
 describe("heldChanges", () => {
-  it("holds a removal, a replacement and a possible replacement", () => {
-    const diff = ["Stack DiveDay", alarm, `\u001b[33m${bucket}\u001b[39m`, maybe].join("\n");
-    expect(heldChanges(diff)).toEqual([alarm, bucket, maybe]);
+  it("holds a removal of any type, a replacement and a possible replacement", () => {
+    expect(
+      held([
+        change("Remove", "AWS::CloudWatch::Alarm", "Old"),
+        change("Remove", "Custom::AWSCDKOpenIdConnectProvider", "Provider"),
+        change("Modify", "AWS::S3::Bucket", "Media", "True"),
+        change("Modify", "AWS::S3::Bucket", "Dumps", "Conditional"),
+      ]),
+    ).toEqual([
+      "Remove: AWS::CloudWatch::Alarm DiveDay/Old",
+      "Remove: Custom::AWSCDKOpenIdConnectProvider DiveDay/Provider",
+      "Replace: AWS::S3::Bucket DiveDay/Media",
+      "May replace: AWS::S3::Bucket DiveDay/Dumps",
+    ]);
+  });
+
+  it("holds an action it does not know", () => {
+    expect(held([change("Dynamic", "AWS::S3::Bucket", "Media")])).toHaveLength(1);
   });
 
   it("lets additions and edits in place through", () => {
-    const diff = [
-      "[+] AWS::S3::Bucket DiveDay/New New1234",
-      "[~] AWS::Lambda::Function DiveDay/Cron Cron1234",
-      " └─ [~] Description: destroy",
-    ].join("\n");
-    expect(heldChanges(diff, { unattended: true })).toEqual([]);
+    expect(
+      held(
+        [
+          change("Add", "AWS::S3::Bucket", "New"),
+          change("Modify", "AWS::Lambda::Function", "Cron"),
+        ],
+        { unattended: true },
+      ),
+    ).toEqual([]);
   });
 
-  it("lets a budget change, which AWS can only make by replacing it", () => {
-    expect(heldChanges("[~] AWS::Budgets::Budget DiveDay/Cap Cap1234 replace")).toEqual([]);
-  });
-
-  it("lets a subscription be replaced, and holds its removal", () => {
-    const removed = "[-] AWS::SNS::Subscription DiveDay/Hook Hook1234 destroy";
-    const diff = ["[~] AWS::SNS::Subscription DiveDay/Hook Hook1234 replace", removed].join("\n");
-    expect(heldChanges(diff)).toEqual([removed]);
-  });
+  it.each(["AWS::Budgets::Budget", "AWS::SNS::Subscription"])(
+    "lets a %s be replaced, and holds its removal",
+    (type) => {
+      expect(held([change("Modify", type, "Thing", "True")])).toEqual([]);
+      expect(held([change("Remove", type, "Thing")])).toHaveLength(1);
+    },
+  );
 
   it("holds a credentials change only when nobody is watching, since Vercel must be sent it", () => {
-    expect(heldChanges(credentials)).toEqual([]);
-    expect(heldChanges(credentials, { unattended: true })).toEqual([credentials]);
+    const credentials = [
+      change("Modify", "AWS::SecretsManager::Secret", "CredentialsEnvDocument5F0A"),
+    ];
+    expect(held(credentials)).toEqual([]);
+    expect(held(credentials, { unattended: true })).toHaveLength(1);
   });
 });

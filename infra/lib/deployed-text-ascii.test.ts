@@ -13,7 +13,7 @@ const deployed = [
   ".env.example",
 ];
 
-it("keeps the text a deploy carries plain ASCII (ADR 20260812-diff-role-assumes-file-publishing-role)", () => {
+it("keeps the text a deploy carries plain ASCII", () => {
   const offenders = deployed.flatMap((file) =>
     readFileSync(root + file, "utf8")
       .split("\n")

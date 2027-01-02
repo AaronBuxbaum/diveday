@@ -98,7 +98,11 @@ const RULE_FILES = [
     "a test or build setting",
     /^(?:vitest[\w.-]*\.config\.ts|playwright[\w.-]*\.config\.ts|regconfig[\w.]*\.json)$/,
   ],
-  ["ci", "the CI workflow", /^\.github\/(?:workflows|actions)\//],
+  [
+    "ci",
+    "the CI workflow",
+    /^(?:\.github\/(?:workflows|actions)\/|scripts\/(?:infra-(?:held|changes)|deploy-gate)\.mjs$)/,
+  ],
   [
     "harness",
     "the shared test harness",

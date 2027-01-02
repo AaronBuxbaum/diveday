@@ -53,9 +53,7 @@ export function addGithubCi(
   // comment). The deploy job runs the full wrapper, post-deploy wizard
   // included, non-interactively (ADR 20260811-ci-deploy-full-wizard).
   //
-  // Two roles, deliberately not one, because "can see what would change" and
-  // "can make it happen" are different privileges with different attack
-  // surfaces:
+  // Separate roles for "can see what would change" and "can make it happen":
   //
   //   - GitHubActionsCdkDiffRole trusts any workflow run in this repo (its sub
   //     condition is a wildcard) and can only create, describe, and discard a
@@ -290,7 +288,7 @@ export function addGithubCi(
       resources: cdkStackArns,
     }),
   );
-  cdkDiffRole.addToPrincipalPolicy(
+  const passExecutionRole = () =>
     new iam.PolicyStatement({
       sid: "PassExecutionRoleForDiff",
       actions: ["iam:PassRole"],
@@ -298,10 +296,8 @@ export function addGithubCi(
       conditions: {
         StringEquals: { "iam:PassedToService": "cloudformation.amazonaws.com" },
       },
-    }),
-  );
-  // CDK inspects bootstrap outputs before publishing the template. This is
-  // read-only and does not grant change-set operations on the toolkit stack.
+    });
+  cdkDiffRole.addToPrincipalPolicy(passExecutionRole());
   cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapStackForDiff",
@@ -319,16 +315,8 @@ export function addGithubCi(
       resources: bootstrapVersionParameterArns,
     }),
   );
-  // The change set itself reads the published template back. `cdk diff`
-  // hands CloudFormation an S3 URL (the template is past the 51,200-byte
-  // inline limit, and CDK uses the URL for every stack once it has published
-  // one), and CloudFormation fetches that object with the *caller's*
-  // credentials -- this role's, not file-publishing-role's. Without the read,
-  // CreateChangeSet fails and CDK prints "Could not create a change set, will
-  // base the diff on template differences", then diffs text only (no
-  // replacement information). Read-only, on the bootstrap staging bucket's
-  // template objects alone; the publish-side write stays with the assumed role.
-  cdkDiffRole.addToPrincipalPolicy(
+  // CloudFormation fetches the template with the *caller's* credentials, and it is past the inline limit.
+  const readTemplates = () =>
     new iam.PolicyStatement({
       sid: "ReadPublishedTemplates",
       actions: ["s3:GetObject"],
@@ -336,40 +324,20 @@ export function addGithubCi(
         (region) =>
           `arn:${this.partition}:s3:::cdk-${bootstrapQualifier}-assets-${this.account}-${region}/*`,
       ),
-    }),
-  );
-  // `cdk diff` always publishes the stack template as an asset before
-  // comparing it -- this stack's template is well past the 51,200-byte
-  // inline limit -- and same-account role assumption needs the calling
-  // identity's own policy to allow it, not just the bootstrap role's trust
-  // policy (which already trusts this whole account). Without this,
-  // file-publishing-role's own assume-role call fails, CDK falls back to a
-  // template-only diff with no real change set, and that fallback silently
-  // reports "no differences" even when the template plainly changed --
-  // found and fixed 2026-08-12, ADR 20260812-diff-role-assumes-file-publishing-role,
-  // the first time this role got past OIDC far enough to reach this step.
-  // Only file-publishing-role: this stack does no context lookups (no
-  // `Vpc.fromLookup`, no `StringParameter.valueFromLookup`) and publishes
-  // no container images, so lookup-role and image-publishing-role would be
-  // unused scope on a role reachable from any branch's `pull_request` run.
-  // deploy-role is deliberately absent -- this role creates and discards a
-  // change set, never executes one (see its description above).
-  // sts:AssumeRole hands over file-publishing-role's *entire* own policy for
-  // the resulting session -- it is not intersected with cdkDiffRole's own
-  // (the denyReadingAnySecret() below never applies to it). That policy is
-  // S3 (read/write/delete/list) and KMS on the CDK bootstrap staging
-  // bucket -- bucket-wide, not scoped to this stack's own template object --
-  // plus no secretsmanager/cloudformation/iam access at all today; see the
-  // ADR's Consequences section before assuming that stays true if this
-  // stack (or another CDK app sharing this account) ever gains a file
-  // asset.
-  cdkDiffRole.addToPrincipalPolicy(
+    });
+  cdkDiffRole.addToPrincipalPolicy(readTemplates());
+  // Its own folder of the bucket and no more: `cdk deploy` skips uploading a file whose name is already
+  // there, so whoever can write the rest of the bucket chooses what the next deploy applies.
+  const writeTemplatesTo = (folder: string) =>
     new iam.PolicyStatement({
-      sid: "AssumeCdkFilePublishingRole",
-      actions: ["sts:AssumeRole"],
-      resources: bootstrapRoleArns("file-publishing-role"),
-    }),
-  );
+      sid: "WriteTemplatesToCompare",
+      actions: ["s3:PutObject"],
+      resources: deploymentRegions.map(
+        (region) =>
+          `arn:${this.partition}:s3:::cdk-${bootstrapQualifier}-assets-${this.account}-${region}/${folder}/*`,
+      ),
+    });
+  cdkDiffRole.addToPrincipalPolicy(writeTemplatesTo("diff"));
   cdkDiffRole.addToPrincipalPolicy(denyReadingAnySecret());
 
   // The secret contains only the public placeholder in the synthesized
@@ -451,6 +419,13 @@ export function addGithubCi(
     maxSessionDuration: cdk.Duration.hours(1),
   });
   for (const statement of deployStatements()) mainDeployRole.addToPrincipalPolicy(statement);
+  for (const statement of [
+    passExecutionRole(),
+    readTemplates(),
+    writeTemplatesTo("main-compare"),
+  ]) {
+    mainDeployRole.addToPrincipalPolicy(statement);
+  }
   mainDeployRole.addToPrincipalPolicy(denyReadingAnySecret());
   new cdk.CfnOutput(this, "GitHubActionsMainDeployRoleArn", {
     value: mainDeployRole.roleArn,

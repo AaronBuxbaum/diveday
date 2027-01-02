@@ -83,7 +83,7 @@ jobs:
           fi
           gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&status=success&per_page=20" > runs-for-sha.json
           gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=30" > recent-runs.json
-          compare=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SHA}...main" --jq .status || echo unknown)
+          compare=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SHA}...refs/heads/main" --jq .status || echo unknown)
           node scripts/deploy-gate.mjs decide --sha "$SHA" --trigger "$TRIGGER" \
             --runs-for-sha runs-for-sha.json --recent-runs recent-runs.json --compare "$compare" \
             --github-output | tee -a "$GITHUB_STEP_SUMMARY"

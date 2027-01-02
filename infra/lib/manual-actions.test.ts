@@ -206,34 +206,38 @@ describe("the synthesized stack", () => {
     expect(deployRoleDeny).toContain("CredentialsEnvDocument");
   });
 
-  it("scopes GitHubActionsCdkDiffRole's bootstrap-role assumption to file-publishing-role alone", () => {
+  // `cdk deploy` skips uploading a file whose name is already in the bucket, so whoever can write the
+  // names it reads chooses what it applies (ADR 20270102-deploy-to-aws-on-merge).
+  it("lets a branch's diff write templates to its own folder and assume no bootstrap role", () => {
     const { template } = synthesize();
-    // Named by Sid, not by matching "sts:AssumeRole" generally -- that action
-    // also appears in GitHubActionsCdkDeployRole's own, deliberately broader
-    // AssumeCdkBootstrapRoles statement, and a test that couldn't tell the two
-    // apart wouldn't catch a copy-paste from one onto the other (ADR
-    // 20260812-diff-role-assumes-file-publishing-role).
-    const statements = policyStatements(template).filter((statement) =>
-      statement.includes('"Sid":"AssumeCdkFilePublishingRole"'),
-    );
-    expect(statements).toHaveLength(1);
-    const [statement] = statements;
-    expect(statement).toContain("file-publishing-role");
-    // Not the other three bootstrap roles GitHubActionsCdkDeployRole holds.
-    // deploy-role in particular is the one grant that would let this
-    // fork-reachable role actually execute a change rather than merely build
-    // and discard one -- reintroducing it here would defeat the whole point.
-    expect(statement).not.toContain("deploy-role");
-    expect(statement).not.toContain("lookup-role");
-    expect(statement).not.toContain("image-publishing-role");
+    const statements = Object.values(
+      resourcesOf(
+        template,
+        "AWS::IAM::Policy",
+        z.looseObject({
+          Roles: z.array(z.unknown()).default([]),
+          PolicyDocument: z.object({ Statement: z.array(z.record(z.string(), z.unknown())) }),
+        }),
+      ),
+    )
+      .filter(({ Properties }) =>
+        JSON.stringify(Properties.Roles).includes("GitHubActionsCdkDiffRole"),
+      )
+      .flatMap(({ Properties }) => Properties.PolicyDocument.Statement)
+      .filter(({ Effect }) => Effect === "Allow");
+    expect(statements.length).toBeGreaterThan(0);
+    expect(JSON.stringify(statements)).not.toContain("sts:AssumeRole");
+    const writes = statements.filter(({ Action }) => JSON.stringify(Action).includes("s3:Put"));
+    expect(writes).toHaveLength(1);
+    expect(JSON.stringify(writes[0]?.Resource)).toMatch(/-assets-[^"]*\/diff\/\*"/);
   });
 
-  it("lets the diff role read published templates so CreateChangeSet can fetch them, read-only", () => {
+  it("lets the comparing roles read published templates so CreateChangeSet can fetch them, read-only", () => {
     const { template } = synthesize();
     const statements = policyStatements(template).filter((statement) =>
       statement.includes('"Sid":"ReadPublishedTemplates"'),
     );
-    expect(statements).toHaveLength(1);
+    expect(statements).toHaveLength(2);
     const [statement] = statements;
     expect(statement).toContain("s3:GetObject");
     expect(statement).toContain("-assets-");
@@ -247,7 +251,7 @@ describe("the synthesized stack", () => {
     });
     const statements = policyStatements(template).map((statement) => JSON.parse(statement));
     const pass = statements.filter((statement) => statement.Sid === "PassExecutionRoleForDiff");
-    expect(pass).toHaveLength(1);
+    expect(pass).toHaveLength(2);
     expect(pass[0]).toEqual({
       Sid: "PassExecutionRoleForDiff",
       Effect: "Allow",

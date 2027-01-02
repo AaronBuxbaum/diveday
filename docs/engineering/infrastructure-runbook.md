@@ -168,13 +168,10 @@ pnpm infra:deploy           # all three stacks; the other two for the first time
 
 Every deploy after that is one command again.
 
-**Repairing the diff role's change-set permissions:** if the workflow reports `iam:PassRole`
-denied on `cdk-<qualifier>-cfn-exec-role-<account>-<region>`, deploy `DiveDay` from the reviewed
-checkout with the existing deployer credentials (`pnpm infra:deploy DiveDay`). The stack grants
-only passing that role to CloudFormation, plus read-only bootstrap inspection; it does not grant
-the diff identity permission to execute changes. This first application cannot use the strict
-diff-gated workflow because that workflow needs the permission being repaired. Rerun Infra after
-the deploy succeeds to verify change-set creation. Do not grant deploy-role assumption to the diff role.
+**Repairing the diff role's permissions:** run the Infra workflow's `deploy`. It shows a template
+comparison and skips the change set, so the permission being repaired never blocks it. Never let the
+diff role assume a bootstrap role: whoever can write the bootstrap bucket's own files chooses what the
+next deploy applies. It writes the `diff/` folder alone.
 
 After CloudFormation succeeds, the command writes `.env.local`, `.env.vercel`, and `.env.github`,
 then checks each optional handoff before asking whether it needs an update: generated AWS CLI
@@ -356,9 +353,9 @@ pnpm infra:deploy --context alertEmail=you@example.com --context monthlyBudgetLi
 >    <ACCOUNT_ID> --budget-name <NAME>`.
 > 3. Retry `pnpm infra:deploy`.
 >
-> **The same mechanism reds `cdk synth + diff` on the pull request**, because the replacement is a
-> `WILL_REPLACE` and `.github/workflows/infra.yml` fails the job on any destructive change. That
-> workflow therefore allows exactly one resource type, `AWS::Budgets::Budget`, and nothing else: a
+> **The same mechanism reds `cdk synth + diff` on the pull request**, because
+> `.github/workflows/infra.yml` fails the job on any destructive change.
+> `scripts/infra-held.mjs` therefore lets a budget be replaced (and an SNS subscription, §9): a
 > budget holds no data — only the cap and the five notifications, which the replacement carries over
 > verbatim — and there is no non-destructive way to change either. A replacement of a bucket, a
 > secret, an IAM user or the distribution still fails the check.

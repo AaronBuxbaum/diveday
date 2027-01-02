@@ -2,14 +2,14 @@
 /**
  * Infra merged to main is not infra deployed: deploying is a reviewed `workflow_dispatch` or
  * `pnpm infra:deploy`, so an alarm, a schedule or a bucket rule can merge, be called done, and
- * never exist in AWS. `.github/workflows/infra.yml` runs `cdk diff` against main weekly; this
- * reads that text and keeps one issue, {@link ISSUE_TITLE}, in step with it: opened (or
+ * never exist in AWS. `.github/workflows/infra.yml` compares main with AWS weekly (`infra-changes.mjs`); this
+ * reads the answer and keeps one issue, {@link ISSUE_TITLE}, in step with it: opened (or
  * commented with the week's stacks) while any stack differs, closed once none does.
  *
- *   node scripts/infra-drift.mjs cdk-diff.txt                 # print the stacks that differ
- *   node scripts/infra-drift.mjs cdk-diff.txt --file-issue    # and reconcile the issue
+ *   node scripts/infra-drift.mjs changes.json                 # print the stacks that differ
+ *   node scripts/infra-drift.mjs changes.json --file-issue    # and reconcile the issue
  *
- * The job that runs it holds no AWS credentials: the diff job hands it the text as an artifact.
+ * The job that runs it holds no AWS credentials: the diff job hands it the answer as an artifact.
  */
 
 import { appendFileSync, readFileSync } from "node:fs";
@@ -23,30 +23,9 @@ import { tracker as githubTracker } from "./tracker.mjs";
 
 export const ISSUE_TITLE = "Infra on main is not deployed";
 
-const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-
-/**
- * The stacks whose `cdk diff` section shows a change. Throws on text that names no stack, so a
- * diff that never ran reads as a failure rather than as "deployed".
- */
-export function driftedStacks(diffText) {
-  const lines = diffText.replace(ANSI, "").split("\n");
-  const stacks = [];
-  /** @type {{ name: string, same: boolean } | null} */
-  let current = null;
-  for (const line of lines) {
-    const header = line.match(/^Stack (\S+)/);
-    if (header) {
-      current = { name: header[1], same: false };
-      stacks.push(current);
-    } else if (current && /There were no differences/.test(line)) {
-      current.same = true;
-    }
-  }
-  if (stacks.length === 0) {
-    throw new Error("infra-drift: the cdk diff output names no stack; read the diff job's log");
-  }
-  return stacks.filter((stack) => !stack.same).map((stack) => stack.name);
+/** @param {import("./infra-changes.mjs").StackChanges[]} found */
+export function driftedStacks(found) {
+  return found.filter(({ changes }) => changes.length > 0).map(({ stack }) => stack);
 }
 
 export function issueBody(stacks, runUrl) {
@@ -98,11 +77,7 @@ export function reconcileIssue({ stacks, runUrl, tracker, log = console.log }) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [file, ...flags] = process.argv.slice(2);
-  const differing = driftedStacks(readFileSync(file, "utf8"));
-  if (flags.includes("--changed")) {
-    console.log(differing.length > 0);
-    process.exit(0);
-  }
+  const differing = driftedStacks(JSON.parse(readFileSync(file, "utf8")));
   const stacks = flags.includes("--deployed") ? [] : differing;
   const summary = stacks.length
     ? `Infra on main is not deployed: ${stacks.join(", ")} differ from AWS.`
