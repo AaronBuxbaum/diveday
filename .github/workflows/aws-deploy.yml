@@ -173,9 +173,9 @@ jobs:
         run: |
           pnpm exec cdk deploy DiveDayWeb --app "npx tsx infra/bin/web.ts" --require-approval never \
             --outputs-file outputs.json --parameters "SettingsVersion=${{ steps.settings.outputs.version }}"
-          jq -er '.[] | "host=\(.Candidate)", "revision=\(.NewRevision)", "origin=\(.Origin)"' outputs.json >> "$GITHUB_OUTPUT"
+          jq -er '.[] | "host=\(.Candidate)", "revision=\(.NewRevision)", "build=\(.NewBuild)", "origin=\(.Origin)"' outputs.json >> "$GITHUB_OUTPUT"
       - run: node scripts/aws-app.mjs check "${{ steps.candidate.outputs.host }}" "$DEPLOY_COMMIT"
-      - run: node scripts/aws-app.mjs promote "${{ steps.candidate.outputs.revision }}" "$DEPLOY_COMMIT"
+      - run: node scripts/aws-app.mjs promote "${{ steps.candidate.outputs.revision }}" "${{ steps.candidate.outputs.build }}"
       - run: echo "The app answers at ${{ steps.candidate.outputs.origin }}" >> "$GITHUB_STEP_SUMMARY"
 
   undo:

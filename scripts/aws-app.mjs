@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Releases the app on AWS (ADR 20270102-app-goes-live-after-a-check), one step per call:
- * `settings <file>`, `run <file> <command…>`, `check <host> <sha>`, `promote <revision> <sha>`, `undo`.
+ * `settings <file>`, `run <file> <command…>`, `check <host> <sha>`, `promote <revision> <build>`, `undo`.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -100,7 +100,7 @@ export async function check(host, sha, { get = signedGet, pauseMs = 10_000 } = {
   }
 }
 
-/** @typedef {{ revision: string, commit: string }} Release */
+/** @typedef {{ revision: string, build: string }} Release */
 
 /**
  * The stack's parameters with visitors on `next`, or on the one before when `next` is null. Null: already there.
@@ -110,15 +110,15 @@ export async function check(host, sha, { get = signedGet, pauseMs = 10_000 } = {
 export function moveTo(parameters, next) {
   const value = (/** @type {string} */ key) =>
     parameters.find(({ ParameterKey }) => ParameterKey === key)?.ParameterValue ?? "";
-  const target = next ?? { revision: value("PreviousRevision"), commit: value("PreviousCommit") };
+  const target = next ?? { revision: value("PreviousRevision"), build: value("PreviousBuild") };
   if (!target.revision) throw new Error("There is no earlier revision to go back to.");
   if (target.revision === value("LiveRevision")) return null;
   /** @type {Record<string, string>} */
   const moved = {
     LiveRevision: target.revision,
-    LiveCommit: target.commit,
+    LiveBuild: target.build,
     PreviousRevision: next ? value("LiveRevision") : "",
-    PreviousCommit: next ? value("LiveCommit") : "",
+    PreviousBuild: next ? value("LiveBuild") : "",
   };
   return parameters.map(({ ParameterKey }) =>
     ParameterKey in moved
@@ -150,7 +150,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (step === "settings") settings(rest[0]);
   else if (step === "run") run(rest[0], rest.slice(1));
   else if (step === "check") await check(rest[0], rest[1]);
-  else if (step === "promote") promote({ revision: rest[0], commit: rest[1] });
+  else if (step === "promote") promote({ revision: rest[0], build: rest[1] });
   else if (step === "undo") promote(null);
   else throw new Error(`aws-app: unknown step ${step}`);
 }

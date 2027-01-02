@@ -42,8 +42,9 @@ the same before the site can move ([#4219](https://github.com/AaronBuxbaum/dived
   for CI, so the second finds nothing to do.
 - GitHub's logs are public and Postgres quotes the row that stops a migration, so there a failed migration
   prints only its code, table and constraint.
-- The very first version is live before its check, since there is no other. Release once before the domain moves.
+- The very first version is live before its check, so release once before the domain moves.
 - A held infrastructure change does not hold the app, as on Vercel.
 - An undo does not undo a migration, as on Vercel (`.claude/rules/db.md`, expand and contract).
-- Undo goes back one version, once. After it the next green merge goes live again. Turn the switch off to hold it.
+- Undo goes back one version, once; to go further, or after a deploy that finished meanwhile, run the workflow
+  with an older commit. After an undo the next green merge goes live again. Turn the switch off to hold it.
 - The secret costs about $0.40 a month.

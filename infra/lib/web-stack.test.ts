@@ -20,6 +20,7 @@ for (const part of [
   writeFileSync(path.join(build, part, "index.mjs"), "");
 }
 writeFileSync(path.join(build, "assets", "manifest-sw.js"), "worker");
+writeFileSync(path.join(build, "assets", "BUILD_ID"), "build-1\n");
 afterAll(() => rmSync(build, { recursive: true, force: true }));
 
 const template = Template.fromStack(
@@ -119,7 +120,7 @@ describe("the real site", () => {
 
   it("gives visitors the offline worker of the version they have, not of the one being tried", () => {
     siteHas("Custom::CDKBucketDeployment", {
-      DestinationBucketKeyPrefix: `_releases/${"a".repeat(40)}`,
+      DestinationBucketKeyPrefix: "_releases/build-1",
       RetainOnDelete: true,
     });
     const [distribution] = Object.values(site.findResources("AWS::CloudFront::Distribution"));
@@ -131,7 +132,7 @@ describe("the real site", () => {
     expect(origin.OriginPath).toEqual({
       "Fn::Join": [
         "",
-        ["/_releases/", { "Fn::If": ["FirstDeploy", "a".repeat(40), { Ref: "LiveCommit" }] }],
+        ["/_releases/", { "Fn::If": ["FirstDeploy", "build-1", { Ref: "LiveBuild" }] }],
       ],
     });
   });

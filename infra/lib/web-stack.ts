@@ -96,8 +96,7 @@ export class WebStack extends cdk.Stack {
     site.allow(app);
 
     const scripts = files.filter((pattern) => /^[\w-]+\.js$/.test(pattern));
-    const release = commit ? this.release(app, commit) : undefined;
-    if (commit) this.copyScripts(bucket, commit, scripts);
+    const release = commit ? this.release(app, bucket, scripts) : undefined;
     const endpoint = release?.endpoint ?? app.endpoint;
     const distribution = this.distribution({
       endpoint,
@@ -176,20 +175,23 @@ export class WebStack extends cdk.Stack {
    * `LiveRevision` until `scripts/aws-app.mjs promote` changes it (ADR 20270102-app-goes-live-after-a-check).
    * The scripts with a fixed address move with them: an offline worker refuses the pages of another build.
    */
-  private release(app: lambda.WebFunction, commit: string): Release {
+  private release(app: lambda.WebFunction, bucket: s3.Bucket, scripts: readonly string[]): Release {
+    const build = readFileSync(path.join(this.build, "assets", "BUILD_ID"), "utf8").trim();
+    this.copyScripts(bucket, build, scripts);
     app.resourceRevision.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
     const revision = (id: string, description: string) =>
       new cdk.CfnParameter(this, id, { default: "", description }).valueAsString;
     const live = revision("LiveRevision", "The revision visitors get; empty on the first deploy");
     const previous = revision("PreviousRevision", "The revision an undo goes back to");
-    const liveCommit = revision("LiveCommit", "The commit of the revision visitors get");
-    const previousCommit = revision("PreviousCommit", "The commit an undo goes back to");
+    const liveBuild = revision("LiveBuild", "The build of the revision visitors get");
+    const previousBuild = revision("PreviousBuild", "The build an undo goes back to");
     const first = new cdk.CfnCondition(this, "FirstDeploy", {
       expression: cdk.Fn.conditionEquals(live, ""),
     });
     const served = (fresh: string, kept: string) =>
       cdk.Fn.conditionIf(first.logicalId, fresh, kept).toString();
-    new cdk.CfnOutput(this, "Undo", { value: `${previous} ${previousCommit}` });
+    new cdk.CfnOutput(this, "Undo", { value: `${previous} ${previousBuild}` });
+    new cdk.CfnOutput(this, "NewBuild", { value: build });
     new cdk.CfnOutput(this, "NewRevision", { value: app.revisionId });
     new cdk.CfnOutput(this, "Candidate", { value: app.endpoint.domainName });
     const endpoint = new lambda.WebFunctionEndpoint(this, "LiveEndpoint", {
@@ -199,7 +201,7 @@ export class WebStack extends cdk.Stack {
       traffic: lambda.WebFunctionTraffic.single(served(app.revisionId, live)),
       maxEnvironments: 10,
     });
-    return { endpoint, folder: `/${RELEASES}/${served(commit, liveCommit)}` };
+    return { endpoint, folder: `/${RELEASES}/${served(build, liveBuild)}` };
   }
 
   private logGroup(id: string): logs.LogGroup {
@@ -232,13 +234,13 @@ export class WebStack extends cdk.Stack {
     copy("PageCache", "cache", CACHE, {});
   }
 
-  private copyScripts(bucket: s3.Bucket, commit: string, scripts: readonly string[]): void {
+  private copyScripts(bucket: s3.Bucket, build: string, scripts: readonly string[]): void {
     new s3deploy.BucketDeployment(this, "ReleaseScripts", {
       sources: scripts.map((name) =>
         s3deploy.Source.data(name, readFileSync(path.join(this.build, "assets", name), "utf8")),
       ),
       destinationBucket: bucket,
-      destinationKeyPrefix: `${RELEASES}/${commit}`,
+      destinationKeyPrefix: `${RELEASES}/${build}`,
       prune: false,
       retainOnDelete: true,
       cacheControl: [s3deploy.CacheControl.fromString("public, max-age=0, must-revalidate")],

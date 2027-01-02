@@ -36,13 +36,13 @@ describe("check", () => {
 });
 
 describe("moveTo", () => {
-  const release = (name) => ({ revision: name, commit: name && `${name}-commit` });
+  const release = (name) => ({ revision: name, build: name && `${name}-build` });
   const stack = (live, previous) =>
     Object.entries({
       LiveRevision: live,
-      LiveCommit: release(live).commit,
+      LiveBuild: release(live).build,
       PreviousRevision: previous,
-      PreviousCommit: release(previous).commit,
+      PreviousBuild: release(previous).build,
       SettingsVersion: "v1",
     }).map(([ParameterKey, ParameterValue]) => ({ ParameterKey, ParameterValue }));
   const moved = (live, previous) =>

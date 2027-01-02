@@ -56,9 +56,10 @@ describe("the workflow that deploys a green main to AWS", () => {
   });
 
   it("gives the deploying role to the three jobs that deploy, and no other", () => {
-    const withRole = ["choose", "infrastructure", "app", "undo", "report"].filter((name) =>
-      /id-token|MAIN_DEPLOY_ROLE_ARN \}\}/.test(job(name)),
-    );
+    const withRole = workflow
+      .split(/^ {2}(?=[\w-]+:$)/m)
+      .filter((part) => /id-token|MAIN_DEPLOY_ROLE_ARN \}\}/.test(part))
+      .map((part) => part.slice(0, part.indexOf(":")));
     expect(withRole).toEqual(["infrastructure", "app", "undo"]);
   });
 
