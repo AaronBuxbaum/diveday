@@ -70,7 +70,7 @@ async function dragOnto(from: string, to: string) {
 }
 
 function renderInForm(onSubmit = vi.fn()) {
-  const submit = vi.fn((event: React.FormEvent) => {
+  const submit = vi.fn((event: React.SubmitEvent) => {
     event.preventDefault();
     onSubmit(
       Array.from(

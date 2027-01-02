@@ -173,47 +173,47 @@ describe("the departure's own boat (fourth review, item 11)", () => {
 
 describe("a boat's radio identity as typed", () => {
   it("reads an MMSI with the spaces a licence prints", () => {
-    expect(normalizeMmsi(" 338 055 502 ")).toBe("338055502");
-    expect(normalizeMmsi("338-055-502")).toBe("338055502");
-    expect(normalizeMmsi("")).toBeNull();
+    expect(normalizeMmsi(" 338 055 502 ")).toEqual({ ok: true, value: "338055502" });
+    expect(normalizeMmsi("338-055-502")).toEqual({ ok: true, value: "338055502" });
+    expect(normalizeMmsi("")).toEqual({ ok: true, value: null });
   });
 
   it("refuses an MMSI that is not nine digits", () => {
-    expect(normalizeMmsi("33805550")).toBe("invalid");
-    expect(normalizeMmsi("3380555021")).toBe("invalid");
-    expect(normalizeMmsi("33805550O")).toBe("invalid");
+    expect(normalizeMmsi("33805550")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeMmsi("3380555021")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeMmsi("33805550O")).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("upper-cases a call sign and refuses one that cannot be read over the radio", () => {
-    expect(normalizeCallSign("  wdm2201 ")).toBe("WDM2201");
-    expect(normalizeCallSign("   ")).toBeNull();
-    expect(normalizeCallSign("WDM/2201")).toBe("invalid");
-    expect(normalizeCallSign("A".repeat(13))).toBe("invalid");
+    expect(normalizeCallSign("  wdm2201 ")).toEqual({ ok: true, value: "WDM2201" });
+    expect(normalizeCallSign("   ")).toEqual({ ok: true, value: null });
+    expect(normalizeCallSign("WDM/2201")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeCallSign("A".repeat(13))).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("reads a working channel as VHF channels (issue #2672)", () => {
-    expect(normalizeWorkingChannel("  68 ")).toBe("68");
-    expect(normalizeWorkingChannel("72  OR   69")).toBe("72 or 69");
-    expect(normalizeWorkingChannel("68 / 72")).toBe("68/72");
-    expect(normalizeWorkingChannel("22a")).toBe("22A");
-    expect(normalizeWorkingChannel("1")).toBe("1");
-    expect(normalizeWorkingChannel("88")).toBe("88");
-    expect(normalizeWorkingChannel("   ")).toBeNull();
+    expect(normalizeWorkingChannel("  68 ")).toEqual({ ok: true, value: "68" });
+    expect(normalizeWorkingChannel("72  OR   69")).toEqual({ ok: true, value: "72 or 69" });
+    expect(normalizeWorkingChannel("68 / 72")).toEqual({ ok: true, value: "68/72" });
+    expect(normalizeWorkingChannel("22a")).toEqual({ ok: true, value: "22A" });
+    expect(normalizeWorkingChannel("1")).toEqual({ ok: true, value: "1" });
+    expect(normalizeWorkingChannel("88")).toEqual({ ok: true, value: "88" });
+    expect(normalizeWorkingChannel("   ")).toEqual({ ok: true, value: null });
   });
 
   it("refuses a phone number, free text or a channel past 88 (dock review S4)", () => {
-    expect(normalizeWorkingChannel("+1 305 555 0177")).toBe("invalid");
-    expect(normalizeWorkingChannel("3055550177")).toBe("invalid");
-    expect(normalizeWorkingChannel("we work 68")).toBe("invalid");
-    expect(normalizeWorkingChannel("0")).toBe("invalid");
-    expect(normalizeWorkingChannel("89")).toBe("invalid");
-    expect(normalizeWorkingChannel("68/99")).toBe("invalid");
+    expect(normalizeWorkingChannel("+1 305 555 0177")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeWorkingChannel("3055550177")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeWorkingChannel("we work 68")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeWorkingChannel("0")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeWorkingChannel("89")).toEqual({ ok: false, reason: "invalid" });
+    expect(normalizeWorkingChannel("68/99")).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("refuses 16 and 70, which are for distress and calling, never a working channel", () => {
-    expect(normalizeWorkingChannel("16")).toBe("distress");
-    expect(normalizeWorkingChannel("70")).toBe("distress");
-    expect(normalizeWorkingChannel("16/68")).toBe("distress");
-    expect(normalizeWorkingChannel("68 or 70")).toBe("distress");
+    expect(normalizeWorkingChannel("16")).toEqual({ ok: false, reason: "distress" });
+    expect(normalizeWorkingChannel("70")).toEqual({ ok: false, reason: "distress" });
+    expect(normalizeWorkingChannel("16/68")).toEqual({ ok: false, reason: "distress" });
+    expect(normalizeWorkingChannel("68 or 70")).toEqual({ ok: false, reason: "distress" });
   });
 });

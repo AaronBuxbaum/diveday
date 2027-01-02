@@ -34,7 +34,7 @@ export function addAddressLookup(
   const placesLookupUser = new iam.User(this, "PlacesLookupUser", {
     userName: "diveday-places-lookup",
   });
-  placesLookupUser.addToPolicy(
+  placesLookupUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       // Suggest only. Not Autocomplete, not Geocode, not GetPlace, not
       // SearchText, and nothing from the maps or routes families - the app

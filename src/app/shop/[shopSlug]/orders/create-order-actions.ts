@@ -27,8 +27,8 @@ const quantitySchema = z.coerce.number().int().min(1).max(100);
 const lineDescriptionSchema = z.string().trim().min(1).max(200);
 // The ids are uuid columns: without this, a crafted post reaches Postgres as a 22P02 cast error (an
 // unhandled 500) instead of the invalid-notice redirect every other bad input gets.
-const personIdSchema = z.string().uuid();
-const bookingIdSchema = z.string().uuid().nullable();
+const personIdSchema = z.uuid();
+const bookingIdSchema = z.uuid().nullable();
 const orderDescriptionSchema = z.string().trim().max(200);
 // Sourced from the pg enum, not a hand-typed literal list, so it can never
 // drift from what the database will actually accept.

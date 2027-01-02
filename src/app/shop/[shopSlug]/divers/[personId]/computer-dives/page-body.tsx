@@ -23,7 +23,7 @@ export async function ComputerDivesPageBody({
     shopId: session.user.shopId,
     personId,
     actorPersonId: session.user.personId,
-  }).catch((error) => {
+  }).catch((error: unknown) => {
     if (error instanceof Error && error.message === "not_found") notFound();
     throw error;
   });

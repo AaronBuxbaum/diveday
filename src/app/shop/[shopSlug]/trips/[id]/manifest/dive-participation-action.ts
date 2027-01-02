@@ -18,7 +18,7 @@ export const recordDiveParticipationAction = defineAnswer({
   gate: "staff",
   bound: manifestCheckpoint,
   input: z.object({
-    bookingId: single(z.string().uuid()),
+    bookingId: single(z.uuid()),
     participation: single(z.enum(DIVE_PARTICIPATIONS)),
   }),
   invalid: () => ({ ok: false }),

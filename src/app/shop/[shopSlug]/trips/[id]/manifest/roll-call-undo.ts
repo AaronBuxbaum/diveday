@@ -9,7 +9,6 @@ import { RETRACTION_SUPERSEDED } from "@/lib/boarding/roll-call";
  * the mark shown, so a double tap or a stale screen cannot take back another.
  */
 export const retractsEventIdSchema = z
-  .string()
   .uuid()
   .transform((id) => id.toLowerCase())
   .optional();

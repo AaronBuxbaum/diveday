@@ -146,7 +146,7 @@ export function collectGeometry(options) {
     if (hiddenCache.has(element)) return hiddenCache.get(element);
     const style = getComputedStyle(element);
     let hidden = false;
-    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.clip)) hidden = true;
+    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.getPropertyValue("clip"))) hidden = true;
     else if (/^inset\(\s*50%\s*\)$/.test(style.clipPath)) hidden = true;
     else if (style.overflowX !== "visible" && style.overflowY !== "visible") {
       const rect = element.getBoundingClientRect();

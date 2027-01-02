@@ -59,7 +59,7 @@ const globalForDb = globalThis;
  * permanently returning the same rejected promise.
  */
 export function getDb(): Promise<AppDb> {
-  globalForDb.divedayDbPromise ??= init().catch((error) => {
+  globalForDb.divedayDbPromise ??= init().catch((error: unknown) => {
     globalForDb.divedayDbPromise = undefined;
     throw error;
   });

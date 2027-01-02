@@ -21,10 +21,10 @@ import {
 /** Prefer `BilledCost`, fall back to `EffectiveCost`. */
 const focusChargeRowSchema = z
   .object({
-    BilledCost: z.number().finite().optional(),
-    EffectiveCost: z.number().finite().optional(),
+    BilledCost: z.number().optional(),
+    EffectiveCost: z.number().optional(),
   })
-  .passthrough();
+  .loose();
 
 export type VercelSpendResult = {
   readonly sample: UsageSample;

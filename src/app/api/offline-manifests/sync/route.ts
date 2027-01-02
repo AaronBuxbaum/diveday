@@ -44,17 +44,17 @@ import { log } from "@/lib/platform/log";
  */
 const eventSchema = z
   .object({
-    clientEventId: z.string().uuid(),
+    clientEventId: z.uuid(),
     rollCallWitness: z.string().max(16000).optional(),
     observedEvidenceIds: z.array(z.string().regex(rollCallEvidenceIdPattern)).max(200).optional(),
     reconcilesEvidence: z.boolean().optional(),
     meetingDay: z.number().int().min(0).optional(),
-    snapshotId: z.string().uuid(),
+    snapshotId: z.uuid(),
     snapshotSavedAt: z.iso.datetime(),
     erasureEpochToken: z.string().max(128).optional(),
-    bookingId: z.string().uuid().optional(),
-    crewPersonId: z.string().uuid().optional(),
-    tripId: z.string().uuid(),
+    bookingId: z.uuid().optional(),
+    crewPersonId: z.uuid().optional(),
+    tripId: z.uuid(),
     checkpoint: z.union([
       z.literal("departure"),
       z.templateLiteral(["after_dive_", z.literal([1, 2, 3, 4, 5])]),
@@ -93,7 +93,7 @@ const eventSchema = z
      * resolves and retains that exact relation, including its original target
      * form for replay validation.
      */
-    retractsClientEventId: z.string().uuid().optional(),
+    retractsClientEventId: z.uuid().optional(),
     /**
      * What the crew observed about a person who is unaccounted for (ADR
      * 20260828-a-missing-diver-gets-a-sentence). **Optional**, and its absence
@@ -128,14 +128,14 @@ const eventSchema = z
  * is.
  */
 const checklistEventSchema = z.object({
-  clientEventId: z.string().uuid(),
-  snapshotId: z.string().uuid(),
+  clientEventId: z.uuid(),
+  snapshotId: z.uuid(),
   snapshotSavedAt: z.iso.datetime(),
   erasureEpochToken: z.string().max(128).optional(),
-  tripId: z.string().uuid(),
-  checklistItemId: z.string().uuid(),
+  tripId: z.uuid(),
+  checklistItemId: z.uuid(),
   status: z.enum(["checked", "cleared"]),
-  retractsClientEventId: z.string().uuid().optional(),
+  retractsClientEventId: z.uuid().optional(),
   note: z.string().trim().max(ROLL_CALL_NOTE_MAX).nullable(),
   occurredAt: z.iso.datetime(),
 });
@@ -152,14 +152,14 @@ const checklistEventSchema = z.object({
  * well-formed or not, that promotes an arrival into a boarding.
  */
 const arrivalEventSchema = z.object({
-  clientEventId: z.string().uuid(),
-  snapshotId: z.string().uuid(),
+  clientEventId: z.uuid(),
+  snapshotId: z.uuid(),
   snapshotSavedAt: z.iso.datetime(),
-  tripId: z.string().uuid(),
-  bookingId: z.string().uuid(),
+  tripId: z.uuid(),
+  bookingId: z.uuid(),
   status: z.enum(["arrived", "cleared"]),
   /** Which arrival a `cleared` takes back — see `retractsClientEventId` above. */
-  retractsClientEventId: z.string().uuid().optional(),
+  retractsClientEventId: z.uuid().optional(),
   occurredAt: z.iso.datetime(),
 });
 
@@ -169,7 +169,7 @@ const bodySchema = z
     expectedShopSlug: z.string().min(1).max(64).optional(),
     includeStoredInstants: z.literal(true).optional(),
     includeCausalSnapshots: z.literal(true).optional(),
-    refreshTripId: z.string().uuid().optional(),
+    refreshTripId: z.uuid().optional(),
     events: z.array(eventSchema).max(200),
     reviewEvents: z.array(eventSchema).max(200).optional(),
     checklistEvents: z.array(checklistEventSchema).max(200).optional(),

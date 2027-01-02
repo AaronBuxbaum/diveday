@@ -213,7 +213,7 @@ const sessionResponseSchema = z.object({
   id: z.string().min(1),
   status: z.string(),
   payment_status: z.string(),
-  url: z.string().url().nullable().optional(),
+  url: z.url().nullable().optional(),
   amount_total: z.number().int().nullable(),
   // The unit every amount on the session counts in (./stripe-amounts.ts).
   currency: z.string().min(3).max(3).nullable().optional(),

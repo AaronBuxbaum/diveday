@@ -62,7 +62,7 @@ export function addCdkDeployer(
       `arn:${this.partition}:ssm:${region}:${this.account}:parameter/cdk-bootstrap/${bootstrapQualifier}/version`,
   );
 
-  deployerUser.addToPolicy(
+  deployerUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "AssumeCdkBootstrapRoles",
       actions: ["sts:AssumeRole"],
@@ -82,7 +82,7 @@ export function addCdkDeployer(
   // and S4 above is the record of what a stack output can turn out to hold.
   // This key is workstation-distributed, and the same three names the two CI
   // roles are scoped to (S18), from the one helper.
-  deployerUser.addToPolicy(
+  deployerUser.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadStackStatusAndBootstrapVersion",
       actions: ["cloudformation:DescribeStacks", "ssm:GetParameter"],

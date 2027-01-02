@@ -51,7 +51,7 @@ function parseInstant(raw: FormDataEntryValue | null, timeZone: string): Date | 
 const promoFormSchema = z.object({
   code: z.string().trim().min(1).max(40),
   description: z.string().trim().max(200),
-  discount: z.coerce.number().finite().min(0).max(10_000_000),
+  discount: z.coerce.number().min(0).max(10_000_000),
   discountKind: z.enum(["percent", "amount"]).default("percent"),
   scope: z.enum(PROMO_SCOPES),
   maxRedemptions: z.union([z.literal(""), z.coerce.number().int().min(1).max(100_000)]),

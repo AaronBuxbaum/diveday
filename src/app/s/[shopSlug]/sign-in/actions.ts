@@ -10,7 +10,7 @@ import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { publicSignInPath } from "@/lib/public-site/public-routes";
 
 function typedEmail(form: FormData): string | null {
-  const parsed = z.string().trim().email().max(150).safeParse(form.get("email"));
+  const parsed = z.string().trim().pipe(z.email().max(150)).safeParse(form.get("email"));
   return parsed.success ? parsed.data.toLowerCase() : null;
 }
 

@@ -39,7 +39,7 @@ export const passwordConfirmSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "passwords_mismatch" satisfies PasswordConfirmErrorCode,
+    error: "passwords_mismatch" satisfies PasswordConfirmErrorCode,
     path: ["confirmPassword"],
   });
 
@@ -92,8 +92,7 @@ export const onboardSchema = z.object({
   ownerEmail: z
     .string()
     .trim()
-    .email("owner_email_invalid" satisfies OnboardErrorCode)
-    .max(150),
+    .pipe(z.email("owner_email_invalid" satisfies OnboardErrorCode).max(150)),
   ownerPassword: z
     .string()
     .min(MIN_PASSWORD_LENGTH, "owner_password_too_short" satisfies OnboardErrorCode)

@@ -60,7 +60,7 @@ export async function claimShopBackupDelivery(
             attemptNumber: sql`${shopBackupDeliveryClaims.attemptNumber} + 1`,
             ...lease,
           },
-          where: and(
+          setWhere: and(
             isNull(shopBackupDeliveryClaims.completedAt),
             leaseFree(shopBackupDeliveryLease, input.now),
           ),

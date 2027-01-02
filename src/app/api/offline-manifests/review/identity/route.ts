@@ -7,9 +7,9 @@ import {
 } from "@/lib/boarding/offline-roll-call-witness";
 
 const requestBody = z.object({
-  tripId: z.string().uuid(),
-  bookingId: z.string().uuid(),
-  snapshotId: z.string().uuid(),
+  tripId: z.uuid(),
+  bookingId: z.uuid(),
+  snapshotId: z.uuid(),
   checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-5]$/)]),
   meetingDay: z.number().int().min(0),
   witness: z.string().max(16000),

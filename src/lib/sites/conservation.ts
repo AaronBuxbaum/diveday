@@ -11,7 +11,7 @@ export type ConservationKind = (typeof CONSERVATION_KINDS)[number];
 export const conservationFactSchema = z
   .object({
     kind: z.enum(CONSERVATION_KINDS),
-    quantity: z.coerce.number().finite().positive().max(100000).multipleOf(0.01),
+    quantity: z.coerce.number().positive().max(100000).multipleOf(0.01),
     location: z.string().trim().max(120),
     note: z.string().trim().max(500),
   })

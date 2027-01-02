@@ -9,10 +9,7 @@ import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";
 
 const counter = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const instant = z
-  .string()
-  .datetime()
-  .refine((value) => Number.isFinite(Date.parse(value)));
+const instant = z.iso.datetime().refine((value) => Number.isFinite(Date.parse(value)));
 const bodySchema = z.object({
   erasureEpoch: counter,
   snapshotRevision: counter,

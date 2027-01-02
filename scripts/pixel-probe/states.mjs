@@ -120,7 +120,7 @@ function measureElementState() {
   // `clip: rect(0 0 0 0)`, and a bare 1×1 box that clips.
   const visuallyHidden = (element) => {
     const style = getComputedStyle(element);
-    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.clip)) return true;
+    if (/^rect\((\s*0(px)?\s*,?){4}\)$/.test(style.getPropertyValue("clip"))) return true;
     if (/^inset\(\s*50%\s*\)$/.test(style.clipPath)) return true;
     if (style.overflowX === "visible" || style.overflowY === "visible") return false;
     const rect = element.getBoundingClientRect();

@@ -125,7 +125,7 @@ export async function runShopBackup(
       readerPersonId: input.readerPersonId,
       fetchImpl: input.fetchImpl,
     });
-    if (!bundle.ok) return fail("shop_missing");
+    if (!bundle.ok) return await fail("shop_missing");
     zip = bundle.zip;
     shopSlug = bundle.shopSlug;
     mediaComplete = bundle.mediaComplete;

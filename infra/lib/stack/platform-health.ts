@@ -10,7 +10,7 @@ import type { readPreamble } from "./preamble";
 export function addPlatformHealth(this: InfraStack, ctx: ReturnType<typeof readPreamble>) {
   const { envValues, mintAccessKey } = ctx;
   const user = new iam.User(this, "PlatformHealthUser", { userName: "diveday-platform-health" });
-  user.addToPolicy(
+  user.addToPrincipalPolicy(
     new iam.PolicyStatement({
       actions: ["cloudwatch:DescribeAlarms", "cloudwatch:GetMetricStatistics"],
       resources: ["*"],

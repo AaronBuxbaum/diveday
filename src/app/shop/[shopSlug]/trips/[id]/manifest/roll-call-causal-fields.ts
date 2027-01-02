@@ -14,10 +14,7 @@ const causalRollCallFields = {
       .refine((value) => Date.parse(value) <= nowMs())
       .optional(),
   ),
-  clientEventId: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().uuid().optional(),
-  ),
+  clientEventId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   observedEvidenceIds: z.preprocess((value) => {
     if (typeof value !== "string") return value;
     return safeJson(value);
@@ -38,7 +35,7 @@ const liveRecountProof = z.preprocess(
   },
   z
     .object({
-      snapshotId: z.string().uuid(),
+      snapshotId: z.uuid(),
       witness: z.string().max(16000),
       meetingDay: z.number().int().min(0),
     })
@@ -48,7 +45,7 @@ const liveRecountProof = z.preprocess(
 export const rollCallSchema = z.object({
   ...causalRollCallFields,
   liveRecountProof,
-  bookingId: z.string().uuid(),
+  bookingId: z.uuid(),
   physicalPresenceOnly: z
     .enum(["true", "false"])
     .optional()
@@ -66,7 +63,7 @@ export const rollCallSchema = z.object({
 export const crewRollCallSchema = z.object({
   ...causalRollCallFields,
   liveRecountProof,
-  personId: z.string().uuid(),
+  personId: z.uuid(),
   status: z.enum(ROLL_CALL_EVENT_STATUSES),
   /** The same, for the other half of the head count. */
   note: z.string().trim().max(ROLL_CALL_NOTE_MAX).optional(),

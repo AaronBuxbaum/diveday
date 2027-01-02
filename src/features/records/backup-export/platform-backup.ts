@@ -88,7 +88,7 @@ export async function claimPlatformBackupShop(
             lastAttemptAt: input.now,
             ...lease,
           },
-          where: leaseFree(platformBackupLease, input.now),
+          setWhere: leaseFree(platformBackupLease, input.now),
         })
         .returning({ shopId: platformBackupProgress.shopId });
       return Boolean(claim);

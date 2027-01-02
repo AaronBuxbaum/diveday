@@ -278,28 +278,29 @@ describe("questionsNotAskedBy", () => {
 
 describe("readShopAnswer", () => {
   it("reads each kind and refuses what it cannot hold", () => {
-    expect(readShopAnswer(insured, "yes")).toBe(true);
-    expect(readShopAnswer(insured, "no")).toBe(false);
-    expect(readShopAnswer(insured, "maybe")).toBe("invalid");
-    expect(readShopAnswer(dives, "40")).toBe(40);
-    expect(readShopAnswer(dives, "100000")).toBe(100_000);
-    expect(readShopAnswer(dives, "100001")).toBe("invalid");
-    expect(readShopAnswer(dives, "-1")).toBe("invalid");
-    expect(readShopAnswer(dives, "4.5")).toBe("invalid");
-    expect(readShopAnswer(heard, "A friend")).toBe("A friend");
-    expect(readShopAnswer(heard, "A cousin")).toBe("invalid");
+    expect(readShopAnswer(insured, "yes")).toEqual({ ok: true, answer: true });
+    expect(readShopAnswer(insured, "no")).toEqual({ ok: true, answer: false });
+    expect(readShopAnswer(insured, "maybe")).toEqual({ ok: false });
+    expect(readShopAnswer(dives, "40")).toEqual({ ok: true, answer: 40 });
+    expect(readShopAnswer(dives, "100000")).toEqual({ ok: true, answer: 100_000 });
+    expect(readShopAnswer(dives, "100001")).toEqual({ ok: false });
+    expect(readShopAnswer(dives, "-1")).toEqual({ ok: false });
+    expect(readShopAnswer(dives, "4.5")).toEqual({ ok: false });
+    expect(readShopAnswer(heard, "A friend")).toEqual({ ok: true, answer: "A friend" });
+    expect(readShopAnswer(heard, "A cousin")).toEqual({ ok: false });
     const date: ShopQuestion = {
       id: "lastdive001",
       kind: "date",
       prompt: "When?",
       required: false,
     };
-    expect(readShopAnswer(date, "2026-02-29")).toBe("invalid");
-    expect(readShopAnswer(date, "2028-02-29")).toBe("2028-02-29");
+    expect(readShopAnswer(date, "2026-02-29")).toEqual({ ok: false });
+    expect(readShopAnswer(date, "2028-02-29")).toEqual({ ok: true, answer: "2028-02-29" });
     const text: ShopQuestion = { id: "anything01", kind: "text", prompt: "Else?", required: false };
-    expect(readShopAnswer(text, "x".repeat(500))).toBe("x".repeat(500));
-    expect(readShopAnswer(text, "x".repeat(501))).toBe("invalid");
-    expect(readShopAnswer(text, "   ")).toBeNull();
+    expect(readShopAnswer(text, "x".repeat(500))).toEqual({ ok: true, answer: "x".repeat(500) });
+    expect(readShopAnswer(text, "x".repeat(501))).toEqual({ ok: false });
+    expect(readShopAnswer(text, "invalid")).toEqual({ ok: true, answer: "invalid" });
+    expect(readShopAnswer(text, "   ")).toEqual({ ok: true, answer: null });
   });
 });
 
@@ -308,7 +309,7 @@ describe("a choice stored without its options", () => {
 
   it("is a problem to save, and holds no answer", () => {
     expect(shopQuestionProblem({ ...bare, options: undefined })).toBe("options_count");
-    expect(readShopAnswer(bare, "A friend")).toBe("invalid");
+    expect(readShopAnswer(bare, "A friend")).toEqual({ ok: false });
     expect(restoreDraftShopAnswers([bare], { [bare.id]: "A friend" })).toEqual({});
     expect(buildShopAnswers([bare], () => null)).toEqual({
       ok: true,
@@ -331,9 +332,12 @@ describe("control characters in answers (security review L1)", () => {
   };
 
   it("refuses a NUL or other control character in a text answer, and keeps newlines and tabs", () => {
-    expect(readShopAnswer(note, "a\u0000b")).toBe("invalid");
-    expect(readShopAnswer(note, "a\u001bb")).toBe("invalid");
-    expect(readShopAnswer(note, "line one\nline two\tend")).toBe("line one\nline two\tend");
+    expect(readShopAnswer(note, "a\u0000b")).toEqual({ ok: false });
+    expect(readShopAnswer(note, "a\u001bb")).toEqual({ ok: false });
+    expect(readShopAnswer(note, "line one\nline two\tend")).toEqual({
+      ok: true,
+      answer: "line one\nline two\tend",
+    });
     expect(buildShopAnswers([note], () => "a\u0000b")).toEqual({
       ok: false,
       questionId: note.id,

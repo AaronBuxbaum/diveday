@@ -146,7 +146,7 @@ export function useSavedManifestList({
             envelope.snapshot.manifests[0].trip.id,
             currentShopSlug,
             syncRound ?? undefined,
-          ).catch((error) => {
+          ).catch((error: unknown) => {
             const code = errorCode(error);
             if (code === "sync_paused") round.syncPaused = true;
             if (code === "round_superseded") round.superseded = true;
