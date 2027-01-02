@@ -67,6 +67,7 @@ describe("the other settings files", () => {
     expect(judge(file, before, json({ rules: { a: "off" } }))).toHaveLength(1);
     expect(judge(file, before, json({ overrides: [{ rules: { a: ["off"] } }] }))).toHaveLength(1);
     expect(judge(file, before, json({ ignorePatterns: ["src/x"] }))).toHaveLength(1);
+    expect(judge(file, before, json({ overrides: [{ excludeFiles: ["src/x"] }] }))).toHaveLength(1);
   });
 
   it("refuses a workflow step newly allowed to fail", () => {

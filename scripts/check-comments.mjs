@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import { parseSync } from "oxc-parser";
 import { compareCounts, diffCounts } from "./diff-counts.mjs";
 import { headerSentence } from "./rules-registry.mjs";
 
@@ -33,7 +34,7 @@ const SKIPPED = [/^src\/content\//, /^scripts\/.*\.test\.mjs$/];
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S)/;
 const TYPE_ALONE =
-  /^\s*\*?\s*(?:@overload\s*$|@(?:param|returns?|type|typedef|property|template|import|this)\s+\{.*\}(?:\s+[\w$.[\]="'-]+)?\s*$)/;
+  /^\s*\*?\s*(?:@overload\s*$|@(?:param|returns?|type|typedef|property|template|import|this)\s+\{(?<type>.*)\}(?:\s+[\w$.[\]="'-]+)?\s*$)/;
 const REGISTRATION = /^\s*\*?\s*@(?:(?:guard|rule)\s+[\w-]+\s*$|guard-off\s+\S)/;
 const REGISTERED = /^scripts\/check-[\w-]+\.mjs$/;
 const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
@@ -113,6 +114,17 @@ export function commentLines(source) {
   return out;
 }
 
+const isType = (text) =>
+  [`type T = ${text};`, `type T = (...args: any[]) => ${text};`].some(
+    (declaration) => parseSync("type.ts", declaration).errors.length === 0,
+  );
+
+const statesAType = (file, text) => {
+  const found = file?.startsWith("scripts/") ? TYPE_ALONE.exec(text) : null;
+  const type = found?.groups?.type;
+  return found !== null && (type === undefined || isType(type.replace(/^\.\.\.|=$/g, "")));
+};
+
 const registersAGuard = (file, text) => REGISTERED.test(file) && REGISTRATION.test(text);
 
 const tagsAnException = (file, text) =>
@@ -131,7 +143,7 @@ export function countComments(source, decisions, file) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (
       DIRECTIVE.test(text) ||
-      TYPE_ALONE.test(text) ||
+      statesAType(file, text) ||
       registersAGuard(file, text) ||
       tagsAnException(file, text)
     )

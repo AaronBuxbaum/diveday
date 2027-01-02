@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: mutation
+  group: mutation-${{ github.event_name }}
   cancel-in-progress: false
 
 permissions:

@@ -68,7 +68,7 @@ const RULE_FILES = [
   [
     "registry",
     "the list of repository checks",
-    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|diff-counts)\.mjs$/,
+    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|diff-counts|settings-excuses)\.mjs$/,
   ],
   [
     "policy",
@@ -87,8 +87,8 @@ const RULE_FILES = [
     "what makes CI fail or the risk card speak",
     /^scripts\/(?:ci-merge-verdict|reviews-status|review-receipt|review-proof|risk-card|guardrail-areas)\.mjs$/,
   ],
-  ["lint", "a lint rule", /^(?:biome\.json|scripts\/lint-rules\/.*)$/],
-  ["types", "the type checker's settings", /^(?:src\/worker\/)?tsconfig(?:\.product)?\.json$/],
+  ["lint", "a lint rule", /^(?:biome\.json|\.oxlintrc\.json|scripts\/lint-rules\/.*)$/],
+  ["types", "the type checker's settings", /^(?:src\/(?:worker\/)?)?tsconfig(?:\.scripts)?\.json$/],
   [
     "test-config",
     "a test or build setting",

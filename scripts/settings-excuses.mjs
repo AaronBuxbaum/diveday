@@ -69,6 +69,7 @@ function oxlintExceptions(source) {
   const layers = [config, ...(config.overrides ?? [])];
   return new Map([
     ["files no rule reads", config.ignorePatterns ?? []],
+    ["files a rule skips", layers.flatMap((layer) => layer.excludeFiles ?? [])],
     ["rules switched off", layers.flatMap((layer) => rulesOff(layer.rules))],
   ]);
 }
