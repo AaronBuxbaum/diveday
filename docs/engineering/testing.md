@@ -707,7 +707,9 @@ take at most half the time, files with the fewest tests first, and a file not re
 broken. A run tries at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in
 `scripts/mutation/weekly-files.json` and fails a file with any survivor, or with a break it did not get
-to try. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).
+to try. While that run is red on main, ci.yml's `mutation-main` drills each red file whole on every
+pull request that changes code, and a file that still fails blocks the merge. A push to main drills
+the red files again, so a merged fix clears it without waiting for Sunday. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).
 
 ### Why `playwright-core` is pinned in devDependencies
 

@@ -4,8 +4,12 @@ name: Breakage drills
 # docs/engineering/testing.md#breakage-drills). Each pull request already breaks the lines it
 # changed in money and safety code (ci.yml's `mutation-diff`); this breaks every line of the
 # files in scripts/mutation/weekly-files.json, one leg per file, and fails a file with a break no
-# test caught. A red run files itself (scripts/workflow-alert.mjs).
+# test caught. A red run files itself (scripts/workflow-alert.mjs) and holds every code pull request
+# until the red files pass whole there (ci.yml's `mutation-main`). A push to main drills the red
+# files again, so the merge that fixes them lets the rest through the same day.
 on:
+  push:
+    branches: [main]
   schedule:
     # Sundays 04:00 UTC, before the Monday jobs.
     - cron: "0 4 * * 0"
@@ -13,7 +17,7 @@ on:
 
 concurrency:
   group: mutation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -23,16 +27,29 @@ jobs:
     name: Files to drill
     runs-on: ubuntu-24.04
     timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
     outputs:
       files: ${{ steps.files.outputs.files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: files
-        run: echo "files=$(node -p 'JSON.stringify(require("./scripts/mutation/weekly-files.json"))')" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            files=$(node scripts/mutation/main-red.mjs)
+          else
+            files=$(node -p 'JSON.stringify(require("./scripts/mutation/weekly-files.json"))')
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
 
   drill:
     name: Drill ${{ matrix.file }}
     needs: plan
+    if: ${{ needs.plan.outputs.files != '[]' }}
     runs-on: ubuntu-24.04
     # The run's own budget is 40 minutes (scripts/mutation/run.mjs, BUDGET_MS_FILE); the rest
     # is setup and the baseline.
@@ -75,4 +92,4 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: node scripts/workflow-alert.mjs --workflow mutation --outcome "${{ needs.plan.result == 'success' && needs.drill.result == 'success' && 'success' || 'failure' }}" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - run: node scripts/workflow-alert.mjs --workflow mutation --outcome "${{ needs.plan.result == 'success' && (needs.drill.result == 'success' || needs.plan.outputs.files == '[]') && 'success' || 'failure' }}" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
