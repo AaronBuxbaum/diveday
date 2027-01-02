@@ -73,18 +73,11 @@ export function addGithubCi(
   // capable of exfiltrating it.
   //
   // GitHubActionsCdkDeployRole is the one exception in this stack (ADR
-  // 20260811-ci-deploy-full-wizard): once the required-reviewer approval above
-  // has already happened, `pnpm infra:deploy` needs the same secret read a
-  // workstation operator's administrator profile performs, to run the
-  // post-deploy wizard non-interactively (write .env.local/.env.vercel/
-  // .env.github, then answer yes to every wizard prompt). Its Allow is scoped
-  // to exactly this secret's ARN -- not `Resource: "*"` -- and a Deny on every
-  // *other* secret still applies beneath it, so this role gains nothing beyond
-  // the one document it was already trusted, via the environment gate, to
-  // finish a deploy with. `cdk deploy`'s actual resource writes run under the
-  // bootstrap deploy-role's own permissions (AdministratorAccess by default --
-  // see S5's note on --cloudformation-execution-policies), not this role's --
-  // the policies here bound only what the *caller* can do directly.
+  // 20260811-ci-deploy-full-wizard): after the required-reviewer approval it
+  // reads this one document to run the post-deploy wizard, and a Deny on every
+  // *other* secret still applies. The deploy's resource writes run under the
+  // bootstrap deploy-role's own permissions, not this role's -- the policies
+  // here bound only what the *caller* can do directly.
   const githubActionsOidcProvider = new iam.OpenIdConnectProvider(
     this,
     "GitHubActionsOidcProvider",
