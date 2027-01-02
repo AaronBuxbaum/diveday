@@ -20,7 +20,7 @@ import { seedFacts } from "./shop-facts";
 import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import { capture, installVisualBuildGuard } from "./visual-harness";
-import { liveRosterConfirmation } from "./visual-scenes";
+import { liveRosterConfirmation, rosterConfirmedOnScreen } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 
@@ -177,6 +177,7 @@ test.describe("light mode largest device body after-dive warnings", () => {
     // of the earlier small RGB variation remains unknown; no pixels are normalized.
     await capture(page, "manifest-warnings-device-body-53", "light", {
       beforeScreenshot: async () => {
+        await rosterConfirmedOnScreen(page);
         await expect(
           panel.getByText(copy("manifest.notBackAboardOpen", { count: 1 }), { exact: true }),
         ).toBeVisible();
@@ -446,7 +447,10 @@ test.describe("light mode largest device body after-dive warnings", () => {
       expect.soft(shape.inset).toBeGreaterThan(0);
     }
     await page.emulateMedia({ colorScheme: "dark" });
-    await capture(page, "manifest-warnings-device-body-53", "dark", { darkPhone: true });
+    await capture(page, "manifest-warnings-device-body-53", "dark", {
+      darkPhone: true,
+      beforeScreenshot: () => rosterConfirmedOnScreen(page),
+    });
   });
 });
 

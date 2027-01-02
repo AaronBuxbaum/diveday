@@ -33,6 +33,7 @@ import {
   liveRosterConfirmation,
   openReefTrip,
   openSailedTrip,
+  rosterConfirmedOnScreen,
 } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
@@ -140,13 +141,17 @@ for (const scheme of ["light", "dark"] as const) {
         });
         await startReport.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await page.mouse.move(0, 0);
-        await capture(page, "manifest-not-back-aboard-panel", scheme);
+        await capture(page, "manifest-not-back-aboard-panel", scheme, {
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
+        });
         await page
           .getByRole("button", { name: staffCopy("manifest.deck.attention"), exact: true })
           .click();
         await expect(page.locator('[data-deck-screen="attention"]')).toBeVisible();
         await page.mouse.move(0, 0);
-        await capture(page, "manifest-not-back-aboard", scheme);
+        await capture(page, "manifest-not-back-aboard", scheme, {
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
+        });
       });
 
       /** **The boat at sea, mid roll call**: the demo always has one underway, with one buddy pair still to surface. Read only. */

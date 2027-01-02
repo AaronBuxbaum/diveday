@@ -243,3 +243,9 @@ export async function bookUnnamedVisualGroup(page: Page) {
   if (!path) throw new Error("group share path missing");
   return path;
 }
+
+export async function rosterConfirmedOnScreen(page: Page) {
+  await expect(
+    page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
+  ).toHaveCount(0);
+}
