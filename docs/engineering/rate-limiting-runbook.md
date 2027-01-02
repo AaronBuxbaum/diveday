@@ -76,7 +76,7 @@ cannot see it.
 | Sending a departure's recaps | `src/app/shop/[shopSlug]/actions.ts` `sendRecapAction` | signed-in staff member | `RATE_LIMITS.staffSendByActor` (60/hour) — refused with the `recap-send-limit` notice |
 | A note to everyone on a departure | `src/app/shop/[shopSlug]/trips/[id]/departure-note-actions.ts` `holdDepartureNoteAction` | signed-in staff member | `RATE_LIMITS.staffSendByActor` (60/hour) — refused with the `rate_limited` reason |
 | Core Web Vitals beacon | `src/app/api/vitals/route.ts` | IP | `RATE_LIMITS.webVitalsBeacon` (300/hour) |
-| Page visit beacon | `src/app/api/visits/route.ts` | IP | `RATE_LIMITS.siteVisitBeacon` (1,200/hour, because a whole shop shares one address) |
+| Page visit beacon | `src/app/api/visits/route.ts` | IP (a whole shop shares one) | `RATE_LIMITS.siteVisitBeacon` (1200/hour) |
 | CSP violation report | `src/app/api/csp-report/route.ts` | IP | `RATE_LIMITS.cspReport` (120/hour) |
 | Apple Wallet's device log | `src/app/api/wallet/v1/log/route.ts` | IP | `RATE_LIMITS.walletDeviceLog` (60/hour) |
 | Failed cert check's page-shape report | `src/app/actions/agency-check-report.ts` | staffer, shop | `RATE_LIMITS.agencyCheckReportByPerson` (30/hour), `RATE_LIMITS.agencyCheckReportByShop` (120/hour) |
