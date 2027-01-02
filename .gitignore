@@ -102,3 +102,6 @@ public/manifest-sw.js
 # Fixed-fixture performance lane reports and browser attachments.
 /benchmark-results/
 /perf-history/
+
+# The AWS package `open-next build` writes.
+/.open-next/
