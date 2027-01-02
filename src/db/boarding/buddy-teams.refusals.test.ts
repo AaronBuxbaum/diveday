@@ -268,34 +268,35 @@ it("takes an erased name off every act that carries it, and says how many", asyn
 describe("a manifest open on the boat", () => {
   it("hears each change to a team, and no refusal", async () => {
     const { db, at, pair, a, c, state } = await scene();
-    const manifest = manifestOpenOn(at.shopId, at.tripId);
+    const manifest = await manifestOpenOn(db, at.shopId, at.tripId);
     let heard = 0;
-    const news = () => {
-      const fresh = manifest.refreshes() > heard;
-      heard = manifest.refreshes();
+    const news = async () => {
+      const now = await manifest.refreshes();
+      const fresh = now > heard;
+      heard = now;
       return fresh;
     };
     const formed = await formBuddyTeam(db, { ...at, members: pair });
-    expect(news()).toBe(true);
+    expect(await news()).toBe(true);
     expect(await formBuddyTeam(db, { ...at, members: pair })).toMatchObject({ ok: false });
-    expect(news()).toBe(false);
+    expect(await news()).toBe(false);
     if (!formed.ok) throw new Error("setup: expected a team");
     const third = { ...at, teamId: formed.teamId, member: diver(c.booking.id) };
     await addBuddyTeamMember(db, third);
-    expect(news()).toBe(true);
+    expect(await news()).toBe(true);
     expect(await addBuddyTeamMember(db, third)).toMatchObject({ ok: false });
-    expect(news()).toBe(false);
+    expect(await news()).toBe(false);
     await removeBuddyTeamMember(db, third);
-    expect(news()).toBe(true);
+    expect(await news()).toBe(true);
     const last = { ...third, member: diver(a.booking.id) };
     expect(await removeBuddyTeamMember(db, last)).toMatchObject({ ok: false });
-    expect(news()).toBe(false);
+    expect(await news()).toBe(false);
     await dissolveBuddyTeam(db, { ...at, teamId: formed.teamId });
-    expect(news()).toBe(true);
+    expect(await news()).toBe(true);
     expect(await dissolveBuddyTeam(db, { ...at, teamId: formed.teamId })).toMatchObject({
       ok: false,
     });
-    expect(news()).toBe(false);
+    expect(await news()).toBe(false);
     expect((await state()).teams).toEqual([]);
   });
 });

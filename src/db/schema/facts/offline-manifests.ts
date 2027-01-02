@@ -12,6 +12,16 @@ export const offlineManifestsFacts = {
       kept: "a revision counter per departure that tells an offline manifest it is stale; it holds no manifest and no person",
     },
   },
+  manifestRevisions: {
+    retention: {
+      outside:
+        "one counter per departure with no person data; deleted with the departure or the shop",
+    },
+    export: { excluded: "change-signal machinery for open screens, not a shop record" },
+    erasure: {
+      kept: "a count of changes per departure that tells an open manifest to read again; it holds no manifest and no person",
+    },
+  },
   offlineReviewRefusals: {
     retention: {
       unbounded:

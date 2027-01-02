@@ -9,6 +9,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { manifestOpenOn } from "@/test/open-manifest";
 import { withRacingStatement } from "@/test/racing-statement";
 import { insertBooking, insertPerson, insertStaff, insertTrip } from "@/test/rows";
 import {
@@ -19,7 +20,6 @@ import {
   settleBoardingObservations,
   settleOpenBoardingObservations,
 } from "./boarding-observations";
-import { subscribeManifestEvents } from "./manifest-events";
 
 const ctx = fileScopedShopContext();
 const NOBODY = "00000000-0000-4000-8000-000000000001";
@@ -158,10 +158,7 @@ describe("two taps landing at the same moment", () => {
 
 describe("what a pass over a departure writes", () => {
   it("names who saw the diver, and refreshes open manifests once the seat is back", async () => {
-    let told = 0;
-    const stop = subscribeManifestEvents(at.shopId, at.tripId, () => {
-      told += 1;
-    });
+    const manifest = await manifestOpenOn(ctx.db, at.shopId, at.tripId);
     const id = await tapped();
     const open = await openBoardingObservationsByTrip(ctx.db, at.shopId, [at.tripId]);
     expect(open.get(at.tripId)).toMatchObject([{ id, state: "pending", conflict: null }]);
@@ -169,10 +166,9 @@ describe("what a pass over a departure writes", () => {
       ok: true,
       settled: [{ observationId: id, bookingId: at.bookingId, state: "applied", conflict: null }],
     });
-    expect(told).toBe(1);
+    expect(await manifest.refreshes()).toBe(1);
     await settle();
-    stop();
-    expect(told).toBe(1);
+    expect(await manifest.refreshes()).toBe(1);
     expect(await seatStatus()).toBe("booked");
     expect(await trail()).toEqual([
       { code: "booking_no_show_undone", params: { actor: "Sam Staff", diver: "Dee Diver" } },
@@ -184,16 +180,12 @@ describe("what a pass over a departure writes", () => {
   });
 
   it("writes one line for each reason however often it looks, and refreshes nothing", async () => {
-    let told = 0;
-    const stop = subscribeManifestEvents(at.shopId, at.tripId, () => {
-      told += 1;
-    });
+    const manifest = await manifestOpenOn(ctx.db, at.shopId, at.tripId);
     await fillTheBoat();
     const id = await tapped();
     await settle();
     await settle();
-    stop();
-    expect(told).toBe(0);
+    expect(await manifest.refreshes()).toBe(0);
     expect(await trail()).toEqual([
       {
         code: "booking_no_show_undo_refused",

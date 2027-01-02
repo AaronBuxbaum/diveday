@@ -370,7 +370,7 @@ export async function formBuddyTeam(
 ): Promise<FormBuddyTeamOutcome> {
   const outcome = await retryTeamMutation(db, (tx) => formBuddyTeamInTx(tx, input));
   // Teams render on the manifest, so a change here is exactly what the push
-  // signal exists for (ADR 20260726-manifest-push-refresh).
+  // signal exists for (ADR 20270102-manifest-revision-polling).
   if (outcome.ok) await publishManifestEvent(db, input.shopId, input.tripId);
   return outcome;
 }

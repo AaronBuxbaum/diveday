@@ -370,16 +370,16 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "Open the 'Agency checks by agency and outcome' saved query to see which agency, then compare the logged shape with that agency's entry in extension/agencies.js. docs/engineering/cert-check-extension-runbook.md, Reading a report.",
   },
   {
-    metricName: "ManifestStreamsRefused",
-    title: "Manifest streams turned away at the ceiling",
+    metricName: "ManifestSignalsLost",
+    title: "Manifest changes open screens were not told of",
     why:
-      "Past the subscriber ceiling a captain's manifest stops updating live and falls back to polling. The " +
-      "boat is fine; the screen is stale, which on a roll-call surface is worth knowing about.",
-    events: ["manifest_events.stream_at_capacity"],
+      "A roll-call or roster change was saved, but the counter open screens watch was not. They show the old " +
+      "roster until their five-minute refresh, which on a roll-call surface is worth knowing about.",
+    events: ["manifest_events.revision_unwritten"],
     threshold: 1,
     periodMinutes: 60,
     response:
-      "docs/engineering/realtime-manifest-events-runbook.md -- check the connection ceiling against the number of boats out.",
+      "Read the code on the manifest_events.revision_unwritten line; a connection code is a database incident.",
   },
   {
     metricName: "OfflineRetractionSuperseded",

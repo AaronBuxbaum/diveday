@@ -336,7 +336,7 @@ export async function writeRollCallMark<Input extends RollCallMarkInput, Refusal
   );
   // A duplicate offline-sync replay changed nothing, so it raises no signal —
   // every genuine write does, live or offline-applied alike (both funnel
-  // through this one function; see ADR 20260726-manifest-push-refresh).
+  // through this one function; see ADR 20270102-manifest-revision-polling).
   if (outcome.ok && !outcome.duplicate) {
     await publishManifestEvent(db, input.shopId, input.tripId);
     // The boat's papers and kit as the boat leaves, for the departure

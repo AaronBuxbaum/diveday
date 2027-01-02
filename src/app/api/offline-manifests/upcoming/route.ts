@@ -24,7 +24,7 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
  * single trip's live manifest page is, so the client can feed each one
  * straight into the existing saveOfflineManifest path unchanged.
  * Staff-session-gated and scoped to the caller's own shop, the same way the
- * per-trip manifest page and its SSE stream are — and gated on the caller's
+ * per-trip manifest page and its revision are — and gated on the caller's
  * *live* roles, byte-identically to `/api/offline-manifests/identity`. This is
  * the body that made that matter: a staffer removed from the shop kept pulling
  * the whole board from any device for as long as their token lasted.

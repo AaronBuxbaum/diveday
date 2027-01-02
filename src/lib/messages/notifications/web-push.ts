@@ -62,7 +62,7 @@ async function withTimeout<T>(work: Promise<T>, ms: number, onTimeout: T): Promi
 
 /**
  * The push services an endpoint may name: an SSRF boundary, since the server POSTs to a
- * browser-supplied URL. A service not listed degrades to "push unavailable"; SSE and the interval remain.
+ * browser-supplied URL. A service not listed degrades to "push unavailable"; the page's own checks remain.
  */
 const ALLOWED_PUSH_HOSTS = [
   "fcm.googleapis.com",

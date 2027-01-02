@@ -67,7 +67,7 @@ So the honest comparison is **opportunistic-with-a-notification (today) versus o
 with better odds (native)** — not "unreliable versus reliable". The guarantee a dive shop actually
 wants, *this device is current at the instant signal dies*, is not purchasable from any background API
 on any platform. It comes from a deliberate refresh before departure, which is what the freshness pills
-and "Refresh now" exist for, and what 20260804-manifest-push-transport already concluded.
+and "Refresh now" exist for.
 
 Anyone reaching for a native app expecting determinism will spend months and arrive at a better
 probability distribution. That is worth having — it is not worth being surprised by.

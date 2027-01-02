@@ -33,6 +33,28 @@ export const offlineManifestSnapshotRevisions = pgTable(
   ],
 );
 
+export const manifestRevisions = pgTable(
+  "manifest_revisions",
+  {
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "manifest_revisions_pk", columns: [table.shopId, table.tripId] }),
+    foreignKey({
+      name: "manifest_revisions_trip_shop_fk",
+      columns: [table.shopId, table.tripId],
+      foreignColumns: [tripsWithDeleted.shopId, tripsWithDeleted.id],
+    }).onDelete("cascade"),
+    check("manifest_revisions_positive", sql`${table.revision} > 0`),
+  ],
+);
+
 /** A refused live review ID can never later create a mark, even after a retry. */
 export const offlineReviewRefusals = pgTable(
   "offline_review_refusals",

@@ -46,7 +46,7 @@ async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
   const [trip] = await upcomingTripsWithCounts(db, shop.id);
   if (!trip) throw new Error("expected a seeded departure");
   await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
-  const manifest = manifestOpenOn(shop.id, trip.id);
+  const manifest = await manifestOpenOn(db, shop.id, trip.id);
   return { db, shop, manifest, staffId: staff.id, cardId: card.id };
 }
 
@@ -64,7 +64,7 @@ describe("card writes announce a manifest change", () => {
           deletedByPersonId: staffId,
         }),
       ).toBe(true);
-      expect(manifest.refreshes()).toBe(1);
+      expect(await manifest.refreshes()).toBe(1);
 
       expect(
         await restoreCard(db, {
@@ -74,7 +74,7 @@ describe("card writes announce a manifest change", () => {
           restoredByPersonId: staffId,
         }),
       ).toBe("restored");
-      expect(manifest.refreshes()).toBe(2);
+      expect(await manifest.refreshes()).toBe(2);
       const [back] = await db
         .select({ deletedAt: cards.deletedAt })
         .from(cards)
@@ -93,6 +93,6 @@ describe("card writes announce a manifest change", () => {
         deletedByPersonId: staffId,
       }),
     ).toBe(false);
-    expect(manifest.refreshes()).toBe(0);
+    expect(await manifest.refreshes()).toBe(0);
   });
 });

@@ -299,13 +299,13 @@ describe("an offline tap", () => {
 });
 
 it("tells an open manifest about a new check, never about a resend or a refusal", async () => {
-  const { shop, trip, offline } = await scene();
-  const manifest = manifestOpenOn(shop.id, trip.id);
+  const { db, shop, trip, offline } = await scene();
+  const manifest = await manifestOpenOn(db, shop.id, trip.id);
   const clientEventId = crypto.randomUUID();
   await offline({ clientEventId });
-  const heard = manifest.refreshes();
+  const heard = await manifest.refreshes();
   expect(heard).toBeGreaterThan(0);
   expect(await offline({ clientEventId })).toMatchObject({ duplicate: true });
   expect(await offline({ checklistItemId: crypto.randomUUID() })).toMatchObject({ ok: false });
-  expect(manifest.refreshes()).toBe(heard);
+  expect(await manifest.refreshes()).toBe(heard);
 });

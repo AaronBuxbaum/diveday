@@ -28,10 +28,10 @@ export const PROVIDER_INVENTORY = [
 export const ARCHITECTURAL_RISKS = [
   {
     id: "W-1",
-    name: "Manifest stream resource use",
-    impact: "Viewer duration is not billed GB-hours or a database connection count.",
+    name: "Manifest polling cost",
+    impact: "Every open manifest asks for its revision every few seconds, all day.",
     remedy:
-      "Measure billed execution, process count and reconnect outcomes before proposing a hosting change.",
+      "Measure request count and billed execution for the revision route before changing how often it is asked.",
   },
   {
     id: "W-2",
@@ -50,10 +50,8 @@ export const ARCHITECTURAL_RISKS = [
 ];
 
 export const SOURCE_TOPOLOGY = {
-  manifestRoute: "src/app/api/trips/[id]/manifest-events/route.ts",
-  manifestRetirementSeconds: 240,
-  listenerScope: "one per warm process with viewers",
-  listenerIdleSeconds: 120,
+  manifestRoute: "src/app/api/trips/[id]/manifest-revision/route.ts",
+  manifestPollSeconds: 5,
   databaseDumpSchedule: "weekly",
   externalMonitoring: "Route 53 health checks and SNS alarms defined in infra/lib/global-stack.ts",
   media: "S3 provider implemented",

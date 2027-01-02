@@ -335,8 +335,8 @@ self.addEventListener("message", (event) => {
 
 /**
  * The manifest's third refresh trigger (ADR 20260804-manifest-web-push): the
- * one that reaches a phone whose page is frozen, where neither the SSE stream
- * nor the page's own interval can run.
+ * one that reaches a phone whose page is frozen, where none of the
+ * page's own timers can run.
  *
  * Two deliberate limits.
  *

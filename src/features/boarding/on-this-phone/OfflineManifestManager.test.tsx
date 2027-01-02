@@ -260,8 +260,8 @@ describe("OfflineManifestManager", () => {
     // A burst of three rapid reconcile triggers (what a run of "manifest
     // changed" pushes looks like from this component's point of view — the
     // `online` event is the easiest one to fire directly in a DOM test, but
-    // it funnels through the exact same `refresh` -> `reconcile` path an SSE
-    // message would).
+    // it funnels through the exact same `refresh` -> `reconcile` path a moved
+    // revision would).
     window.dispatchEvent(new Event("online"));
     window.dispatchEvent(new Event("online"));
     window.dispatchEvent(new Event("online"));
