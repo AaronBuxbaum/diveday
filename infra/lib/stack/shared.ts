@@ -37,6 +37,9 @@ export const NODEJS_RUNTIME = new lambda.Runtime("nodejs26.x", lambda.RuntimeFam
   supportsInlineCode: true,
 });
 export const CREDENTIALS_SECRET_NAME = "diveday/env";
+/** What the app itself reads, and nothing else: no deployer key and no seed. */
+export const APP_SETTINGS_SECRET_NAME = "diveday/app-settings";
+export const WEB_STACK_NAME = "diveday-web";
 export const APP_SECRET_SEED_NAME = "diveday/app-secret-seed";
 
 /**

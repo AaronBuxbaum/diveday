@@ -27,6 +27,9 @@ quietly in production (decided 2026-10-07, issue #2244). Previews are not asked.
 `drizzle/` SQL against `DATABASE_URL_UNPOOLED` (Neon's direct connection — DDL over a
 transaction-mode pooler is unreliable), falling back to `DATABASE_URL`.
 
+The steps from `check-env.mjs` to `db:migrate` are `scripts/prepare-production.mjs`, which the app's deploy to
+AWS runs too (ADR 20270102-app-goes-live-after-a-check), against the same database.
+
 Seven consequences follow, and every one of them is load-bearing:
 
 | Fact | Consequence |
@@ -433,6 +436,10 @@ code wrote through that widening can be unreadable to the old code. See
 [Safe to land, unsafe to roll back into](#safe-to-land-unsafe-to-roll-back-into) before choosing
 this path — and note the pre-pilot escape hatch recorded there (**H-20260814-production-database-disposable**), which is why this is
 currently a nuisance rather than an incident.
+
+On AWS (ADR 20270102-app-goes-live-after-a-check) the same button is a run of the **Deploy to AWS** workflow with
+**undo** ticked: visitors go back to the version before, with the settings it was released with. The
+next green merge goes live again, so set the repository variable `AWS_APP_DEPLOY` to `false` to hold it.
 
 **Write a forward migration that undoes it.** The only option when the bad migration was
 contracting, or when it wrote wrong data. Generate a new migration that restores the shape, get it

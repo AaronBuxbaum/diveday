@@ -318,6 +318,23 @@ export function addManualActions(
       ],
     },
     {
+      id: "app-settings-on-aws",
+      title: "Give the app on AWS its settings, then switch its deploys on",
+      category: "Credentials",
+      when: "once, before the app first deploys to AWS, and after changing any value the app reads",
+      why: "The app's deploy reads one secret, diveday/app-settings, and no other. The values a person typed are in .env.manual alone, which neither AWS nor GitHub can read.",
+      run: [
+        "pnpm infra:deploy (writes .env.vercel from diveday/env and .env.manual)",
+        "node scripts/fill-app-settings.mjs .env.vercel",
+        "gh variable set AWS_APP_DEPLOY --body true",
+      ],
+      store:
+        "The Secrets Manager secret diveday/app-settings. .env.manual must hold DATABASE_URL and DATABASE_URL_UNPOOLED, which Vercel's Neon integration sets there by itself today.",
+      verify: [
+        "Run the Deploy to AWS workflow with the newest green commit: the app job ends with the address the app answers at.",
+      ],
+    },
+    {
       id: "credentials-to-github-actions",
       title: "Configure reg-suit for GitHub Actions",
       category: "Credentials",

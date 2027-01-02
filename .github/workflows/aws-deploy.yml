@@ -3,6 +3,9 @@
 # A change that removes or replaces something, or that Vercel must be told about, is not deployed here.
 # It opens the "Infra on main is not deployed" issue, and the Infra workflow deploys it after a review.
 #
+# The app goes the same way, once the variable AWS_APP_DEPLOY is "true": the new version is tried where no
+# visitor reaches it, and only then gets the visitors (ADR 20270102-app-goes-live-after-a-check).
+#
 # OFF until the repository variable AWS_MAIN_DEPLOY_ROLE_ARN exists. One run of the Infra workflow's
 # deploy creates the role and sets the variable; deleting the variable turns this off again.
 name: Deploy to AWS
@@ -15,12 +18,17 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: A commit on main whose CI is green (40 characters)
-        required: true
+        description: A commit on main whose CI is green (40 characters). Not needed for an undo.
+        default: ""
+      undo:
+        description: Deploy nothing, and send visitors back to the version before this one
+        type: boolean
+        default: false
 
 # One deploy at a time. A deploy is never cancelled midway; of the ones waiting, only the newest runs.
+# An undo waits only for the app job, or a newer deploy could take its place in the line.
 concurrency:
-  group: aws-deploy
+  group: ${{ inputs.undo && 'aws-undo' || 'aws-deploy' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -31,6 +39,7 @@ jobs:
     if: >-
       vars.AWS_MAIN_DEPLOY_ROLE_ARN != ''
       && github.ref == 'refs/heads/main'
+      && !inputs.undo
       && (github.event_name == 'workflow_dispatch'
         || (github.event.workflow_run.conclusion == 'success'
           && github.event.workflow_run.head_branch == 'main'
@@ -109,9 +118,92 @@ jobs:
           pnpm exec cdk deploy --app cdk.out DiveDay DiveDayEmail DiveDayGlobal --require-approval never
           echo "deployed=--deployed" >> "$GITHUB_OUTPUT"
 
+  app:
+    name: Deploy the app
+    needs: [choose, infrastructure]
+    if: vars.AWS_APP_DEPLOY == 'true' && needs.choose.outputs.deploy == 'true'
+    # Lambda Web Functions run on Arm, and `sharp` installs the binary of the machine it is built on.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    concurrency:
+      group: aws-app
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_COMMIT: ${{ needs.choose.outputs.sha }}
+      SETTINGS: ${{ github.workspace }}/../app-settings.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.choose.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_MAIN_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-aws-app-settings
+      - id: settings
+        run: node scripts/aws-app.mjs settings "$SETTINGS"
+      # The migrations and the build run without the AWS role.
+      - name: Prepare the database, then build
+        env:
+          DEPLOY_ENV: production
+          AWS_ACCESS_KEY_ID: ""
+          AWS_SECRET_ACCESS_KEY: ""
+          AWS_SESSION_TOKEN: ""
+        run: |
+          node scripts/aws-app.mjs run "$SETTINGS" node scripts/prepare-production.mjs
+          node scripts/aws-app.mjs run "$SETTINGS" pnpm exec open-next build
+          rm "$SETTINGS"
+          pnpm exec esbuild infra/web/boot.mjs --bundle --platform=node --format=esm --external:./index.mjs \
+            --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' \
+            --outfile=.open-next/server-functions/default/boot.mjs
+      # Again, because the first session may have run out during the build.
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_MAIN_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-aws-app-deploy
+      # CloudFormation keeps a parameter it is not given, so visitors stay on the revision they have.
+      - name: Put the new version where no visitor reaches it
+        id: candidate
+        run: |
+          pnpm exec cdk deploy DiveDayWeb --app "npx tsx infra/bin/web.ts" --require-approval never \
+            --outputs-file outputs.json --parameters "SettingsVersion=${{ steps.settings.outputs.version }}"
+          jq -er '.[] | "host=\(.Candidate)", "revision=\(.NewRevision)", "build=\(.NewBuild)", "origin=\(.Origin)"' outputs.json >> "$GITHUB_OUTPUT"
+      - run: node scripts/aws-app.mjs check "${{ steps.candidate.outputs.host }}" "$DEPLOY_COMMIT"
+      - run: node scripts/aws-app.mjs promote "${{ steps.candidate.outputs.revision }}" "${{ steps.candidate.outputs.build }}"
+      - run: echo "The app answers at ${{ steps.candidate.outputs.origin }}" >> "$GITHUB_STEP_SUMMARY"
+
+  undo:
+    name: Go back to the version before
+    if: github.event_name == 'workflow_dispatch' && inputs.undo && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: aws-app
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_MAIN_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-aws-app-undo
+      - run: node scripts/aws-app.mjs undo
+
   report:
     name: Report what was not deployed
-    needs: [choose, infrastructure]
+    needs: [choose, infrastructure, app]
     if: ${{ !cancelled() && needs.choose.result != 'skipped' && needs.choose.outputs.deploy != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

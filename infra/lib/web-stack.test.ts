@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { afterAll, describe, expect, it } from "vitest";
-import { gateCode } from "./web-gate";
+import { frontCode, gateCode } from "./web-gate";
 import { WebStack } from "./web-stack";
 
 const build = mkdtempSync(path.join(tmpdir(), "diveday-open-next-"));
@@ -19,6 +19,8 @@ for (const part of [
   mkdirSync(path.join(build, part), { recursive: true });
   writeFileSync(path.join(build, part, "index.mjs"), "");
 }
+writeFileSync(path.join(build, "assets", "manifest-sw.js"), "worker");
+writeFileSync(path.join(build, "assets", "BUILD_ID"), "build-1\n");
 afterAll(() => rmSync(build, { recursive: true, force: true }));
 
 const template = Template.fromStack(
@@ -87,6 +89,97 @@ describe("the app's AWS stack", () => {
       JSON.stringify(resource).includes('"DeletionPolicy":"Retain"'),
     );
     expect(kept).toEqual([]);
+  });
+});
+
+describe("the real site", () => {
+  const site = Template.fromStack(
+    new WebStack(new cdk.App(), "DiveDayWeb", {
+      env: { region: "us-east-1" },
+      stackName: "diveday-web",
+      build,
+      files: ["_next/*", "manifest-sw.js"],
+      commit: "a".repeat(40),
+    }),
+  );
+  const siteHas = (...match: Matched) =>
+    expect(() => site.hasResourceProperties(...match)).not.toThrow();
+
+  it("keeps visitors on the revision they have until it is told otherwise", () => {
+    siteHas("AWS::Lambda::WebFunctionEndpoint", {
+      EndpointName: "live",
+      RevisionWeights: [
+        Match.objectLike({
+          RevisionId: {
+            "Fn::If": ["FirstDeploy", Match.anyValue(), { Ref: "LiveRevision" }],
+          },
+        }),
+      ],
+    });
+  });
+
+  it("gives visitors the offline worker of the version they have, not of the one being tried", () => {
+    siteHas("Custom::CDKBucketDeployment", {
+      DestinationBucketKeyPrefix: "_releases/build-1",
+      RetainOnDelete: true,
+    });
+    const [distribution] = Object.values(site.findResources("AWS::CloudFront::Distribution"));
+    const { Origins, CacheBehaviors } = distribution?.Properties.DistributionConfig ?? {};
+    const worker = CacheBehaviors.find(
+      ({ PathPattern }: { PathPattern: string }) => PathPattern === "manifest-sw.js",
+    );
+    const origin = Origins.find(({ Id }: { Id: string }) => Id === worker.TargetOriginId);
+    expect(origin.OriginPath).toEqual({
+      "Fn::Join": [
+        "",
+        ["/_releases/", { "Fn::If": ["FirstDeploy", "build-1", { Ref: "LiveBuild" }] }],
+      ],
+    });
+  });
+
+  it("keeps every old revision, so an undo has somewhere to go", () => {
+    expect(() =>
+      site.allResources("AWS::Lambda::WebFunctionRevision", {
+        DeletionPolicy: "Retain",
+        UpdateReplacePolicy: "Retain",
+      }),
+    ).not.toThrow();
+  });
+
+  it("sends CloudFront to the visitors' endpoint, never to the one being tried", () => {
+    const [distribution] = Object.values(site.findResources("AWS::CloudFront::Distribution"));
+    const origins = JSON.stringify(distribution?.Properties.DistributionConfig.Origins);
+    expect(origins).toContain("LiveEndpoint");
+    expect(origins).not.toContain("AppEndpoint");
+  });
+
+  it("names its settings and carries none of them", () => {
+    siteHas("AWS::Lambda::WebFunctionRevision", {
+      ServiceConfig: Match.objectLike({
+        EnvironmentVariables: Match.objectLike({
+          DEPLOY_ENV: "production",
+          DEPLOY_COMMIT: "a".repeat(40),
+          SETTINGS_VERSION: { Ref: "SettingsVersion" },
+        }),
+      }),
+    });
+    expect(Object.keys(site.findParameters("*", { NoEcho: true }))).toEqual([]);
+  });
+
+  it("tells the app who is asking, whatever the browser claims", () => {
+    const passed = runInNewContext(`${frontCode()}; handler(event)`, {
+      event: {
+        viewer: { ip: "203.0.113.7" },
+        request: {
+          headers: {
+            host: { value: "www.dive.day" },
+            "x-vercel-forwarded-for": { value: "10.0.0.1" },
+          },
+        },
+      },
+    });
+    expect(passed.headers["x-vercel-forwarded-for"].value).toBe("203.0.113.7");
+    expect(passed.headers["x-forwarded-host"].value).toBe("www.dive.day");
   });
 });
 
