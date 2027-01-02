@@ -158,14 +158,14 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
     ...input.diver,
   });
   if (!outcome.ok) {
-    await trackEvent({ name: "booking_blocked", source: "staff", reason: outcome.reason });
+    trackEvent({ name: "booking_blocked", source: "staff", reason: outcome.reason });
     const reason = collapse(outcome.reason, input.refusals);
     // Detail on `unavailable` would contradict the coarse sentence.
     return outcome.reason === "trip_prerequisite" && reason === "trip_prerequisite"
       ? { ok: false, reason, refusal: outcome.refusal }
       : { ok: false, reason };
   }
-  await trackEvent({ name: "booking_completed", source: "staff", partySize: 1 });
+  trackEvent({ name: "booking_completed", source: "staff", partySize: 1 });
 
   return seatConsequences(db, input, outcome);
 }
@@ -213,13 +213,13 @@ export async function seatParty(
     })),
   );
   if (!outcome.ok) {
-    await trackEvent({ name: "booking_blocked", source: "staff", reason: outcome.reason });
+    trackEvent({ name: "booking_blocked", source: "staff", reason: outcome.reason });
     const reason = collapse(outcome.reason, input.refusals);
     return outcome.reason === "trip_prerequisite" && reason === "trip_prerequisite"
       ? { ok: false, reason, refusal: outcome.refusal, failedIndex: outcome.failedIndex }
       : { ok: false, reason, failedIndex: outcome.failedIndex };
   }
-  await trackEvent({
+  trackEvent({
     name: "booking_completed",
     source: "staff",
     partySize: outcome.bookings.length,

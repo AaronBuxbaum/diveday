@@ -199,7 +199,7 @@ export const bookSpot = defineTokenAnswer({
       // The form is anonymous and never proves the email is the submitter's, so a refusal
       // describes the trip, never the person behind the address: a minimum-age refusal would
       // let a few probes bracket a real child's age (H-20260724-minimum-age-gate-fail).
-      await trackEvent({ name: "booking_blocked", source: "diver", reason: outcome.reason });
+      trackEvent({ name: "booking_blocked", source: "diver", reason: outcome.reason });
 
       // The trip's own cert gate names what the boat requires, the same words the page above the
       // form shows, because "isn't taking bookings" beside "4 spots left" is visibly false.
@@ -232,7 +232,7 @@ export const bookSpot = defineTokenAnswer({
           : t(ERROR_MESSAGE_KEYS[refusal]);
       return { error: message };
     }
-    await trackEvent({ name: "booking_completed", source: "diver", partySize: validParty.length });
+    trackEvent({ name: "booking_completed", source: "diver", partySize: validParty.length });
     // The shop's first booking through its own pages is an activation step (ADR
     // 20261007-founder-metrics); the confirmation never waits on it.
     after(() =>
@@ -451,7 +451,7 @@ export const joinWaitlist = defineTokenAnswer({
       ),
     });
     if (outcome.ok || outcome.reason === "already_waitlisted") {
-      await trackEvent({ name: "waitlist_joined", source: "diver" });
+      trackEvent({ name: "waitlist_joined", source: "diver" });
       return leave(
         go(`${tripPagePath({ shopSlug, tripId, embed })}?interest=${outcome.interestId}`, {
           revalidate: [publicTripPath(shopSlug, tripId)],

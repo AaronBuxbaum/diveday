@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import type { IssueAndDeliverWaiverResult } from "@/db/waivers/waiver-delivery";
 
 const next: {

@@ -63,7 +63,7 @@ So this is not a greenfield migration. It is finishing one that is most of the w
 
 | Vendor | What we buy | How coupled the code is |
 | --- | --- | --- |
-| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, Analytics, Speed Insights, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/platform/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/platform/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/platform/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
+| **Vercel** | Compute, CDN, image optimizer, five cron schedules, Blob object storage, DNS, per-PR preview deploys, instant rollback, build-time migrations | Deep but *seam-shaped*. Named couplings: `vercel.json` crons, `scripts/vercel-build.mjs`, `src/lib/platform/storage/` + `blob-host.ts` + `next.config.ts` `remotePatterns`, `src/lib/platform/analytics.ts`, `src/app/observability-client.tsx`, `src/lib/platform/request-ip.ts` (trusted-proxy policy), `src/lib/time/cron-schedule.ts` (asserts lockstep with `vercel.json`), `VERCEL_GIT_COMMIT_SHA` in `/api/health`, `maxDuration` budgets on the streaming and cron routes |
 | **Neon** | Production Postgres, PITR, branch-from-timestamp restore | Only through `DATABASE_URL`/`DATABASE_URL_UNPOOLED`. The driver is stock `drizzle-orm/node-postgres` |
 | **Sentry** | Thrown exceptions (server + client), source-map symbolication, release attribution, issue grouping, one cron monitor | `next.config.ts` `withSentryConfig`, `src/instrumentation*.ts`, `src/app/global-error.tsx`, one explicit check-in in `/api/cron/reminders` |
 | **Upstash** | Distributed rate-limit store — **currently unset**, so the in-memory store is what runs | One `RateLimitStore` implementation behind an interface |
@@ -330,21 +330,7 @@ this wrong turns per-IP rate limiting into per-*CDN* rate limiting, which is an 
 
 ### AWS-11 — Vercel Analytics + Speed Insights → CloudWatch RUM and `/api/vitals`
 
-Mostly deletion. Both replacements are already deployed and running.
-
-**Buys:** two of the four telemetry clients in `src/app/observability-client.tsx` disappear, the
-shared first-load JS budget improves, and there is one fewer place a capability URL can leak
-(`docs/engineering/capability-telemetry-runbook.md` currently has to redact into three SDKs).
-Speed Insights is already redundant with the Core Web Vitals pipeline; Analytics page views are
-already redundant with RUM.
-
-**The one real gap:** `src/lib/platform/analytics.ts`'s typed custom events (`staff_recovery`,
-`blockers_surfaced`, `checkout_abandoned`, …) call `track` from `@vercel/analytics/server`. They
-need a new sink — `log()` plus metric filters, using machinery `infra/lib/observability.ts` already
-has. Keep the typed event vocabulary exactly as it is; change only the sink.
-
-**Work: 2–3 days.** **Recommendation: yes** — and doing it *before* any hosting move is what keeps
-the cutover from losing telemetry history.
+Done (ADR 20270102-usage-counts-in-our-own-logs).
 
 ### AWS-12 — DNS: Vercel DNS → Route 53 + ACM
 

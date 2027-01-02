@@ -313,7 +313,7 @@ export const releaseHeldSendAction = defineAnswer({
     if (payload.kind === "waiver_send") {
       revalidatePath(waiverSendPath(shop.slug, payload));
       if (outcome.kind === "waiver_send" && outcome.sent.length > 0) {
-        await trackEvent({ name: "staff_recovery", kind: "waiver_sent", surface: payload.surface });
+        trackEvent({ name: "staff_recovery", kind: "waiver_sent", surface: payload.surface });
       }
       return { status: "done", outcome };
     }

@@ -1,17 +1,10 @@
-import { type BeforeSend, track as vercelTrack } from "@vercel/analytics/server";
 import type { BookingRefusal } from "@/db/bookings/bookings";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
-import { liveEnvironment } from "@/lib/platform/env";
 import type { FunnelSource } from "@/lib/reports/funnel";
-import { redactCapabilityUrl } from "./capability-urls";
 import { log } from "./log";
-import { externalHttpBlocked } from "./seam";
 
-/** Written once per process: the condition belongs to the runtime, not to an event. */
-let warnedAboutRedaction = false;
-
-/** Discrete product events, best-effort and typed (ADR 20260723-event-instrumentation). */
+/** Discrete product events, typed (ADR 20260723-event-instrumentation). */
 
 type EventSurface = "today" | "roster" | "diver" | "counter";
 
@@ -136,42 +129,7 @@ export type AnalyticsEvent =
       departures: number;
     };
 
-type EventProps = Record<string, string | number | boolean | null>;
-export type Tracker = (
-  name: string,
-  properties?: EventProps,
-  options?: { beforeSend: BeforeSend },
-) => Promise<void> | void;
-
-/**
- * Strips the capability token from the page URL `@vercel/analytics/server` composes, since
- * server events fire on token pages. Fails closed: `null` withholds the event, said once in the drain.
- */
-const redactPageUrl: BeforeSend = (event) => {
-  try {
-    return { ...event, url: redactCapabilityUrl(event.url) };
-  } catch {
-    if (!warnedAboutRedaction) {
-      warnedAboutRedaction = true;
-      log("analytics.capability_redaction_failed", "warn");
-    }
-    return null;
-  }
-};
-
-/** Emits one typed event; any provider error is swallowed. The tracker is injectable for tests. */
-export async function trackEvent(
-  event: AnalyticsEvent,
-  tracker: Tracker = vercelTrack,
-): Promise<void> {
-  // Under blocked egress the request hangs rather than fails, and callers await it first.
-  if (externalHttpBlocked(liveEnvironment(), tracker, vercelTrack)) return;
-
-  const { name, ...properties } = event;
-  try {
-    // Every tracker gets `beforeSend`, so a test pins the redaction.
-    await tracker(name, properties, { beforeSend: redactPageUrl });
-  } catch {
-    // Telemetry is observational, never load-bearing.
-  }
+/** One `product.<name>` log line, which carries no page address: some of them are credentials. */
+export function trackEvent({ name, ...properties }: AnalyticsEvent): void {
+  log(`product.${name}`, "info", properties);
 }

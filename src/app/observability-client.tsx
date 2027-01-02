@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useAfterIdle } from "@/components/use-after-idle";
 import { useWindowEvent } from "@/components/use-window-event";
-import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { isRecord } from "@/lib/platform/unknown-value";
 import { WebVitals } from "./web-vitals-client";
 
@@ -32,30 +31,17 @@ function MutationDurations() {
   return null;
 }
 
-// `next/dynamic` (ssr: false) keeps both SDKs' JS out of the bundle a diver's
-// first paint waits on — it's only fetched once `Observability` actually
-// renders them, which the idle/timeout gate below pushes past hydration.
-const Analytics = dynamic(() => import("@vercel/analytics/next").then((mod) => mod.Analytics), {
-  ssr: false,
-});
-const SpeedInsights = dynamic(
-  () => import("@vercel/speed-insights/next").then((mod) => mod.SpeedInsights),
-  { ssr: false },
-);
-// CloudWatch RUM is the heaviest of the four and the only one that fetches an
-// SDK from the bundle rather than a CDN, so it gets the same treatment: never
-// in the first-load graph, and never before the idle gate below.
+// Never in the first-load graph, and never before the idle gate below.
 const CloudWatchRum = dynamic(() => import("./rum-client").then((mod) => mod.CloudWatchRum), {
   ssr: false,
 });
 
 /**
  * Single mount point for every telemetry client so the capability-route
- * redaction (CR-001) can't be bypassed by adding a raw <Analytics />,
- * <SpeedInsights />, or RUM client elsewhere.
+ * redaction (CR-001) can't be bypassed by adding a raw RUM client elsewhere.
  *
- * That "elsewhere" covers **anything that reports a URL**, not only the three
- * SDKs this file happens to mount — the list below is what exists today, not
+ * That "elsewhere" covers **anything that reports a URL**, not only what
+ * this file happens to mount — the list below is what exists today, not
  * the boundary. It explicitly includes advertising and conversion tags (Google
  * Ads `gtag.js`, the Meta pixel, LinkedIn Insight, Bing UET), whose documented
  * installation is a `<script>` in the document head and which send
@@ -84,15 +70,7 @@ export function Observability() {
     <>
       <WebVitals />
       <MutationDurations />
-      {ready ? (
-        <>
-          <Analytics beforeSend={(event) => ({ ...event, url: redactCapabilityUrl(event.url) })} />
-          <SpeedInsights
-            beforeSend={(event) => ({ ...event, url: redactCapabilityUrl(event.url) })}
-          />
-          <CloudWatchRum />
-        </>
-      ) : null}
+      {ready ? <CloudWatchRum /> : null}
     </>
   );
 }

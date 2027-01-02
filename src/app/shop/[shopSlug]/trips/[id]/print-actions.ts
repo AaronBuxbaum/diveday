@@ -19,6 +19,6 @@ export const recordTripPrintPdfAction = defineAnswer({
     if (!uuidParam(tripId)) return;
     const trip = await getTripWithBooked(db, shopId, tripId);
     if (!trip) return;
-    await trackEvent({ name: "trip_print_pdf_clicked", surface: "trip_overview" });
+    trackEvent({ name: "trip_print_pdf_clicked", surface: "trip_overview" });
   },
 });

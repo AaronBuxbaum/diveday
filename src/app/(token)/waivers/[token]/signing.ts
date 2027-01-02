@@ -619,7 +619,7 @@ export async function completeWaiverThrough(
     personId: record.personId,
     locale: await requestFirstHandLocale(),
   });
-  await trackEvent({ name: "waiver_signed" });
+  trackEvent({ name: "waiver_signed" });
   // **The signer's or the guardian's copy**. Deferred past the response for the
   // same reason every other courtesy send is: the family is watching for
   // their signed state, and a stalled provider must never stand between them

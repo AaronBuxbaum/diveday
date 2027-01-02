@@ -431,7 +431,7 @@ export const rollCallAction = defineAnswer({
     });
     if (!outcome.ok) {
       if (outcome.reason === "not_ready") {
-        await trackEvent({ name: "roll_call_blocked", checkpoint });
+        trackEvent({ name: "roll_call_blocked", checkpoint });
         return { ok: false, reason: "not_ready" };
       }
       if (outcome.reason === "boat_full") return { ok: false, reason: "boat_full" };

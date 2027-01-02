@@ -266,7 +266,7 @@ export const cancelMyBookingAction = defineTokenAction({
       withUnclaimedParty: true,
     });
     if (!cancelled.ok) return go(`${base(token)}?error=cancel`);
-    await trackEvent({ name: "booking_cancelled", source: "diver" });
+    trackEvent({ name: "booking_cancelled", source: "diver" });
 
     // The refund outcome itself is never trusted back from the client for the
     // notice: `?cancelled=1` here is only a trigger telling the page to look,
@@ -400,7 +400,7 @@ export const addSeatFromReady = defineTokenAction({
               : "seat";
       return go(`${base(token)}?error=${code}`);
     }
-    await trackEvent({ name: "booking_completed", source: "diver", partySize: 1 });
+    trackEvent({ name: "booking_completed", source: "diver", partySize: 1 });
     return go(`${base(token)}?saved=seat#party-seats`, { revalidate: [base(token)] });
   },
 });

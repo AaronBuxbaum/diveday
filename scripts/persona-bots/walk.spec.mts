@@ -94,21 +94,6 @@ test.afterAll(async () => {
  */
 const MESSAGE_KEY = /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*){2,}$/;
 
-/**
- * Console errors this harness causes and a diver never sees.
- *
- * `@vercel/analytics` and `@vercel/speed-insights` each mount a
- * `<script src="/_vercel/…/script.js">` on every page. Those paths exist only
- * on Vercel's edge, so a `next start` under `pnpm e2e:build` answers them with
- * the not-found document and Chromium refuses the wrong MIME type — on our own
- * origin, which is why the origin filter above does not catch them. Measured on
- * the first two dry runs: one per script per page, on all thirty-one, and
- * filing it weekly would be the bot reporting its own test rig. The whole
- * `/_vercel/` prefix rather than either script by name, because the third one
- * would arrive the same way.
- */
-const HARNESS_NOISE = /\/_vercel\//;
-
 for (const visit of walkPlan()) {
   test(`${visit.as ?? "a visitor"} at ${visit.path}${visit.locale === "en-US" ? "" : ` (${visit.locale})`}`, async ({
     browser,
@@ -175,7 +160,6 @@ async function visitSurface(
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     if (/Failed to load resource|net::ERR_/.test(message.text())) return;
-    if (HARNESS_NOISE.test(message.text())) return;
     if (originOf(message.location()?.url) !== OWN_ORIGIN) return;
     consoleErrors.push(message.text());
   });

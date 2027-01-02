@@ -162,7 +162,6 @@ describe("the policy", () => {
       // An exact list, so a host added without a reason fails here too.
       expect(directives(enforcedPolicy(base)).get("connect-src")).toEqual([
         "'self'",
-        "https://va.vercel-scripts.com",
         "https://*.ingest.sentry.io",
         "https://*.ingest.us.sentry.io",
       ]);

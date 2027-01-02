@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-07-23
+- **Amended by:** [20270102-usage-counts-in-our-own-logs](20270102-usage-counts-in-our-own-logs.md): events go to our own log, not Vercel
 
 ## Context
 

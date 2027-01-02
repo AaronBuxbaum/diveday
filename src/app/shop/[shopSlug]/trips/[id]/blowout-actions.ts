@@ -56,7 +56,7 @@ export const callBlowoutAction = defineAction({
     if (!outcome.ok) {
       return land(back, outcome.reason === "trip_departed" ? "departed" : "error");
     }
-    await trackEvent({
+    trackEvent({
       name: "blowout_called",
       resumed: outcome.resumed,
       total: outcome.total,
@@ -90,7 +90,7 @@ export const resumeBlowoutAction = defineAction({
     if (!outcome.ok) {
       return land(back, outcome.reason === "trip_scheduled" ? "back-on" : "error");
     }
-    await trackEvent({
+    trackEvent({
       name: "blowout_resumed",
       total: outcome.total,
       sent: outcome.sent,

@@ -1138,7 +1138,7 @@
     },
     "where": {
       "heading": "Dónde se procesa",
-      "body": "Principalmente en Estados Unidos. La base de datos es Neon, la aplicación y su almacenamiento de archivos corren en Vercel, y el correo, la mensajería, las copias de seguridad y la monitorización corren en AWS. Vercel sirve el sitio desde donde esté el lector, así que una petición se responde primero cerca de él antes de llegar a Estados Unidos."
+      "body": "Principalmente en Estados Unidos. La base de datos es Neon, la aplicación corre en Vercel, y el almacenamiento de archivos, el correo, la mensajería, las copias de seguridad y la monitorización corren en AWS. Vercel sirve el sitio desde donde esté el lector, así que una petición se responde primero cerca de él antes de llegar a Estados Unidos."
     },
     "processors": {
       "heading": "Quién más lo toca",
@@ -1146,11 +1146,11 @@
       "stripeTerm": "Stripe",
       "stripeBody": "pagos, en la cuenta conectada del propio centro. Los datos de tarjeta van directamente a Stripe y nunca pasan por nosotros.",
       "awsTerm": "AWS",
-      "awsBody": "envío de correo y SMS, almacenamiento de las copias de seguridad semanales, y registros y métricas de rendimiento.",
+      "awsBody": "envío de correo y SMS, el almacenamiento de archivos donde viven las fotos y la evidencia de certificación, las copias de seguridad semanales, y registros, métricas de rendimiento y recuentos de qué páginas se ven. No asociamos la identidad de un buceador ni de un miembro del personal a una visita.",
       "metaTerm": "Meta",
       "metaBody": "mensajes de WhatsApp, y solo para un centro que haya conectado su propio remitente de WhatsApp. Un centro que no lo haya conectado no envía nada a Meta.",
       "vercelTerm": "Vercel",
-      "vercelBody": "alojamiento, el almacenamiento de archivos donde viven las fotos y la evidencia de certificación, y analítica a nivel de página. La analítica registra qué páginas se ven; no asociamos la identidad de un buceador ni de un miembro del personal a una visita.",
+      "vercelBody": "alojamiento.",
       "neonTerm": "Neon",
       "neonBody": "la base de datos en sí.",
       "anthropicTerm": "Anthropic",

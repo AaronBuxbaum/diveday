@@ -13,6 +13,7 @@ import { sentry } from "@/features/platform/sentry-server";
 import { handleStripeEventOnce } from "@/features/platform/stripe-event-once";
 import { WebhookRefusal, webhookRoute } from "@/features/platform/webhook-route";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/money/payments/stripe-keys";
+import { deployEnvironment } from "@/lib/platform/deployment";
 import { liveEnvironment, readEnv } from "@/lib/platform/env";
 import { errorCauseTokens, errorClassToken } from "@/lib/platform/error-token";
 import { type LogContext, log } from "@/lib/platform/log";
@@ -201,6 +202,6 @@ function takesRealMoney(): boolean {
   return (
     Boolean(readEnv("STRIPE_WEBHOOK_SECRET")?.trim()) ||
     platformKeyIsLive() ||
-    readEnv("VERCEL_ENV") === "production"
+    deployEnvironment() === "production"
   );
 }

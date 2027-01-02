@@ -1138,7 +1138,7 @@
     },
     "where": {
       "heading": "Where it is processed",
-      "body": "Primarily in the United States. The database is Neon, the application and its file storage run on Vercel, and the mail, messaging, backup, and monitoring pieces run in AWS. Vercel serves the site from wherever the reader is, so a request is first answered near them before it reaches the United States."
+      "body": "Primarily in the United States. The database is Neon, the application runs on Vercel, and file storage and the mail, messaging, backup, and monitoring pieces run in AWS. Vercel serves the site from wherever the reader is, so a request is first answered near them before it reaches the United States."
     },
     "processors": {
       "heading": "Who else touches it",
@@ -1146,11 +1146,11 @@
       "stripeTerm": "Stripe",
       "stripeBody": "payments, on the shop’s own connected account. Card details go to Stripe directly and never through us.",
       "awsTerm": "AWS",
-      "awsBody": "sending email and SMS, storing the weekly backups, and holding logs and performance metrics.",
+      "awsBody": "sending email and SMS, the file storage that holds photos and certification evidence, storing the weekly backups, and holding logs, performance metrics, and counts of which pages are viewed. We do not attach a diver’s or a staff member’s identity to a page view.",
       "metaTerm": "Meta",
       "metaBody": "WhatsApp messages, and only for a shop that has connected its own WhatsApp sender. A shop that has not connected one sends Meta nothing.",
       "vercelTerm": "Vercel",
-      "vercelBody": "hosting, the file storage that holds photos and certification evidence, and page-level analytics. Analytics records which pages are viewed; we do not attach a diver’s or a staff member’s identity to a page view.",
+      "vercelBody": "hosting.",
       "neonTerm": "Neon",
       "neonBody": "the database itself.",
       "anthropicTerm": "Anthropic",

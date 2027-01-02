@@ -19,13 +19,9 @@ import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/shop-setup
  * (ADR 20261009-single-use-setup-links).
  */
 export async function announceSetupRequest(request: SetupRequest): Promise<void> {
-  try {
-    // The row's source is already clamped; clamped again so a type that came
-    // off the database can never widen what the event vocabulary accepts.
-    await trackEvent({ name: "setup_requested", source: eventSource(request.source) });
-  } catch (error) {
-    log("setup_request.event_failed", "warn", { errorCode: errorCodeOf(error) });
-  }
+  // The row's source is already clamped; clamped again so a type that came
+  // off the database can never widen what the event vocabulary accepts.
+  trackEvent({ name: "setup_requested", source: eventSource(request.source) });
 
   const link = await mintSetupLink(request);
 

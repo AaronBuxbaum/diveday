@@ -23,14 +23,7 @@ export async function announceDemoEntry(input: {
 }): Promise<void> {
   const { slug, role, source } = input;
 
-  // Two independent observers, two independent guards — never one try block around both.
-  try {
-    await trackEvent({ name: "demo_entered", source, role });
-  } catch (error) {
-    log("demo.entered_event_failed", "warn", {
-      errorCode: error instanceof Error ? error.name : "unknown_error",
-    });
-  }
+  trackEvent({ name: "demo_entered", source, role });
 
   // The founder digest's count (ADR 20261007-founder-metrics): a row of DiveDay's own, unkeyed from
   // the minted shop so the idle-demo reaper does not take the count with it.

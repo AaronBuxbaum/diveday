@@ -309,7 +309,7 @@ async function settleCancelledSeat(
   now: Date,
   answer: (refunded: boolean) => Promise<void>,
 ): Promise<void> {
-  await trackEvent({ name: "booking_cancelled", source: "diver" });
+  trackEvent({ name: "booking_cancelled", source: "diver" });
 
   // H-20260724-payment-deposit-cancellation-refund
   // Caught: the seat is already released and the diver is owed a confirmation.
@@ -326,7 +326,7 @@ async function settleCancelledSeat(
       refund.status !== "not_owed" &&
       refund.status !== "credit_returned"
     ) {
-      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
+      trackEvent({ name: "refund_issued", auto: true, status: refund.status });
     }
   } catch {
     log("reply_keyword.refund_failed", "error", {

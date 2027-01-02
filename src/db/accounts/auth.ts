@@ -120,7 +120,7 @@ function magicLinkEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignI
         { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
         createProviderSession,
       );
-      void trackEvent({
+      trackEvent({
         name: "sign_in_attempted",
         outcome: result.status === "invalid" ? "invalid_credentials" : "success",
       });
@@ -152,7 +152,7 @@ function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: Sig
       const emailKey = rateLimitKey("sign-in-email", toEmail(ctx.body.email));
       const { byIp, byEmail } = await checkSignInLimits(ip, emailKey);
       if (!byIp.allowed || !byEmail.allowed) {
-        void trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
+        trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
         log("auth.sign_in_refused", "warn", { code: "rate_limited" });
         throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
       }
@@ -161,7 +161,7 @@ function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: Sig
         { ...ctx.body, previousHandle: readPendingHandle(ctx.headers, cookie.name) },
         createProviderSession,
       );
-      void trackEvent({
+      trackEvent({
         name: "sign_in_attempted",
         outcome: result.status === "invalid" ? "invalid_credentials" : "success",
       });
