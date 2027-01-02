@@ -25,10 +25,12 @@ import {
   COURSE_PREVIEW_PARAM,
   coursePreviewIsValid,
 } from "@/features/training/course-preview-gate";
-import { ADDRESS_LOCALE_HEADER, addressLocale } from "@/i18n/address-locale";
+import { ADDRESS_LOCALE_HEADER, addressLocale, languageCopyPath } from "@/i18n/address-locale";
 import { LOCALE_COOKIE } from "@/i18n/locale-cookie";
+import { readerLocale } from "@/i18n/negotiate";
 import { isStaff } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
+import { SHOP_DOOR_COOKIE, SHOP_DOOR_COOKIE_MAX_AGE } from "@/lib/accounts/shop-door-cookie";
 import { readEnv } from "@/lib/platform/env";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { log } from "@/lib/platform/log";
@@ -177,10 +179,44 @@ function keepAddressLanguageForThisVisit(req: NextRequest, res: Response): void 
   if (req.headers.get("sec-fetch-dest") !== "document") return;
   if (req.headers.get("sec-fetch-mode") !== "navigate") return;
   res.cookies.set(LOCALE_COOKIE, locale, {
-    httpOnly: true,
+    httpOnly: false,
     sameSite: "lax",
     secure: runtimeMode().secureCookies,
     path: "/",
+  });
+  res.headers.set("Cache-Control", "private, no-store");
+}
+
+function languageCopy(req: NextRequest): URL | null {
+  const { pathname, searchParams } = req.nextUrl;
+  const locale = readerLocale({
+    picked: req.cookies.get(LOCALE_COOKIE)?.value,
+    address: addressLocale(pathname, searchParams),
+    acceptLanguage: req.headers.get("accept-language"),
+  });
+  const copy = languageCopyPath(pathname, locale);
+  if (!copy) return null;
+  const url = new URL(req.nextUrl);
+  url.pathname = copy;
+  return url;
+}
+
+// For pages built ahead to read; a cold session cache says nothing either way (ADR 20270102-marketing-pages-built-per-language).
+async function keepShopDoor(req: NextRequest, res: Response): Promise<void> {
+  if (!(res instanceof NextResponse)) return;
+  const kept = req.cookies.get(SHOP_DOOR_COOKIE)?.value;
+  if (getSessionCookie(req) === null) {
+    if (kept !== undefined) res.cookies.delete(SHOP_DOOR_COOKIE);
+    return;
+  }
+  const session = await readSessionCookieCache(req);
+  if (!session || !isStaff(session.roles) || session.shopSlug === kept) return;
+  res.cookies.set(SHOP_DOOR_COOKIE, session.shopSlug, {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: runtimeMode().secureSessionCookies,
+    path: "/",
+    maxAge: SHOP_DOOR_COOKIE_MAX_AGE,
   });
   res.headers.set("Cache-Control", "private, no-store");
 }
@@ -337,7 +373,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   const embedLocale = isEmbedRequest ? (req.nextUrl.searchParams.get("lang") ?? "") : "";
 
   // **Nothing here writes a session cookie**; the only cookies set are the
-  // referrals and the language, which carry nothing about who the reader is.
+  // referrals, the language and the shop a signed-in staffer's own door leads to.
   const forwardedHeaders = requestHeaders(req, {
     [EMBED_REQUEST_HEADER]: isEmbedRequest ? "1" : "",
     [EMBED_BRAND_HEADER]: embedBrand ?? "",
@@ -353,16 +389,17 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   });
   const authResponse = refused ? undefined : await authGateResponse(req);
 
-  const res = refused
-    ? NextResponse.rewrite(new URL(NOT_FOUND_ROUTE, req.nextUrl), {
-        request: { headers: forwardedHeaders },
-      })
-    : (authResponse ?? NextResponse.next({ request: { headers: forwardedHeaders } }));
+  const request = { headers: forwardedHeaders };
+  const rewrittenTo = refused ? new URL(NOT_FOUND_ROUTE, req.nextUrl) : languageCopy(req);
+  const res =
+    authResponse ??
+    (rewrittenTo ? NextResponse.rewrite(rewrittenTo, { request }) : NextResponse.next({ request }));
   // **A refusal is never cached**: a slug probed before the shop or course
   // goes live would go on answering 404. Stamped before the referral cookies
   // so their stronger `private, no-store` wins.
   if (refused || isRefusalRender) res.headers.set("Cache-Control", "no-store");
   keepAddressLanguageForThisVisit(req, res);
+  await keepShopDoor(req, res);
   rememberPartnerReferral(req, res);
   rememberBuddyReferral(req, res);
   keepBookingConfirmationPrivate(req, res);

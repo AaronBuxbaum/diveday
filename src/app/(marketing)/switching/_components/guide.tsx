@@ -15,15 +15,10 @@ import type { FunnelSource } from "@/lib/reports/funnel";
  * and the spreadsheet guide (`/switching/spreadsheet`).
  */
 
-/*
- * The boxes the hero and the "you are here" band are built from, each spelled
- * once and shared with {@link GuideBodySkeleton}, so the skeleton cannot draw a
- * different box from the one that replaces it.
- */
-export const HERO_BOX_CLASS = "mx-auto max-w-4xl px-6 py-16 lg:py-24";
-export const CONTEXT_PARAGRAPHS_CLASS = "mt-5 max-w-2xl space-y-5";
-export const DIVIDED_LIST_CLASS = "mt-8 grid gap-x-10 sm:grid-cols-2";
-export const DIVIDED_ITEM_CLASS = "border-t border-border py-5";
+const HERO_BOX_CLASS = "mx-auto max-w-4xl px-6 py-16 lg:py-24";
+const CONTEXT_PARAGRAPHS_CLASS = "mt-5 max-w-2xl space-y-5";
+const DIVIDED_LIST_CLASS = "mt-8 grid gap-x-10 sm:grid-cols-2";
+const DIVIDED_ITEM_CLASS = "border-t border-border py-5";
 
 /**
  * **The box of every eyebrow-and-prose band on a guide**: "you are here", the move rail, the

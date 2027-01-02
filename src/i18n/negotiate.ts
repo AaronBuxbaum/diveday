@@ -69,6 +69,21 @@ export function negotiateLocale(
   return matchLocale(parseAcceptLanguage(acceptLanguage)) ?? toDiverLocale(shopDefaultLocale);
 }
 
+export type LanguageEvidence = {
+  picked: string | null | undefined;
+  address: string | null | undefined;
+  acceptLanguage: string | null | undefined;
+  shopDefault?: string | null | undefined;
+};
+
+// The one order of precedence, for a page and for the proxy alike (ADR 20260812-reader-chosen-language).
+export function readerLocale(evidence: LanguageEvidence): DiverLocale {
+  const { picked, address, acceptLanguage, shopDefault } = evidence;
+  if (isDiverLocale(picked)) return picked;
+  if (isDiverLocale(address)) return address;
+  return negotiateLocale(acceptLanguage, shopDefault);
+}
+
 /**
  * What this request's own `Accept-Language` asked for, or null when it carried
  * nothing DiveDay speaks.

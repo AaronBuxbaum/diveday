@@ -22,15 +22,18 @@ export function SkipLink({
   href,
   label,
   level,
+  onFocus,
 }: {
   href: string;
   label: string;
   level: SkipLinkLevel;
+  onFocus?: () => void;
 }) {
   return (
     <a
       href={href}
       data-skip-link={level}
+      onFocus={onFocus}
       className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
     >
       {label}

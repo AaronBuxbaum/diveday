@@ -40,14 +40,16 @@ export const APP = "src/app";
 export const SHOP = "src/app/shop/[shopSlug]";
 
 export const SKELETON_EXEMPT = {
-  "(marketing)":
-    "The marketing home streams under the group layout's nav and renders its own footer fallback; no ancestor boundary exists above it.",
   "sign-in":
     "Complete native auth-form HTML, without a streaming skeleton (ADR 20261026-pending-sign-in-challenge).",
-  "(marketing)/switching": "Static competitor index, prerendered; no ancestor boundary above it.",
-  "(marketing)/switching/[competitor]":
-    "Static per-competitor guide, prerendered; no ancestor boundary above it.",
 };
+
+// Built whole before anybody visits, so nothing is ever drawn meanwhile (ADR 20270102-marketing-pages-built-per-language).
+const BUILT_AHEAD = "(marketing)";
+const ANSWERS_PER_VISIT = `${BUILT_AHEAD}/(live)`;
+const within = (where, folder) => where === folder || where.startsWith(`${folder}/`);
+export const isBuiltAhead = (where) =>
+  within(where, BUILT_AHEAD) && !within(where, ANSWERS_PER_VISIT);
 
 export const BLOCKING_PAGES = new Set(["sign-in/page.tsx"]);
 
@@ -177,6 +179,12 @@ export function pageProblems(where, source, boundaryAbove) {
       problems.push(`${where}: streaming the sign-in form prevents native no-JavaScript use`);
     return problems;
   }
+  if (isBuiltAhead(where)) {
+    const instant = !where.includes("[");
+    if (!new RegExp(`export const instant\\s*=\\s*${instant}`).test(code))
+      problems.push(`${where}: a page built ahead declares instant = ${instant}`);
+    return problems;
+  }
   if (!/export const instant\s*=\s*true/.test(code)) {
     problems.push(`${where}: no \`export const instant = true\` — see ADR 20260804`);
   }
@@ -184,6 +192,20 @@ export function pageProblems(where, source, boundaryAbove) {
     problems.push(`${where}: no loading.tsx in this segment or above, and no <Suspense> inside`);
   }
   return problems;
+}
+
+const WAITS_FOR_THE_VISITOR =
+  /<Suspense|from "(?:next\/headers|@\/i18n\/request|@\/db\/accounts\/auth)"|\bconnection\(\)/;
+
+export function builtAheadProblems(where, source) {
+  if (!isBuiltAhead(where)) return [];
+  if (path.basename(where) === "loading.tsx")
+    return [`${where}: a page built ahead has nothing to wait for; delete its loading.tsx`];
+  const waits = withoutComments(source).match(WAITS_FOR_THE_VISITOR);
+  if (!waits) return [];
+  return [
+    `${where}: ${waits[0]} makes a page built ahead wait for the app. Take the language as a prop, read the visitor in the browser, or move the page under ${ANSWERS_PER_VISIT}`,
+  ];
 }
 
 /** What one layout is doing wrong, against the blocking shells allowed. */
@@ -222,6 +244,11 @@ export async function instantProblems(root = ROOT) {
     problems.push(
       ...pageProblems(posix(path.relative(APP, page)), source, hasAbove("loading.tsx")),
     );
+  }
+  for (const file of await appFiles(root, `${APP}/${BUILT_AHEAD}`)) {
+    if (/\.test\.tsx?$/.test(file)) continue;
+    const source = await readFile(path.join(root, file), "utf8");
+    problems.push(...builtAheadProblems(posix(path.relative(APP, file)), source));
   }
   for (const file of layouts) {
     const source = await readFile(path.join(root, file), "utf8");
@@ -270,11 +297,12 @@ async function skeletonProblems(root = ROOT) {
   const missing = [];
   const mismatched = [];
   const staleExemptions = [];
-  const counts = { compared: 0, delegated: 0, unconstrained: 0 };
+  const counts = { builtAhead: 0, compared: 0, delegated: 0, unconstrained: 0 };
   for (const { page, directory, route, has } of pages) {
     const exemptReason = Object.hasOwn(SKELETON_EXEMPT, route) ? SKELETON_EXEMPT[route] : null;
     if (!has("loading.tsx")) {
-      if (exemptReason === null) missing.push(page);
+      if (isBuiltAhead(route)) counts.builtAhead += 1;
+      else if (exemptReason === null) missing.push(page);
       continue;
     }
     if (exemptReason !== null) staleExemptions.push(route);
@@ -344,7 +372,7 @@ Drop them from SKELETON_EXEMPT in this script.`,
 
   const exempt = Object.keys(SKELETON_EXEMPT).length;
   console.log(
-    `loading-skeletons: ${skeletons.pages} pages under ${APP} — ${skeletons.pages - exempt} carry a loading.tsx (${exempt} exempt); ` +
+    `loading-skeletons: ${skeletons.pages} pages under ${APP} — ${skeletons.pages - exempt - skeletons.builtAhead} carry a loading.tsx (${exempt} exempt, ${skeletons.builtAhead} built ahead); ` +
       `widths compared on ${skeletons.compared}, ${skeletons.unconstrained} own no width, ${skeletons.delegated} delegate their container to a component; ` +
       `instant on every page (${BLOCKING_PAGES.size} complete-HTML exception), ${instant.layouts} layouts synchronous; ` +
       `${widths.files} staff pages and skeletons, ${widths.components} component files, ${widths.shells} StaffPage shells at two widths`,

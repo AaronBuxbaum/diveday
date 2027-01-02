@@ -189,5 +189,38 @@
   },
   "/waivers/[token]": {
     "e2e": ["waivers.spec.ts"]
+  },
+  "/es": {
+    "exempt": "The Spanish copy the proxy serves at /, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/about": {
+    "exempt": "The Spanish copy the proxy serves at /about, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/pricing": {
+    "exempt": "The Spanish copy the proxy serves at /pricing, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/privacy": {
+    "exempt": "The Spanish copy the proxy serves at /privacy, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/product": {
+    "exempt": "The Spanish copy the proxy serves at /product, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/product/[feature]": {
+    "exempt": "The Spanish copy the proxy serves at /product/[feature], drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/switching": {
+    "exempt": "The Spanish copy the proxy serves at /switching, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/switching/[competitor]": {
+    "exempt": "The Spanish copy the proxy serves at /switching/[competitor], drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/switching/alongside": {
+    "exempt": "The Spanish copy the proxy serves at /switching/alongside, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/switching/spreadsheet": {
+    "exempt": "The Spanish copy the proxy serves at /switching/spreadsheet, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
+  },
+  "/es/terms": {
+    "exempt": "The Spanish copy the proxy serves at /terms, drawn by the same component, which that route's own captures photograph; marketing-spanish.spec.ts opens the copies."
   }
 }

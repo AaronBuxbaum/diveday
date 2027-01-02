@@ -1,38 +1,23 @@
-import Link from "next/link";
 import { ChromeBar } from "@/components/chrome/ChromeBar";
 import { FunnelTag } from "@/components/FunnelTag";
 import { Wordmark } from "@/components/Logo";
 import { MarketingNavLinks } from "@/components/MarketingNavLinks";
+import { ShopDoor } from "@/components/ShopDoor";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { staffShopRoot } from "@/lib/platform/staff-destinations";
 
 /**
- * The marketing header's markup, with the session already resolved to one
- * value: the signed-in staffer's shop slug, or null.
- *
- * It lives apart from `MarketingNav` so it can be rendered in a unit test.
- * Its sibling reads `auth()`, which drags `better-auth` (and `next/server`) into
- * whatever imports it — unloadable under jsdom — so a test of "what does the
- * CTA slot say" could not reach the markup at all while the two shared a file.
- * `demoAction` (`enterDemoAction` from `@/app/actions/demo`) is a prop for the
- * same reason: that module imports `better-auth` too, so `MarketingNav` passes
- * the function down rather than this file importing it directly.
+ * The marketing header's markup, the same for every visitor: a signed-in staffer's own door is filled in by
+ * the browser ({@link ShopDoor}). `demoAction` (`enterDemoAction`) is a prop because its module imports
+ * `better-auth`, which a unit test of this markup cannot load.
  */
 export function MarketingNavView({
-  shopSlug,
   locale,
   pending = false,
   demoAction,
 }: {
-  /**
-   * The signed-in staffer's own shop, or null when nobody is signed in. It is
-   * the session's slug — never a route param — so the "Go to shop" link can
-   * only ever point at the tenant this browser is actually authenticated for.
-   */
-  shopSlug: string | null;
   locale: DiverLocale;
   /** Static navigation placeholder: the menu must wait for the resolved header. */
   pending?: boolean;
@@ -56,7 +41,8 @@ export function MarketingNavView({
           className="flex items-center gap-1.5 sm:gap-2 lg:gap-3"
         >
           <MarketingNavLinks
-            links={shopSlug ? links : [...links, { href: "/sign-in", label: t("nav.signIn") }]}
+            links={links}
+            signedOutLink={{ href: "/sign-in", label: t("nav.signIn") }}
             menuLabel={t("nav.menu")}
             pending={pending}
           />
@@ -64,22 +50,15 @@ export function MarketingNavView({
               the demo or start a trial — they have a shop — so the slot becomes
               the door back to it. Every marketing page carries it, the funnel's
               own pages included. */}
-          {shopSlug ? (
-            <Link
-              href={staffShopRoot(shopSlug)}
-              className={buttonClass({
-                variant: "outline",
-                className: "whitespace-nowrap",
-              })}
-            >
-              {t("nav.goToShop")}
-            </Link>
-          ) : (
-            // The demo leads everywhere in the funnel (docs/product/marketing.md,
-            // "The two doors, and which one leads"); the nav is a single door,
-            // not the pair `FunnelCtas` renders. Secondary weight: each marketing
-            // page carries its own primary CTA, and two competing primaries on
-            // first paint was a real "what do I click?" cost (design review).
+          <ShopDoor
+            label={t("nav.goToShop")}
+            className={buttonClass({ variant: "outline", className: "whitespace-nowrap" })}
+          >
+            {/* The demo leads everywhere in the funnel (docs/product/marketing.md,
+                "The two doors, and which one leads"); the nav is a single door,
+                not the pair `FunnelCtas` renders. Secondary weight: each marketing
+                page carries its own primary CTA, and two competing primaries on
+                first paint was a real "what do I click?" cost (design review). */}
             <form action={demoAction}>
               <FunnelTag source="nav" />
               <SubmitButton
@@ -99,7 +78,7 @@ export function MarketingNavView({
                 <span className="sr-only">{t("nav.tryDemo")}</span>
               </SubmitButton>
             </form>
-          )}
+          </ShopDoor>
         </nav>
       }
     />

@@ -109,7 +109,6 @@
     "e2e/group-seat-share.spec.ts": 6270,
     "e2e/guardian-co-signature.spec.ts": 35387,
     "e2e/hand-overs.spec.ts": 36555,
-    "e2e/home-loading.spec.ts": 11790,
     "e2e/home-screen-install.spec.ts": 24164,
     "e2e/hydration-errors.spec.ts": 4118,
     "e2e/import.spec.ts": 60564,

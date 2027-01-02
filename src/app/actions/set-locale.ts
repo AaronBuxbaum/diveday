@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { definePublicAnswer } from "@/features/platform/public-action";
@@ -23,13 +23,10 @@ export const setLocaleAction = definePublicAnswer({
       path: "/",
       maxAge: LOCALE_COOKIE_MAX_AGE,
       sameSite: "lax",
-      // Nothing in the browser reads this — the words are chosen during the
-      // server render — so it has no business being script-readable.
-      httpOnly: true,
+      // `localeCorrectionScript` reads it, so a page built ahead of time names the right language.
+      httpOnly: false,
       secure: runtimeMode().secureCookies,
     });
-    // Every rendered page holds words in the old language, and the words are
-    // chosen on the server, so nothing short of the whole tree is stale.
-    revalidatePath("/", "layout");
+    refresh();
   },
 });

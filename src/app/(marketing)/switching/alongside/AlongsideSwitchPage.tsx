@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
+import { MarketingFrame } from "@/app/_components/MarketingFrame";
+import { SwitchingConcierge } from "@/components/SwitchingConcierge";
+import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
+import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import { diverTranslator } from "@/i18n/messages";
+import type { DiverLocale } from "@/i18n/settings";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import {
+  ClosingCta,
+  DividedList,
+  GUIDE_BAND_CLASS,
+  GuideContext,
+  GuideHero,
+} from "../_components/guide";
+
+/**
+ * "Alongside your tools": how a shop runs DiveDay beside the software it
+ * already has. Not an incumbent guide (no vendor, no export click-path, no
+ * `sources`) and not a way out: it is the page for the owner who would rather
+ * try one departure than commit to a move.
+ *
+ * Every line states what the product does today and no more. There is no live
+ * sync with a booking site, no agency account (the browser extension checks one card at a time), no retail register, and card
+ * payments run through the shop's own Stripe account; the keep-it answers come
+ * from the pricing FAQ and the FareHarbor and EVE guides, the import lines from
+ * `IMPORT_HONESTY_TABLE`. Never add an integration here that the demo cannot show.
+ */
+
+export function alongsideMetadata(locale: DiverLocale): Metadata {
+  const t = diverTranslator(locale);
+  return publicPageMetadata({
+    locale,
+    path: "/switching/alongside",
+    title: t("switching.alongside.meta.title"),
+    description: t("switching.alongside.meta.description"),
+  });
+}
+
+const TOOLS = ["booking", "register", "sheet", "waivers", "agency", "website"] as const;
+const WEEK = ["one", "two", "three"] as const;
+
+export async function AlongsideSwitchPage({ locale }: { locale: DiverLocale }) {
+  const offer = await requestPricingOffer();
+  return (
+    <MarketingFrame locale={locale}>
+      <AlongsideBody locale={locale} offer={offer} />
+    </MarketingFrame>
+  );
+}
+
+/** Cached per negotiated locale (two entries); nothing here is per visitor. */
+async function AlongsideBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms }) {
+  "use cache";
+  cacheLife("max");
+  const t = diverTranslator(locale);
+  return (
+    <main className="flex-1">
+      <GuideHero
+        locale={locale}
+        source="switching-alongside"
+        offer={offer}
+        eyebrow={t("switching.alongside.eyebrow")}
+        title={t("switching.alongside.title")}
+        lede={t("switching.alongside.heroLede")}
+      />
+
+      <GuideContext
+        locale={locale}
+        paragraphs={[t("switching.alongside.intro1"), t("switching.alongside.intro2")]}
+      >
+        <DividedList
+          items={TOOLS.map((tool) => ({
+            title: t(`switching.alongside.tools.${tool}.title`),
+            detail: t(`switching.alongside.tools.${tool}.body`),
+          }))}
+        />
+      </GuideContext>
+
+      <section className="border-b border-border">
+        <div className={GUIDE_BAND_CLASS}>
+          <h2 className={`${LEAD_TITLE_CLASS} text-balance`}>
+            {t("switching.alongside.weekTitle")}
+          </h2>
+          <DividedList
+            items={WEEK.map((step) => ({
+              title: t(`switching.alongside.week.${step}.title`),
+              detail: t(`switching.alongside.week.${step}.body`),
+            }))}
+          />
+        </div>
+      </section>
+
+      <SwitchingConcierge locale={locale} source="switching-alongside-concierge" />
+
+      <ClosingCta
+        locale={locale}
+        source="switching-alongside-close"
+        title={t("switching.alongside.closingTitle")}
+        body={t("switching.alongside.closingDescription")}
+        backLabel={t("switching.common.backToGuides")}
+      />
+    </main>
+  );
+}

@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { SHOP_DOOR_COOKIE } from "@/lib/accounts/shop-door-cookie";
 import { MarketingNavView } from "./MarketingNavView";
 
 const diver = diverTranslator("en-US");
@@ -16,21 +17,19 @@ vi.mock("next/navigation", () => ({
 }));
 function renderNav(props: Partial<Parameters<typeof MarketingNavView>[0]> = {}) {
   return render(
-    <MarketingNavView
-      shopSlug={null}
-      locale={DEFAULT_DIVER_LOCALE}
-      demoAction={() => {}}
-      {...props}
-    />,
+    <MarketingNavView locale={DEFAULT_DIVER_LOCALE} demoAction={() => {}} {...props} />,
   );
 }
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.cookie = `${SHOP_DOOR_COOKIE}=; max-age=0`;
+});
 
 describe("MarketingNavView", () => {
   it("keeps the server menu disabled until the resolved navigation hydrates", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(
-      <MarketingNavView shopSlug={null} locale={DEFAULT_DIVER_LOCALE} demoAction={() => {}} />,
+      <MarketingNavView locale={DEFAULT_DIVER_LOCALE} demoAction={() => {}} />,
     );
     expect(container.querySelector("button[aria-controls]")).toBeDisabled();
     renderNav();
@@ -87,7 +86,8 @@ describe("MarketingNavView", () => {
   });
 
   it("returns signed-in staff to their own shop without another demo or sign-in door", () => {
-    renderNav({ shopSlug: "blue-mantis" });
+    document.cookie = `${SHOP_DOOR_COOKIE}=blue-mantis`;
+    renderNav();
     expect(screen.getByRole("link", { name: diver("nav.goToShop") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis",
@@ -96,6 +96,13 @@ describe("MarketingNavView", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try the live demo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();
+  });
+
+  it("offers a hand-edited shop cookie nothing", () => {
+    document.cookie = `${SHOP_DOOR_COOKIE}=//elsewhere.example`;
+    renderNav();
+    expect(screen.queryByRole("link", { name: diver("nav.goToShop") })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try the live demo" })).toBeInTheDocument();
   });
 
   it("speaks the reader's language in the menu and the demo door", () => {

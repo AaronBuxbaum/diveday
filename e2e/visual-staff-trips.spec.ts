@@ -1,5 +1,4 @@
 /** Visual captures: a departure: the Trip surface, the deal panel, the manifest, the departure log, incidents and the prep list. */
-import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { manifestRow, offlineCopySaved, openBoatCheck, openDeckPerson } from "./deck-helpers";
@@ -29,6 +28,7 @@ import {
   MINIMUM_SEATS_TRIP,
   openReefTrip,
   REEF_TRIP,
+  rosterConfirmedOnScreen,
 } from "./visual-scenes";
 import { waitForHashLanding } from "./visual-settle";
 import { openPaperWaiverForm } from "./waiver-helpers";
@@ -40,13 +40,6 @@ const openWaterBelowMinimumCopy = staffTranslator("en-US")(
   "shared.certificationSummary.belowRequirement",
   { value: "Open Water" },
 );
-
-/** The "Guest list may be out of date" line is gone, read right before the screenshot. */
-async function rosterConfirmedOnScreen(page: Page) {
-  await expect(
-    page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-  ).toHaveCount(0);
-}
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

@@ -113,6 +113,7 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
     ]) {
       if (mode === "cold-document") await cdp.send("Network.clearBrowserCache");
       await cdp.send("Network.setCacheDisabled", { cacheDisabled: mode === "uncached-navigation" });
+      if (mode === "warm-document") await page.goto("about:blank");
       if (mode === "uncached-navigation") await page.goto(sourceRoute);
       if (mode === "cached-navigation") {
         await page.goBack();
@@ -167,6 +168,15 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
         // Click a real application Next Link; failure to find it is not another document sample.
         const link = page.locator(`a[href="${route}"]`).filter({ visible: true }).first();
         await expect(link).toBeVisible();
+        await expect
+          .poll(
+            () =>
+              link.evaluate((element) =>
+                Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
+              ),
+            { message: "a tap before React owns the link is a document load" },
+          )
+          .toBe(true);
         await link.click();
         await page.waitForURL((url) => url.pathname + url.search === route);
       } else await page.goto(route);

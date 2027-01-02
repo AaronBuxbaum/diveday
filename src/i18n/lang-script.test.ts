@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { localeCorrectionScript, localeDirection } from "./lang-script";
 import { DIVER_LOCALES } from "./settings";
@@ -38,6 +39,20 @@ describe("the pre-hydration correction script", () => {
     // The lookup is a table of *this build's* locales, resolved on the server.
     // The script never asks the visitor which way their language reads.
     for (const locale of DIVER_LOCALES) expect(script).toContain(`"${locale}":"ltr"`);
+  });
+
+  it.each([
+    ["the device's language", "", ["es-MX", "en"], "es-ES"],
+    ["the reader's pick over the device", "a=1; diveday_locale=en-US", ["es-MX"], "en-US"],
+    ["the device when the pick is no language of ours", "diveday_locale=xx", ["es"], "es-ES"],
+    ["English when nothing matches", "", ["de"], "en-US"],
+  ])("names %s", (_what, cookie, languages, expected) => {
+    const documentElement = { lang: "", dir: "" };
+    runInNewContext(localeCorrectionScript(), {
+      document: { cookie, documentElement },
+      navigator: { languages },
+    });
+    expect(documentElement).toEqual({ lang: expected, dir: "ltr" });
   });
 
   /**

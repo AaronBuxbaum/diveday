@@ -1,7 +1,7 @@
 import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callComponent } from "@/test/element-of";
-import { requestWith } from "@/test/harness";
+import "@/test/harness";
 
 /**
  * The marketing pages outside `/pricing` for the configured offer (ADR 20261108-configured-pricing):
@@ -9,13 +9,13 @@ import { requestWith } from "@/test/harness";
  * page's structured data.
  */
 
-const { default: HomePage } = await import("./(marketing)/page");
-const { default: AboutPage } = await import("./(marketing)/about/page");
-const { default: ProductPage } = await import("./(marketing)/product/page");
-const { default: FeaturePage } = await import("./(marketing)/product/[feature]/page");
-const { default: SwitchHubPage } = await import("./(marketing)/switching/page");
-const { default: GuidePage, generateMetadata: guideMetadata } = await import(
-  "./(marketing)/switching/[competitor]/page"
+const { HomePage } = await import("./(marketing)/HomePage");
+const { AboutPage } = await import("./(marketing)/about/AboutPage");
+const { ProductPage } = await import("./(marketing)/product/ProductPage");
+const { FeaturePage } = await import("./(marketing)/product/[feature]/FeaturePage");
+const { SwitchHubPage } = await import("./(marketing)/switching/SwitchHubPage");
+const { MigrationGuidePage, guideMetadata } = await import(
+  "./(marketing)/switching/[competitor]/MigrationGuidePage"
 );
 const { homeSoftwareJsonLd } = await import("./_components/home-json-ld");
 const { requestPricingOffer } = await import("@/features/money/pricing-offer");
@@ -23,21 +23,18 @@ const { earlyAccessPriceAmount } = await import("@/lib/public-site/marketing");
 
 /** The server components between a page and its words, rendered when met. */
 const RENDERED = new Set([
-  "LocalizedHomeBody",
   "HomeBody",
   "HomeHero",
   "AboutBody",
   "ProductBody",
-  "LocalizedFeatureBody",
+  "FeatureBody",
   "FeaturePageBody",
   "FeatureHero",
   "FeatureIncluded",
   "FeatureQuestions",
-  "LocalizedSwitchHubBody",
   "SwitchHubBody",
   "HubGuideRow",
   "GuideRoute",
-  "LocalizedGuideBody",
   "GuideBody",
   "GuideHero",
   "MarginNotes",
@@ -64,27 +61,24 @@ async function textOf(node: unknown): Promise<string> {
   return parts.join(" ");
 }
 
-function asReader(arm: string | null, locale: "en-US" | "es-ES" = "en-US") {
-  requestWith({
-    headers: {
-      "accept-language": locale,
-      ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
-    },
-  });
-}
+type Locale = "en-US" | "es-ES";
+
+const guide = (competitor: string) => (locale: Locale) =>
+  MigrationGuidePage({ locale, params: Promise.resolve({ competitor }) });
 
 const pages = {
-  about: () => AboutPage(),
-  product: () => ProductPage(),
-  payments: () => FeaturePage({ params: Promise.resolve({ feature: "payments" }) }),
-  switching: async () => SwitchHubPage(),
-  rezdy: async () => GuidePage({ params: Promise.resolve({ competitor: "rezdy" }) }),
-  fareharbor: async () => GuidePage({ params: Promise.resolve({ competitor: "fareharbor" }) }),
-  peek: async () => GuidePage({ params: Promise.resolve({ competitor: "peek" }) }),
+  about: (locale: Locale) => AboutPage({ locale }),
+  product: (locale: Locale) => ProductPage({ locale }),
+  payments: (locale: Locale) =>
+    FeaturePage({ locale, params: Promise.resolve({ feature: "payments" }) }),
+  switching: (locale: Locale) => SwitchHubPage({ locale }),
+  rezdy: guide("rezdy"),
+  fareharbor: guide("fareharbor"),
+  peek: guide("peek"),
 };
 
-async function pageText(page: keyof typeof pages) {
-  return textOf(await pages[page]());
+async function pageText(page: keyof typeof pages, locale: Locale = "en-US") {
+  return textOf(await pages[page](locale));
 }
 
 /** The claims that hold only against a flat monthly price. */
@@ -100,7 +94,6 @@ describe("with the original monthly-only pricing", () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
   });
   it("/about keeps its story and standards without repeated commercial terms", async () => {
-    asReader("percent_of_volume");
     const text = await pageText("about");
     expect(text).toContain("That story is why we built DiveDay");
     expect(text).toContain("wet clipboard");
@@ -110,7 +103,6 @@ describe("with the original monthly-only pricing", () => {
   });
 
   it("/product states the price while features link to the plan", async () => {
-    asReader("percent_of_volume");
     const line = "One flat price of $99 per location / month, and no cut of your bookings.";
     expect(await pageText("product")).toContain(line);
     const text = await pageText("payments");
@@ -129,7 +121,6 @@ describe("with the original monthly-only pricing", () => {
   });
 
   it("the switching pages state our price without promising savings against a rival", async () => {
-    asReader("percent_of_volume");
     expect(await pageText("switching")).toContain("Switching from Peek Pro");
     for (const guide of ["rezdy", "fareharbor", "peek"] as const) {
       const text = await pageText(guide);
@@ -137,13 +128,15 @@ describe("with the original monthly-only pricing", () => {
         "One flat price of $99 per location / month, and no cut of your bookings.",
       );
       expect(text).not.toMatch(/leave the .*fee.*behind|around 6%/i);
-      const metadata = await guideMetadata({ params: Promise.resolve({ competitor: guide }) });
+      const metadata = await guideMetadata({
+        locale: "en-US",
+        params: Promise.resolve({ competitor: guide }),
+      });
       expect(JSON.stringify(metadata)).not.toMatch(FLAT_CLAIMS);
     }
   });
 
   it("the home page's structured data carries today's offer", async () => {
-    asReader("percent_of_volume");
     expect(homeSoftwareJsonLd(await requestPricingOffer()).offers).toEqual({
       "@type": "Offer",
       price: earlyAccessPriceAmount,
@@ -161,7 +154,6 @@ describe("with default percentage pricing", () => {
   it("gives the monthly-only offer today's words", async () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "0");
     vi.stubEnv("PRICING_MONTHLY_CENTS", "9900");
-    asReader("flat_monthly");
     expect(await pageText("about")).toContain("See pricing");
     expect(await pageText("payments")).toContain("No. DiveDay is one flat monthly price.");
     expect(await pageText("rezdy")).toContain(
@@ -170,7 +162,7 @@ describe("with default percentage pricing", () => {
   });
 
   it("keeps the homepage demo note without the percentage price sentence", async () => {
-    const text = await textOf(HomePage());
+    const text = await textOf(await HomePage({ locale: "en-US" }));
     expect(text).toContain(
       "The demo opens a working sample shop in one click. No sign-up and no card.",
     );
@@ -178,7 +170,6 @@ describe("with default percentage pricing", () => {
   });
 
   it("gives the percentage offer its own terms on /about, /product and a feature page", async () => {
-    asReader("percent_of_volume");
     const about = await pageText("about");
     expect(about).toContain("See pricing");
     expect(about).not.toMatch(/1%|\$99|shuts down/);
@@ -208,7 +199,6 @@ describe("with default percentage pricing", () => {
   it("follows a base fee", async () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "300");
     vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
-    asReader("percent_of_volume");
     expect(await pageText("about")).not.toContain("$29");
     expect(await pageText("payments")).toContain(
       "recorded as received in DiveDay, cash included, plus $29 a month.",
@@ -217,7 +207,6 @@ describe("with default percentage pricing", () => {
   });
 
   it("states the percentage offer beside the same honest switching comparison", async () => {
-    asReader("percent_of_volume");
     const hub = await pageText("switching");
     expect(hub).toContain("Switching from Peek Pro");
     expect(hub).not.toMatch(FLAT_CLAIMS);
@@ -227,21 +216,23 @@ describe("with default percentage pricing", () => {
         "1% of money recorded as received in DiveDay, cash included, with no monthly fee.",
       );
       expect(text).not.toMatch(FLAT_CLAIMS);
-      const metadata = await guideMetadata({ params: Promise.resolve({ competitor: guide }) });
+      const metadata = await guideMetadata({
+        locale: "en-US",
+        params: Promise.resolve({ competitor: guide }),
+      });
       expect(JSON.stringify(metadata)).not.toMatch(FLAT_CLAIMS);
     }
   });
 
   it("says the percentage offer’s terms in es-ES", async () => {
-    asReader("percent_of_volume", "es-ES");
-    const about = await pageText("about");
+    const about = await pageText("about", "es-ES");
     expect(about).toContain("Ver precios");
     expect(about).not.toMatch(/2\s?%|\$99/);
-    const payments = await pageText("payments");
+    const payments = await pageText("payments", "es-ES");
     expect(payments).toMatch(/Sí\. El 1\s?%/);
     expect(payments).toContain("Los pagos con tarjeta en línea cuentan automáticamente");
     expect(payments).not.toContain("DiveDay es un precio mensual fijo");
-    const rezdy = await pageText("rezdy");
+    const rezdy = await pageText("rezdy", "es-ES");
     expect(rezdy).toMatch(
       /El 1\s?% del dinero registrado como recibido en DiveDay, incluido el efectivo, sin cuota mensual/,
     );
@@ -250,7 +241,6 @@ describe("with default percentage pricing", () => {
   });
 
   it("leaves the percentage offer’s structured data without an Offer", async () => {
-    asReader("percent_of_volume");
     expect(homeSoftwareJsonLd(await requestPricingOffer()).offers).toBeUndefined();
   });
 });
@@ -258,9 +248,8 @@ describe("with default percentage pricing", () => {
 it.each(["en-US", "es-ES"] as const)(
   "keeps ordinary features focused on the product in %s",
   async (locale) => {
-    asReader(null, locale);
     for (const feature of ["website", "certifications", "messages", "schedule", "rental-gear"]) {
-      const text = await textOf(await FeaturePage({ params: Promise.resolve({ feature }) }));
+      const text = await textOf(FeaturePage({ locale, params: Promise.resolve({ feature }) }));
       expect(text).toContain(
         locale === "en-US" ? "Included in your shop’s plan." : "Incluido en el plan de tu centro.",
       );

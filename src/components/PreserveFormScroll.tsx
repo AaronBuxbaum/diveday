@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect } from "react";
+import { useHydrated } from "@/components/use-hydrated";
 import { isRecord } from "@/lib/platform/unknown-value";
 
 const storageKey = "diveday:form-scroll";
@@ -43,15 +44,13 @@ function pageKey(pathname: string): number {
  * or account-lifecycle route (password reset, a recap form, an invite accept)
  * silently had no scroll preservation until someone remembered to add it here
  * too. The boundary is owned by this component rather than by whatever mounts
- * it because it is a property of this component, not of where it is mounted:
- * `usePathname()`/`useSearchParams()` read URL data, which under Cache
- * Components is only available at runtime, so an unwrapped call takes the whole
- * route's static shell with it (`blocking-prerender-client-hook`). Owning the
- * boundary means a shell can render this without knowing that. The fallback is
- * `null` because so is the rendered output — this component is two effects and
- * nothing else, so there is no layout to hold and nothing to see either way.
+ * it because `usePathname()`/`useSearchParams()` read URL data, which an unwrapped call takes the whole
+ * route's static shell down with (`blocking-prerender-client-hook`). It starts only in the browser: it is
+ * two effects and no markup, and rendering it on the server left every page built ahead of time waiting
+ * for the app to fill in nothing.
  */
 export function PreserveFormScroll() {
+  if (!useHydrated()) return null;
   return (
     <Suspense fallback={null}>
       <PreserveFormScrollEffects />

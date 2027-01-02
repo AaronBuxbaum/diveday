@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
+import { ShopDoor } from "@/components/ShopDoor";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { staffShopRoot } from "@/lib/platform/staff-destinations";
 import { WATER_INDEX_PATH } from "@/lib/public-site/public-routes";
 
 /**
@@ -19,13 +19,7 @@ import { WATER_INDEX_PATH } from "@/lib/public-site/public-routes";
  */
 const footerLinkClass = `${tapTargetLinkClass} rounded-lg px-2 hover:text-foreground hover:underline`;
 
-export function MarketingFooterView({
-  locale,
-  shopSlug,
-}: {
-  locale: DiverLocale;
-  shopSlug: string | null;
-}) {
+export function MarketingFooterView({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
   return (
     <footer className="border-t border-border">
@@ -55,7 +49,7 @@ export function MarketingFooterView({
           <Link href={WATER_INDEX_PATH} className={`${footerLinkClass}`}>
             {t("nav.water")}
           </Link>
-          {/* The status page is `noindex` by design (src/app/(marketing)/status/page.tsx),
+          {/* The status page is `noindex` by design (src/app/(marketing)/(live)/status/page.tsx),
               so without this link the only way in is already knowing the URL, which the
               shop whose bookings just broke does not. Beside About, and not
               bookings just broke does not. Beside About, and not
@@ -74,12 +68,11 @@ export function MarketingFooterView({
           <Link href="/terms" className={`${footerLinkClass}`}>
             {t("nav.terms")}
           </Link>
-          <Link
-            href={shopSlug ? staffShopRoot(shopSlug) : "/sign-in"}
-            className={`${footerLinkClass}`}
-          >
-            {shopSlug ? t("nav.goToShop") : t("nav.signIn")}
-          </Link>
+          <ShopDoor label={t("nav.goToShop")} className={footerLinkClass}>
+            <Link href="/sign-in" className={footerLinkClass}>
+              {t("nav.signIn")}
+            </Link>
+          </ShopDoor>
           <a href={`mailto:${SUPPORT_EMAIL}`} className={footerLinkClass} title={t("nav.sayHello")}>
             {SUPPORT_EMAIL}
           </a>

@@ -2,13 +2,15 @@ import { isValidElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { anElement, callComponent } from "@/test/element-of";
-import { requestWith } from "@/test/harness";
+import "@/test/harness";
 import { everyElement } from "@/test/server-tree";
 
 /** /terms's percent-plan clause (ADR 20261108-configured-pricing). */
 
-const { default: TermsPage } = await import("./page");
-const { default: PrivacyPage } = await import("../privacy/page");
+vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
+
+const { TermsPage } = await import("./TermsPage");
+const { PrivacyPage } = await import("../privacy/PrivacyPage");
 
 /** Every string in a rendered tree, props named `items` and `children` included. */
 async function textOf(node: unknown): Promise<string> {
@@ -29,8 +31,9 @@ async function textOf(node: unknown): Promise<string> {
 }
 
 async function legalText(locale: "en-US" | "es-ES" = "en-US", pageComponent = TermsPage) {
-  requestWith({ headers: { "accept-language": locale } });
-  const body = everyElement(await pageComponent()).find((child) => "locale" in child.props);
+  const body = everyElement(anElement(pageComponent({ locale })).props.children).find(
+    (child) => "locale" in child.props,
+  );
   if (!body) throw new Error("no legal body in the page");
   return textOf(await callComponent(body));
 }
