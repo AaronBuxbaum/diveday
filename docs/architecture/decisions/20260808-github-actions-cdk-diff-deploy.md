@@ -1,6 +1,6 @@
 # 20260808-github-actions-cdk-diff-deploy — Run `cdk diff`/`cdk deploy` from GitHub Actions via OIDC, with a two-tier role and a required-reviewer gate
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [20270102-deploy-to-aws-on-merge](20270102-deploy-to-aws-on-merge.md)
 - **Date:** 2026-08-08
 - **Relates to:** [20260805-cdk-minted-credentials-and-manual-actions](20260805-cdk-minted-credentials-and-manual-actions.md),
   [20260802-visual-diff-pr-comment](20260802-visual-diff-pr-comment.md)

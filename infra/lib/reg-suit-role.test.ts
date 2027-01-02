@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { mustExist } from "../../src/lib/platform/must-exist";
 import { InfraStack } from "./infra-stack";
+import { admits, trustConditionsOf } from "./oidc-trust.test-support";
 
 /**
  * reg-suit's OIDC role (issue #2543). CI's visual-report job assumes it instead
@@ -47,50 +48,9 @@ function attachedStatements(template: ReturnType<typeof synthesize>, roleLogical
     .flatMap((resource) => policyDocument.parse(resource.Properties.PolicyDocument).Statement);
 }
 
-const trustConditionsShape = z.record(
-  z.string(),
-  z.record(z.string(), z.union([z.string(), z.array(z.string())])),
-);
-type TrustConditions = z.output<typeof trustConditionsShape>;
-const trustDocument = z.object({
-  Statement: z.array(z.object({ Condition: trustConditionsShape })),
-});
-
-function trustConditions(template: ReturnType<typeof synthesize>): TrustConditions {
+function trustConditions(template: ReturnType<typeof synthesize>) {
   const [, role] = regSuitRole(template);
-  const document = trustDocument.parse(role.Properties.AssumeRolePolicyDocument);
-  expect(document.Statement).toHaveLength(1);
-  return mustExist(document.Statement[0], "the trust statement").Condition;
-}
-
-function globMatches(pattern: string, value: string) {
-  const source = pattern
-    .split("")
-    .map((char) => {
-      if (char === "*") return ".*";
-      if (char === "?") return ".";
-      return char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-    })
-    .join("");
-  return new RegExp(`^${source}$`).test(value);
-}
-
-/**
- * Whether a token with these claims satisfies every condition, the way STS reads
- * `StringEquals` (exact) and `StringLike` (`*` and `?` globs) over GitHub's claims.
- * An operator this does not know fails the test rather than passing silently.
- */
-function admits(conditions: TrustConditions, claims: Record<string, string>) {
-  return Object.entries(conditions).every(([operator, keys]) =>
-    Object.entries(keys).every(([key, expected]) => {
-      const claim = claims[key.replace("token.actions.githubusercontent.com:", "")];
-      if (claim === undefined) return false;
-      const values = [expected].flat();
-      if (operator === "StringEquals") return values.includes(claim);
-      if (operator === "StringLike") return values.some((pattern) => globMatches(pattern, claim));
-      throw new Error(`unexpected trust operator ${operator}`);
-    }),
-  );
+  return trustConditionsOf(role.Properties.AssumeRolePolicyDocument);
 }
 
 const REPO_SUB = "repo:AaronBuxbaum@5578581/diveday@1302222351";

@@ -75,6 +75,8 @@ export const GITHUB_REPO_SUB = "AaronBuxbaum@5578581/diveday@1302222351";
  * `@main` (S18, issue #3274); `scripts/reg-suit-caller.test.mjs` holds the caller to it.
  */
 export const REG_SUIT_PUBLISHER_ON_MAIN = ".github/workflows/reg-suit-publish.yml@refs/heads/main";
+/** The workflow that deploys a green main (S18), as `job_workflow_ref` names it. */
+export const AWS_DEPLOY_WORKFLOW_ON_MAIN = ".github/workflows/aws-deploy.yml@refs/heads/main";
 /** Must match the `environment:` name .github/workflows/infra.yml's deploy job declares (S18). */
 export const GITHUB_DEPLOY_ENVIRONMENT = "infra-deploy";
 

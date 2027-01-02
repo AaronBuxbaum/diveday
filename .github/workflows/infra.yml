@@ -131,51 +131,15 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         run: pnpm infra:diff --method=change-set --verbose --no-color 2>&1 | tee cdk-diff.txt
-      # **One resource type, and it is here because the type has no
-      # non-destructive edit at all.** `Budget` -- the nested object holding
-      # the limit and the notifications -- is a Replacement-only property of
-      # `AWS::Budgets::Budget`, so *every* change to the cost guardrail's cap
-      # or thresholds is a replacement, and a check that fails on any
-      # destructive change would red every time, forever, on a replacement that
-      # destroys nothing: CloudFormation creates the new budget before deleting
-      # the old one, and a budget holds no data -- only the cap and the five
-      # email notifications, which the replacement carries over verbatim. The
-      # stack deliberately sets no `budgetName` so the two never collide during
-      # that overlap (docs/engineering/infrastructure-runbook.md S6's
-      # troubleshooting note; ADR 20260802-aws-cost-guardrails).
-      #
-      # Scoped to that one type on purpose. A replacement of a bucket, a
-      # secret, an IAM user or a distribution still fails this job, which is
-      # the whole reason the check is here. This used to be the diff action's
-      # `allowedDestroyTypes`; it is the same rule, read off the diff text by
-      # twelve lines of node in this file instead of by a third-party action
-      # that held the diff role.
-      #
-      # An SNS subscription may be replaced but never destroyed. Replacing one is
-      # the only repair for a subscription SNS deleted, and it holds no data
-      # (docs/engineering/infrastructure-runbook.md S9).
+      # A budget and an SNS subscription may be replaced: AWS cannot edit them and neither holds data
+      # (docs/engineering/infrastructure-runbook.md S6, S9).
       #
       # Pull requests only: a dispatched `diff` or `deploy` run reads the diff
       # in its log and was never failed by it.
       - name: Find destructive changes
         id: destructive
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          node --input-type=module - <<'EOF'
-          import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-          const allowed = new Set(["AWS::Budgets::Budget"]);
-          const replaceable = new Set(["AWS::SNS::Subscription"]);
-          const ansi = /\u001b\[[0-9;]*m/g;
-          const found = readFileSync("cdk-diff.txt", "utf8")
-            .replace(ansi, "")
-            .split("\n")
-            .map((line) => line.match(/^\[[-~]\] (AWS::\S+) .*\b(destroy|orphan|replace)\s*$/))
-            .filter((match) => match && !allowed.has(match[1]))
-            .filter(([, type, action]) => !(action === "replace" && replaceable.has(type)))
-            .map((match) => match[0]);
-          writeFileSync("destructive.txt", found.join("\n"));
-          appendFileSync(process.env.GITHUB_OUTPUT, `found=${found.length > 0}\n`);
-          EOF
+        run: node scripts/infra-held.mjs cdk-diff.txt destructive.txt
       # `if: always()` so a failed diff still hands over what it printed; the
       # artifact holds text only, no credential, and nobody but this run reads it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

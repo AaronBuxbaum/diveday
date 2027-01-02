@@ -135,10 +135,14 @@ Before deploying, always run a diff to preview how your changes will affect the 
 pnpm infra:diff
 ```
 
-Merged is not deployed. Every Monday `.github/workflows/infra.yml` diffs main against AWS with the
-read-only diff role; while any stack differs, one `needs-triage` issue, "Infra on main is not
-deployed", stays open naming the stacks, and the run that finds an empty diff closes it
-(`scripts/infra-drift.mjs`). Close it by deploying, not by hand.
+**A green `main` deploys itself** (`.github/workflows/aws-deploy.yml`, ADR
+20270102-deploy-to-aws-on-merge), once the repository variable `AWS_MAIN_DEPLOY_ROLE_ARN` is set; the
+first reviewed deploy sets it, and deleting it switches this off. Two kinds of change wait for a
+person: anything removed or replaced, and a change to the credentials document, which only the
+reviewed deploy passes on to Vercel (`scripts/infra-held.mjs`). Waiting holds back the whole commit,
+and every commit after it, until someone runs the Infra workflow's `deploy`. One `needs-triage` issue,
+"Infra on main is not deployed", names the stacks that differ, and the next empty diff closes it
+(`scripts/infra-drift.mjs`); `infra.yml` also checks every Monday. Close it by deploying, not by hand.
 
 ### Deploying Stacks
 To deploy the stack to AWS:

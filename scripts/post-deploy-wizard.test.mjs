@@ -306,6 +306,10 @@ describe("post-deploy wizard", () => {
               OutputKey: "GitHubActionsCdkDeployRoleArn",
               OutputValue: "arn:aws:iam::111:role/deploy",
             },
+            {
+              OutputKey: "GitHubActionsMainDeployRoleArn",
+              OutputValue: "arn:aws:iam::111:role/main-deploy",
+            },
             { OutputKey: "PostDeployWizard", OutputValue: "unrelated" },
           ]);
         }
@@ -340,7 +344,7 @@ describe("post-deploy wizard", () => {
           stdio: ["pipe", "inherit", "inherit"],
           timeoutMs: SUBPROCESS_TIMEOUTS.wizardStep,
           input:
-            "AWS_CDK_DIFF_ROLE_ARN=arn:aws:iam::111:role/diff\nAWS_CDK_DEPLOY_ROLE_ARN=arn:aws:iam::111:role/deploy",
+            "AWS_CDK_DIFF_ROLE_ARN=arn:aws:iam::111:role/diff\nAWS_CDK_DEPLOY_ROLE_ARN=arn:aws:iam::111:role/deploy\nAWS_MAIN_DEPLOY_ROLE_ARN=arn:aws:iam::111:role/main-deploy",
         },
       },
     ]);

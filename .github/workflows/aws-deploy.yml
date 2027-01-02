@@ -1,0 +1,168 @@
+# Merged to main is deployed to AWS (ADR 20270102-deploy-to-aws-on-merge). Once CI on main is green this
+# deploys that commit's infrastructure, with nobody to approve it: the merge was the approval.
+# A change that removes or replaces something, or that Vercel must be told about, is not deployed here.
+# It opens the "Infra on main is not deployed" issue, and the Infra workflow deploys it after a review.
+#
+# OFF until the repository variable AWS_MAIN_DEPLOY_ROLE_ARN exists. One run of the Infra workflow's
+# deploy creates the role and sets the variable; deleting the variable turns this off again.
+name: Deploy to AWS
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: A commit on main whose CI is green (40 characters)
+        required: true
+
+# One deploy at a time. A deploy is never cancelled midway; of the ones waiting, only the newest runs.
+concurrency:
+  group: aws-deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  choose:
+    name: Choose the commit to deploy
+    if: >-
+      vars.AWS_MAIN_DEPLOY_ROLE_ARN != ''
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == 'main'
+          && github.event.workflow_run.head_repository.full_name == github.repository
+          && contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event_name }}
+          SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.sha || github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::\"$SHA\" is not a 40-character commit sha."
+            exit 1
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&status=success&per_page=20" > runs-for-sha.json
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=30" > recent-runs.json
+          compare=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SHA}...main" --jq .status || echo unknown)
+          node scripts/deploy-gate.mjs decide --sha "$SHA" --trigger "$TRIGGER" \
+            --runs-for-sha runs-for-sha.json --recent-runs recent-runs.json --compare "$compare" \
+            --github-output | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+  compare:
+    name: Compare main with AWS
+    needs: choose
+    if: needs.choose.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changed: ${{ steps.read.outputs.changed }}
+      held: ${{ steps.held.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.choose.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_CDK_DIFF_ROLE_ARN }}
+          role-session-name: gha-aws-deploy-compare
+      # A change set, never a template comparison: only a change set says what would be replaced.
+      - name: cdk diff
+        shell: bash
+        run: pnpm infra:diff --method=change-set --no-color 2>&1 | tee cdk-diff.txt
+      - id: read
+        run: |
+          node scripts/infra-drift.mjs cdk-diff.txt
+          echo "changed=$(node scripts/infra-drift.mjs cdk-diff.txt --changed)" >> "$GITHUB_OUTPUT"
+      - id: held
+        run: node scripts/infra-held.mjs cdk-diff.txt held.txt --unattended
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdk-diff
+          path: |
+            cdk-diff.txt
+            held.txt
+          retention-days: 7
+
+  infrastructure:
+    name: Deploy the infrastructure
+    needs: [choose, compare]
+    if: needs.compare.outputs.changed == 'true' && needs.compare.outputs.held == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.choose.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_MAIN_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-aws-deploy
+      # Not `pnpm infra:deploy`: its second half hands credentials to Vercel and GitHub, which this job has no keys for.
+      - run: pnpm exec cdk deploy DiveDay DiveDayEmail DiveDayGlobal --require-approval never
+
+  report:
+    name: Report what was not deployed
+    needs: [choose, compare, infrastructure]
+    if: ${{ !cancelled() && needs.choose.result != 'skipped' && needs.choose.outputs.deploy != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - if: needs.compare.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cdk-diff
+      - name: Open or close the "not deployed" issue
+        if: needs.compare.result == 'success' && needs.infrastructure.result != 'failure'
+        run: |
+          if [ "${{ needs.infrastructure.result }}" = success ]; then deployed=--deployed; else deployed=; fi
+          node scripts/infra-drift.mjs cdk-diff.txt --file-issue $deployed --run-url "$RUN_URL"
+      - name: Open or close the failed deploy issue
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+        run: |
+          if [ "$FAILED" = true ]; then outcome=failure; else outcome=success; fi
+          node scripts/workflow-alert.mjs --workflow aws-deploy --outcome "$outcome" --run-url "$RUN_URL"

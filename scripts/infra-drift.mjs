@@ -54,12 +54,12 @@ export function issueBody(stacks, runUrl) {
     kind: "risk",
     effort: "S",
     touches: [".github/workflows/infra.yml", "infra/lib/infra-stack.ts", "infra/lib/stack/"],
-    noticed: `The weekly cdk diff against main shows changes no deploy has applied, in ${stacks.join(", ")}. Whatever merged there (an alarm, a schedule, a bucket rule) does not exist in AWS yet.${runUrl ? ` Run: ${runUrl}` : ""}`,
-    why: "Deploying needs a human: a required reviewer approves the infra-deploy environment, or an operator runs pnpm infra:deploy with AWS credentials. Nothing an agent holds can do it.",
+    noticed: `A cdk diff against main shows changes no deploy has applied, in ${stacks.join(", ")}. Whatever merged there (an alarm, a schedule, a bucket rule) does not exist in AWS yet.${runUrl ? ` Run: ${runUrl}` : ""}`,
+    why: "A green main deploys itself (.github/workflows/aws-deploy.yml) unless the change removes or replaces something, or changes a credential Vercel must be sent. Those need a human: a required reviewer approves the infra-deploy environment, or an operator runs pnpm infra:deploy with AWS credentials. Nothing an agent holds can do it.",
     proposed:
       "Read the diff in the linked run. If every change is intended, deploy with the Infra workflow's deploy command (Actions, Run workflow, command deploy) and approve it. If one is not, revert it on main first.",
     prompt:
-      "The weekly Infra workflow run (`.github/workflows/infra.yml`, schedule) found stacks whose `cdk diff` against main is not empty, so merged infrastructure is not deployed. Read the linked run's diff and `docs/engineering/infrastructure-runbook.md`, check each change against the pull request that introduced it in `infra/lib/infra-stack.ts`, and ask Aaron to approve the deploy run. Close this issue when the next scheduled diff is empty (the workflow closes it itself).",
+      "A workflow run (`.github/workflows/infra.yml` weekly, or `.github/workflows/aws-deploy.yml` after a merge) found stacks whose `cdk diff` against main is not empty, so merged infrastructure is not deployed. Read the linked run's diff and `docs/engineering/infrastructure-runbook.md`, check each change against the pull request that introduced it in `infra/lib/infra-stack.ts`, and ask Aaron to approve the deploy run. Close this issue when the next diff is empty (the workflow closes it itself).",
   });
 }
 
@@ -72,7 +72,7 @@ export function reconcileIssue({ stacks, runUrl, tracker, log = console.log }) {
     if (!open) return "nothing";
     tracker.comment(
       open.number,
-      `The scheduled cdk diff is empty: main is deployed.${runUrl ? ` Run: ${runUrl}` : ""}`,
+      `The cdk diff is empty: main is deployed.${runUrl ? ` Run: ${runUrl}` : ""}`,
     );
     tracker.closeIssue(open.number);
     log(`infra-drift: closed #${open.number}.`);
@@ -98,7 +98,12 @@ export function reconcileIssue({ stacks, runUrl, tracker, log = console.log }) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [file, ...flags] = process.argv.slice(2);
-  const stacks = driftedStacks(readFileSync(file, "utf8"));
+  const differing = driftedStacks(readFileSync(file, "utf8"));
+  if (flags.includes("--changed")) {
+    console.log(differing.length > 0);
+    process.exit(0);
+  }
+  const stacks = flags.includes("--deployed") ? [] : differing;
   const summary = stacks.length
     ? `Infra on main is not deployed: ${stacks.join(", ")} differ from AWS.`
     : "Infra on main matches what is deployed.";

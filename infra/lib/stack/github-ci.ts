@@ -14,6 +14,7 @@ import type { readPreamble } from "./preamble";
 import type { addRegSuit } from "./reg-suit";
 import type { addSesCredential } from "./ses-credential";
 import {
+  AWS_DEPLOY_WORKFLOW_ON_MAIN,
   cdkStackArnsFor,
   DUMP_CONNECTION_SECRET_NAME,
   DUMP_PREFIX,
@@ -395,7 +396,7 @@ export function addGithubCi(
   // bootstrap roles are what actually carry deploy-time permissions under the
   // modern CDK synthesizer, so this identity needs nothing broader than they
   // do.
-  cdkDeployRole.addToPrincipalPolicy(
+  const deployStatements = () => [
     new iam.PolicyStatement({
       sid: "AssumeCdkBootstrapRoles",
       actions: ["sts:AssumeRole"],
@@ -406,8 +407,6 @@ export function addGithubCi(
         ...bootstrapRoleArns("lookup-role"),
       ],
     }),
-  );
-  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "DeployTheStack",
       actions: [
@@ -420,14 +419,45 @@ export function addGithubCi(
       ],
       resources: cdkStackArns,
     }),
-  );
-  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapVersion",
       actions: ["ssm:GetParameter"],
       resources: bootstrapVersionParameterArns,
     }),
-  );
+  ];
+  for (const statement of deployStatements()) cdkDeployRole.addToPrincipalPolicy(statement);
+
+  // Merged to main is deployed (ADR 20270102-deploy-to-aws-on-merge). No environment and no reviewer: the
+  // merge is the approval, so the trust names main's own copy of the one workflow that may use it. A pull
+  // request's edited copy carries its own ref in `job_workflow_ref` and is refused.
+  const mainDeployRole = new iam.Role(this, "GitHubActionsMainDeployRole", {
+    roleName: "diveday-github-actions-main-deploy",
+    assumedBy: new iam.FederatedPrincipal(
+      githubActionsOidcProvider.openIdConnectProviderArn,
+      {
+        StringEquals: {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": `repo:${GITHUB_REPO_SUB}:ref:refs/heads/main`,
+          "token.actions.githubusercontent.com:job_workflow_ref": [
+            `AaronBuxbaum/diveday/${AWS_DEPLOY_WORKFLOW_ON_MAIN}`,
+            `${GITHUB_REPO_SUB}/${AWS_DEPLOY_WORKFLOW_ON_MAIN}`,
+          ],
+        },
+      },
+      "sts:AssumeRoleWithWebIdentity",
+    ),
+    description:
+      "Assumed only by main's .github/workflows/aws-deploy.yml, to deploy the infrastructure of a commit whose CI on main is green. Reads no secret.",
+    maxSessionDuration: cdk.Duration.hours(1),
+  });
+  for (const statement of deployStatements()) mainDeployRole.addToPrincipalPolicy(statement);
+  mainDeployRole.addToPrincipalPolicy(denyReadingAnySecret());
+  new cdk.CfnOutput(this, "GitHubActionsMainDeployRoleArn", {
+    value: mainDeployRole.roleArn,
+    description:
+      "role-to-assume for .github/workflows/aws-deploy.yml. Stored as the AWS_MAIN_DEPLOY_ROLE_ARN repository variable, which is also what switches that workflow on (manual action, S17).",
+  });
+
   // The post-deploy wizard's Vercel-sync step (scripts/import-vercel-env.mjs)
   // diffs against a fingerprint checkpoint in Parameter Store, keyed by
   // environment (ADR 20260811-vercel-sync-checkpoint-in-ssm) -- not a
