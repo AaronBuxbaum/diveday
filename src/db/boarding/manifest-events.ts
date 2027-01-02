@@ -41,11 +41,8 @@ export async function publishManifestEvent(
   for (const tripId of tripIds) {
     for (const charterId of await chartersMarkedOn(db, shopId, tripId)) changed.add(charterId);
   }
-  const counted: { tripId: string; revision: number }[] = [];
-  for (const tripId of changed) {
-    const revision = await countChange(db, shopId, tripId);
-    if (revision !== null) counted.push({ tripId, revision });
-  }
+  const counted: Counted[] = [];
+  for (const tripId of changed) counted.push(...(await countChange(db, shopId, tripId)));
   await Promise.all([
     ...counted.map(({ tripId, revision }) => tellOpenScreens(shopId, tripId, revision)),
     wakeFrozenPages(db, shopId, changed),
@@ -81,25 +78,27 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
   }
 }
 
+type Counted = { tripId: string; revision: number };
+
 /** Web Push reaches frozen pages, which ask nothing (ADR 20260804-manifest-web-push); it swallows its own failures and coalesces bursts. */
 async function wakeFrozenPages(db: AppDb, shopId: string, tripIds: Iterable<string>) {
   for (const tripId of tripIds) await pushManifestChanged(db, shopId, tripId);
 }
 
-async function countChange(db: AppDb, shopId: string, tripId: string): Promise<number | null> {
+/** The departure and its new number; empty, and logged, when the count could not be written. */
+async function countChange(db: AppDb, shopId: string, tripId: string): Promise<Counted[]> {
   try {
-    const [row] = await db
+    return await db
       .insert(manifestRevisions)
       .values({ shopId, tripId, revision: 1 })
       .onConflictDoUpdate({
         target: [manifestRevisions.shopId, manifestRevisions.tripId],
         set: { revision: sql`${manifestRevisions.revision} + 1` },
       })
-      .returning({ revision: manifestRevisions.revision });
-    return row?.revision ?? null;
+      .returning({ tripId: manifestRevisions.tripId, revision: manifestRevisions.revision });
   } catch (error) {
     log("manifest_events.revision_unwritten", "warn", { tripId, code: errorCodeToken(error) });
-    return null;
+    return [];
   }
 }
 
