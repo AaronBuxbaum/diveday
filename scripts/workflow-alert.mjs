@@ -176,6 +176,19 @@ export const ALERTS = {
     prompt:
       "The monthly restore drill (`.github/workflows/restore-drill.yml`, which runs `node scripts/restore-drill.mjs`) is red on main. Read the newest failed run linked in this issue's body and comments, its log and its step summary, then `docs/engineering/backup-and-restore-runbook.md` (the Monthly restore drill section), `scripts/restore-drill.mjs` and `scripts/restore-drill-verify.ts`. If the log says a branch was not deleted, ask the owner to delete it in the Neon console before anything else. Configuration failures need the owner; name the missing secret or variable in a comment. A failed pg_restore, sign-in or manifest read is a restore failure: reproduce it against a local Postgres restored from a dump the way the runbook says and fix it with a failing test first. Done is a manual run of the workflow going green, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
   },
+  "aws-deploy": {
+    title: "Fix the AWS deploy of main, which failed",
+    kind: "risk",
+    effort: "S",
+    touches: [".github/workflows/aws-deploy.yml", "infra/lib/stack/", "scripts/infra-held.mjs"],
+    noticed:
+      "The `Deploy to AWS` workflow failed on a green main, so AWS still runs the last commit it did deploy. CloudFormation undoes a failed update by itself. Each failed run after this one adds a comment with its link; the first good one closes this issue.",
+    why: "It was found by the deploy itself. The run can fail on its credentials, on the diff, or on a resource AWS refused, and only the run's log says which.",
+    proposed:
+      "Read the failed step. A role that cannot be assumed is manual action `github-actions-cdk-oidc`. A resource AWS refused is fixed forward on main. Then run the workflow again with the green commit.",
+    prompt:
+      "The AWS deploy of main (`.github/workflows/aws-deploy.yml`) failed. Read the newest failed run linked in this issue, then `docs/engineering/infrastructure-runbook.md`, section 3. A missing role or variable is for the owner: name it in a comment here. A resource AWS refused is fixed on main, with a test in `infra/lib/` that fails first. Done is a run of the workflow that deploys a green commit, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo` on any fix. Close this issue in the PR that lands the fix.",
+  },
   "deploy-gate": {
     title: "Fix the production deploy gate, which failed to deploy a green commit",
     kind: "risk",

@@ -135,10 +135,14 @@ Before deploying, always run a diff to preview how your changes will affect the 
 pnpm infra:diff
 ```
 
-Merged is not deployed. Every Monday `.github/workflows/infra.yml` diffs main against AWS with the
-read-only diff role; while any stack differs, one `needs-triage` issue, "Infra on main is not
-deployed", stays open naming the stacks, and the run that finds an empty diff closes it
-(`scripts/infra-drift.mjs`). Close it by deploying, not by hand.
+**A green `main` deploys itself** (`.github/workflows/aws-deploy.yml`, ADR
+20270102-deploy-to-aws-on-merge), once the repository variable `AWS_MAIN_DEPLOY_ROLE_ARN` is set; the
+first reviewed deploy sets it, and deleting it switches this off. Two kinds of change wait for a
+person: anything removed or replaced, and a change to the credentials document, which only the
+reviewed deploy passes on to Vercel (`scripts/infra-held.mjs`). Waiting holds back the whole commit,
+and every commit after it, until someone runs the Infra workflow's `deploy`. One `needs-triage` issue,
+"Infra on main is not deployed", names the stacks that differ, and the next empty diff closes it
+(`scripts/infra-drift.mjs`); `infra.yml` also checks every Monday. Close it by deploying, not by hand.
 
 ### Deploying Stacks
 To deploy the stack to AWS:
@@ -164,13 +168,10 @@ pnpm infra:deploy           # all three stacks; the other two for the first time
 
 Every deploy after that is one command again.
 
-**Repairing the diff role's change-set permissions:** if the workflow reports `iam:PassRole`
-denied on `cdk-<qualifier>-cfn-exec-role-<account>-<region>`, deploy `DiveDay` from the reviewed
-checkout with the existing deployer credentials (`pnpm infra:deploy DiveDay`). The stack grants
-only passing that role to CloudFormation, plus read-only bootstrap inspection; it does not grant
-the diff identity permission to execute changes. This first application cannot use the strict
-diff-gated workflow because that workflow needs the permission being repaired. Rerun Infra after
-the deploy succeeds to verify change-set creation. Do not grant deploy-role assumption to the diff role.
+**Repairing the diff role's permissions:** run the Infra workflow's `deploy`. It shows a template
+comparison and skips the change set, so the permission being repaired never blocks it. Never let the
+diff role assume a bootstrap role: whoever can write the bootstrap bucket's own files chooses what the
+next deploy applies. It writes the `diff/` folder alone.
 
 After CloudFormation succeeds, the command writes `.env.local`, `.env.vercel`, and `.env.github`,
 then checks each optional handoff before asking whether it needs an update: generated AWS CLI
@@ -352,9 +353,9 @@ pnpm infra:deploy --context alertEmail=you@example.com --context monthlyBudgetLi
 >    <ACCOUNT_ID> --budget-name <NAME>`.
 > 3. Retry `pnpm infra:deploy`.
 >
-> **The same mechanism reds `cdk synth + diff` on the pull request**, because the replacement is a
-> `WILL_REPLACE` and `.github/workflows/infra.yml` fails the job on any destructive change. That
-> workflow therefore allows exactly one resource type, `AWS::Budgets::Budget`, and nothing else: a
+> **The same mechanism reds `cdk synth + diff` on the pull request**, because
+> `.github/workflows/infra.yml` fails the job on any destructive change.
+> `scripts/infra-held.mjs` therefore lets a budget be replaced (and an SNS subscription, §9): a
 > budget holds no data — only the cap and the five notifications, which the replacement carries over
 > verbatim — and there is no non-destructive way to change either. A replacement of a bucket, a
 > secret, an IAM user or the distribution still fails the check.

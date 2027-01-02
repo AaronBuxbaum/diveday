@@ -195,6 +195,7 @@ export async function runPostDeployWizard({
     roleArns = [
       `AWS_CDK_DIFF_ROLE_ARN=${outputValue("GitHubActionsCdkDiffRoleArn") ?? ""}`,
       `AWS_CDK_DEPLOY_ROLE_ARN=${outputValue("GitHubActionsCdkDeployRoleArn") ?? ""}`,
+      `AWS_MAIN_DEPLOY_ROLE_ARN=${outputValue("GitHubActionsMainDeployRoleArn") ?? ""}`,
     ].join("\n");
     return roleArns;
   };

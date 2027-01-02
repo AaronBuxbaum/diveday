@@ -14,6 +14,7 @@ import type { readPreamble } from "./preamble";
 import type { addRegSuit } from "./reg-suit";
 import type { addSesCredential } from "./ses-credential";
 import {
+  AWS_DEPLOY_WORKFLOW_ON_MAIN,
   cdkStackArnsFor,
   DUMP_CONNECTION_SECRET_NAME,
   DUMP_PREFIX,
@@ -52,9 +53,7 @@ export function addGithubCi(
   // comment). The deploy job runs the full wrapper, post-deploy wizard
   // included, non-interactively (ADR 20260811-ci-deploy-full-wizard).
   //
-  // Two roles, deliberately not one, because "can see what would change" and
-  // "can make it happen" are different privileges with different attack
-  // surfaces:
+  // Separate roles for "can see what would change" and "can make it happen":
   //
   //   - GitHubActionsCdkDiffRole trusts any workflow run in this repo (its sub
   //     condition is a wildcard) and can only create, describe, and discard a
@@ -74,18 +73,11 @@ export function addGithubCi(
   // capable of exfiltrating it.
   //
   // GitHubActionsCdkDeployRole is the one exception in this stack (ADR
-  // 20260811-ci-deploy-full-wizard): once the required-reviewer approval above
-  // has already happened, `pnpm infra:deploy` needs the same secret read a
-  // workstation operator's administrator profile performs, to run the
-  // post-deploy wizard non-interactively (write .env.local/.env.vercel/
-  // .env.github, then answer yes to every wizard prompt). Its Allow is scoped
-  // to exactly this secret's ARN -- not `Resource: "*"` -- and a Deny on every
-  // *other* secret still applies beneath it, so this role gains nothing beyond
-  // the one document it was already trusted, via the environment gate, to
-  // finish a deploy with. `cdk deploy`'s actual resource writes run under the
-  // bootstrap deploy-role's own permissions (AdministratorAccess by default --
-  // see S5's note on --cloudformation-execution-policies), not this role's --
-  // the policies here bound only what the *caller* can do directly.
+  // 20260811-ci-deploy-full-wizard): after the required-reviewer approval it
+  // reads this one document to run the post-deploy wizard, and a Deny on every
+  // *other* secret still applies. The deploy's resource writes run under the
+  // bootstrap deploy-role's own permissions, not this role's -- the policies
+  // here bound only what the *caller* can do directly.
   const githubActionsOidcProvider = new iam.OpenIdConnectProvider(
     this,
     "GitHubActionsOidcProvider",
@@ -289,7 +281,7 @@ export function addGithubCi(
       resources: cdkStackArns,
     }),
   );
-  cdkDiffRole.addToPrincipalPolicy(
+  const passExecutionRole = () =>
     new iam.PolicyStatement({
       sid: "PassExecutionRoleForDiff",
       actions: ["iam:PassRole"],
@@ -297,10 +289,8 @@ export function addGithubCi(
       conditions: {
         StringEquals: { "iam:PassedToService": "cloudformation.amazonaws.com" },
       },
-    }),
-  );
-  // CDK inspects bootstrap outputs before publishing the template. This is
-  // read-only and does not grant change-set operations on the toolkit stack.
+    });
+  cdkDiffRole.addToPrincipalPolicy(passExecutionRole());
   cdkDiffRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapStackForDiff",
@@ -318,16 +308,8 @@ export function addGithubCi(
       resources: bootstrapVersionParameterArns,
     }),
   );
-  // The change set itself reads the published template back. `cdk diff`
-  // hands CloudFormation an S3 URL (the template is past the 51,200-byte
-  // inline limit, and CDK uses the URL for every stack once it has published
-  // one), and CloudFormation fetches that object with the *caller's*
-  // credentials -- this role's, not file-publishing-role's. Without the read,
-  // CreateChangeSet fails and CDK prints "Could not create a change set, will
-  // base the diff on template differences", then diffs text only (no
-  // replacement information). Read-only, on the bootstrap staging bucket's
-  // template objects alone; the publish-side write stays with the assumed role.
-  cdkDiffRole.addToPrincipalPolicy(
+  // CloudFormation fetches the template with the *caller's* credentials, and it is past the inline limit.
+  const readTemplates = () =>
     new iam.PolicyStatement({
       sid: "ReadPublishedTemplates",
       actions: ["s3:GetObject"],
@@ -335,40 +317,20 @@ export function addGithubCi(
         (region) =>
           `arn:${this.partition}:s3:::cdk-${bootstrapQualifier}-assets-${this.account}-${region}/*`,
       ),
-    }),
-  );
-  // `cdk diff` always publishes the stack template as an asset before
-  // comparing it -- this stack's template is well past the 51,200-byte
-  // inline limit -- and same-account role assumption needs the calling
-  // identity's own policy to allow it, not just the bootstrap role's trust
-  // policy (which already trusts this whole account). Without this,
-  // file-publishing-role's own assume-role call fails, CDK falls back to a
-  // template-only diff with no real change set, and that fallback silently
-  // reports "no differences" even when the template plainly changed --
-  // found and fixed 2026-08-12, ADR 20260812-diff-role-assumes-file-publishing-role,
-  // the first time this role got past OIDC far enough to reach this step.
-  // Only file-publishing-role: this stack does no context lookups (no
-  // `Vpc.fromLookup`, no `StringParameter.valueFromLookup`) and publishes
-  // no container images, so lookup-role and image-publishing-role would be
-  // unused scope on a role reachable from any branch's `pull_request` run.
-  // deploy-role is deliberately absent -- this role creates and discards a
-  // change set, never executes one (see its description above).
-  // sts:AssumeRole hands over file-publishing-role's *entire* own policy for
-  // the resulting session -- it is not intersected with cdkDiffRole's own
-  // (the denyReadingAnySecret() below never applies to it). That policy is
-  // S3 (read/write/delete/list) and KMS on the CDK bootstrap staging
-  // bucket -- bucket-wide, not scoped to this stack's own template object --
-  // plus no secretsmanager/cloudformation/iam access at all today; see the
-  // ADR's Consequences section before assuming that stays true if this
-  // stack (or another CDK app sharing this account) ever gains a file
-  // asset.
-  cdkDiffRole.addToPrincipalPolicy(
+    });
+  cdkDiffRole.addToPrincipalPolicy(readTemplates());
+  // Its own folder of the bucket and no more: `cdk deploy` skips uploading a file whose name is already
+  // there, so whoever can write the rest of the bucket chooses what the next deploy applies.
+  const writeTemplatesTo = (folder: string) =>
     new iam.PolicyStatement({
-      sid: "AssumeCdkFilePublishingRole",
-      actions: ["sts:AssumeRole"],
-      resources: bootstrapRoleArns("file-publishing-role"),
-    }),
-  );
+      sid: "WriteTemplatesToCompare",
+      actions: ["s3:PutObject"],
+      resources: deploymentRegions.map(
+        (region) =>
+          `arn:${this.partition}:s3:::cdk-${bootstrapQualifier}-assets-${this.account}-${region}/${folder}/*`,
+      ),
+    });
+  cdkDiffRole.addToPrincipalPolicy(writeTemplatesTo("diff"));
   cdkDiffRole.addToPrincipalPolicy(denyReadingAnySecret());
 
   // The secret contains only the public placeholder in the synthesized
@@ -395,7 +357,7 @@ export function addGithubCi(
   // bootstrap roles are what actually carry deploy-time permissions under the
   // modern CDK synthesizer, so this identity needs nothing broader than they
   // do.
-  cdkDeployRole.addToPrincipalPolicy(
+  const deployStatements = () => [
     new iam.PolicyStatement({
       sid: "AssumeCdkBootstrapRoles",
       actions: ["sts:AssumeRole"],
@@ -406,8 +368,6 @@ export function addGithubCi(
         ...bootstrapRoleArns("lookup-role"),
       ],
     }),
-  );
-  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "DeployTheStack",
       actions: [
@@ -420,14 +380,52 @@ export function addGithubCi(
       ],
       resources: cdkStackArns,
     }),
-  );
-  cdkDeployRole.addToPrincipalPolicy(
     new iam.PolicyStatement({
       sid: "ReadBootstrapVersion",
       actions: ["ssm:GetParameter"],
       resources: bootstrapVersionParameterArns,
     }),
-  );
+  ];
+  for (const statement of deployStatements()) cdkDeployRole.addToPrincipalPolicy(statement);
+
+  // Merged to main is deployed (ADR 20270102-deploy-to-aws-on-merge). No environment and no reviewer: the
+  // merge is the approval, so the trust names main's own copy of the one workflow that may use it. A pull
+  // request's edited copy carries its own ref in `job_workflow_ref` and is refused.
+  const mainDeployRole = new iam.Role(this, "GitHubActionsMainDeployRole", {
+    roleName: "diveday-github-actions-main-deploy",
+    assumedBy: new iam.FederatedPrincipal(
+      githubActionsOidcProvider.openIdConnectProviderArn,
+      {
+        StringEquals: {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": `repo:${GITHUB_REPO_SUB}:ref:refs/heads/main`,
+          "token.actions.githubusercontent.com:job_workflow_ref": [
+            `AaronBuxbaum/diveday/${AWS_DEPLOY_WORKFLOW_ON_MAIN}`,
+            `${GITHUB_REPO_SUB}/${AWS_DEPLOY_WORKFLOW_ON_MAIN}`,
+          ],
+        },
+      },
+      "sts:AssumeRoleWithWebIdentity",
+    ),
+    description:
+      "Assumed only by main's .github/workflows/aws-deploy.yml, to deploy the infrastructure of a commit whose CI on main is green. Reads no secret.",
+    maxSessionDuration: cdk.Duration.hours(1),
+  });
+  for (const statement of deployStatements()) mainDeployRole.addToPrincipalPolicy(statement);
+  for (const statement of [
+    passExecutionRole(),
+    readTemplates(),
+    writeTemplatesTo("main-compare"),
+  ]) {
+    mainDeployRole.addToPrincipalPolicy(statement);
+  }
+  mainDeployRole.addToPrincipalPolicy(denyReadingAnySecret());
+  new cdk.CfnOutput(this, "GitHubActionsMainDeployRoleArn", {
+    value: mainDeployRole.roleArn,
+    description:
+      "role-to-assume for .github/workflows/aws-deploy.yml. Stored as the AWS_MAIN_DEPLOY_ROLE_ARN repository variable, which is also what switches that workflow on (manual action, S17).",
+  });
+
   // The post-deploy wizard's Vercel-sync step (scripts/import-vercel-env.mjs)
   // diffs against a fingerprint checkpoint in Parameter Store, keyed by
   // environment (ADR 20260811-vercel-sync-checkpoint-in-ssm) -- not a

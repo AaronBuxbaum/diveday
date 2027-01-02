@@ -254,7 +254,7 @@ describe("the stack split", () => {
           "ReadStackStatusAndBootstrapVersion",
         ].includes(statement.Sid ?? ""),
       );
-    expect(ciStatements).toHaveLength(3);
+    expect(ciStatements).toHaveLength(4);
     for (const statement of ciStatements) {
       const scoped = JSON.stringify(statement.Resource);
       expect(scoped).toContain(`stack/${MAIN_STACK_NAME}/*`);
