@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const REPLACEABLE = new Set(["AWS::Budgets::Budget", "AWS::SNS::Subscription"]);
 
-/** @param {import("./infra-changes.mjs").StackChanges[]} found @param {{ unattended?: boolean }} [options] */
+/**
+ * @param {import("./infra-changes.mjs").StackChanges[]} found
+ * @param {{ unattended?: boolean }} [options]
+ */
 export function heldChanges(found, { unattended = false } = {}) {
   return found.flatMap(({ stack, changes }) =>
     changes.flatMap(({ action, type, id, replacement }) => {

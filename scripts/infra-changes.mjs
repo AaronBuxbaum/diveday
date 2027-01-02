@@ -22,7 +22,10 @@ const aws = (args) => {
   return printed.trim() ? JSON.parse(printed) : null;
 };
 
-/** @param {string} directory @param {string} account */
+/**
+ * @param {string} directory
+ * @param {string} account
+ */
 export function synthesizedStacks(directory, account) {
   const resolve = (/** @type {string} */ value) =>
     value.replaceAll("$" + "{AWS::Partition}", "aws").replaceAll("$" + "{AWS::AccountId}", account);
@@ -39,7 +42,10 @@ export function synthesizedStacks(directory, account) {
     }));
 }
 
-/** @param {{ ResourceChange?: Record<string, string> }[]} changes @returns {Change[]} */
+/**
+ * @param {{ ResourceChange?: Record<string, string> }[]} changes
+ * @returns {Change[]}
+ */
 export function readChanges(changes) {
   return changes
     .flatMap(({ ResourceChange }) => (ResourceChange ? [ResourceChange] : []))
@@ -52,7 +58,12 @@ export function readChanges(changes) {
     }));
 }
 
-/** @param {ReturnType<typeof synthesizedStacks>[number]} stack @param {string} folder @param {Aws} call @returns {Change[]} */
+/**
+ * @param {ReturnType<typeof synthesizedStacks>[number]} stack
+ * @param {string} folder
+ * @param {Aws} call
+ * @returns {Change[]}
+ */
 export function changesTo(stack, folder, call = aws, wait = waitForChangeSet) {
   const body = readFileSync(stack.template, "utf8");
   const template = JSON.parse(body);
@@ -107,7 +118,11 @@ export function changesTo(stack, folder, call = aws, wait = waitForChangeSet) {
   throw new Error(`infra-changes: ${stack.id}: ${set.Status}: ${set.StatusReason ?? "no reason"}`);
 }
 
-/** @param {string} name @param {string[]} at @param {Aws} call */
+/**
+ * @param {string} name
+ * @param {string[]} at
+ * @param {Aws} call
+ */
 function deployedStack(name, at, call) {
   try {
     return call(["cloudformation", "describe-stacks", "--stack-name", name, ...at]).Stacks[0];
@@ -120,7 +135,10 @@ function deployedStack(name, at, call) {
   }
 }
 
-/** @param {string} id @param {string[]} at */
+/**
+ * @param {string} id
+ * @param {string[]} at
+ */
 function waitForChangeSet(id, at) {
   runBounded(
     "aws",
