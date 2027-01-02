@@ -55,6 +55,18 @@ describe("the workflow that deploys a green main to AWS", () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
+  it("gives the deploying role to the three jobs that deploy, and no other", () => {
+    const withRole = ["choose", "infrastructure", "app", "undo", "report"].filter((name) =>
+      /id-token|MAIN_DEPLOY_ROLE_ARN \}\}/.test(job(name)),
+    );
+    expect(withRole).toEqual(["infrastructure", "app", "undo"]);
+  });
+
+  it("never lets a newer deploy take the place of a waiting undo", () => {
+    expect(workflow).toContain("group: ${{ inputs.undo && 'aws-undo' || 'aws-deploy' }}");
+    for (const name of ["app", "undo"]) expect(job(name)).toContain("group: aws-app\n");
+  });
+
   it("undoes only from main, and deploys nothing in that run", () => {
     expect(job("undo")).toContain("github.ref == 'refs/heads/main'");
     expect(job("choose")).toContain("!inputs.undo");

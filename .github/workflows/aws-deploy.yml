@@ -26,8 +26,9 @@ on:
         default: false
 
 # One deploy at a time. A deploy is never cancelled midway; of the ones waiting, only the newest runs.
+# An undo waits only for the app job, or a newer deploy could take its place in the line.
 concurrency:
-  group: aws-deploy
+  group: ${{ inputs.undo && 'aws-undo' || 'aws-deploy' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -124,6 +125,9 @@ jobs:
     # Lambda Web Functions run on Arm, and `sharp` installs the binary of the machine it is built on.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
+    concurrency:
+      group: aws-app
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -171,7 +175,7 @@ jobs:
             --outputs-file outputs.json --parameters "SettingsVersion=${{ steps.settings.outputs.version }}"
           jq -er '.[] | "host=\(.Candidate)", "revision=\(.NewRevision)", "origin=\(.Origin)"' outputs.json >> "$GITHUB_OUTPUT"
       - run: node scripts/aws-app.mjs check "${{ steps.candidate.outputs.host }}" "$DEPLOY_COMMIT"
-      - run: node scripts/aws-app.mjs promote "${{ steps.candidate.outputs.revision }}"
+      - run: node scripts/aws-app.mjs promote "${{ steps.candidate.outputs.revision }}" "$DEPLOY_COMMIT"
       - run: echo "The app answers at ${{ steps.candidate.outputs.origin }}" >> "$GITHUB_STEP_SUMMARY"
 
   undo:
@@ -179,6 +183,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.undo && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    concurrency:
+      group: aws-app
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write

@@ -158,6 +158,7 @@ describe("wiring", () => {
     const check = build.indexOf('"scripts/deploy-gate.mjs", "check"');
     expect(check).toBeGreaterThan(-1);
     expect(check).toBeLessThan(build.indexOf("scripts/prepare-production.mjs"));
+    expect(build).not.toContain("db:migrate");
   });
 
   it("the workflow reads the same switch, passes the same build variable, and checks Vercel's half", () => {

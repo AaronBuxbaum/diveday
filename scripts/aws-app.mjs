@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Releases the app on AWS (ADR 20270102-app-goes-live-after-a-check), one step per call:
- * `settings <file>`, `run <file> <command…>`, `check <host> <sha>`, `promote <revision>`, `undo`.
+ * `settings <file>`, `run <file> <command…>`, `check <host> <sha>`, `promote <revision> <sha>`, `undo`.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -100,25 +100,34 @@ export async function check(host, sha, { get = signedGet, pauseMs = 10_000 } = {
   }
 }
 
+/** @typedef {{ revision: string, commit: string }} Release */
+
 /**
  * The stack's parameters with visitors on `next`, or on the one before when `next` is null. Null: already there.
- * @param {{ ParameterKey: string, ParameterValue: string }[]} parameters @param {string | null} next
+ * An undo leaves nothing to go back to, so pressing it twice cannot return to the version it left.
+ * @param {{ ParameterKey: string, ParameterValue: string }[]} parameters @param {Release | null} next
  */
 export function moveTo(parameters, next) {
   const value = (/** @type {string} */ key) =>
     parameters.find(({ ParameterKey }) => ParameterKey === key)?.ParameterValue ?? "";
-  const [live, previous] = [value("LiveRevision"), value("PreviousRevision")];
-  const target = next ?? previous;
-  if (!target) throw new Error("There is no earlier revision to go back to.");
-  if (target === live) return null;
-  return parameters.map(({ ParameterKey }) => {
-    if (ParameterKey === "LiveRevision") return { ParameterKey, ParameterValue: target };
-    if (ParameterKey === "PreviousRevision") return { ParameterKey, ParameterValue: live };
-    return { ParameterKey, UsePreviousValue: true };
-  });
+  const target = next ?? { revision: value("PreviousRevision"), commit: value("PreviousCommit") };
+  if (!target.revision) throw new Error("There is no earlier revision to go back to.");
+  if (target.revision === value("LiveRevision")) return null;
+  /** @type {Record<string, string>} */
+  const moved = {
+    LiveRevision: target.revision,
+    LiveCommit: target.commit,
+    PreviousRevision: next ? value("LiveRevision") : "",
+    PreviousCommit: next ? value("LiveCommit") : "",
+  };
+  return parameters.map(({ ParameterKey }) =>
+    ParameterKey in moved
+      ? { ParameterKey, ParameterValue: moved[ParameterKey] }
+      : { ParameterKey, UsePreviousValue: true },
+  );
 }
 
-/** @param {string | null} next */
+/** @param {Release | null} next */
 function promote(next) {
   const { Parameters } = aws(["cloudformation", "describe-stacks", "--stack-name", STACK])
     .Stacks[0];
@@ -141,7 +150,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (step === "settings") settings(rest[0]);
   else if (step === "run") run(rest[0], rest.slice(1));
   else if (step === "check") await check(rest[0], rest[1]);
-  else if (step === "promote") promote(rest[0]);
+  else if (step === "promote") promote({ revision: rest[0], commit: rest[1] });
   else if (step === "undo") promote(null);
   else throw new Error(`aws-app: unknown step ${step}`);
 }

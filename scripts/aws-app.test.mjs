@@ -36,29 +36,32 @@ describe("check", () => {
 });
 
 describe("moveTo", () => {
+  const release = (name) => ({ revision: name, commit: name && `${name}-commit` });
   const stack = (live, previous) =>
-    Object.entries({ LiveRevision: live, PreviousRevision: previous, SettingsVersion: "v1" }).map(
-      ([ParameterKey, ParameterValue]) => ({ ParameterKey, ParameterValue }),
+    Object.entries({
+      LiveRevision: live,
+      LiveCommit: release(live).commit,
+      PreviousRevision: previous,
+      PreviousCommit: release(previous).commit,
+      SettingsVersion: "v1",
+    }).map(([ParameterKey, ParameterValue]) => ({ ParameterKey, ParameterValue }));
+  const moved = (live, previous) =>
+    stack(live, previous).map((parameter) =>
+      parameter.ParameterKey === "SettingsVersion"
+        ? { ParameterKey: "SettingsVersion", UsePreviousValue: true }
+        : parameter,
     );
-  const moved = (live, previous) => [
-    { ParameterKey: "LiveRevision", ParameterValue: live },
-    { ParameterKey: "PreviousRevision", ParameterValue: previous },
-    { ParameterKey: "SettingsVersion", UsePreviousValue: true },
-  ];
 
   it("sends visitors to the new revision and remembers the one they had", () => {
-    expect(moveTo(stack("b", "a"), "c")).toEqual(moved("c", "b"));
+    expect(moveTo(stack("b", "a"), release("c"))).toEqual(moved("c", "b"));
   });
 
-  it("goes back to the one before, and a second undo returns", () => {
-    expect(moveTo(stack("c", "b"), null)).toEqual(moved("b", "c"));
+  it("goes back to the one before, and a second undo is refused", () => {
+    expect(moveTo(stack("c", "b"), null)).toEqual(moved("b", ""));
+    expect(() => moveTo(stack("b", ""), null)).toThrow("no earlier revision");
   });
 
   it("does nothing when visitors are already there", () => {
-    expect(moveTo(stack("c", "b"), "c")).toBeNull();
-  });
-
-  it("refuses an undo with nothing to go back to", () => {
-    expect(() => moveTo(stack("c", ""), null)).toThrow("no earlier revision");
+    expect(moveTo(stack("c", "b"), release("c"))).toBeNull();
   });
 });

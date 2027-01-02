@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as appsync from "aws-cdk-lib/aws-appsync";
@@ -17,6 +18,7 @@ import { APP_SETTINGS_SECRET_NAME } from "./stack/shared";
 import { frontCode, gateCode } from "./web-gate";
 
 const ASSETS = "_assets";
+const RELEASES = "_releases";
 const CACHE = "_cache";
 const LIVE_NAMESPACE = "manifest";
 
@@ -93,8 +95,18 @@ export class WebStack extends cdk.Stack {
 
     site.allow(app);
 
-    const endpoint = commit ? this.liveEndpoint(app) : app.endpoint;
-    const distribution = this.distribution({ endpoint, bucket, live, files, front: site.front });
+    const scripts = files.filter((pattern) => /^[\w-]+\.js$/.test(pattern));
+    const release = commit ? this.release(app, commit) : undefined;
+    if (commit) this.copyScripts(bucket, commit, scripts);
+    const endpoint = release?.endpoint ?? app.endpoint;
+    const distribution = this.distribution({
+      endpoint,
+      bucket,
+      live,
+      files,
+      front: site.front,
+      released: release && { scripts, folder: release.folder },
+    });
     endpoint.grants.invoke(
       new iam.ServicePrincipal("cloudfront.amazonaws.com", {
         conditions: { StringEquals: { "aws:SourceArn": distribution.distributionArn } },
@@ -162,27 +174,32 @@ export class WebStack extends cdk.Stack {
   /**
    * A deploy moves the app's own endpoint, which no visitor reaches, to the new revision. Visitors stay on
    * `LiveRevision` until `scripts/aws-app.mjs promote` changes it (ADR 20270102-app-goes-live-after-a-check).
+   * The scripts with a fixed address move with them: an offline worker refuses the pages of another build.
    */
-  private liveEndpoint(app: lambda.WebFunction): lambda.WebFunctionEndpoint {
+  private release(app: lambda.WebFunction, commit: string): Release {
     app.resourceRevision.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
     const revision = (id: string, description: string) =>
       new cdk.CfnParameter(this, id, { default: "", description }).valueAsString;
     const live = revision("LiveRevision", "The revision visitors get; empty on the first deploy");
     const previous = revision("PreviousRevision", "The revision an undo goes back to");
+    const liveCommit = revision("LiveCommit", "The commit of the revision visitors get");
+    const previousCommit = revision("PreviousCommit", "The commit an undo goes back to");
     const first = new cdk.CfnCondition(this, "FirstDeploy", {
       expression: cdk.Fn.conditionEquals(live, ""),
     });
-    const served = cdk.Fn.conditionIf(first.logicalId, app.revisionId, live).toString();
-    new cdk.CfnOutput(this, "UndoRevision", { value: previous });
+    const served = (fresh: string, kept: string) =>
+      cdk.Fn.conditionIf(first.logicalId, fresh, kept).toString();
+    new cdk.CfnOutput(this, "Undo", { value: `${previous} ${previousCommit}` });
     new cdk.CfnOutput(this, "NewRevision", { value: app.revisionId });
     new cdk.CfnOutput(this, "Candidate", { value: app.endpoint.domainName });
-    return new lambda.WebFunctionEndpoint(this, "LiveEndpoint", {
+    const endpoint = new lambda.WebFunctionEndpoint(this, "LiveEndpoint", {
       webFunction: app,
       endpointName: "live",
       authType: lambda.WebFunctionAuthType.IAM_AUTH,
-      traffic: lambda.WebFunctionTraffic.single(served),
+      traffic: lambda.WebFunctionTraffic.single(served(app.revisionId, live)),
       maxEnvironments: 10,
     });
+    return { endpoint, folder: `/${RELEASES}/${served(commit, liveCommit)}` };
   }
 
   private logGroup(id: string): logs.LogGroup {
@@ -213,6 +230,20 @@ export class WebStack extends cdk.Stack {
       cacheControl: [s3deploy.CacheControl.fromString("public, max-age=0, must-revalidate")],
     });
     copy("PageCache", "cache", CACHE, {});
+  }
+
+  private copyScripts(bucket: s3.Bucket, commit: string, scripts: readonly string[]): void {
+    new s3deploy.BucketDeployment(this, "ReleaseScripts", {
+      sources: scripts.map((name) =>
+        s3deploy.Source.data(name, readFileSync(path.join(this.build, "assets", name), "utf8")),
+      ),
+      destinationBucket: bucket,
+      destinationKeyPrefix: `${RELEASES}/${commit}`,
+      prune: false,
+      retainOnDelete: true,
+      cacheControl: [s3deploy.CacheControl.fromString("public, max-age=0, must-revalidate")],
+      logGroup: this.logGroup("ScriptLogs"),
+    });
   }
 
   private refreshQueue(): sqs.Queue {
@@ -280,7 +311,7 @@ export class WebStack extends cdk.Stack {
     );
   }
 
-  private distribution({ endpoint, bucket, live, files, front }: DistributionParts) {
+  private distribution({ endpoint, bucket, live, files, front, released }: DistributionParts) {
     const signer = new cloudfront.FunctionUrlOriginAccessControl(this, "AppAccess", {
       signing: cloudfront.Signing.SIGV4_ALWAYS_AMZ_AUTH,
     });
@@ -294,12 +325,14 @@ export class WebStack extends cdk.Stack {
       cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
       originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
     };
-    const file: cloudfront.BehaviorOptions = {
-      origin: origins.S3BucketOrigin.withOriginAccessControl(bucket, { originPath: `/${ASSETS}` }),
+    const from = (originPath: string): cloudfront.BehaviorOptions => ({
+      origin: origins.S3BucketOrigin.withOriginAccessControl(bucket, { originPath }),
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
       responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
-    };
+    });
+    const file = from(`/${ASSETS}`);
+    const script = released && from(released.folder);
     return new cloudfront.Distribution(this, "Site", {
       comment: this.stackName,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
@@ -326,6 +359,7 @@ export class WebStack extends cdk.Stack {
         },
         "event/realtime": { ...everything, origin: new origins.HttpOrigin(live.realtimeDns) },
         ...Object.fromEntries(files.map((pattern) => [pattern, file])),
+        ...(script && Object.fromEntries(released.scripts.map((name) => [name, script]))),
       },
     });
   }
@@ -344,10 +378,17 @@ type Site = {
   readonly allow: (app: lambda.WebFunction) => void;
 };
 
+type Release = {
+  readonly endpoint: lambda.WebFunctionEndpoint;
+  /** Where in the bucket the scripts of the version visitors get are. */
+  readonly folder: string;
+};
+
 type DistributionParts = {
   readonly endpoint: lambda.WebFunctionEndpoint;
   readonly bucket: s3.Bucket;
   readonly live: appsync.EventApi;
   readonly files: readonly string[];
   readonly front: string;
+  readonly released?: { readonly scripts: readonly string[]; readonly folder: string };
 };

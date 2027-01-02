@@ -19,6 +19,7 @@ for (const part of [
   mkdirSync(path.join(build, part), { recursive: true });
   writeFileSync(path.join(build, part, "index.mjs"), "");
 }
+writeFileSync(path.join(build, "assets", "manifest-sw.js"), "worker");
 afterAll(() => rmSync(build, { recursive: true, force: true }));
 
 const template = Template.fromStack(
@@ -96,7 +97,7 @@ describe("the real site", () => {
       env: { region: "us-east-1" },
       stackName: "diveday-web",
       build,
-      files: ["_next/*"],
+      files: ["_next/*", "manifest-sw.js"],
       commit: "a".repeat(40),
     }),
   );
@@ -112,6 +113,25 @@ describe("the real site", () => {
             "Fn::If": ["FirstDeploy", Match.anyValue(), { Ref: "LiveRevision" }],
           },
         }),
+      ],
+    });
+  });
+
+  it("gives visitors the offline worker of the version they have, not of the one being tried", () => {
+    siteHas("Custom::CDKBucketDeployment", {
+      DestinationBucketKeyPrefix: `_releases/${"a".repeat(40)}`,
+      RetainOnDelete: true,
+    });
+    const [distribution] = Object.values(site.findResources("AWS::CloudFront::Distribution"));
+    const { Origins, CacheBehaviors } = distribution?.Properties.DistributionConfig ?? {};
+    const worker = CacheBehaviors.find(
+      ({ PathPattern }: { PathPattern: string }) => PathPattern === "manifest-sw.js",
+    );
+    const origin = Origins.find(({ Id }: { Id: string }) => Id === worker.TargetOriginId);
+    expect(origin.OriginPath).toEqual({
+      "Fn::Join": [
+        "",
+        ["/_releases/", { "Fn::If": ["FirstDeploy", "a".repeat(40), { Ref: "LiveCommit" }] }],
       ],
     });
   });

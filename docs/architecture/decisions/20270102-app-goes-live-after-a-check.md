@@ -18,7 +18,8 @@ the same before the site can move ([#4219](https://github.com/AaronBuxbaum/dived
   visitor, uses the second, which stays where it was.
 - **The new version must answer before it gets visitors**: its own commit, the home page, and a status page
   that reached the database. Then `aws-app.mjs promote` moves the second endpoint. A failed check leaves
-  visitors where they were and opens an issue.
+  visitors where they were and opens an issue. `manifest-sw.js` and `embed.js` have fixed addresses, so each
+  version keeps its own copy and visitors get the copy of the version they are on.
 - **Undo is one run with `undo` ticked.** It builds nothing: old versions are kept, each with the settings it
   was released with.
 - **The app's settings are one secret, `diveday/app-settings`**, filled by a person with
@@ -39,6 +40,10 @@ the same before the site can move ([#4219](https://github.com/AaronBuxbaum/dived
 
 - While both hosts deploy, both migrate the same database. Vercel's build starts at the merge and AWS waits
   for CI, so the second finds nothing to do.
+- GitHub's logs are public and Postgres quotes the row that stops a migration, so there a failed migration
+  prints only its code, table and constraint.
+- The very first version is live before its check, since there is no other. Release once before the domain moves.
+- A held infrastructure change does not hold the app, as on Vercel.
 - An undo does not undo a migration, as on Vercel (`.claude/rules/db.md`, expand and contract).
-- After an undo the next green merge goes live again. Turn the switch off to hold it.
+- Undo goes back one version, once. After it the next green merge goes live again. Turn the switch off to hold it.
 - The secret costs about $0.40 a month.
