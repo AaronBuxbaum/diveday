@@ -170,10 +170,25 @@ function maestro(device, steps, timeout) {
   });
 }
 
-/** Wait for the demo button, then tap it. Two tries; false when it never shows. */
-function tapDemo(device) {
+/** Wait for a booted simulator; a fresh runner's first boot migrates data for minutes. */
+function waitUntilBooted(device) {
+  sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
+}
+
+/** Maestro can fail to start on a simulator for a whole ten-minute wait, so the next try gets a fresh boot. */
+async function restart(device) {
+  simctl("shutdown", device.udid);
+  simctl("boot", device.udid);
+  waitUntilBooted(device);
+  statusBar(device, true);
+  await open(device, "/", 10_000);
+}
+
+/** Wait for the demo button, then tap it. Two tries, the second on a restarted simulator; false when it never shows. */
+async function tapDemo(device) {
   for (const attempt of [1, 2]) {
     try {
+      if (attempt > 1) await restart(device);
       maestro(
         device,
         [
@@ -239,7 +254,7 @@ try {
     if (device.state !== "Booted") simctl("boot", device.udid);
   }
   for (const device of devices) {
-    sh("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 15 * 60_000);
+    waitUntilBooted(device);
     simctl("install", device.udid, APP);
     statusBar(device, true);
   }
@@ -247,7 +262,7 @@ try {
 
   for (const device of devices) {
     await open(device, "/", 10_000);
-    if (!tapDemo(device)) {
+    if (!(await tapDemo(device))) {
       note(
         `${device.name}: no "Try the live demo" button found; the rest shows a signed-out shell.`,
       );
